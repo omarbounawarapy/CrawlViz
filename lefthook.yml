@@ -26,4 +26,4 @@ pre-commit:
 commit-msg:
   commands:
     title:
-      run: python3 .claude/hooks/commit_msg_check.py {1}
+      run: python3 tools/commit_msg_check.py {1}
