@@ -1,7 +1,7 @@
 """Fast checks for the files a branch changed: lint, types and the fast tests that cover them.
 
-Used by `make check-changed` and by the agents' stop hook. "Changed" means anything
-that differs from the merge base with main: committed, staged, unstaged or untracked.
+Used by `make check-changed`. "Changed" means anything that differs from the merge
+base with main: committed, staged, unstaged or untracked.
 The full suite still runs in `make check` and in CI.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import importlib.util
+import fnmatch
 import subprocess
 import sys
 from pathlib import Path
@@ -32,11 +32,32 @@ PYTHON_TOOLING_FILES = {
     "uv.lock",
     "Makefile",
     ".github/workflows/ci.yml",
-    ".claude/ownership.toml",  # decides which files count as method files
 }
-# The same glob matcher the guard hooks use, so the method file list has one source:
-# [shared].method_files in .claude/ownership.toml.
-HOOKS_COMMON = ROOT / ".claude" / "hooks" / "_common.py"
+# Files that can change scores, visit order or prompts. A change to one also runs the
+# behaviour pins and the method guards. Patterns use fnmatch, so "**" covers subfolders.
+METHOD_FILES = (
+    "config/blueprint_schema.py",
+    "core/crawler.py",
+    "core/event_broker.py",
+    "core/stages.py",
+    "core/ui_layer.py",
+    "pipelines/score_stage.py",
+    "pipelines/prioritize_stage.py",
+    "pipelines/fetch_stage.py",
+    "pipelines/frontier_queue.py",
+    "pipelines/retry_stage.py",
+    "pipelines/stop_controller.py",
+    "services/nlp_service.py",
+    "services/space_bootstrap.py",
+    "services/scoring_service.py",
+    "services/results_mapper.py",
+    "models/prompts.py",
+    "prompts/**",
+    "src/crawlviz/priority/**",
+    "src/crawlviz/score/**",
+    "src/crawlviz/rank/**",
+    "src/crawlviz/nlp/**",
+)
 UI_SUFFIXES = {".js", ".jsx", ".ts", ".tsx"}
 
 
@@ -183,15 +204,13 @@ def run(command: list[str], cwd: Path, accepted: tuple[int, ...] = (0,)) -> bool
     return subprocess.run(command, cwd=cwd, check=False).returncode in accepted
 
 
+def is_method_file(relative: str) -> bool:
+    return any(fnmatch.fnmatchcase(relative, pattern) for pattern in METHOD_FILES)
+
+
 def touches_method(files: list[Path]) -> bool:
     """True when a changed file can alter scores or visit order (the method files)."""
-    spec = importlib.util.spec_from_file_location("guard_common", HOOKS_COMMON)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load {HOOKS_COMMON}")
-    common = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(common)
-    relative = [path.relative_to(ROOT).as_posix() for path in files]
-    return any(common.is_method_file(name) for name in relative)
+    return any(is_method_file(path.relative_to(ROOT).as_posix()) for path in files)
 
 
 def check_python(python_files: list[Path], tooling_changed: bool) -> bool:

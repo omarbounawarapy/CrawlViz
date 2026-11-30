@@ -7,14 +7,12 @@ The tool reads the repository through git, so these tests build a small reposito
 import ast
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 import pytest
 
 from tools import check_changed as tool
 
-OWNERSHIP_FILE = Path(__file__).resolve().parent.parent / ".claude" / "ownership.toml"
 SYNTAX_ERROR_SOURCE = "def broken(:\n"
 GIT_IDENTITY = (
     "-c",
@@ -395,10 +393,8 @@ class TestTouchesMethod:
     def test_method_files_are_detected(self, repo: Path, relative: str) -> None:
         assert tool.touches_method(self.paths(repo, relative))
 
-    def test_every_literal_entry_of_the_ownership_method_list_is_detected(self, repo: Path) -> None:
-        with OWNERSHIP_FILE.open("rb") as handle:
-            patterns: list[str] = tomllib.load(handle)["shared"]["method_files"]
-        literal = [pattern for pattern in patterns if "*" not in pattern]
+    def test_every_literal_entry_of_the_method_list_is_detected(self, repo: Path) -> None:
+        literal = [pattern for pattern in tool.METHOD_FILES if "*" not in pattern]
 
         assert literal
         for relative in literal:
@@ -628,16 +624,6 @@ class TestMain:
     ) -> None:
         git(repo, "commit", "--allow-empty", "-m", "Base")
         write(repo, "pyproject.toml")
-
-        assert self.run_main(monkeypatch) == 0
-        assert runs.command_for("ruff") == [*PYTHON_M, "ruff", "check"]
-        assert runs.command_for("pytest") == [*PYTHON_M, "pytest", "-q", "-m", "not slow"]
-
-    def test_changed_ownership_map_selects_the_whole_python_side(
-        self, repo: Path, runs: RecordedRuns, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        git(repo, "commit", "--allow-empty", "-m", "Base")
-        write(repo, ".claude/ownership.toml")
 
         assert self.run_main(monkeypatch) == 0
         assert runs.command_for("ruff") == [*PYTHON_M, "ruff", "check"]
