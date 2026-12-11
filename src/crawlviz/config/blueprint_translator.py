@@ -21,128 +21,17 @@ from typing import Any
 
 import pydantic
 
-from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY
-
-from crawlviz.config.blueprint_schema import (
-    ALLOWED_EXPORT_TYPES,
-    ALLOWED_FIELD_TYPES,
-    ALLOWED_PRIORITY_STRATEGIES,
-    ALLOWED_STRATEGIES,
-    ALLOWED_TRANSFORMS,
-    Blueprint,
+from crawlviz.config.blueprint_rules import (
+    BlueprintValidationError,
+    build_field,
+    validate_field_dict,
+    validate_priority_strategy,
+    validate_strategy,
+    validate_transform_pipeline,
 )
-from crawlviz.config.blueprint_schema import _PARAMETERISED_TRANSFORMS  # noqa: F401 (used below)
+from crawlviz.config.blueprint_schema import Blueprint
 from crawlviz.config.extraction_profiles import ProfileError, resolve_profile_fields
-
-# =========================================================
-# VALIDATION HELPERS
-# =========================================================
-
-
-class BlueprintValidationError(ValueError):
-    """Raised when user-supplied data would violate blueprint constraints."""
-
-
-def _validate_strategy(strategy: str) -> None:
-    if strategy not in ALLOWED_STRATEGIES:
-        raise BlueprintValidationError(
-            f"Unknown strategy {strategy!r}. Allowed: {sorted(ALLOWED_STRATEGIES)}"
-        )
-
-
-def _validate_priority_strategy(priority_strategy: str) -> None:
-    if priority_strategy not in ALLOWED_PRIORITY_STRATEGIES:
-        raise BlueprintValidationError(
-            f"Unknown priority_strategy {priority_strategy!r}. "
-            f"Allowed: {sorted(ALLOWED_PRIORITY_STRATEGIES)}"
-        )
-
-
-def _validate_export_type(export_type: str, field_name: str) -> None:
-    if export_type not in ALLOWED_EXPORT_TYPES:
-        raise BlueprintValidationError(
-            f"Invalid export_type {export_type!r} on field {field_name!r}. "
-            f"Allowed: {sorted(ALLOWED_EXPORT_TYPES)}"
-        )
-
-
-def _validate_field_type(field_type: str, field_name: str) -> None:
-    if field_type not in ALLOWED_FIELD_TYPES:
-        raise BlueprintValidationError(
-            f"Invalid type {field_type!r} on field {field_name!r}. "
-            f"Allowed: {sorted(ALLOWED_FIELD_TYPES)}"
-        )
-
-
-def _validate_transform_step(step: dict[str, Any], field_name: str) -> None:
-    """Validate a single transform step dict."""
-    if "type" not in step:
-        raise BlueprintValidationError(
-            f"Transform step on field {field_name!r} is missing 'type' key."
-        )
-    t_type = step["type"]
-    if t_type not in ALLOWED_TRANSFORMS:
-        raise BlueprintValidationError(
-            f"Unknown transform {t_type!r} on field {field_name!r}. "
-            f"Allowed: {sorted(ALLOWED_TRANSFORMS)}"
-        )
-    # Validate required params for parameterised transforms.
-    if t_type in _PARAMETERISED_TRANSFORMS:
-        for required_key in _PARAMETERISED_TRANSFORMS[t_type]:
-            # Provide a default for 'max_len' if missing.
-            if t_type == "truncate" and required_key == "max_len":
-                step.setdefault("max_len", 300)
-            elif required_key not in step:
-                raise BlueprintValidationError(
-                    f"Transform {t_type!r} on field {field_name!r} "
-                    f"requires parameter {required_key!r}."
-                )
-    # No-config transforms carrying extra params are accepted without warning.
-
-
-def _validate_transform_pipeline(pipeline: list[dict[str, Any]], field_name: str) -> None:
-    for step in pipeline:
-        _validate_transform_step(step, field_name)
-
-
-def _validate_field_dict(field_name: str, field_def: dict[str, Any]) -> None:
-    """Full validation of a manually supplied field definition."""
-    for required in ("selector", "type", "export_type"):
-        if required not in field_def:
-            raise BlueprintValidationError(
-                f"Field {field_name!r} is missing required key {required!r}."
-            )
-    _validate_field_type(field_def["type"], field_name)
-    _validate_export_type(field_def["export_type"], field_name)
-    pipeline = field_def.get("transform", [])
-    _validate_transform_pipeline(pipeline, field_name)
-
-
-# =========================================================
-# FIELD BUILDER
-# =========================================================
-
-
-def _build_field(field_name: str, field_def: dict[str, Any]) -> dict[str, Any]:
-    """Return a fully-specified field dict ready for injection into the blueprint.
-
-    Expected keys in `field_def` (manual mode):
-        selector: str
-        type: "scalar" | "list"
-        transform: list of transform-step dicts (may be empty)
-        export_type: "text" | "real" | "int" | "json"
-    """
-    return {
-        "selector": field_def["selector"],
-        "type": field_def["type"],
-        "transform": list(field_def.get("transform", [])),
-        "export_type": field_def["export_type"],
-    }
-
-
-# =========================================================
-# MAIN CLASS
-# =========================================================
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY
 
 
 class BlueprintTranslator:
@@ -219,7 +108,7 @@ class BlueprintTranslator:
         scoring = self._user_input["scoring"]
         if "strategy" not in scoring:
             raise BlueprintValidationError("scoring section is missing 'strategy'.")
-        _validate_strategy(scoring["strategy"])
+        validate_strategy(scoring["strategy"])
 
         # Validate scoring params.
         params = scoring.get("params", {})
@@ -242,7 +131,7 @@ class BlueprintTranslator:
         # DEFAULT_PRIORITY_STRATEGY when omitted -- but if the
         # user did supply one, it must be a real src/crawlviz/priority/strategy.py entry.
         if "priority_strategy" in sc:
-            _validate_priority_strategy(sc["priority_strategy"])
+            validate_priority_strategy(sc["priority_strategy"])
 
     # =========================================================
     # STEP 2: EXTRACTION FIELD RESOLUTION
@@ -273,8 +162,8 @@ class BlueprintTranslator:
             )
         resolved: dict[str, Any] = {}
         for field_name, field_def in self._manual_fields.items():
-            _validate_field_dict(field_name, field_def)
-            resolved[field_name] = _build_field(field_name, field_def)
+            validate_field_dict(field_name, field_def)
+            resolved[field_name] = build_field(field_name, field_def)
         return resolved
 
     # =========================================================
@@ -339,7 +228,7 @@ class BlueprintTranslator:
         # schema pass below (and the strategies also in step 1). Only the transform
         # parameters are not: the schema accepts any extra keys on a step.
         for field_name, field_def in blueprint["extraction"]["fields"].items():
-            _validate_transform_pipeline(field_def.get("transform", []), field_name)
+            validate_transform_pipeline(field_def.get("transform", []), field_name)
 
         # Schema pass: validates the *assembled* blueprint against
         # blueprint_schema.Blueprint, the one place the shape is defined (see its

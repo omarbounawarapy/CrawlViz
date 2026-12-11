@@ -11,13 +11,12 @@ import copy
 
 import pytest
 
-from crawlviz.config.blueprint_translator import (
+from crawlviz.config.blueprint_schema import (
     ALLOWED_EXPORT_TYPES,
     ALLOWED_PRIORITY_STRATEGIES,
     ALLOWED_STRATEGIES,
-    BlueprintValidationError,
-    translate_blueprint,
 )
+from crawlviz.config.blueprint_translator import BlueprintValidationError, translate_blueprint
 
 
 def base_user_input():
