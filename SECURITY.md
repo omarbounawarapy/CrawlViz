@@ -242,7 +242,7 @@ lists those threats.
 - Fix: cap anchor and URL length before prompting, and cap the number and length of
   expansions. State in the system prompt that the CANDIDATES block is data. Set a default
   call cap.
-- This is a prompt and method change: it needs research-scientist sign-off and a reviewed
+- This is a prompt and method change: it needs a method review and a reviewed
   pin update (AGENTS.md, Invariants).
 
 **T16. Medium: `/run` does not sanitise the template name, so paths escape the templates directory.**
@@ -382,7 +382,7 @@ lists those threats.
 - Fix: a per-host delay floor (except loopback test hosts), a User-Agent that must keep a
   contact, `extra_headers` not allowed to replace User-Agent, a safe constructor default,
   and "robots off" recorded in the manifest. Where the floors sit is a product decision
-  (ux-researcher, then Omar).
+  for Omar.
 
 ### Controls worth keeping
 
@@ -402,8 +402,8 @@ lists those threats.
 ### Phase C priorities
 
 Each fix lands as its own commit, failing test first (TEST-1). "Pins" means the fix may
-change fetch order or scores, so it needs a reviewed pin update with research-scientist
-sign-off (TEST-2).
+change fetch order or scores, so it needs a reviewed pin update with a method
+review (TEST-2).
 
 | Rank | Fix | Threats | Standard | Pins |
 |---|---|---|---|---|
@@ -414,10 +414,10 @@ sign-off (TEST-2).
 | 5 | WebSocket origins allowlist, token on connect, client cap, send timeout | T15 | SEC-1 | No |
 | 6 | Per-host rate limiter with slot booking; Retry-After; 503 backoff | T10, T11 | ETH-1 | Yes |
 | 7 | robots.txt 5xx fails closed; Crawl-delay honoured | T8, T9 | ETH-1 | Yes |
-| 8 | Secrets: `keys.json` mode check and `fchmod`; one redaction helper for manifests, exports, traces and errors | T13, T14, T20 | SEC-3 | No (manifest fields change; contracts-steward if the schema changes) |
+| 8 | Secrets: `keys.json` mode check and `fchmod`; one redaction helper for manifests, exports, traces and errors | T13, T14, T20 | SEC-3 | No (manifest fields change; a schema version bump if the schema changes) |
 | 9 | Paths: `/run` template name and crawl id; benchmark write paths | T16, T17 | SEC-2 | No |
-| 10 | Prompt safety and cost: anchor, URL and expansion caps; data framing in the prompt; default call cap | T7 | SEC-2, LLM-1 | Yes; prompt change, research-scientist and Omar |
-| 11 | Politeness floors and User-Agent validation; safe constructor default | T12 | ETH-1 | Yes for the defaults; ux-researcher decides the floors |
+| 10 | Prompt safety and cost: anchor, URL and expansion caps; data framing in the prompt; default call cap | T7 | SEC-2, LLM-1 | Yes; prompt change, method review and Omar |
+| 11 | Politeness floors and User-Agent validation; safe constructor default | T12 | ETH-1 | Yes for the defaults; Omar decides the floors |
 | 12 | Hardening: error detail in responses, regex input caps, body size limits | T19, T21, T22 | SEC-2, CODE-5 | No |
 
 Ranks 1 and 2 come first because together they close the only Critical path, and every

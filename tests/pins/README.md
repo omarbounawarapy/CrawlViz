@@ -85,8 +85,8 @@ The tolerance cannot hide a change of fetch order:
 
 If `order changed` fires while `fetch_order.jsonl`, `llm_requests.jsonl` and all
 the link decisions match, two near-equal values flipped between machines. Do not
-widen the tolerance and do not re-record the goldens on one machine; bring it to
-the research-scientist.
+widen the tolerance and do not re-record the goldens on one machine; raise it for a
+method review.
 
 A failure lists the changed values by line and path, for example
 `line 69: record.nlp_breakdown.boilerplate_score: 0.534522 became 0.5346`,
@@ -122,8 +122,8 @@ The run ends with a list of the golden files it rewrote, for example
 An update needs, in this order:
 
 1. the cause found: which commit changed the behaviour, and is that intended;
-2. a CHANGE-REQUEST to test-engineer naming that commit and the reason;
-3. research-scientist sign-off when scores, ordering or prompts changed;
+2. the commit and the reason written down with the update;
+3. a method review when scores, ordering or prompts changed;
 4. the golden changes in their own commit, never mixed with the behaviour change.
 
 Never update a golden to make a failure go away.

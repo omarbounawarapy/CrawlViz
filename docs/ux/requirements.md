@@ -1,7 +1,7 @@
 # Requirements
 
 Every feature change traces to a requirement here (UX-3); a feature with no requirement and
-no ADR is not built (CODE-3). Owner: ux-researcher. Omar approves the priorities.
+no ADR is not built (CODE-3). Omar approves the priorities.
 
 Sources: the heuristic review in `docs/usability-log.md` (entry 0, findings `H-…`), the
 task journeys in `docs/ux/tasks.md` (tasks `T1` to `T8`), the config persona findings
@@ -192,8 +192,8 @@ backend, Phase G results) do not lower a rank; they are noted per requirement.
      name.
   3. The inspector headline never contradicts the signal bars (H-02).
 - **Source:** configurability and copy audits; plan F1 (one score display scale); H-02.
-- **Depends on:** the one 0-1 priority scale (Phase C method fix, research-scientist
-  sign-off). The display scale is UI only and does not change the method.
+- **Depends on:** the one 0-1 priority scale (Phase C method fix, after a
+  method review). The display scale is UI only and does not change the method.
 
 ### R-MODE: say which mode and provider a crawl uses (rank 9, P1)
 
@@ -359,7 +359,7 @@ backend, Phase G results) do not lower a rank; they are noted per requirement.
   2. It can produce a rate-limit episode and a budget run-out on demand, so the health strip
      can be exercised.
 - **Source:** entry 0 ("T5 not observed: the demo crawl ends in about ten seconds").
-- **Depends on:** offline doubles (test-engineer), no method change.
+- **Depends on:** offline doubles, no method change.
 
 ### R-CLI: command line (rank 21, P3)
 
@@ -384,7 +384,7 @@ lists shrink accordingly.
 | Coverage gaps | wasted potential | No task asks "what did the crawl miss"; the benchmark's unreachable-pages figure covers the research need |
 | Topic to blueprint, XPath helper | wasted potential | Creating a blueprint is not a core task; the Blueprints wizard exists |
 | Space management | wasted potential | No task; the semantic space is an internal artefact. Delete-run privacy goes with R-RUNS |
-| Weight fitting | wasted potential | A method change, not a user task; belongs to the research-scientist and the study protocol |
+| Weight fitting | wasted potential | A method change, not a user task; belongs to the study protocol |
 | Prompt playground | wasted potential | The Config page already has a prompt preview built from the real code (`POST /config/prompts/preview`) |
 | Per-domain rules | configurability | No task needs different rules per site; per-host rate limiting is a politeness fix in Phase C, not a UI feature |
 | New config fields, as a bundle | configurability | Each field must trace to a requirement or bug fix. Kept only where one needs it: LLM timeout (R-LOCAL-LLM), export paths (R-EXPORT), WebSocket host (the `ui_port` bug) |

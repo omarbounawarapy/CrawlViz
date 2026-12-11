@@ -84,9 +84,9 @@ Sources:
 
 | Code | Example | Checked by |
 |---|---|---|
-| SEC-1 | A cross-origin `POST /stop` from another site is rejected | security tests, security-reviewer |
-| SEC-2 | A seed that redirects to `169.254.169.254` is blocked | security tests, security-reviewer |
-| SEC-3 | Manifests show `Authorization: [redacted]` | tests, security-reviewer |
+| SEC-1 | A cross-origin `POST /stop` from another site is rejected | security tests, security review |
+| SEC-2 | A seed that redirects to `169.254.169.254` is blocked | security tests, security review |
+| SEC-3 | Manifests show `Authorization: [redacted]` | tests, security review |
 | ETH-1 | Four workers still send at most one request per `min_delay` to a host | politeness tests |
 
 ## LLM and observability
@@ -110,9 +110,9 @@ Sources:
 
 | Code | Example | Checked by |
 |---|---|---|
-| UX-1 | "The blueprint 'isi' was not found. Pick one from the list or create it." instead of a raw 404 | review, ux-researcher heuristic review |
+| UX-1 | "The blueprint 'isi' was not found. Pick one from the list or create it." instead of a raw 404 | review, heuristic review |
 | UX-2 | Deleting a preset shows an undo toast | E2E, review |
-| UX-3 | Each phase adds an entry to `docs/usability-log.md` | ux-researcher |
+| UX-3 | Each phase adds an entry to `docs/usability-log.md` | usability review |
 | I18N-1 | `formatCount(1234)` gives "1,234" in en and "1 234" in fr | unit tests |
 
 ## Research and FAIR4RS
@@ -127,6 +127,6 @@ Sources:
 
 | Code | Example | Checked by |
 |---|---|---|
-| GIT-1 | Author and committer are Omar; no trailers | `guard_bash.py`, review |
+| GIT-1 | Author and committer are Omar; no trailers | `tools/commit_msg_check.py`, review |
 | GIT-2 | `Robots: a 5xx robots.txt blocks the host until it recovers` | `commit_msg_check.py` |
 | GIT-3 | The pipeline rename is a series: add aliases, move each stage, remove aliases | review, commit size check |

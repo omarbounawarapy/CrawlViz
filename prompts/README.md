@@ -6,8 +6,8 @@ Each prompt the crawler sends to a language model lives here as one file,
 
 The prompts in use today are still in `models/prompts.py` and
 `src/crawlviz/nlp/expansion_prompt_builder.py`. They move here one at a time.
-A move changes how the prompt is rendered, so it needs a golden replay and
-research-scientist sign-off. Nothing in this folder is sent yet.
+A move changes how the prompt is rendered, so it needs a golden replay and a
+method review. Nothing in this folder is sent yet.
 
 ## File format
 
@@ -61,6 +61,6 @@ No other keys are allowed, so a typo fails at load time.
   contents as canonical JSON). It goes into every call record (`prompt_hash` in
   `llm_calls.jsonl`) and every run manifest. The template's own sha256 is kept too.
 - **Changing a prompt** is a method change: raise `version`, update the golden
-  render tests, run the golden replay, and get research-scientist sign-off.
+  render tests, run the golden replay, and get a method review.
   Once the study protocol exists, prompts do not change during an experiment.
 - Files over 256 KiB are refused.
