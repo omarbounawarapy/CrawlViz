@@ -5,7 +5,6 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 
-from crawlviz.config import ITEMS_DB_PATH
 from crawlviz.events import (
     SHUTDOWN,
     ExportBatchCompletedEvent,
@@ -33,7 +32,8 @@ class ExportSink:
         blueprint_id,
         blueprint,
         event_broker,
-        db_path=ITEMS_DB_PATH,
+        *,
+        db_path,
         batch_size: int = 50,
     ) -> None:
         self.event_broker = event_broker
