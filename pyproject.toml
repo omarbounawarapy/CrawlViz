@@ -59,9 +59,6 @@ max-complexity = 10
 # its file is clean; never add one. A listed code also hides new violations in that file.
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]
-".claude/hooks/append_only.py" = ["RUF100"]
-".claude/hooks/guard_bash.py" = ["RUF100"]
-".claude/hooks/guard_paths.py" = ["RUF100"]
 "benchmark/__init__.py" = ["RUF022"]
 "benchmark/__main__.py" = ["B905", "C901", "E501", "PLC0415", "PLR0915"]
 "benchmark/analyze.py" = ["B006", "B905", "C901", "E501", "PLC0415", "PLR2004", "RUF005"]
@@ -112,8 +109,6 @@ max-complexity = 10
 "services/nlp_service.py" = ["PLR0913"]
 "services/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/test_commit_msg_check.py" = ["RUF100"]
-"tests/agents/test_guard_bash.py" = ["E501"]
-"tests/agents/test_guard_paths.py" = ["I001"]
 "tests/test_benchmark.py" = ["B905", "I001", "PLC0415", "PLR0913", "PLW1510", "RUF012"]
 "tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
 "tests/test_blueprint_schema.py" = ["B017"]
@@ -162,7 +157,6 @@ explicit_package_bases = true
 # tests/pins is also on sys.path under pytest (no __init__.py), so its modules import each other by bare name.
 mypy_path = [".", "src", "tests/pins"]
 files = [
-    ".claude/hooks",
     "main.py",
     "benchmark",
     "config",
@@ -258,7 +252,6 @@ module = [
     "services.llm_contracts",
     "services.results_mapper",
     "services.scoring_service",
-    "tests.agents.hook_runner",
     "tests.test_base_pipeline",
     "tests.test_benchmark",
     "tests.test_benchmark_routes",

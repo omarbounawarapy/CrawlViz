@@ -223,7 +223,7 @@ def check_python(python_files: list[Path], tooling_changed: bool) -> bool:
     ok &= run([*PYTHON_M, "mypy"], ROOT)
     tests = [] if tooling_changed else python_tests_for(python_files)
     if tests or tooling_changed:
-        # Slow tests run in `make check` and CI; the stop hook has a 600 s limit.
+        # Slow tests run in `make check` and CI; this run stays quick.
         # Exit code 5 means every selected test was slow, which is not a failure.
         selected = [str(t.relative_to(ROOT)) for t in tests]
         ok &= run(

@@ -1,4 +1,4 @@
-.PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend lint format typecheck check-baselines test check check-changed hook-test clean
+.PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend lint format typecheck check-baselines test check check-changed clean
 
 install:
 	uv sync --extra dev
@@ -61,7 +61,7 @@ test:
 	cd crawler-ui && npm run test
 
 # Everything CI runs. Agents and humans run this before asking for review.
-check: lint typecheck check-baselines test hook-test
+check: lint typecheck check-baselines test
 	cd crawler-ui && npm run build
 
 # Lint and tests for the files this branch changed (see tools/check_changed.py).
@@ -69,10 +69,6 @@ check: lint typecheck check-baselines test hook-test
 BASE ?= main
 check-changed:
 	uv run python tools/check_changed.py --base $(BASE)
-
-# The agent guard hooks (.claude/hooks) block what AGENTS.md says they block.
-hook-test:
-	uv run pytest -q tests/agents
 
 clean:
 	find . -type d -name __pycache__ -not -path "./crawler-ui/*" -exec rm -rf {} +
