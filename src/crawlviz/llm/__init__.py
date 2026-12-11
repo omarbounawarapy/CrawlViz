@@ -22,12 +22,23 @@ from .json_output import (
     validate_llm_output,
 )
 from .key_manager import KeyManager
+from .llm_context import LlmContext
+from .llm_contracts import (
+    VALID_RELEVANCE_TYPES,
+    ExpansionSeeds,
+    Outcomes,
+    ScoredLink,
+    parse_expansion_seeds,
+    parse_scored_link,
+)
 from .llm_handler import LlmHandler, RetryPolicy
 from .llm_status import LlmState, LlmStatusTracker, RecentCalls, llm_facts, llm_state
 from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
 from .prompt_registry import PromptFileError, PromptRegistry, RenderedPrompt
+from .prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, PromptBuilder
+from .traced_llm_handler import TracedLlmHandler
 from .types import (
     LLM_CALL_RECORD_SCHEMA_VERSION,
     CallOutcome,
@@ -46,11 +57,15 @@ from .types import (
 __all__ = [
     "LLM_CALLS_FILE_NAME",
     "LLM_CALL_RECORD_SCHEMA_VERSION",
+    "SCORING_RULES",
+    "SCORING_SYSTEM_PROMPT",
+    "VALID_RELEVANCE_TYPES",
     "AnthropicTranslator",
     "CallBudget",
     "CallOutcome",
     "ChatRole",
     "CostTable",
+    "ExpansionSeeds",
     "GeminiTranslator",
     "GroqTranslator",
     "KeyManager",
@@ -60,6 +75,7 @@ __all__ = [
     "LlmCallRecorder",
     "LlmCallTotals",
     "LlmClient",
+    "LlmContext",
     "LlmHandler",
     "LlmMessage",
     "LlmOutputError",
@@ -72,20 +88,26 @@ __all__ = [
     "NvidiaTranslator",
     "OpenAITranslator",
     "OpenRouterTranslator",
+    "Outcomes",
+    "PromptBuilder",
     "PromptFileError",
     "PromptRegistry",
     "RecentCalls",
     "RenderedPrompt",
     "RepairCall",
     "RetryPolicy",
+    "ScoredLink",
     "TokenUsage",
+    "TracedLlmHandler",
     "ValidatedOutput",
     "default_llm_endpoints",
     "llm_facts",
     "llm_state",
     "load_cost_table",
     "parse_and_validate",
+    "parse_expansion_seeds",
     "parse_llm_json",
+    "parse_scored_link",
     "render_messages",
     "validate_llm_output",
 ]

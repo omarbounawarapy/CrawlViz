@@ -51,7 +51,7 @@ METHOD_FILES = (
     "services/space_bootstrap.py",
     "services/scoring_service.py",
     "services/results_mapper.py",
-    "models/prompts.py",
+    "src/crawlviz/llm/prompts.py",
     "prompts/**",
     "src/crawlviz/priority/**",
     "src/crawlviz/score/**",

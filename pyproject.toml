@@ -85,7 +85,7 @@ max-complexity = 10
 "src/crawlviz/shared/log_writer.py" = ["UP017"]
 "main.py" = ["I001"]
 "models/links_extractor.py" = ["SIM108"]
-"models/prompts.py" = ["RUF001"]
+"src/crawlviz/llm/prompts.py" = ["RUF001"]
 "src/crawlviz/nlp/embedding_engine.py" = ["PLC0415"]
 "src/crawlviz/nlp/feature_extractor.py" = ["PLR0913", "PLR2004"]
 "src/crawlviz/nlp/space_updater.py" = ["SIM105", "UP041"]
@@ -248,7 +248,7 @@ module = [
     "routes.templates",
     "routes.validation",
     "routes.validation_db",
-    "services.llm_contracts",
+    "crawlviz.llm.llm_contracts",
     "services.results_mapper",
     "services.scoring_service",
     "tests.test_base_pipeline",
@@ -291,7 +291,7 @@ module = [
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
     "crawlviz.shared.trace_emitter",
-    "traceability.traced_llm_handler",
+    "crawlviz.llm.traced_llm_handler",
     "crawlviz.shared.traced_network_client",
     "ui_bridge.crawl_state_snapshot",
     "ui_bridge.event_recorder",

@@ -5,8 +5,10 @@ import json
 import subprocess
 from pathlib import Path
 
+import crawlviz.llm.prompts as scoring_prompts
+
 RUBRIC = Path(__file__).with_name("rubric.md")
-PROMPTS = Path(__file__).resolve().parent.parent / "models" / "prompts.py"
+PROMPTS = Path(scoring_prompts.__file__)
 
 
 def file_sha256(path: Path) -> str:
