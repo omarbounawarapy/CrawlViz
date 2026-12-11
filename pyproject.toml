@@ -84,7 +84,7 @@ max-complexity = 10
 "src/crawlviz/llm/key_manager.py" = ["PLR2004"]
 "src/crawlviz/shared/log_writer.py" = ["UP017"]
 "main.py" = ["I001"]
-"models/links_extractor.py" = ["SIM108"]
+"src/crawlviz/extract/links_extractor.py" = ["SIM108"]
 "src/crawlviz/llm/prompts.py" = ["RUF001"]
 "src/crawlviz/nlp/embedding_engine.py" = ["PLC0415"]
 "src/crawlviz/nlp/feature_extractor.py" = ["PLR0913", "PLR2004"]
@@ -93,7 +93,7 @@ max-complexity = 10
 "pipelines/debug_log_sink.py" = ["I001", "PLR0913", "RUF010"]
 "pipelines/export_sink.py" = ["PLR0911", "PLR0913", "PLW2901", "SIM105"]
 "pipelines/prioritize_stage.py" = ["PLR0913"]
-"pipelines/extract_stage.py" = ["I001"]
+"src/crawlviz/extract/extract_stage.py" = ["I001"]
 "src/crawlviz/fetch/fetch_stage.py" = ["PLR0913"]
 "src/crawlviz/fetch/retry_stage.py" = ["PLR0913"]
 "pipelines/score_stage.py" = ["I001", "PLR0913"]
@@ -215,7 +215,7 @@ module = [
     "crawlviz.shared.link",
     "crawlviz.shared.network_client",
     "crawlviz.shared.node",
-    "models.item_extractor",
+    "crawlviz.extract.item_extractor",
     "crawlviz.nlp.buffer_manager",
     "crawlviz.nlp.embedding_engine",
     "crawlviz.nlp.expansion_prompt_builder",
@@ -223,22 +223,22 @@ module = [
     "crawlviz.nlp.space_updater",
     "crawlviz.nlp.vector_space",
     "crawlviz.events.base_pipeline",
-    "pipelines.canonicalize_stage",
+    "crawlviz.extract.canonicalize_stage",
     "crawlviz.events.stage_contracts",
     "pipelines.debug_log_sink",
     "pipelines.export_sink",
-    "pipelines.filter_stage",
+    "crawlviz.extract.filter_stage",
     "crawlviz.shared.frontier_queue",
     "pipelines.crawl_log_sink",
     "pipelines.prioritize_stage",
-    "pipelines.extract_stage",
+    "crawlviz.extract.extract_stage",
     "crawlviz.fetch.fetch_stage",
     "crawlviz.fetch.retry_stage",
     "crawlviz.fetch.robots",
     "pipelines.score_stage",
     "pipelines.stop_controller",
     "pipelines.storage_sink",
-    "pipelines.transform_stage",
+    "crawlviz.extract.transform_stage",
     "crawlviz.priority.strategy",
     "routes.benchmark",
     "routes.config",
