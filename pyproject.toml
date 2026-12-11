@@ -160,7 +160,6 @@ files = [
     "benchmark",
     "config",
     "core",
-    "models",
     "pipelines",
     "routes",
     "src/crawlviz",
@@ -303,7 +302,7 @@ ignore_errors = true
 [tool.importlinter]
 root_packages = [
     "crawlviz",
-    "benchmark", "config", "core", "models", "pipelines",
+    "benchmark", "config", "core", "pipelines",
     "routes", "ui_bridge",
 ]
 
@@ -327,6 +326,6 @@ source_modules = [
     "crawlviz.nlp",
 ]
 forbidden_modules = [
-    "benchmark", "config", "core", "models", "pipelines",
+    "benchmark", "config", "core", "pipelines",
     "routes", "ui_bridge",
 ]
