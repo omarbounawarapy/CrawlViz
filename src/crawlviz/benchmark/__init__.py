@@ -4,6 +4,15 @@ on a graph that never changes, and compare what they fetch.
 See benchmark/README.md.
 """
 
+from crawlviz.benchmark.audit_annotations import (
+    HUMAN_LABELS,
+    UnknownAnnotatorError,
+    UnknownAuditItemError,
+    annotation_items,
+    label_file,
+    save_label,
+    scoring_inputs,
+)
 from crawlviz.benchmark.audit_score import audit_result, labels_of
 from crawlviz.benchmark.experiment_files import (
     ExperimentFileError,
@@ -29,6 +38,13 @@ from crawlviz.benchmark.results import RunRecord
 from crawlviz.benchmark.runner import RunResult, run_policy
 
 __all__ = [
+    "HUMAN_LABELS",
+    "UnknownAnnotatorError",
+    "UnknownAuditItemError",
+    "annotation_items",
+    "label_file",
+    "save_label",
+    "scoring_inputs",
     "POLICIES",
     "ExperimentFileError",
     "FrozenGraph",

@@ -110,7 +110,7 @@ def test_job_flags_are_whitelisted():
 
 
 def test_second_annotator_labels_only_the_first_items(client, monkeypatch):
-    monkeypatch.setattr(bm, "SECOND_ANNOTATOR_ITEMS", 1)
+    monkeypatch.setattr("crawlviz.benchmark.audit_annotations.SECOND_ANNOTATOR_ITEMS", 1)
     assert [i["id"] for i in client.get("/benchmark/audit?annotator=2").json()["items"]] == ["1"]
     assert client.put("/benchmark/audit/2?annotator=2", json={"human_label": 1}).status_code == 404
     client.put("/benchmark/audit/1?annotator=1", json={"human_label": 0})
