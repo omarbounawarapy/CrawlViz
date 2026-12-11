@@ -156,7 +156,6 @@ mypy_path = [".", "src", "tests/pins"]
 files = [
     "main.py",
     "benchmark",
-    "routes",
     "src/crawlviz",
     "tests",
     "tools",
@@ -297,7 +296,6 @@ ignore_errors = true
 root_packages = [
     "crawlviz",
     "benchmark",
-    "routes",
 ]
 
 [[tool.importlinter.contracts]]
