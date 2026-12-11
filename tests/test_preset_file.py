@@ -7,9 +7,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
 from crawlviz.config import RuntimePaths
-from routes import config_support
 
 PRESET_VALUES = {"fetch": {"min_delay": 4.0}}
 

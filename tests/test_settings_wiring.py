@@ -9,10 +9,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.config as config_routes
-from routes import config_support
-from routes.session_token import get_session_token
-import routes.run as run_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
+from crawlviz.api.session_token import get_session_token
+import crawlviz.api.run as run_routes
 from crawlviz.config import settings_store as store
 from crawlviz.config import RuntimePaths
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS

@@ -7,10 +7,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
 from crawlviz.config import RuntimePaths
 from crawlviz.config import settings_store as store
-from routes import config_support
 
 # A file written before the pipeline sections were renamed (`requests` is now `fetch`).
 OLD_FORMAT_UPLOAD = {"schema_version": 1, "pipelines": {"requests": {"workers": 3}}}

@@ -9,10 +9,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig
-from routes import config_support
 
 FAKE_KEY = "FAKEKEY-0123456789"
 REFUSED_ENDPOINT = f"https://user:hunter2@api.example/v1?key={FAKE_KEY}"

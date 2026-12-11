@@ -14,13 +14,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import run as run_routes
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import Crawler
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway
-from routes import run as run_routes
 from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 STARTUP_WAIT_SECONDS = 10

@@ -8,10 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-from crawlviz.api import schemas
+from crawlviz.api import config_support, health, schemas
+from crawlviz.api.session_token import get_session_token
 from crawlviz.config import RuntimePaths
-from routes import config_support, health
-from routes.session_token import get_session_token
 
 SKIP_WHEN_ROOT = pytest.mark.skipif(
     hasattr(os, "geteuid") and os.geteuid() == 0, reason="root can write anywhere"

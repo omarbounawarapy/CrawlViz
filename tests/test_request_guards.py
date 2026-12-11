@@ -4,8 +4,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api.request_guards import RequestGuardMiddleware, host_name
 from main import app
-from routes.request_guards import RequestGuardMiddleware, host_name
 
 UI_ORIGIN = "http://localhost:5173"
 JSON_HEADERS = {"Content-Type": "application/json"}

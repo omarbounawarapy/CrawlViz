@@ -11,7 +11,7 @@ import pytest
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
-from routes import benchmark_jobs
+from crawlviz.api import benchmark_jobs
 
 FAKE_KEY = "FAKEKEY-0123456789"
 

@@ -7,7 +7,7 @@ project report's architecture chapters, wires them together through one
 :class:`~crawlviz.crawl.event_broker.EventBroker`, and runs them concurrently
 until a stop condition fires and every pipeline has drained (see
 ``crawlviz.crawl.stop_controller``), or until the task is cancelled from
-outside (the manual STOP endpoint in ``routes.run``).
+outside (the manual STOP endpoint in ``crawlviz.api.run``).
 """
 
 import asyncio

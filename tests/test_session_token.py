@@ -4,14 +4,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from main import app
-from routes import session_token
-from routes.session_token import (
+from crawlviz.api import session_token
+from crawlviz.api.session_token import (
     TOKEN_ENV_VAR,
     SessionTokenMiddleware,
     authorization_matches,
     get_session_token,
 )
+from main import app
 
 
 @pytest.fixture(autouse=True)

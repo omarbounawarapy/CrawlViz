@@ -8,13 +8,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import run as run_routes
 from crawlviz.api.schemas import (
     CrawlStatusReply,
     LlmCallsSnapshot,
 )
 from crawlviz.contracts import initial_board
 from crawlviz.llm import CallBudget
-from routes import run as run_routes
 
 ADDED_BY_THE_BOARD = {"crawl_state", "crawl_id", "board"}
 

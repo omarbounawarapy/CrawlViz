@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from crawlviz.api import config_support
+from crawlviz.api.session_token import TOKEN_ENV_VAR
 from crawlviz.config import RuntimePaths
 from main import app
-from routes import config_support
-from routes.session_token import TOKEN_ENV_VAR
 
 FAKE_KEY = "FAKEKEY-0123456789"
 API_TOKEN = "test-session-token"

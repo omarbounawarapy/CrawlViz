@@ -10,9 +10,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
 from crawlviz.config import RuntimePaths, settings_store
-from routes import config_support
 
 PASSWORD = "pw-FAKE-0123"
 FAKE_KEY = "SECRET-FAKE-0123456789"

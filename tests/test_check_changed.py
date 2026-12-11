@@ -401,14 +401,14 @@ class TestTouchesMethod:
             assert tool.touches_method(self.paths(repo, relative)), relative
 
     @pytest.mark.parametrize(
-        "relative", ["routes/run.py", "tests/test_nlp_service.py", "README.md"]
+        "relative", ["src/crawlviz/api/run.py", "tests/test_nlp_service.py", "README.md"]
     )
     def test_other_files_are_not_method_files(self, repo: Path, relative: str) -> None:
         assert not tool.touches_method(self.paths(repo, relative))
 
     def test_one_method_file_among_others_is_enough(self, repo: Path) -> None:
         assert tool.touches_method(
-            self.paths(repo, "routes/run.py", "src/crawlviz/priority/queue.py")
+            self.paths(repo, "src/crawlviz/api/run.py", "src/crawlviz/priority/queue.py")
         )
 
     def test_no_files_do_not_touch_the_method(self, repo: Path) -> None:
@@ -572,7 +572,7 @@ class TestMain:
         self, repo: Path, runs: RecordedRuns, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         git(repo, "commit", "--allow-empty", "-m", "Base")
-        write(repo, "routes/run.py")
+        write(repo, "src/crawlviz/api/run.py")
 
         assert self.run_main(monkeypatch) == 0
         assert [*PYTHON_M, "pytest", "-q", "-m", "pins or method_guard"] not in [

@@ -12,12 +12,12 @@ from typing import Any
 
 import pytest
 
-from routes.config import get_config_schema, get_defaults
+from crawlviz.api.config import get_config_schema, get_defaults
 
 FIXTURES = Path("crawler-ui/src/features/config/fixtures")
 HOW_TO_REFRESH = (
     "the config fixtures are stale; save the output of the route function over the file, "
-    "for example `python -c 'import json; from routes.config import get_defaults; "
+    "for example `python -c 'import json; from crawlviz.api.config import get_defaults; "
     "print(json.dumps(get_defaults(), indent=2))'`, then run Prettier on it"
 )
 

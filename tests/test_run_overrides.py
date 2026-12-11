@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from routes import run as run_routes
+from crawlviz.api import run as run_routes
 
 ENDPOINT_OVERRIDES = [
     {"providers": {"endpoints": {"openai": "http://attacker.example/v1"}}},

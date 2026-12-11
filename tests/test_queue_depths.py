@@ -32,7 +32,7 @@ def test_queue_depths_is_empty_before_a_crawl_has_pipelines():
 
 
 def test_status_reports_queues_only_while_running(monkeypatch):
-    from routes import run as run_routes
+    from crawlviz.api import run as run_routes
 
     class Running:
         def queue_depths(self):

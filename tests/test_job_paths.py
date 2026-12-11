@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from routes import benchmark_jobs as jobs
+from crawlviz.api import benchmark_jobs as jobs
 
 ALLOWED = [
     ("run", {"graph": "benchmark/data/isi.json"}),

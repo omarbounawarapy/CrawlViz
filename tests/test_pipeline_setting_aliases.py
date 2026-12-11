@@ -9,12 +9,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
 from crawlviz.config import RuntimePaths
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import apply_live
-from routes import config_support
 
 OLD_AND_NEW = {"pipelines": {"requests": {"workers": 2}, "fetch": {"workers": 8}}}
 BOTH_NAMES_MESSAGE = "pipelines.requests and pipelines.fetch are the same setting"

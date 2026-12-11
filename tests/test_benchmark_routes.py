@@ -7,8 +7,8 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from routes import benchmark as bm
-from routes import benchmark_jobs as jobs
+from crawlviz.api import benchmark as bm
+from crawlviz.api import benchmark_jobs as jobs
 
 
 @pytest.fixture

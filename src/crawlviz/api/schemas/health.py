@@ -1,7 +1,7 @@
 """Replies of ``GET /health`` and ``GET /ready``.
 
-These are the shapes ``routes/health.py`` returns today, moved here so the OpenAPI document
-and the generated client read them from one place (ADR 5, ADR 12). Until the router imports
+These are the shapes ``src/crawlviz/api/health.py`` returns today, moved here so the OpenAPI
+document and the generated client read them from one place (ADR 5, ADR 12). Until the router imports
 them, ``tests/contracts/test_api_schemas.py`` checks the two copies stay the same.
 """
 

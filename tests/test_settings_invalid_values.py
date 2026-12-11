@@ -7,11 +7,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-import routes.config as config_routes
+import crawlviz.api.config as config_routes
+from crawlviz.api import config_support
+from crawlviz.api import run as run_routes
 from crawlviz.config import RuntimePaths
 from crawlviz.config import settings_store as store
-from routes import config_support
-from routes import run as run_routes
 
 INVALID_STORED = '{"fetch": {"min_delay": "slow"}}'
 

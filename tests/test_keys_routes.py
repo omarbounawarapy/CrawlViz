@@ -9,10 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+from crawlviz.api import config_support
+from crawlviz.api.session_token import get_session_token
 from crawlviz.config import RuntimePaths
 from crawlviz.llm.key_manager import KEYS_FILE_MODE
-from routes import config_support
-from routes.session_token import get_session_token
 
 FAKE_SECRET = "gsk_ThisIsAFakeKeyForTests1234567890"
 

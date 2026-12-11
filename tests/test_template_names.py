@@ -7,14 +7,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import run as run_routes
+from crawlviz.api import templates as template_routes
 from crawlviz.config.template_names import (
     InvalidTemplateNameError,
     resolve_template_path,
     validate_template_name,
 )
 from crawlviz.crawl import Crawler
-from routes import run as run_routes
-from routes import templates as template_routes
 
 CRAWL_ID = re.compile(r"[A-Za-z0-9_-]+")
 HOSTILE_NAMES = [

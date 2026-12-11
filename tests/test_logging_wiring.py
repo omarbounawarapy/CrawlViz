@@ -11,14 +11,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+from crawlviz.api import config_support
+from crawlviz.api.session_token import get_session_token
 from crawlviz.config import RuntimePaths
 from crawlviz.config.paths import KEYS_FILE_NAME
 from crawlviz.crawl import BootStrapper, Crawler
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.shared import REDACTED, clear_registered_secrets, redact_secrets
 from crawlviz.shared.logging_setup import JsonLineFormatter, get_log_ids
-from routes import config_support
-from routes.session_token import get_session_token
 
 API_KEY = "gsk_ThisIsAFakeKeyForTests1234567890"
 

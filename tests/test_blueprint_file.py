@@ -7,8 +7,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.run as run_routes
-import routes.templates as template_routes
+import crawlviz.api.run as run_routes
+import crawlviz.api.templates as template_routes
 from crawlviz.crawl import BootStrapper
 
 NEWER_VERSION = 99

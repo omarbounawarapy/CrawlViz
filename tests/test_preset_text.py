@@ -3,7 +3,7 @@ the numbers cannot disagree (the frugal "a tenth" wording did, once)."""
 
 import pytest
 
-from routes import config_presets as presets
+from crawlviz.api import config_presets as presets
 
 
 @pytest.mark.parametrize("name", sorted(presets.BUILTIN_PRESETS))

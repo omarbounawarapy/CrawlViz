@@ -9,10 +9,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import run as run_routes
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import find_preflight_problems
-from routes import run as run_routes
 
 PROVIDER = "groq"
 DUMMY_KEY = "dummy-key-for-tests-0000"

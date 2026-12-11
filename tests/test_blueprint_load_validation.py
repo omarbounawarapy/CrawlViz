@@ -4,8 +4,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routes.run as run_routes
-import routes.templates as template_routes
+import crawlviz.api.run as run_routes
+import crawlviz.api.templates as template_routes
 from crawlviz.config.blueprint_schema import BlueprintSchemaError, validate_blueprint
 from crawlviz.crawl import BootStrapper
 

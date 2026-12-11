@@ -6,9 +6,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import run as run_routes
 from crawlviz.llm import CallBudget
 from crawlviz.telemetry import StatusBoard
-from routes import run as run_routes
 
 
 @pytest.fixture

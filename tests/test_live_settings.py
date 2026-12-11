@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
-from routes.session_token import get_session_token
+from crawlviz.api.session_token import get_session_token
 
 # The API refuses any Host but a local one, and TestClient's default is "testserver".
 LOCAL_API_URL = "http://localhost:8000"
@@ -51,7 +51,7 @@ def test_rejects_non_live_and_invalid_without_side_effects():
 def test_patch_live_route_without_crawl_is_409(monkeypatch):
     from fastapi.testclient import TestClient
     from main import app
-    from routes import run as run_routes
+    from crawlviz.api import run as run_routes
 
     monkeypatch.setattr(run_routes, "_current_crawler", None)
     client = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())
@@ -63,7 +63,7 @@ def test_patch_live_route_applies_to_running_crawler(monkeypatch):
     from fastapi.testclient import TestClient
     from crawlviz.crawl import Crawler
     from main import app
-    from routes import run as run_routes
+    from crawlviz.api import run as run_routes
 
     crawler = Crawler("x.json")
     crawler._pipelines = _pipes()
