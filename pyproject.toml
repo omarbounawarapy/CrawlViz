@@ -127,7 +127,6 @@ max-complexity = 10
 "tests/test_url_identity.py" = ["PLC0415"]
 "tools/gen_explainer_fixtures.py" = ["PLC0415"]
 "tools/nlp_eval.py" = ["B905", "E501", "N806", "PLC0415", "RUF100"]
-"traceability/__init__.py" = ["RUF022"]
 "src/crawlviz/shared/trace_emitter.py" = ["SIM102"]
 "src/crawlviz/shared/llm_trace_events.py" = ["N801"]
 "src/crawlviz/shared/network_trace_events.py" = ["N801"]
@@ -168,7 +167,6 @@ files = [
     "src/crawlviz",
     "tests",
     "tools",
-    "traceability",
     "ui_bridge",
 ]
 
@@ -307,7 +305,7 @@ ignore_errors = true
 root_packages = [
     "crawlviz",
     "benchmark", "config", "core", "models", "pipelines",
-    "routes", "services", "traceability", "ui_bridge",
+    "routes", "services", "ui_bridge",
 ]
 
 [[tool.importlinter.contracts]]
@@ -331,5 +329,5 @@ source_modules = [
 ]
 forbidden_modules = [
     "benchmark", "config", "core", "models", "pipelines",
-    "routes", "services", "traceability", "ui_bridge",
+    "routes", "services", "ui_bridge",
 ]
