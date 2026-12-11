@@ -72,7 +72,7 @@ class DebugLogSink(BasePipeline):
 
         except Exception as e:
             await self.log_writer.write_log(
-                f"[DEBUG_ERROR] event={type(event).__name__} error={str(e)}"
+                f"[DEBUG_ERROR] event={type(event).__name__} error={e!s}"
             )
 
     # =========================================================
