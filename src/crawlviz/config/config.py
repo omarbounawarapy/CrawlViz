@@ -1,10 +1,9 @@
-"""Central configuration for the CrawlViz backend.
+"""Process-wide constants for the backend: file locations, the API server's allowed
+origins and hosts, the semantic space store and the default stop conditions.
 
-Everything here is a plain module-level constant so the rest of the
-codebase can do ``from config import X`` without carrying a settings
-object around. Filesystem roots are ``pathlib.Path`` instances; anything
-that plausibly needs to differ between environments (currently just the
-CORS origin) can be overridden with an environment variable.
+Settings a user can change live in the domain sections (`crawlviz/<domain>/settings.py`)
+and `RuntimeConfig`. Values here that may differ per environment read an environment
+variable.
 """
 
 import os
