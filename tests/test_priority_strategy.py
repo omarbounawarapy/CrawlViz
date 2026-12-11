@@ -187,7 +187,7 @@ class TestPipelinePriorityScale:
 
     @staticmethod
     def _pipe():
-        from pipelines import PrioritizeStage
+        from crawlviz.priority import PrioritizeStage
 
         return PrioritizeStage(storage=None, event_broker=None)
 
