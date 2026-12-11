@@ -1,0 +1,191 @@
+"""The one current crawl: start it, stop it, and say where it is in its life.
+
+Only one crawl runs at a time. A stop works in two phases: the crawl is asked to stop the
+way a stop condition does (a StopCrawlEvent, see ``stop_controller.py``), so every stage
+drains and flushes, and the controller waits for it to end; only if it does not end in time
+is the task cancelled, and the controller waits for its cleanup too. Cancellation works even
+when a stage is stuck mid-request, and the crawl's own cleanup (``crawler.py``) still runs.
+
+How the last crawl ended (finished, stopped or failed, with a plain-words message for a
+failure) is kept until the next one starts, with its id and final status board. The
+controller never imports the web layer: the API routes parse a request, call it and map
+the result (ADR 12).
+"""
+
+import asyncio
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from typing import Any, Literal, Protocol
+
+from crawlviz.contracts import CrawlState, StatusBoardSnapshot
+
+logger = logging.getLogger(__name__)
+
+# How long past the crawl's own shutdown grace a requested stop may take before the task is
+# cancelled.
+STOP_DRAIN_MARGIN_SECONDS = 5.0
+# How long a cancelled crawl gets to run its cleanup.
+CANCEL_CLEANUP_SECONDS = 10.0
+
+EndState = Literal["finished", "stopped", "failed"]
+
+
+class RunnableCrawl(Protocol):
+    """What the controller needs from a crawl; `Crawler` has it, and so do test doubles."""
+
+    async def start(self) -> None: ...
+
+
+CrawlFactory = Callable[[], RunnableCrawl]
+
+
+class CrawlAlreadyRunningError(RuntimeError):
+    """A crawl was started while another one runs."""
+
+    def __init__(self) -> None:
+        super().__init__("A crawl is already running")
+
+
+@dataclass(frozen=True)
+class CrawlOutcome:
+    """How the last crawl ended, with the id and the final status board of that crawl."""
+
+    template: str
+    state: EndState
+    error_type: str | None = None
+    message: str | None = None
+    crawl_id: str | None = None
+    board: StatusBoardSnapshot | None = None
+
+
+@dataclass(frozen=True)
+class StopResult:
+    """What a stop request did: `graceful` is None when nothing was running."""
+
+    stopped: bool
+    graceful: bool | None = None
+
+
+def failed_outcome(template_name: str, error: Exception) -> CrawlOutcome:
+    """A failure in plain words. The exception text stays in the log: it can hold URLs or
+    keys, which must not reach the UI."""
+    error_type = type(error).__name__
+    return CrawlOutcome(
+        template=template_name,
+        state="failed",
+        error_type=error_type,
+        message=(
+            f"The crawl of {template_name} stopped because of an internal error ({error_type}). "
+            "The backend log has the details. Fix the cause, then start the crawl again."
+        ),
+    )
+
+
+def crawl_identity(crawl: object) -> tuple[str | None, StatusBoardSnapshot | None]:
+    """The crawl's id and its status board as it is now; None for what the crawl lacks."""
+    status_board = getattr(crawl, "status_board", None)
+    return (
+        getattr(crawl, "crawl_id", None),
+        status_board.snapshot() if status_board is not None else None,
+    )
+
+
+async def _ended_within(task: "asyncio.Task[None]", seconds: float) -> bool:
+    """Wait for `task` to end, without raising whatever it ended with."""
+    done, _ = await asyncio.wait({task}, timeout=seconds)
+    return bool(done)
+
+
+class CrawlController:
+    """Holds the current crawl, its task and how the last one ended.
+
+    Args:
+        stop_drain_margin_seconds: Time past the crawl's shutdown grace a stop may take
+            before the task is cancelled.
+        cancel_cleanup_seconds: Time a cancelled crawl gets to run its cleanup.
+    """
+
+    def __init__(
+        self,
+        *,
+        stop_drain_margin_seconds: float = STOP_DRAIN_MARGIN_SECONDS,
+        cancel_cleanup_seconds: float = CANCEL_CLEANUP_SECONDS,
+    ) -> None:
+        self.stop_drain_margin_seconds = stop_drain_margin_seconds
+        self.cancel_cleanup_seconds = cancel_cleanup_seconds
+        self.task: asyncio.Task[None] | None = None
+        # Any: the live Crawler, whose optional parts (status board, budget, queues, live
+        # settings, key manager) are read with getattr so test doubles may leave them out.
+        self.crawl: Any = None
+        self.last_outcome: CrawlOutcome | None = None
+        self.stop_requested = False
+
+    @property
+    def running(self) -> bool:
+        return self.task is not None and not self.task.done()
+
+    def state(self) -> CrawlState:
+        """Where the crawl is in its life: the end state of the last one when none runs."""
+        if self.running:
+            if self.stop_requested:
+                return "stopping"
+            return "running" if self.crawl is not None else "starting"
+        return self.last_outcome.state if self.last_outcome is not None else "idle"
+
+    def refuse_if_running(self) -> None:
+        """Raises:
+        CrawlAlreadyRunningError: If a crawl is running."""
+        if self.running:
+            raise CrawlAlreadyRunningError
+
+    def start(self, template_name: str, build: CrawlFactory) -> None:
+        """Start a crawl built by `build`, which runs inside the crawl's task, so a crawl
+        that cannot be built ends as a failed outcome like any other failure.
+
+        Raises:
+            CrawlAlreadyRunningError: If a crawl is running.
+        """
+        self.refuse_if_running()
+        self.last_outcome = None
+        self.stop_requested = False
+        self.task = asyncio.create_task(self.run(template_name, build))
+
+    async def run(self, template_name: str, build: CrawlFactory) -> None:
+        """Build and run one crawl, then record how it ended. Never raises."""
+        outcome = CrawlOutcome(template_name, "finished")
+        try:
+            self.crawl = build()
+            await self.crawl.start()
+            if self.stop_requested:
+                outcome = CrawlOutcome(template_name, "stopped")
+        except asyncio.CancelledError:
+            outcome = CrawlOutcome(template_name, "stopped")
+        except Exception as error:
+            logger.exception("Crawler failed for template '%s'", template_name)
+            outcome = failed_outcome(template_name, error)
+        finally:
+            crawl_id, board = crawl_identity(self.crawl)
+            self.crawl = None
+            self.last_outcome = replace(outcome, crawl_id=crawl_id, board=board)
+
+    async def stop(self) -> StopResult:
+        """Ask the crawl to stop and wait for it; cancel it if it does not end in time."""
+        task = self.task
+        if task is None or task.done():
+            return StopResult(stopped=False)
+        self.stop_requested = True
+        crawl = self.crawl
+        if crawl is not None and await crawl.request_stop():
+            drain_seconds = crawl.config.run.shutdown_grace + self.stop_drain_margin_seconds
+            if await _ended_within(task, drain_seconds):
+                return StopResult(stopped=True, graceful=True)
+            logger.warning(
+                "Crawl did not end within %.0fs of a stop request; cancelling", drain_seconds
+            )
+        task.cancel()
+        if not await _ended_within(task, self.cancel_cleanup_seconds):
+            logger.error(
+                "Crawl is still running %.0fs after it was cancelled", self.cancel_cleanup_seconds
+            )
+        return StopResult(stopped=task.done(), graceful=False)

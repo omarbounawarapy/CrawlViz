@@ -1,10 +1,19 @@
-"""Running a crawl: the composition root, the stage registry, the event broker, live
-settings, the stop controller, blueprint bootstrapping and the run preflight.
+"""Running a crawl: the crawl controller, the composition root, the stage registry, the
+event broker, live settings, the stop controller, blueprint bootstrapping and the run
+preflight.
 
 Other areas import from `crawlviz.crawl`, never from a module inside it (ARCH-2).
 """
 
 from .boot_strapper import BootStrapper
+from .crawl_controller import (
+    CrawlAlreadyRunningError,
+    CrawlController,
+    CrawlOutcome,
+    StopResult,
+    crawl_identity,
+    failed_outcome,
+)
 from .crawler import Crawler
 from .event_broker import EventBroker
 from .event_registry import EventRegistry
@@ -18,6 +27,9 @@ __all__ = [
     "LIVE_BINDINGS",
     "STAGES",
     "BootStrapper",
+    "CrawlAlreadyRunningError",
+    "CrawlController",
+    "CrawlOutcome",
     "Crawler",
     "EventBroker",
     "EventRegistry",
@@ -26,8 +38,11 @@ __all__ = [
     "StageSpec",
     "StopConditions",
     "StopController",
+    "StopResult",
     "apply_live",
     "build_stages",
+    "crawl_identity",
+    "failed_outcome",
     "find_preflight_problems",
     "live_fields",
     "priority_strategy_name",
