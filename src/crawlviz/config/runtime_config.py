@@ -48,7 +48,7 @@ from crawlviz.fetch import FetchConfig, RetryConfig
 from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.nlp import EmbeddingConfig, NlpConfig
-from crawlviz.priority import PriorityConfig
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, STRATEGY_REGISTRY, PriorityConfig
 from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
 from crawlviz.storage import ExportConfig
 
@@ -126,11 +126,11 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Raising it keeps more doubtful links for the LLM, so the crawl explores more and spends more calls.",
     )
     default_priority_strategy: str = settings_field(
-        _config.DEFAULT_PRIORITY_STRATEGY,
+        DEFAULT_PRIORITY_STRATEGY,
         "Priority strategy used when a blueprint doesn't specify one.",
         "Priority",
         "select",
-        options=["aggressive", "balanced", "exploration"],
+        options=list(STRATEGY_REGISTRY),
         effect="Sets how the queue is ordered when a blueprint does not pick a strategy. Chosen with the cards above the weights.",
     )
 

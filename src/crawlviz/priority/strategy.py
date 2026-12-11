@@ -142,6 +142,9 @@ STRATEGY_REGISTRY: dict[str, StrategyFn] = {
     "exploration": exploration,
 }
 
+# The strategy a crawl uses when its blueprint does not pick one.
+DEFAULT_PRIORITY_STRATEGY = "balanced"
+
 
 def get_strategy(name: str, weights: dict[str, float] | None = None) -> StrategyFn:
     """Resolve a strategy by name; `weights` replaces its built-in feature

@@ -21,7 +21,7 @@ from typing import Any
 
 import pydantic
 
-from crawlviz.config.config import DEFAULT_PRIORITY_STRATEGY
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY
 
 from crawlviz.config.blueprint_schema import (
     ALLOWED_EXPORT_TYPES,
@@ -239,7 +239,7 @@ class BlueprintTranslator:
             if sk not in sc:
                 raise BlueprintValidationError(f"stop_conditions is missing required key {sk!r}.")
         # priority_strategy is optional -- falls back to
-        # config.DEFAULT_PRIORITY_STRATEGY when omitted -- but if the
+        # DEFAULT_PRIORITY_STRATEGY when omitted -- but if the
         # user did supply one, it must be a real src/crawlviz/priority/strategy.py entry.
         if "priority_strategy" in sc:
             _validate_priority_strategy(sc["priority_strategy"])

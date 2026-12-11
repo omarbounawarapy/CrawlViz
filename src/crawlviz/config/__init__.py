@@ -1,3 +1,4 @@
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY
 from crawlviz.nlp import (
     BUFFER_MAX_SIZE,
     EMBEDDING_BACKEND,
@@ -14,7 +15,6 @@ from .config import (
     CORS_ORIGIN_REGEX,
     CORS_ORIGINS,
     DEBUG,
-    DEFAULT_PRIORITY_STRATEGY,
     EXPORT_PATH,
     HIGH_SCORE_LLM_FRACTION,
     HIGH_SCORE_RANDOM_FRACTION,

@@ -90,8 +90,6 @@ PERCENTILE_MIN_LINKS: int = 10
 MAX_LLM_LINKS_PER_NODE: int = 60
 
 
-DEFAULT_PRIORITY_STRATEGY: str = "balanced"
-
 # Stop conditions a blueprint gets when it does not set its own: a crawl that ends on
 # its own after a modest, bounded amount of work (ETH-1).
 DEFAULT_MAX_NODES: int = 500

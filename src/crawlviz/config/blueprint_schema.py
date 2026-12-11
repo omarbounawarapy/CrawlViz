@@ -43,10 +43,9 @@ from crawlviz.config.config import (
     DEFAULT_MAX_DEPTH,
     DEFAULT_MAX_DURATION_SECONDS,
     DEFAULT_MAX_NODES,
-    DEFAULT_PRIORITY_STRATEGY,
 )
 from crawlviz.config.extraction_profiles import ProfileError, resolve_profile_fields
-from crawlviz.priority.strategy import STRATEGY_REGISTRY
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, STRATEGY_REGISTRY
 
 # =========================================================
 # STRICT ENUMERATIONS -- single source of truth
