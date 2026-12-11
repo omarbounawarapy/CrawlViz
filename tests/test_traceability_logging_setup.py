@@ -11,16 +11,12 @@ from crawlviz.shared import (
     REDACTED,
     bind_node,
     clear_registered_secrets,
+    configure_logging,
     get_trace,
+    log_context,
     register_secrets,
 )
-from traceability.logging_setup import (
-    FORMAT_TEXT,
-    LOG_FORMAT_ENV_VAR,
-    configure_logging,
-    get_log_ids,
-    log_context,
-)
+from crawlviz.shared.logging_setup import FORMAT_TEXT, LOG_FORMAT_ENV_VAR, get_log_ids
 
 API_KEY = "gsk_ThisIsAFakeKeyForTests1234567890"
 

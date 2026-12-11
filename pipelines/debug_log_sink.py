@@ -54,17 +54,17 @@ from crawlviz.events import (
     NLP_SimilarityScored,
     NLP_VectorComposed,
 )
-from infrastructure import LogWriter
+from crawlviz.shared import LogWriter
 
 # Trace events
-from traceability.llm_trace_events import (
+from crawlviz.shared import (
     LLM_PromptBuilt,
     LLM_RequestDispatched,
     LLM_RequestFailed,
     LLM_ResponseParsed,
     LLM_ResponseReceived,
 )
-from traceability.network_trace_events import (
+from crawlviz.shared import (
     NET_RequestCreated,
     NET_RequestDispatched,
     NET_RequestFailed,
@@ -80,7 +80,7 @@ class DebugLogSink(BasePipeline):
     ``[TAG] STATUS field=value ...`` log entry, written to a per-crawl
     debug file. This is the granular, high-volume counterpart to
     pipelines.crawl_log_sink's narrative crawl log; see
-    traceability.emitter.TraceEmitter for how trace-event volume is
+    crawlviz.shared.trace_emitter.TraceEmitter for how trace-event volume is
     controlled (TRACE_MODE).
 
     A no-op entirely when `enabled` is False, so it can be always-wired

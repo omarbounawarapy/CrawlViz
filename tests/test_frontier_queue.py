@@ -1,6 +1,5 @@
 from crawlviz.events import SHUTDOWN
-from crawlviz.shared import Node
-from pipelines.frontier_queue import FrontierQueue
+from crawlviz.shared import FrontierQueue, Node
 
 
 def _node(node_id: int, priority: float) -> Node:

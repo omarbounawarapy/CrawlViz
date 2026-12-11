@@ -10,8 +10,8 @@ import pytest
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
-from config.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
 from crawlviz.events import ScoringFailedEvent
+from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
 from pipelines.score_stage import ScoreStage
 
 FAKE_KEY = "FAKEKEY-0123456789"

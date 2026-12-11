@@ -44,7 +44,7 @@ METHOD_FILES = (
     "pipelines/score_stage.py",
     "pipelines/prioritize_stage.py",
     "pipelines/fetch_stage.py",
-    "pipelines/frontier_queue.py",
+    "src/crawlviz/shared/frontier_queue.py",
     "pipelines/retry_stage.py",
     "pipelines/stop_controller.py",
     "services/nlp_service.py",

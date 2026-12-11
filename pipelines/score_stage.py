@@ -4,7 +4,7 @@ import numpy as np
 import logging
 import random
 
-from config.redaction import redact_bounded_text, safe_error_message
+from crawlviz.shared import redact_bounded_text, safe_error_message
 from crawlviz.events import (
     EmptyScoreResultsEvent,
     HighScoreLinksEvent,
@@ -25,7 +25,7 @@ from crawlviz.shared import bind_node
 
 from crawlviz.events import BasePipeline
 from crawlviz.events import Annotator, RelevanceScorer
-from pipelines.frontier_queue import FrontierQueue
+from crawlviz.shared import FrontierQueue
 
 logger = logging.getLogger(__name__)
 

@@ -1,5 +1,4 @@
-from infrastructure.async_file_handler import AsyncFileHandler
-from infrastructure.log_writer import LogWriter
+from crawlviz.shared import AsyncFileHandler, LogWriter
 
 __all__ = [
     "AsyncFileHandler",

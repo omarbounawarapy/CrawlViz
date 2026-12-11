@@ -14,7 +14,7 @@ from crawlviz.events import (
     StopCrawlEvent,
     TransformationCompletedEvent,
 )
-from infrastructure import LogWriter
+from crawlviz.shared import LogWriter
 
 
 class CrawlLogSink(BasePipeline):

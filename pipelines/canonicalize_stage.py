@@ -5,7 +5,7 @@ import os
 from datetime import datetime
 
 from crawlviz.events import BasePipeline, PageFetchedEvent
-from infrastructure.async_file_handler import AsyncFileHandler
+from crawlviz.shared import AsyncFileHandler
 
 logger = logging.getLogger(__name__)
 

@@ -14,7 +14,7 @@ import pytest
 from config.paths import KEYS_FILE_NAME
 from crawlviz.llm.key_manager import KEYS_FILE_MODE, KeyManager
 from crawlviz.shared import REDACTED, clear_registered_secrets
-from traceability.logging_setup import JsonLineFormatter
+from crawlviz.shared.logging_setup import JsonLineFormatter
 
 API_KEY = "gsk_ThisIsAFakeKeyForTests1234567890"
 SECOND_API_KEY = "AIzaSySecondFakeKey0987654321"

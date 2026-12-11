@@ -2,19 +2,19 @@ import time
 import uuid
 from typing import TYPE_CHECKING
 
-from config.redaction import safe_error_message
-from crawlviz.shared import get_trace
-from traceability.llm_trace_events import (
+from crawlviz.shared import (
     LLM_PromptBuilt,
     LLM_RequestDispatched,
     LLM_RequestFailed,
     LLM_ResponseParsed,
     LLM_ResponseReceived,
+    get_trace,
+    safe_error_message,
 )
 
 if TYPE_CHECKING:
     from crawlviz.llm import LlmHandler
-    from traceability.emitter import TraceEmitter
+    from crawlviz.shared import TraceEmitter
 
 
 class TracedLlmHandler:

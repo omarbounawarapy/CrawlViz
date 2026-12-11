@@ -16,9 +16,9 @@ from core import Crawler
 from core.boot_strapper import BootStrapper
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.shared import REDACTED, clear_registered_secrets, redact_secrets
+from crawlviz.shared.logging_setup import JsonLineFormatter, get_log_ids
 from routes import config_support
 from routes.session_token import get_session_token
-from traceability.logging_setup import JsonLineFormatter, get_log_ids
 
 API_KEY = "gsk_ThisIsAFakeKeyForTests1234567890"
 

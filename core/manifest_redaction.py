@@ -7,7 +7,7 @@ shared with the run. Request headers may carry credentials (``Authorization``,
 
 from typing import Any
 
-from config.redaction import REDACTED, is_secret_name
+from crawlviz.shared import REDACTED, is_secret_name
 
 # Dotted path of the mapping whose values are all redacted, whatever the header is
 # called: a credential can sit under any name. The names stay, so the manifest still

@@ -5,10 +5,8 @@ import pytest
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
-from config.redaction import (
-    MAX_BOUNDED_TEXT_CHARS,
+from crawlviz.shared import (
     REDACTED,
-    TEXT_CUT_MARK,
     is_secret_name,
     redact_bounded_text,
     redact_text,
@@ -16,6 +14,7 @@ from config.redaction import (
     sanitize_url,
     url_carries_credentials,
 )
+from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
 
 FAKE_KEY = "FAKEKEY-0123456789"
 

@@ -44,13 +44,13 @@ from core.stages import (
 from core.ui_layer import RunRecord, build_ui_layer
 
 # Traceability is a second, finer-grained event stream (see
-# traceability/emitter.py) plus thin wrappers around the network/LLM
+# src/crawlviz/shared/trace_emitter.py) plus thin wrappers around the network/LLM
 # clients that emit it -- this is what produces the granular
 # "[NLP] SCORE_EMITTED" / "[LLM] DISPATCHED" trace log lines.
-from traceability.emitter import TraceEmitter
-from traceability.logging_setup import log_context
+from crawlviz.shared import TraceEmitter
+from crawlviz.shared import log_context
 from traceability.traced_llm_handler import TracedLlmHandler
-from traceability.traced_network_client import TracedNetworkClient
+from crawlviz.shared import TracedNetworkClient
 
 logger = logging.getLogger(__name__)
 
@@ -271,7 +271,7 @@ class Crawler:
         (defaults: mode="full", sample_rate=0.1). Everything downstream
         (NetworkClient, LlmHandler) gets wrapped in traced variants so
         every request/response also emits a fine-grained trace event
-        (see traceability/emitter.py).
+        (see src/crawlviz/shared/trace_emitter.py).
         """
         tracer = TraceEmitter.from_env(self.event_broker)
         if self.llm is not None:

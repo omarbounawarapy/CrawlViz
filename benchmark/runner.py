@@ -39,7 +39,7 @@ from crawlviz.events import (
     StopCrawlEvent,
     StorageOperationFailedEvent,
 )
-from crawlviz.shared import Domain, Node
+from crawlviz.shared import Domain, FrontierQueue, Node
 from models import Storage
 from pipelines import (
     ExtractStage,
@@ -51,7 +51,6 @@ from pipelines import (
     StorageSink,
     TransformStage,
 )
-from pipelines.frontier_queue import FrontierQueue
 
 EXTRACTION = {"mode": "document", "fields": {}}
 

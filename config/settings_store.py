@@ -18,7 +18,6 @@ from typing import Any
 from pydantic import ValidationError
 from pydantic_core import PydanticCustomError
 
-from config.redaction import sanitize_url, url_carries_credentials
 from config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.contracts import (
     PIPELINES_SECTION,
@@ -29,7 +28,7 @@ from crawlviz.contracts import (
     load_settings_document,
     rename_pipeline_settings,
 )
-from crawlviz.shared import save_json
+from crawlviz.shared import sanitize_url, save_json, url_carries_credentials
 
 logger = logging.getLogger(__name__)
 
