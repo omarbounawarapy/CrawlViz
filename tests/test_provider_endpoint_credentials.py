@@ -4,7 +4,8 @@ must not hold a credential. Keys belong in the keys store (SEC-3)."""
 import pytest
 from pydantic import ValidationError
 
-from crawlviz.config.runtime_config import ProvidersConfig, RuntimeConfig
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.llm import ProvidersConfig
 
 FAKE_KEY = "FAKEKEY-0123456789"
 
