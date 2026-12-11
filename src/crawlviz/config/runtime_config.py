@@ -47,6 +47,7 @@ from crawlviz.extract import UrlConfig
 from crawlviz.fetch import FetchConfig, RetryConfig
 from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
+from crawlviz.nlp import EmbeddingConfig, NlpConfig
 from crawlviz.priority import PriorityConfig
 from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
 from crawlviz.storage import ExportConfig
@@ -204,50 +205,6 @@ class ScoringCascadeConfig(ConfigSection):
         return self
 
 
-class EmbeddingConfig(ConfigSection):
-    """Semantic-space embedding backend (nlp/vector_space.py, nlp/space_updater.py)."""
-
-    backend: str = settings_field(
-        _config.EMBEDDING_BACKEND,
-        "Embedding backend used to build the crawl's semantic space.",
-        "Embeddings",
-        "select",
-        options=["sentence_transformers"],
-        effect="Switching backend changes every similarity score the crawl computes.",
-    )
-    model_name: str = settings_field(
-        _config.EMBEDDING_MODEL,
-        "Model identifier passed to the embedding backend.",
-        "Embeddings",
-        "text",
-        effect="A different model gives different vectors, so similarity scores shift.",
-    )
-    flush_interval_seconds: float = settings_field(
-        _config.FLUSH_INTERVAL_SECONDS,
-        "Maximum time between semantic-space growth flushes.",
-        "Embeddings",
-        unit="s",
-        gt=0,
-        effect="Longer waits let more scored links accumulate before the space learns from them; shorter updates it more often.",
-    )
-    flush_threshold: int = settings_field(
-        _config.FLUSH_THRESHOLD,
-        "Buffered scored-link count that triggers an early flush.",
-        "Embeddings",
-        unit="links",
-        gt=0,
-        effect="Lower flushes sooner when many links arrive quickly; higher lets the buffer grow between flushes.",
-    )
-    buffer_max_size: int = settings_field(
-        _config.BUFFER_MAX_SIZE,
-        "Upper bound on the flush buffer before backpressure applies.",
-        "Embeddings",
-        unit="links",
-        gt=0,
-        effect="When the buffer is full, the stage that feeds it waits instead of queuing more links.",
-    )
-
-
 class PipelineSettings(ConfigSection):
     """Worker count and queue bound of one pipeline."""
 
@@ -311,56 +268,6 @@ class PipelinesConfig(ConfigSection):
             return rename_pipeline_settings({"pipelines": data})["pipelines"]
         except StoredFormatError as exc:
             raise ValueError(str(exc)) from exc
-
-
-class NlpConfig(ConfigSection):
-    """NLP composite score (services/nlp_service.py)."""
-
-    composite_weights: dict[str, float] = settings_field(
-        dict(_config.NLP_COMPOSITE_WEIGHTS),
-        "Feature weights of the composite NLP score (negative subtracts).",
-        "NLP",
-        "weights",
-        effect="Raising a feature's weight adds more of it to the NLP score; a negative weight lowers the score.",
-    )
-    target_top_k: int = settings_field(
-        2,
-        "Nearest target-basis vectors averaged into target similarity.",
-        "NLP",
-        "slider",
-        unit="",
-        step=1,
-        ge=1,
-        le=10,
-        effect="Averages more reference vectors into each link's topic similarity, so one odd reference counts for less.",
-    )
-    cluster_eps: float = settings_field(
-        0.3,
-        "DBSCAN cosine radius used to find clusters in the semantic space.",
-        "NLP",
-        advanced=True,
-        gt=0.0,
-        effect="A larger radius groups looser neighbours into one cluster, so fewer pages count as new.",
-    )
-    cluster_min_samples: int = settings_field(
-        2,
-        "DBSCAN minimum points per cluster.",
-        "NLP",
-        advanced=True,
-        ge=1,
-        effect="Higher values need more similar pages before a cluster forms, so fewer clusters are found.",
-    )
-    link_context_length: int = settings_field(
-        100,
-        "Characters of surrounding text kept as a link's context.",
-        "NLP",
-        "slider",
-        unit="chars",
-        step=10,
-        ge=10,
-        le=1000,
-        effect="More surrounding text gives each link more to score on, and costs more time and tokens.",
-    )
 
 
 class LlmConfig(ConfigSection):

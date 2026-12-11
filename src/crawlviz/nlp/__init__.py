@@ -6,20 +6,38 @@ from .expansion_prompt_builder import ExpansionPromptBuilder
 from .feature_extractor import FeatureExtractor
 from .link_features import FeatureSettings, LinkFeatureScorer
 from .nlp_service import NLPService
+from .settings import (
+    BUFFER_MAX_SIZE,
+    EMBEDDING_BACKEND,
+    EMBEDDING_MODEL,
+    FLUSH_INTERVAL_SECONDS,
+    FLUSH_THRESHOLD,
+    NLP_COMPOSITE_WEIGHTS,
+    EmbeddingConfig,
+    NlpConfig,
+)
 from .space_bootstrap import SpaceBootstrapper
 from .space_store import SpaceStore
 from .space_updater import SpaceUpdater
 from .vector_space import VectorSpace
 
 __all__ = [
+    "BUFFER_MAX_SIZE",
+    "EMBEDDING_BACKEND",
+    "EMBEDDING_MODEL",
+    "FLUSH_INTERVAL_SECONDS",
+    "FLUSH_THRESHOLD",
+    "NLP_COMPOSITE_WEIGHTS",
     "BaseEmbeddingEngine",
     "BufferManager",
+    "EmbeddingConfig",
     "ExpansionContext",
     "ExpansionPromptBuilder",
     "FeatureExtractor",
     "FeatureSettings",
     "LinkFeatureScorer",
     "NLPService",
+    "NlpConfig",
     "SpaceBootstrapper",
     "SpaceStore",
     "SpaceUpdater",

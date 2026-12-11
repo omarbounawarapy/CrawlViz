@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 
 from crawlviz.llm import default_llm_endpoints
-from crawlviz.nlp import default_composite_weights
 
 # =========================================================================
 # PATHS
@@ -57,19 +56,9 @@ ALLOWED_HOSTS: tuple[str, ...] = (
 )
 
 # =========================================================================
-# NLP EMBEDDINGS
+# SEMANTIC SPACE STORE
 # =========================================================================
-EMBEDDING_BACKEND: str = "sentence_transformers"
-EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
 SPACE_STORE_DIR: str = ".space_store"
-
-# How often (and at what buffer size) the semantic space is grown from
-# newly-scored links -- see nlp/space_updater.py. Report section 0.12.3
-# ("Raffinement iteratif de la base semantique").
-FLUSH_INTERVAL_SECONDS: float = 60.0
-FLUSH_THRESHOLD: int = 50
-BUFFER_MAX_SIZE: int = 500
-
 
 # =========================================================================
 # SCORING CASCADE (REPORT SECTION 0.13 "EVALUATION MULTI-ETAPES")
@@ -100,9 +89,6 @@ PERCENTILE_MIN_LINKS: int = 10
 # provider token limits). Overflow is kept, ranked by NLP score only.
 MAX_LLM_LINKS_PER_NODE: int = 60
 
-# Composite NLP score weights (nlp/feature_extractor signals); the default values live
-# with the scorer in crawlviz.nlp.
-NLP_COMPOSITE_WEIGHTS: dict[str, float] = default_composite_weights()
 
 DEFAULT_PRIORITY_STRATEGY: str = "balanced"
 
