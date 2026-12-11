@@ -1,5 +1,10 @@
-from crawlviz.llm import LlmContext
+"""Moved to `crawlviz.nlp.expansion_context`.
 
+This alias keeps old imports working until callers move.
+"""
 
-class ExpansionContext(LlmContext):
-    """LlmContext specialization used for semantic-expansion requests."""
+# movetool-shim
+import importlib
+import sys
+
+sys.modules[__name__] = importlib.import_module("crawlviz.nlp.expansion_context")
