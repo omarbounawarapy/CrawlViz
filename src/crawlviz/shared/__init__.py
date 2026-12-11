@@ -67,6 +67,7 @@ from .redaction import (
     sanitize_url,
     url_carries_credentials,
 )
+from .settings_fields import ConfigSection, settings_field
 from .trace_context import bind_node, get_trace, new_trace_id, set_trace
 from .trace_emitter import TraceEmitter
 from .traced_network_client import TracedNetworkClient
@@ -80,6 +81,7 @@ __all__ = [
     "AsyncFileHandler",
     "BackgroundTasks",
     "BlockedAddressError",
+    "ConfigSection",
     "Domain",
     "FetchRejectedError",
     "FrontierQueue",
@@ -133,6 +135,7 @@ __all__ = [
     "sanitize_url",
     "save_json",
     "set_trace",
+    "settings_field",
     "url_carries_credentials",
     "write_text_atomic",
 ]

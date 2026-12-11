@@ -39,7 +39,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 import crawlviz.config.config as _config
 from crawlviz.config.user_agent import require_contact
@@ -47,77 +47,14 @@ from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
 from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS, WEIGHT_KEYS
-from crawlviz.shared import url_carries_credentials
-
-
-def _f(
-    default: Any,
-    description: str,
-    section: str,
-    widget: str = "number",
-    *,
-    unit: str | None = None,
-    apply: str = "next_run",
-    advanced: bool = False,
-    options: list | None = None,
-    step: float | None = None,
-    pair: str | None = None,
-    active_when: tuple[str, Any] | None = None,
-    effect: str | None = None,
-    **constraints: Any,
-):
-    """Field with the ui hints the settings page renders from.
-
-    ``apply`` is ``next_run`` (read at Crawler construction) or ``live``
-    (read per loop iteration through the run's LiveSettings). ``step`` is the
-    increment a number control moves by (seconds default to 0.1); ``pair``
-    names the sibling field drawn on the same two-thumb range, the earlier
-    field being the lower bound; ``active_when`` is ``(sibling, value)`` and
-    dims the control while that sibling holds another value; ``effect`` is
-    one plain sentence on what changes when the value is raised or changed."""
-    extra: dict[str, Any] = {
-        "ui_section": section,
-        "ui_widget": widget,
-        "ui_apply": apply,
-        "ui_advanced": advanced,
-    }
-    if unit is not None:
-        # "" marks a number that is deliberately unitless (a count or a multiplier).
-        extra["ui_unit"] = unit
-    if effect:
-        extra["ui_effect"] = effect
-    if step is None and unit == "s":
-        step = 0.1
-    if step is not None:
-        extra["ui_step"] = step
-    if pair:
-        extra["ui_pair"] = pair
-    if active_when:
-        extra["ui_active_when"] = {"field": active_when[0], "value": active_when[1]}
-    if options:
-        extra["ui_options"] = options
-    if isinstance(default, (dict, list)):
-        return Field(
-            default_factory=lambda: type(default)(default),
-            description=description,
-            json_schema_extra=extra,
-            **constraints,
-        )
-    return Field(default=default, description=description, json_schema_extra=extra, **constraints)
-
-
-class ConfigSection(BaseModel):
-    """Base of every settings model: a key the model does not have is an error, not a
-    silent drop, so a misspelt or unmigrated stored key is reported with its path."""
-
-    model_config = ConfigDict(extra="forbid")
+from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
 
 
 class ScoringCascadeConfig(ConfigSection):
     """The two-stage NLP -> LLM relevance cascade's tunable thresholds and
     sampling fractions (report section 0.13, "Evaluation multi-etapes")."""
 
-    percentile_bucketing: bool = _f(
+    percentile_bucketing: bool = settings_field(
         _config.NLP_PERCENTILE_BUCKETING,
         "Bucket links by per-node score percentile instead of the absolute thresholds.",
         "Scoring cascade",
@@ -129,7 +66,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Percentiles judge each link against its own page; fixed cut-offs judge every link against the same scale.",
     )
 
-    low_threshold: float = _f(
+    low_threshold: float = settings_field(
         _config.NLP_LOW_SCORE_THRESHOLD,
         "NLP similarity score below which a link is considered low-confidence.",
         "Scoring cascade",
@@ -142,7 +79,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=1.0,
         effect="Raising it moves more links into the low-confidence bucket, where most are dropped.",
     )
-    high_threshold: float = _f(
+    high_threshold: float = settings_field(
         _config.NLP_HIGH_SCORE_THRESHOLD,
         "NLP similarity score above which a link is considered high-confidence.",
         "Scoring cascade",
@@ -155,7 +92,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=1.0,
         effect="Lowering it moves more links into the high-confidence bucket, which the LLM judges less often.",
     )
-    high_score_llm_fraction: float = _f(
+    high_score_llm_fraction: float = settings_field(
         _config.HIGH_SCORE_LLM_FRACTION,
         "Fraction of the high-confidence bucket still sent to the LLM rather than trusted outright.",
         "Scoring cascade",
@@ -165,7 +102,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=1.0,
         effect="Lowering it saves LLM calls; raising it checks more of the high bucket with the LLM.",
     )
-    high_score_random_fraction: float = _f(
+    high_score_random_fraction: float = settings_field(
         _config.HIGH_SCORE_RANDOM_FRACTION,
         "Of the LLM-bound slice of the high bucket, the fraction chosen at random rather than by top NLP rank.",
         "Scoring cascade",
@@ -175,7 +112,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=1.0,
         effect="Raising it checks more random high-bucket links, which corrects bias from always taking the top-ranked ones.",
     )
-    low_score_sample_fraction: float = _f(
+    low_score_sample_fraction: float = settings_field(
         _config.LOW_SCORE_SAMPLE_FRACTION,
         "Fraction of the low-confidence bucket kept anyway, for exploration, instead of dropped outright.",
         "Scoring cascade",
@@ -185,7 +122,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=1.0,
         effect="Raising it keeps more doubtful links for the LLM, so the crawl explores more and spends more calls.",
     )
-    default_priority_strategy: str = _f(
+    default_priority_strategy: str = settings_field(
         _config.DEFAULT_PRIORITY_STRATEGY,
         "Priority strategy used when a blueprint doesn't specify one.",
         "Priority",
@@ -194,7 +131,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Sets how the queue is ordered when a blueprint does not pick a strategy. Chosen with the cards above the weights.",
     )
 
-    low_percentile: float = _f(
+    low_percentile: float = settings_field(
         _config.NLP_LOW_PERCENTILE,
         "Percentile below which a link falls in the low bucket.",
         "Scoring cascade",
@@ -207,7 +144,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=100.0,
         effect="Raising it sends fewer links to the low bucket, so fewer are dropped outright.",
     )
-    high_percentile: float = _f(
+    high_percentile: float = settings_field(
         _config.NLP_HIGH_PERCENTILE,
         "Percentile above which a link falls in the high bucket.",
         "Scoring cascade",
@@ -220,7 +157,7 @@ class ScoringCascadeConfig(ConfigSection):
         le=100.0,
         effect="Lowering it sends more links to the high bucket, which the LLM judges less often.",
     )
-    percentile_min_links: int = _f(
+    percentile_min_links: int = settings_field(
         _config.PERCENTILE_MIN_LINKS,
         "Fewer links than this on a page fall back to the absolute thresholds.",
         "Scoring cascade",
@@ -228,7 +165,7 @@ class ScoringCascadeConfig(ConfigSection):
         ge=1,
         effect="Raising it makes small pages use the fixed cut-offs instead of percentiles.",
     )
-    max_llm_links_per_node: int = _f(
+    max_llm_links_per_node: int = settings_field(
         _config.MAX_LLM_LINKS_PER_NODE,
         "Hard cap on links sent to the LLM for one page.",
         "Scoring cascade",
@@ -236,7 +173,7 @@ class ScoringCascadeConfig(ConfigSection):
         ge=1,
         effect="Caps the LLM work of any single page; links above the cap are not judged by the LLM.",
     )
-    llm_batch_size: int | None = _f(
+    llm_batch_size: int | None = settings_field(
         None,
         "Links per LLM call; empty sends all of a page's links in one call.",
         "Scoring cascade",
@@ -268,7 +205,7 @@ class ScoringCascadeConfig(ConfigSection):
 class EmbeddingConfig(ConfigSection):
     """Semantic-space embedding backend (nlp/vector_space.py, nlp/space_updater.py)."""
 
-    backend: str = _f(
+    backend: str = settings_field(
         _config.EMBEDDING_BACKEND,
         "Embedding backend used to build the crawl's semantic space.",
         "Embeddings",
@@ -276,14 +213,14 @@ class EmbeddingConfig(ConfigSection):
         options=["sentence_transformers"],
         effect="Switching backend changes every similarity score the crawl computes.",
     )
-    model_name: str = _f(
+    model_name: str = settings_field(
         _config.EMBEDDING_MODEL,
         "Model identifier passed to the embedding backend.",
         "Embeddings",
         "text",
         effect="A different model gives different vectors, so similarity scores shift.",
     )
-    flush_interval_seconds: float = _f(
+    flush_interval_seconds: float = settings_field(
         _config.FLUSH_INTERVAL_SECONDS,
         "Maximum time between semantic-space growth flushes.",
         "Embeddings",
@@ -291,7 +228,7 @@ class EmbeddingConfig(ConfigSection):
         gt=0,
         effect="Longer waits let more scored links accumulate before the space learns from them; shorter updates it more often.",
     )
-    flush_threshold: int = _f(
+    flush_threshold: int = settings_field(
         _config.FLUSH_THRESHOLD,
         "Buffered scored-link count that triggers an early flush.",
         "Embeddings",
@@ -299,7 +236,7 @@ class EmbeddingConfig(ConfigSection):
         gt=0,
         effect="Lower flushes sooner when many links arrive quickly; higher lets the buffer grow between flushes.",
     )
-    buffer_max_size: int = _f(
+    buffer_max_size: int = settings_field(
         _config.BUFFER_MAX_SIZE,
         "Upper bound on the flush buffer before backpressure applies.",
         "Embeddings",
@@ -312,7 +249,7 @@ class EmbeddingConfig(ConfigSection):
 class ExportConfig(ConfigSection):
     """Item export / persistence batching (pipelines/export_sink.py)."""
 
-    batch_size: int = _f(
+    batch_size: int = settings_field(
         _config.EXPORT_BATCH_SIZE,
         "Number of transformed items grouped into one export batch.",
         "Export",
@@ -326,7 +263,7 @@ class FetchConfig(ConfigSection):
     """Page fetching: politeness, backoff, timeouts and request headers
     (pipelines/fetch_stage.py, infrastructure/network_client.py)."""
 
-    min_delay: float = _f(
+    min_delay: float = settings_field(
         1.0,
         "Minimum seconds between two requests (global, all workers).",
         "Fetch",
@@ -335,7 +272,7 @@ class FetchConfig(ConfigSection):
         ge=0.0,
         effect="The main politeness control: raising it slows every request the crawler makes, across all workers.",
     )
-    jitter_max: float = _f(
+    jitter_max: float = settings_field(
         0.2,
         "Random 0..N seconds added to every request delay.",
         "Fetch",
@@ -344,7 +281,7 @@ class FetchConfig(ConfigSection):
         ge=0.0,
         effect="Adds a random pause up to this length to each request, so requests do not arrive on a fixed beat.",
     )
-    backoff_start: float = _f(
+    backoff_start: float = settings_field(
         1.0,
         "First backoff delay after a 429 response.",
         "Fetch",
@@ -352,7 +289,7 @@ class FetchConfig(ConfigSection):
         ge=0.0,
         effect="Sets how long the crawler waits after the first 429 (too many requests) response from a site.",
     )
-    backoff_max: float = _f(
+    backoff_max: float = settings_field(
         10.0,
         "Upper bound for the shared 429 backoff.",
         "Fetch",
@@ -361,7 +298,7 @@ class FetchConfig(ConfigSection):
         ge=0.0,
         effect="Caps how long the shared backoff can grow after repeated 429 responses.",
     )
-    backoff_growth: float = _f(
+    backoff_growth: float = settings_field(
         2.0,
         "Backoff multiplier on each further 429.",
         "Fetch",
@@ -369,7 +306,7 @@ class FetchConfig(ConfigSection):
         ge=1.0,
         effect="Each further 429 multiplies the backoff by this, so higher values back off faster.",
     )
-    backoff_success_decay: float = _f(
+    backoff_success_decay: float = settings_field(
         0.5,
         "Backoff multiplier after a successful fetch.",
         "Fetch",
@@ -378,7 +315,7 @@ class FetchConfig(ConfigSection):
         le=1.0,
         effect="Each successful fetch multiplies the backoff by this; 1 keeps it unchanged, lower values restore speed faster.",
     )
-    backoff_failure_decay: float = _f(
+    backoff_failure_decay: float = settings_field(
         0.5,
         "Backoff multiplier after a non-429 failure.",
         "Fetch",
@@ -387,7 +324,7 @@ class FetchConfig(ConfigSection):
         le=1.0,
         effect="A failure that is not a 429 multiplies the backoff by this; lower values let a struggling site recover speed faster.",
     )
-    http_total_timeout: float = _f(
+    http_total_timeout: float = settings_field(
         30.0,
         "Whole-request timeout for page fetches and LLM calls.",
         "Fetch",
@@ -395,7 +332,7 @@ class FetchConfig(ConfigSection):
         gt=0.0,
         effect="A page or LLM reply that takes longer than this counts as a failed request and is retried.",
     )
-    http_connect_timeout: float = _f(
+    http_connect_timeout: float = settings_field(
         10.0,
         "Connection-establishment timeout.",
         "Fetch",
@@ -403,14 +340,14 @@ class FetchConfig(ConfigSection):
         gt=0.0,
         effect="A host that does not accept the connection within this time counts as a failed request.",
     )
-    respect_robots: bool = _f(
+    respect_robots: bool = settings_field(
         _config.RESPECT_ROBOTS,
         "Honor robots.txt before fetching.",
         "Fetch",
         "toggle",
         effect="On: pages a site disallows in robots.txt are skipped. Off: they are fetched anyway.",
     )
-    robots_ttl_seconds: float = _f(
+    robots_ttl_seconds: float = settings_field(
         0.0,
         "Seconds a parsed robots.txt is kept; 0 keeps it for the whole crawl.",
         "Fetch",
@@ -419,14 +356,14 @@ class FetchConfig(ConfigSection):
         ge=0.0,
         effect="Longer keeps robots.txt rules longer before the file is fetched again.",
     )
-    user_agent: str = _f(
+    user_agent: str = settings_field(
         _config.USER_AGENT,
         "User-Agent header sent with every request.",
         "Fetch",
         "text",
         effect="Sites read this name on every request, and some block agents they do not know; changing it changes how the crawler identifies itself.",
     )
-    accept: str = _f(
+    accept: str = settings_field(
         "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Accept header.",
         "Fetch",
@@ -434,7 +371,7 @@ class FetchConfig(ConfigSection):
         advanced=True,
         effect="Tells servers which content types to send; a different list can change which version of a page comes back.",
     )
-    accept_encoding: str = _f(
+    accept_encoding: str = settings_field(
         "gzip, deflate",
         "Accept-Encoding header.",
         "Fetch",
@@ -442,7 +379,7 @@ class FetchConfig(ConfigSection):
         advanced=True,
         effect="Tells servers which compressions the crawler can read; removing one makes servers send pages uncompressed or with another method.",
     )
-    accept_language: str = _f(
+    accept_language: str = settings_field(
         "",
         "Accept-Language header; empty omits it.",
         "Fetch",
@@ -450,7 +387,7 @@ class FetchConfig(ConfigSection):
         advanced=True,
         effect="Asks sites for pages in this language when they offer several; empty lets each site choose.",
     )
-    extra_headers: dict[str, str] = _f(
+    extra_headers: dict[str, str] = settings_field(
         {},
         "Additional request headers; override the ones above on a name clash.",
         "Fetch",
@@ -458,7 +395,7 @@ class FetchConfig(ConfigSection):
         effect="Each header is sent on every request and replaces a default header of the same name.",
     )
 
-    max_response_bytes: int = _f(
+    max_response_bytes: int = settings_field(
         _config.MAX_RESPONSE_BYTES,
         "Largest page body read, counted after decompression.",
         "Fetch",
@@ -467,7 +404,7 @@ class FetchConfig(ConfigSection):
         gt=0,
         effect="A page or robots.txt larger than this is refused instead of read, which protects memory from huge or compressed-bomb responses.",
     )
-    allow_private_addresses: bool = _f(
+    allow_private_addresses: bool = settings_field(
         False,
         "Fetch pages from private, loopback and link-local addresses.",
         "Fetch",
@@ -509,7 +446,7 @@ class FetchConfig(ConfigSection):
 class PipelineSettings(ConfigSection):
     """Worker count and queue bound of one pipeline."""
 
-    workers: int = _f(
+    workers: int = settings_field(
         1,
         "Concurrent worker loops.",
         "Pipelines",
@@ -520,7 +457,7 @@ class PipelineSettings(ConfigSection):
         le=64,
         effect="More workers drain this stage's queue faster, so the crawl moves faster, but more work is held in memory at once and more calls go out in parallel.",
     )
-    max_queue_size: int | None = _f(
+    max_queue_size: int | None = settings_field(
         None,
         "Queue bound; empty is unbounded.",
         "Pipelines",
@@ -574,7 +511,7 @@ class PipelinesConfig(ConfigSection):
 class RetryConfig(ConfigSection):
     """Retry policy (pipelines/retry_stage.py)."""
 
-    max_request_retries: int = _f(
+    max_request_retries: int = settings_field(
         3,
         "Requeues of a node after failed fetches.",
         "Retries",
@@ -583,7 +520,7 @@ class RetryConfig(ConfigSection):
         ge=0,
         effect="A page that fails to fetch is requeued this many times before the crawler gives up on it. Each retry sends another request to the site, so a failing site gets more load.",
     )
-    max_scoring_retries: int = _f(
+    max_scoring_retries: int = settings_field(
         3,
         "Reschedules of a node after failed scoring.",
         "Retries",
@@ -592,7 +529,7 @@ class RetryConfig(ConfigSection):
         ge=0,
         effect="A page whose scoring fails is rescheduled this many times before the crawler gives up on it. Each reschedule sends the LLM call again, so it spends LLM calls and budget.",
     )
-    base_delay: float = _f(
+    base_delay: float = settings_field(
         2.0,
         "First retry delay; grows by `growth` each attempt.",
         "Retries",
@@ -600,7 +537,7 @@ class RetryConfig(ConfigSection):
         ge=0.0,
         effect="The wait before the first retry; later retries wait longer by the growth multiplier.",
     )
-    growth: float = _f(
+    growth: float = settings_field(
         2.0,
         "Retry delay multiplier per attempt.",
         "Retries",
@@ -608,7 +545,7 @@ class RetryConfig(ConfigSection):
         ge=1.0,
         effect="Multiplies the retry wait on each attempt; 1 waits the same time every attempt.",
     )
-    empty_score_demotion: float = _f(
+    empty_score_demotion: float = settings_field(
         5,
         "Places a page later in the queue when its LLM result was empty.",
         "Retries",
@@ -616,7 +553,7 @@ class RetryConfig(ConfigSection):
         ge=0,
         effect="Lowers the page's place in the queue by this many priority points when its LLM result came back empty, so it is crawled later.",
     )
-    fetch_retry_demotion: float = _f(
+    fetch_retry_demotion: float = settings_field(
         2,
         "Places a page later in the queue on each fetch retry.",
         "Retries",
@@ -630,7 +567,7 @@ class UrlConfig(ConfigSection):
     """Node identity rules (utils/html_utils.py:normalize_url). Changing them
     changes which links count as the same page."""
 
-    strip_fragment: bool = _f(
+    strip_fragment: bool = settings_field(
         True,
         "Treat /page#a and /page as one page.",
         "URLs",
@@ -638,7 +575,7 @@ class UrlConfig(ConfigSection):
         advanced=True,
         effect="On: links that differ only after # count as one page. Off: each anchor is crawled as its own page.",
     )
-    strip_trailing_slash: bool = _f(
+    strip_trailing_slash: bool = settings_field(
         True,
         "Treat /page/ and /page as one page.",
         "URLs",
@@ -649,7 +586,7 @@ class UrlConfig(ConfigSection):
 
 
 def _weights(name: str) -> Any:
-    return _f(
+    return settings_field(
         dict(DEFAULT_WEIGHTS[name]),
         f"Feature weights of the '{name}' priority strategy; depth_penalty is "
         "subtracted per level of depth.",
@@ -663,7 +600,7 @@ def _weights(name: str) -> Any:
 class PriorityConfig(ConfigSection):
     """Mix of NLP and LLM scores in a link's priority (prioritize_stage.py)."""
 
-    nlp_bias: float = _f(
+    nlp_bias: float = settings_field(
         60,
         "Weight of the NLP score in a link's priority; only its ratio to llm_bias matters.",
         "Priority",
@@ -673,7 +610,7 @@ class PriorityConfig(ConfigSection):
         ge=0,
         effect="Raising it lets the cheap similarity score move links up the queue more; only its ratio to the LLM weight matters.",
     )
-    llm_bias: float = _f(
+    llm_bias: float = settings_field(
         40,
         "Weight of the LLM score in a link's priority; only its ratio to nlp_bias matters.",
         "Priority",
@@ -709,14 +646,14 @@ class PriorityConfig(ConfigSection):
 class NlpConfig(ConfigSection):
     """NLP composite score (services/nlp_service.py)."""
 
-    composite_weights: dict[str, float] = _f(
+    composite_weights: dict[str, float] = settings_field(
         dict(_config.NLP_COMPOSITE_WEIGHTS),
         "Feature weights of the composite NLP score (negative subtracts).",
         "NLP",
         "weights",
         effect="Raising a feature's weight adds more of it to the NLP score; a negative weight lowers the score.",
     )
-    target_top_k: int = _f(
+    target_top_k: int = settings_field(
         2,
         "Nearest target-basis vectors averaged into target similarity.",
         "NLP",
@@ -727,7 +664,7 @@ class NlpConfig(ConfigSection):
         le=10,
         effect="Averages more reference vectors into each link's topic similarity, so one odd reference counts for less.",
     )
-    cluster_eps: float = _f(
+    cluster_eps: float = settings_field(
         0.3,
         "DBSCAN cosine radius used to find clusters in the semantic space.",
         "NLP",
@@ -735,7 +672,7 @@ class NlpConfig(ConfigSection):
         gt=0.0,
         effect="A larger radius groups looser neighbours into one cluster, so fewer pages count as new.",
     )
-    cluster_min_samples: int = _f(
+    cluster_min_samples: int = settings_field(
         2,
         "DBSCAN minimum points per cluster.",
         "NLP",
@@ -743,7 +680,7 @@ class NlpConfig(ConfigSection):
         ge=1,
         effect="Higher values need more similar pages before a cluster forms, so fewer clusters are found.",
     )
-    link_context_length: int = _f(
+    link_context_length: int = settings_field(
         100,
         "Characters of surrounding text kept as a link's context.",
         "NLP",
@@ -759,7 +696,7 @@ class NlpConfig(ConfigSection):
 class LlmConfig(ConfigSection):
     """Request parameters shared by every LLM provider call."""
 
-    max_calls_per_crawl: int | None = _f(
+    max_calls_per_crawl: int | None = settings_field(
         None,
         "Total LLM calls one crawl may make; empty means no cap.",
         "LLM",
@@ -767,7 +704,7 @@ class LlmConfig(ConfigSection):
         ge=1,
         effect="At the cap the crawl keeps going, but links the LLM would have judged are scored on NLP alone.",
     )
-    max_tokens: int | None = _f(
+    max_tokens: int | None = settings_field(
         None,
         "Completion token cap; empty uses the provider default.",
         "LLM",
@@ -775,7 +712,7 @@ class LlmConfig(ConfigSection):
         ge=1,
         effect="Caps how long each LLM reply can be; a cap that is too low cuts replies short.",
     )
-    temperature: float | None = _f(
+    temperature: float | None = settings_field(
         None,
         "Sampling temperature; empty uses the provider default.",
         "LLM",
@@ -784,7 +721,7 @@ class LlmConfig(ConfigSection):
         le=2.0,
         effect="Higher values make the LLM's judgements vary more between calls; lower values make them more repeatable.",
     )
-    key_cooldown_seconds: float = _f(
+    key_cooldown_seconds: float = settings_field(
         0.0,
         "Minimum gap before the same API key is reused.",
         "LLM",
@@ -795,14 +732,14 @@ class LlmConfig(ConfigSection):
 
 
 class ObservabilityConfig(ConfigSection):
-    debug_enabled: bool = _f(
+    debug_enabled: bool = settings_field(
         _config.DEBUG,
         "Write the per-crawl debug trace file.",
         "Observability",
         "toggle",
         effect="On writes a detailed trace file for each crawl, which takes disk space.",
     )
-    ui_port: int = _f(
+    ui_port: int = settings_field(
         8765,
         "Websocket port the live graph connects to.",
         "Observability",
@@ -811,7 +748,7 @@ class ObservabilityConfig(ConfigSection):
         le=65535,
         effect="Changing it means the live graph page has to connect to the new port.",
     )
-    snapshot_max_candidates: int = _f(
+    snapshot_max_candidates: int = settings_field(
         4000,
         "Scoring decisions kept for the live view.",
         "Observability",
@@ -819,7 +756,7 @@ class ObservabilityConfig(ConfigSection):
         ge=1,
         effect="Caps how many scoring decisions the live view can show; older ones are dropped.",
     )
-    snapshot_max_errors: int = _f(
+    snapshot_max_errors: int = settings_field(
         1000,
         "Crawl errors kept for the live view.",
         "Observability",
@@ -834,7 +771,7 @@ class PromptsConfig(ConfigSection):
     and JSON constraints are fixed because the response parser depends on
     them."""
 
-    scoring_system: str = _f(
+    scoring_system: str = settings_field(
         SCORING_SYSTEM_PROMPT,
         "System prompt of the link-scoring LLM call.",
         "Prompts",
@@ -842,7 +779,7 @@ class PromptsConfig(ConfigSection):
         min_length=1,
         effect="Changes the instructions the LLM follows on every scoring call; the output format stays fixed so replies still parse.",
     )
-    scoring_rules: str = _f(
+    scoring_rules: str = settings_field(
         SCORING_RULES,
         "RULES block of the scoring prompt.",
         "Prompts",
@@ -850,7 +787,7 @@ class PromptsConfig(ConfigSection):
         min_length=1,
         effect="Changes the rules the LLM applies when it judges links, on every call.",
     )
-    strategy_contexts: dict[str, str] = _f(
+    strategy_contexts: dict[str, str] = settings_field(
         {k: v["context"] for k, v in STRATEGIES.items()},
         "Wording that biases the scoring LLM, per scoring strategy.",
         "Prompts",
@@ -873,7 +810,7 @@ class ProvidersConfig(ConfigSection):
     # A refused URL must not be echoed back in the error text.
     model_config = ConfigDict(hide_input_in_errors=True)
 
-    endpoints: dict[str, str] = _f(
+    endpoints: dict[str, str] = settings_field(
         dict(_config.LLM_DEFAULT_ENDPOINTS),
         "Request URL used for each provider.",
         "Providers",
@@ -897,14 +834,14 @@ class ProvidersConfig(ConfigSection):
 
 
 class RunConfig(ConfigSection):
-    seed: int | None = _f(
+    seed: int | None = settings_field(
         None,
         "Seed for every random stream; empty is unseeded.",
         "Run",
         unit="",
         effect="A fixed seed makes every random choice repeat, so two runs with the same settings sample the same links.",
     )
-    stop_check_interval: float = _f(
+    stop_check_interval: float = settings_field(
         0.1,
         "Seconds between stop-condition checks on a quiet crawl.",
         "Run",
@@ -913,7 +850,7 @@ class RunConfig(ConfigSection):
         gt=0.0,
         effect="Shorter checks stop a quiet crawl sooner but use a little more CPU.",
     )
-    shutdown_grace: float = _f(
+    shutdown_grace: float = settings_field(
         5.0,
         "Seconds the other tasks get to finish once a crawl stops.",
         "Run",
