@@ -43,6 +43,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 
 import crawlviz.config.config as _config
 from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
+from crawlviz.extract import UrlConfig
 from crawlviz.fetch import FetchConfig, RetryConfig
 from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
@@ -310,28 +311,6 @@ class PipelinesConfig(ConfigSection):
             return rename_pipeline_settings({"pipelines": data})["pipelines"]
         except StoredFormatError as exc:
             raise ValueError(str(exc)) from exc
-
-
-class UrlConfig(ConfigSection):
-    """Node identity rules (utils/html_utils.py:normalize_url). Changing them
-    changes which links count as the same page."""
-
-    strip_fragment: bool = settings_field(
-        True,
-        "Treat /page#a and /page as one page.",
-        "URLs",
-        "toggle",
-        advanced=True,
-        effect="On: links that differ only after # count as one page. Off: each anchor is crawled as its own page.",
-    )
-    strip_trailing_slash: bool = settings_field(
-        True,
-        "Treat /page/ and /page as one page.",
-        "URLs",
-        "toggle",
-        advanced=True,
-        effect="On: a trailing slash does not make a new page. Off: /page and /page/ are crawled separately.",
-    )
 
 
 def _weights(name: str) -> Any:

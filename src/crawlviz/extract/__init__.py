@@ -15,6 +15,7 @@ from .item_extractor import (
     ItemExtractor,
 )
 from .links_extractor import LinkExtractor
+from .settings import UrlConfig
 from .transform_stage import MAX_REGEX_INPUT_CHARS, TransformStage
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "ItemExtractor",
     "LinkExtractor",
     "TransformStage",
+    "UrlConfig",
 ]
