@@ -2,7 +2,7 @@ import { Spider } from "../features/loading";
 import { useState } from "react";
 import { getTheme } from "../theme";
 import { Hint } from "../features/common";
-import { crawlStatusWords } from "../state/crawlStatus";
+import { crawlStatusWords } from "../features/crawl-session";
 
 const theme = getTheme();
 const { shell, typography: type } = theme;

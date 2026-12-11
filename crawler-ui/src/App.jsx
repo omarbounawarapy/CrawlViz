@@ -1,10 +1,12 @@
 import { useState, useReducer, useCallback, useMemo, useEffect } from "react";
-import { deriveMetrics } from "./state/metrics";
-import { INITIAL_STATE } from "./state/initialState";
-import { crawlReducer } from "./state/reducer";
-import { useCrawlStream } from "./hooks/useCrawlStream";
+import {
+  INITIAL_STATE,
+  crawlReducer,
+  deriveMetrics,
+  useBatchedDispatch,
+  useCrawlStream,
+} from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
-import { useBatchedDispatch } from "./hooks/useBatchedDispatch";
 import { useRoute } from "./hooks/useRoute";
 import { stopCrawl, API_STATUS_EVENT } from "./api/client";
 import { getTheme } from "./theme";

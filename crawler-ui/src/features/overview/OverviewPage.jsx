@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS } from "../../state/nodeStates";
-import { crawlStatusWords } from "../../state/crawlStatus";
+import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS, crawlStatusWords } from "../crawl-session";
 import { formatDuration } from "../../utils/formatters";
 
 const theme = getTheme();

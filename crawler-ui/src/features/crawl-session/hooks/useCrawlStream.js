@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from "react";
-import { normalizeEvent } from "../state/eventNormalizer";
+import { normalizeEvent } from "../model/eventNormalizer";
 
 export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
   const wsRef = useRef(null);

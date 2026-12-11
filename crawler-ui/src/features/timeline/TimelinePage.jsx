@@ -1,5 +1,5 @@
 import { useRef, useEffect, useMemo, useState, useCallback } from "react";
-import { TYPE_BADGE } from "../../state/constants";
+import { TYPE_BADGE } from "../crawl-session";
 import { formatTs, eventSummary } from "../../utils/formatters";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
