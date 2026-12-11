@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  MISSING,
+  formatCost,
+  formatCount,
+  formatDecimal,
+  formatDuration,
+  formatPercent,
+  formatRelativeTime,
+  formatScore,
+  formatTimestamp,
+  formatTokens,
+  plural,
+} from "./format";
+
+const SCALES = { nlp: 100, llm: 1, priority: 100 };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("format in English", () => {
+  it("groups counts and fixes decimals", () => {
+    expect(formatCount(1234)).toBe("1,234");
+    expect(formatDecimal(0.4242, 2)).toBe("0.42");
+    expect(formatPercent(0.123, 1)).toBe("12.3%");
+  });
+
+  it("keeps durations short", () => {
+    expect(formatDuration(340)).toBe("340ms");
+    expect(formatDuration(1200)).toBe("1.2s");
+    expect(formatDuration(124_000)).toBe("2m 04s");
+  });
+
+  it("shows the event time of day in UTC", () => {
+    expect(formatTimestamp("2026-12-11T14:03:07.120Z")).toBe("14:03:07.120");
+    expect(formatTimestamp(null)).toBe("");
+  });
+
+  it("says how long ago", () => {
+    const now = Date.UTC(2026, 11, 11, 12);
+    expect(formatRelativeTime(now - 3 * 60_000, now)).toBe("3 minutes ago");
+    expect(formatRelativeTime(now + 2 * 3_600_000, now)).toBe("in 2 hours");
+  });
+
+  it("names tokens and labels cost as an estimate", () => {
+    expect(formatTokens(1)).toBe("1 token");
+    expect(formatTokens(2048)).toBe("2,048 tokens");
+    expect(formatCost(0.0123)).toBe("$0.0123 (estimate)");
+  });
+
+  it("puts every score kind on the 0 to 100 scale", () => {
+    expect(formatScore("nlp", 0.42, SCALES)).toBe("42");
+    expect(formatScore("llm", 73, SCALES)).toBe("73");
+    expect(formatScore("priority", 1.4, SCALES)).toBe("100");
+  });
+
+  it("shows a missing value as a dash", () => {
+    for (const shown of [formatCount(null), formatPercent(Number.NaN), formatScore("nlp", undefined, SCALES)]) {
+      expect(shown).toBe(MISSING);
+    }
+  });
+
+  it("picks the plural form", () => {
+    expect([plural(1, "link", "links"), plural(3, "link", "links")]).toEqual(["link", "links"]);
+  });
+});
+
+describe("format in French", () => {
+  it("follows the browser locale", () => {
+    vi.stubGlobal("navigator", { language: "fr-FR" });
+    expect(formatCount(1234)).toMatch(/^1\s234$/u);
+    expect(formatDecimal(0.5, 1)).toBe("0,5");
+  });
+});

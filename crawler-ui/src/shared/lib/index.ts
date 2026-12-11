@@ -1,0 +1,17 @@
+/** Shared helpers with no UI: the only import path into `shared/lib`. */
+export {
+  MISSING,
+  currentLocale,
+  formatCost,
+  formatCount,
+  formatDecimal,
+  formatDuration,
+  formatPercent,
+  formatRelativeTime,
+  formatScore,
+  formatTimestamp,
+  formatTokens,
+  plural,
+  type ScoreKind,
+  type ScoreScales,
+} from "./format";

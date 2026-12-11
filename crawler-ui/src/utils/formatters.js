@@ -1,8 +1,10 @@
-export function formatTs(ts) {
-  if (!ts) return "";
-  const d = new Date(ts);
-  return d.toISOString().slice(11, 23);
-}
+// Number, time and duration formats live in shared/lib/format.ts; these names stay until
+// each caller imports from there.
+import { MISSING, formatDecimal, formatTimestamp } from "../shared/lib";
+
+export { formatDuration, formatPercent } from "../shared/lib";
+
+export const formatTs = formatTimestamp;
 
 const STATE_WORD = {
   CREATED: "found",
@@ -41,26 +43,10 @@ export function eventSummary(ev) {
 }
 
 function fmtNum(n) {
-  return typeof n === "number" ? n.toFixed(2) : "—";
+  return typeof n === "number" ? formatDecimal(n, 2) : MISSING;
 }
 
 // ── V2 additions ─────────────────────────────────────────────────────────────
-
-/** "1.2s", "340ms", "2m 04s" — always a fixed, short, tabular-friendly form. */
-export function formatDuration(ms) {
-  if (ms == null || Number.isNaN(ms)) return "—";
-  if (ms < 1000) return `${Math.round(ms)}ms`;
-  const totalSeconds = ms / 1000;
-  if (totalSeconds < 60) return `${totalSeconds.toFixed(1)}s`;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = Math.round(totalSeconds % 60);
-  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-}
-
-export function formatPercent(x, digits = 0) {
-  if (x == null || Number.isNaN(x)) return "—";
-  return `${(x * 100).toFixed(digits)}%`;
-}
 
 export function shortId(id, len = 8) {
   if (!id) return "—";
