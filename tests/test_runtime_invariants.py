@@ -19,6 +19,8 @@ import types
 
 
 from crawlviz.config import (
+    CORS_ORIGIN_REGEX,
+    CORS_ORIGINS,
     HIGH_SCORE_LLM_FRACTION,
     HIGH_SCORE_RANDOM_FRACTION,
     LOW_SCORE_SAMPLE_FRACTION,
@@ -380,11 +382,17 @@ async def test_scoring_finishes_after_stop_with_a_node_in_flight():
 
 
 async def test_gateway_stops_when_the_crawl_stops():
-    from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge, UIWebSocketGateway
+    from crawlviz.telemetry import (
+        CrawlStateSnapshot,
+        TelemetryBridge,
+        UIWebSocketGateway,
+        allowed_origins_for,
+    )
 
     broker = EventBroker()
     snapshot = CrawlStateSnapshot()
-    gateway = UIWebSocketGateway(snapshot, port=0)
+    origins = allowed_origins_for(CORS_ORIGINS, CORS_ORIGIN_REGEX)
+    gateway = UIWebSocketGateway(snapshot, port=0, allowed_origins=origins)
     telemetry = TelemetryBridge(snapshot, gateway)
     telemetry.register_handlers()
     broker.subscribe(telemetry, [StopCrawlEvent])

@@ -11,7 +11,7 @@ from .debug_log_sink import DebugLogSink
 from .status_board import StatusBoard, StatusListener
 from .status_observer import STATUS_COALESCE_MS, StatusObserver, StatusSender
 from .telemetry_bridge import TelemetryBridge
-from .ui_websocket_gateway import UIWebSocketGateway
+from .ui_websocket_gateway import UIWebSocketGateway, allowed_origins_for
 
 __all__ = [
     "STATUS_COALESCE_MS",
@@ -26,4 +26,5 @@ __all__ = [
     "StatusSender",
     "TelemetryBridge",
     "UIWebSocketGateway",
+    "allowed_origins_for",
 ]

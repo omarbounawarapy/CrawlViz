@@ -7,12 +7,14 @@ import json
 import pytest
 from websockets.asyncio.client import connect
 
-from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway
+from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
+from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway, allowed_origins_for
 
 
 @pytest.mark.asyncio
 async def test_client_gets_snapshot_then_broadcast_and_stop_closes_server():
-    gateway = UIWebSocketGateway(CrawlStateSnapshot(), port=0)
+    origins = allowed_origins_for(CORS_ORIGINS, CORS_ORIGIN_REGEX)
+    gateway = UIWebSocketGateway(CrawlStateSnapshot(), port=0, allowed_origins=origins)
     task = asyncio.create_task(gateway.start())
     for _ in range(100):
         if gateway._server is not None:

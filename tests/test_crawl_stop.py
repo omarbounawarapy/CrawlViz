@@ -15,12 +15,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from crawlviz.api import run as run_routes
-from crawlviz.config import RuntimePaths
+from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS, RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import Crawler
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
-from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway
+from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway, allowed_origins_for
 from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 STARTUP_WAIT_SECONDS = 10
@@ -139,7 +139,8 @@ def harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _CrawlHarness:
 
 async def test_gateway_releases_its_port_when_cancelled() -> None:
     port = _free_port()
-    gateway = UIWebSocketGateway(CrawlStateSnapshot(), port=port)
+    origins = allowed_origins_for(CORS_ORIGINS, CORS_ORIGIN_REGEX)
+    gateway = UIWebSocketGateway(CrawlStateSnapshot(), port=port, allowed_origins=origins)
     task = asyncio.create_task(gateway.start())
     await _until(lambda: not _can_bind(port))
 

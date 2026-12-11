@@ -30,7 +30,6 @@ try:
 except ImportError:
     raise ImportError("The 'websockets' package is required. Install with: pip install websockets")
 
-from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.telemetry.crawl_state_snapshot import CrawlStateSnapshot
 
 log = logging.getLogger("ui_bridge.gateway")
@@ -44,14 +43,16 @@ PING_TIMEOUT_SECONDS = 10
 OriginRule = str | re.Pattern[str] | None
 
 
-def default_allowed_origins() -> list[OriginRule]:
+def allowed_origins_for(
+    cors_origins: Sequence[str], cors_origin_regex: str | None
+) -> list[OriginRule]:
     """The origins the API allows for CORS, plus clients that send no Origin.
 
     A browser page always sends its Origin on a WebSocket handshake, and a WebSocket is not
     bound by CORS, so without this check any web page could read the live crawl."""
-    rules: list[OriginRule] = [*CORS_ORIGINS, None]
-    if CORS_ORIGIN_REGEX:
-        rules.append(re.compile(CORS_ORIGIN_REGEX))
+    rules: list[OriginRule] = [*cors_origins, None]
+    if cors_origin_regex:
+        rules.append(re.compile(cors_origin_regex))
     return rules
 
 
@@ -66,14 +67,13 @@ class UIWebSocketGateway:
         snapshot: CrawlStateSnapshot,
         host: str = "localhost",
         port: int = 8765,
-        allowed_origins: Sequence[OriginRule] | None = None,
+        *,
+        allowed_origins: Sequence[OriginRule],
     ) -> None:
         self._snapshot: CrawlStateSnapshot = snapshot
         self._host: str = host
         self._port: int = port
-        self._allowed_origins: Sequence[OriginRule] = (
-            allowed_origins if allowed_origins is not None else default_allowed_origins()
-        )
+        self._allowed_origins: Sequence[OriginRule] = allowed_origins
         self._clients: Set[ServerConnection] = set()
         self._server: Server | None = None
 

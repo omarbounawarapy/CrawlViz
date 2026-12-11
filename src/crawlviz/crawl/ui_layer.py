@@ -6,11 +6,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.runs import EventRecorder, RecordingGateway, redact_manifest
-from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge, UIWebSocketGateway
+from crawlviz.telemetry import (
+    CrawlStateSnapshot,
+    TelemetryBridge,
+    UIWebSocketGateway,
+    allowed_origins_for,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +52,12 @@ def build_ui_layer(
     snapshot = CrawlStateSnapshot(
         max_candidates=obs.snapshot_max_candidates, max_errors=obs.snapshot_max_errors
     )
-    ui_gateway = UIWebSocketGateway(snapshot, host="localhost", port=ui_port)
+    ui_gateway = UIWebSocketGateway(
+        snapshot,
+        host="localhost",
+        port=ui_port,
+        allowed_origins=allowed_origins_for(CORS_ORIGINS, CORS_ORIGIN_REGEX),
+    )
     recorder = EventRecorder(record.run_dir)
     try:
         recorder.record(snapshot.to_full_snapshot())
