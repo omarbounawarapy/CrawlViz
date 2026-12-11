@@ -132,7 +132,7 @@ max-complexity = 10
 "src/crawlviz/shared/network_trace_events.py" = ["N801"]
 "ui_bridge/__init__.py" = ["I001", "RUF022"]
 "src/crawlviz/telemetry/crawl_state_snapshot.py" = ["I001", "PLR0913", "UP006", "UP035", "UP045"]
-"ui_bridge/event_recorder.py" = ["SIM115"]
+"src/crawlviz/runs/event_recorder.py" = ["SIM115"]
 "src/crawlviz/telemetry/telemetry_bridge.py" = ["PLR0913", "UP006", "UP035", "UP045"]
 "src/crawlviz/telemetry/ui_websocket_gateway.py" = ["B904", "UP006", "UP035"]
 
@@ -290,7 +290,7 @@ module = [
     "crawlviz.llm.traced_llm_handler",
     "crawlviz.shared.traced_network_client",
     "crawlviz.telemetry.crawl_state_snapshot",
-    "ui_bridge.event_recorder",
+    "crawlviz.runs.event_recorder",
     "crawlviz.telemetry.telemetry_bridge",
     "crawlviz.telemetry.ui_websocket_gateway",
 ]

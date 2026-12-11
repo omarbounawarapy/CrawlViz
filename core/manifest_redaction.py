@@ -1,41 +1,10 @@
-"""Removes secrets from the dictionaries written into a run's ``manifest.json``.
+"""Moved to `crawlviz.runs.manifest_redaction`.
 
-The manifest is a plain file next to the exported run, so anything in it can be
-shared with the run. Request headers may carry credentials (``Authorization``,
-``Cookie``, an API key header), so their values never reach it.
+This alias keeps old imports working until callers move.
 """
 
-from typing import Any
+# movetool-shim
+import importlib
+import sys
 
-from crawlviz.shared import REDACTED, is_secret_name
-
-# Dotted path of the mapping whose values are all redacted, whatever the header is
-# called: a credential can sit under any name. The names stay, so the manifest still
-# shows which headers were set.
-HEADER_MAPPING_PATHS = frozenset({"runtime_config.fetch.extra_headers"})
-
-
-def redact_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
-    """A deep copy of `manifest` with header values and secret-looking keys redacted."""
-    # Any: the manifest is JSON-shaped data of unknown depth.
-    return _redact_mapping(manifest, path="")
-
-
-def _redact_mapping(mapping: dict[str, Any], path: str) -> dict[str, Any]:
-    redact_all_values = path in HEADER_MAPPING_PATHS
-    cleaned: dict[str, Any] = {}
-    for key, value in mapping.items():
-        child_path = f"{path}.{key}" if path else str(key)
-        if redact_all_values or is_secret_name(str(key)):
-            cleaned[key] = REDACTED
-        else:
-            cleaned[key] = _redact_value(value, child_path)
-    return cleaned
-
-
-def _redact_value(value: Any, path: str) -> Any:  # Any: JSON-shaped data
-    if isinstance(value, dict):
-        return _redact_mapping(value, path)
-    if isinstance(value, list):
-        return [_redact_value(item, path) for item in value]
-    return value
+sys.modules[__name__] = importlib.import_module("crawlviz.runs.manifest_redaction")
