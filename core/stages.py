@@ -19,6 +19,7 @@ from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, Wor
 from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.llm import CallBudget
+from crawlviz.scoring import ScoreStage
 from crawlviz.shared import NetworkClient
 from models import Storage
 from pipelines import (
@@ -26,7 +27,6 @@ from pipelines import (
     DebugLogSink,
     ExportSink,
     PrioritizeStage,
-    ScoreStage,
     StopConditions,
     StopController,
     StorageSink,

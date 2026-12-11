@@ -12,7 +12,7 @@ class Link:
     `score`, `nlp_vector`, and `_embedding` start unset and are filled in
     by the NLP and scoring pipelines once this link has been evaluated;
     `relevance_type` and `expansions` are filled in from the LLM's
-    response (see services/results_mapper.py).
+    response (see src/crawlviz/scoring/results_mapper.py).
 
     Args:
         url: The link's target URL, normalized (no fragment, no trailing slash).
@@ -31,7 +31,7 @@ class Link:
         self._nlp_score: float = 0.0
         self._embedding: np.ndarray | None = None
 
-        # Filled in by services/results_mapper.py from the LLM response.
+        # Filled in by src/crawlviz/scoring/results_mapper.py from the LLM response.
         self.relevance_type: str | None = None
         self.expansions: list[str] = []
 

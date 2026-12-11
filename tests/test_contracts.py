@@ -2,8 +2,8 @@
 
 from crawlviz.events import Annotator, Fetcher, RelevanceScorer
 from crawlviz.nlp import NLPService
+from crawlviz.scoring import ScoringService
 from crawlviz.shared import NetworkClient, TracedNetworkClient
-from services.scoring_service import ScoringService
 
 
 def test_real_implementations_satisfy_the_contracts():

@@ -46,7 +46,8 @@ from crawlviz.events import (
 from crawlviz.shared import Domain, Link, Node
 from models import Storage
 from crawlviz.extract import FilterStage, ExtractStage, TransformStage
-from pipelines import PrioritizeStage, ScoreStage, StopConditions, StopController, StorageSink
+from pipelines import PrioritizeStage, StopConditions, StopController, StorageSink
+from crawlviz.scoring import ScoreStage
 from crawlviz.fetch import FetchStage, RetryStage
 
 BASE_URL = "https://synthetic.test"

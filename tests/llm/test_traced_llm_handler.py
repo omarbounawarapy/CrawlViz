@@ -1,8 +1,8 @@
 """TracedLlmHandler's trace events carry what the wrapped call used."""
 
 from crawlviz.llm import TracedLlmHandler
+from crawlviz.scoring import ScoringContext
 from crawlviz.shared import LLM_ResponseParsed
-from models import ScoringContext
 
 REPLY: dict[str, object] = {"results": {"a": 0.5}}
 

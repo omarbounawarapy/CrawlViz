@@ -27,7 +27,7 @@ from models import Storage
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.events import Fetcher, LlmSender, StatusReporter
 from crawlviz.nlp import NLPService
-from services import ScoringService
+from crawlviz.scoring import ScoringService
 from crawlviz.telemetry import StatusBoard
 from ui_bridge.event_recorder import RecordingGateway
 

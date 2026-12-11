@@ -5,7 +5,7 @@ import logging
 import pytest
 
 from crawlviz.llm import CallBudget
-from pipelines.score_stage import ScoreStage
+from crawlviz.scoring import ScoreStage
 
 
 class L:

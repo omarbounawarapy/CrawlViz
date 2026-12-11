@@ -21,8 +21,7 @@ import crawlviz.extract.links_extractor as le
 from config.paths import RuntimePaths
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.nlp import NLPService
-from models import ScoringContext
-from services.scoring_service import ScoringService
+from crawlviz.scoring import ScoringContext, ScoringService
 
 DATA = Path(__file__).parent / "eval_data"
 LABELS = DATA / "labels.json"

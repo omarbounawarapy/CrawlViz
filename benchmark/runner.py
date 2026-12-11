@@ -41,9 +41,10 @@ from crawlviz.events import (
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Domain, FrontierQueue, Node
 from models import Storage
-from pipelines import PrioritizeStage, ScoreStage, StorageSink
+from pipelines import PrioritizeStage, StorageSink
 
 EXTRACTION = {"mode": "document", "fields": {}}
 
@@ -661,7 +662,7 @@ async def run_cascade(
     from config.runtime_config import default_runtime_config
     from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
     from crawlviz.priority.strategy import get_strategy
-    from services import ScoringService
+    from crawlviz.scoring import ScoringService
 
     cfg = default_runtime_config()
     llm = gate = _BudgetGate(llm, budget)

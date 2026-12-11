@@ -1,10 +1,10 @@
-"""Unit tests for services/results_mapper.py -- pure logic, no I/O,
+"""Unit tests for src/crawlviz/scoring/results_mapper.py -- pure logic, no I/O,
 responsible for defensively parsing LLM JSON output onto Link objects.
 """
 
 from crawlviz.shared import Link
-from services.results_mapper import ResultMapper
-from services.scoring_service import ScoringService
+from crawlviz.scoring import ResultMapper
+from crawlviz.scoring import ScoringService
 
 
 class FakeLink:

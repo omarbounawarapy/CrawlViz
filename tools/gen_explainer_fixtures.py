@@ -26,7 +26,7 @@ import crawlviz.fetch.fetch_stage as rp
 from crawlviz.extract import LinkExtractor
 from crawlviz.fetch import FetchStage, host_pacer
 from crawlviz.priority import strategy as strat
-from pipelines.score_stage import ScoreStage
+from crawlviz.scoring import ScoreStage
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPLAINERS = ROOT / "crawler-ui/src/features/config/explainers"

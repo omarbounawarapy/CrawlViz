@@ -26,8 +26,8 @@ from crawlviz.llm import (
 from crawlviz.llm.call_log import UNKNOWN_MODEL
 from crawlviz.llm.prompt_registry import hash_messages
 from crawlviz.llm.types import ChatRole, LlmMessage
+from crawlviz.scoring import ScoringContext
 from crawlviz.shared import set_trace
-from models import ScoringContext
 
 PROVIDER = "openai"
 MODEL = "model-x"

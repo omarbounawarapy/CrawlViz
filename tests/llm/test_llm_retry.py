@@ -16,8 +16,8 @@ from aiohttp import test_utils, web
 
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.llm.llm_handler import RetryPolicy, parse_retry_after
+from crawlviz.scoring import ScoringContext
 from crawlviz.shared import NetworkClient
-from models import ScoringContext
 
 PROVIDER = "openai"
 SECRET_KEY = "sk-test-secret-key-0123456789"

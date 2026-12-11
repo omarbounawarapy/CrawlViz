@@ -3,7 +3,7 @@
 import numpy as np
 
 from crawlviz.nlp.feature_extractor import FeatureExtractor
-from pipelines.score_stage import ScoreStage
+from crawlviz.scoring import ScoreStage
 
 
 class L:

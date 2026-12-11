@@ -9,7 +9,7 @@ import pytest
 
 from crawlviz.llm import CallOutcome, KeyManager, LlmHandler, LlmTimeoutError, RetryPolicy
 from crawlviz.llm.llm_handler import DEFAULT_TIMEOUT_SECONDS
-from models import ScoringContext
+from crawlviz.scoring import ScoringContext
 
 PROVIDER = "openai"
 SECRET_KEY = "sk-test-secret-key-0123456789"

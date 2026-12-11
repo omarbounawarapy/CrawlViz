@@ -1,5 +1,5 @@
 from crawlviz.nlp import NLPService
-from services.scoring_service import ScoringService
+from crawlviz.scoring import ScoringService
 
 __all__ = [
     "NLPService",
