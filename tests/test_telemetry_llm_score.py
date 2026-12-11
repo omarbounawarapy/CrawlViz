@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry.node_translators import on_priority_calculated
 
 PARENT_ID = 3
 LINK_URL = "https://example.test/a"
@@ -25,8 +26,8 @@ def _detail_for(score: float | None) -> dict[str, Any]:
     event = SimpleNamespace(
         parent=parent, links=[{"link": link, "score": score or 0, "priority": 0.5}]
     )
-    bridge._on_priority_calculated(event)
-    return bridge._pending_detail[LINK_URL]
+    on_priority_calculated(bridge, event)
+    return bridge.pending_detail[LINK_URL]
 
 
 @pytest.mark.parametrize("score", [0, 0.0, 7])

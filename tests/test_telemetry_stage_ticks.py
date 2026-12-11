@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry.node_translators import on_content_filtered, on_priority_calculated
 
 NODE_ID = 7
 ACCEPTED_LINKS = 4
@@ -35,7 +36,7 @@ def _ticks(messages: list[dict[str, Any]], stage: str) -> list[dict[str, Any]]:
 
 def test_content_filtered_completes_the_filtering_tick_with_a_duration() -> None:
     bridge = _bridge()
-    bridge._tick(stage="filtering", phase="started", node_id=str(NODE_ID))
+    bridge.tick(stage="filtering", phase="started", node_id=str(NODE_ID))
     event = SimpleNamespace(
         node=_node(),
         accepted_links_count=4,
@@ -43,7 +44,7 @@ def test_content_filtered_completes_the_filtering_tick_with_a_duration() -> None
         accepted_items_count=1,
     )
 
-    messages = bridge._on_content_filtered(event)
+    messages = on_content_filtered(bridge, event)
 
     assert messages[0]["type"] == "NODE_STATE_CHANGED"
     (tick,) = _ticks(messages, "filtering")
@@ -53,12 +54,12 @@ def test_content_filtered_completes_the_filtering_tick_with_a_duration() -> None
 
 def test_priority_calculated_completes_the_priority_tick_with_a_duration() -> None:
     bridge = _bridge()
-    bridge._tick(stage="priority", phase="started", node_id=str(NODE_ID))
+    bridge.tick(stage="priority", phase="started", node_id=str(NODE_ID))
     link = SimpleNamespace(url=LINK_URL)
     entry = {"link": link, "score": LLM_SCORE, "priority": PRIORITY}
     event = SimpleNamespace(parent=_node(), links=[entry])
 
-    messages = bridge._on_priority_calculated(event)
+    messages = on_priority_calculated(bridge, event)
 
     assert messages[0]["type"] == "NODE_EXPANDED"
     (tick,) = _ticks(messages, "priority")
@@ -76,14 +77,14 @@ def _priority_event_with_link_score(link_score: int | None) -> SimpleNamespace:
 def test_an_llm_score_of_zero_reaches_the_node_detail_as_zero() -> None:
     bridge = _bridge()
 
-    bridge._on_priority_calculated(_priority_event_with_link_score(ZERO_SCORE))
+    on_priority_calculated(bridge, _priority_event_with_link_score(ZERO_SCORE))
 
-    assert bridge._pending_detail[LINK_URL]["llm_score"] == ZERO_SCORE
+    assert bridge.pending_detail[LINK_URL]["llm_score"] == ZERO_SCORE
 
 
 def test_a_link_the_llm_never_scored_has_no_llm_score_in_the_node_detail() -> None:
     bridge = _bridge()
 
-    bridge._on_priority_calculated(_priority_event_with_link_score(None))
+    on_priority_calculated(bridge, _priority_event_with_link_score(None))
 
-    assert bridge._pending_detail[LINK_URL]["llm_score"] is None
+    assert bridge.pending_detail[LINK_URL]["llm_score"] is None
