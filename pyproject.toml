@@ -156,7 +156,6 @@ explicit_package_bases = true
 # tests/pins is also on sys.path under pytest (no __init__.py), so its modules import each other by bare name.
 mypy_path = [".", "src", "tests/pins"]
 files = [
-    "benchmark",
     "src/crawlviz",
     "tests",
     "tools",
@@ -296,7 +295,6 @@ ignore_errors = true
 [tool.importlinter]
 root_packages = [
     "crawlviz",
-    "benchmark",
 ]
 
 [[tool.importlinter.contracts]]
@@ -306,7 +304,7 @@ layers = [
     "crawlviz.app",
     "crawlviz.api",
     "crawlviz.offline",
-    "benchmark",
+    "crawlviz.benchmark",
     "crawlviz.crawl",
     "crawlviz.config",
     "crawlviz.telemetry | crawlviz.runs",
