@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from crawlviz.api import run as run_routes
+from crawlviz.crawl import CrawlController
 
 ENDPOINT_OVERRIDES = [
     {"providers": {"endpoints": {"openai": "http://attacker.example/v1"}}},
@@ -16,9 +17,7 @@ ENDPOINT_OVERRIDES = [
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    monkeypatch.setattr(run_routes, "_current_task", None)
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
+def client(crawl_controller: CrawlController) -> TestClient:
     app = FastAPI()
     app.include_router(run_routes.router)
     return TestClient(app)
@@ -26,12 +25,12 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 @pytest.mark.parametrize("overrides", ENDPOINT_OVERRIDES)
 def test_run_refuses_provider_endpoints_in_overrides(
-    client: TestClient, overrides: dict[str, Any]
+    client: TestClient, overrides: dict[str, Any], crawl_controller: CrawlController
 ) -> None:
     response = client.post("/run", json={"templateName": "isi.json", "overrides": overrides})
     assert response.status_code == 422
     assert "Configuration page" in response.json()["detail"]
-    assert run_routes._current_task is None
+    assert crawl_controller.task is None
 
 
 def test_other_overrides_are_not_refused_by_the_endpoint_check(client: TestClient) -> None:

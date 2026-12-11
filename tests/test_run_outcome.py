@@ -1,6 +1,7 @@
 """A crawl that fails is recorded and reported by GET /status, never dropped."""
 
 from collections.abc import Iterator
+from functools import partial
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from crawlviz.api import run as run_routes
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.crawl import CrawlController
 from crawlviz.telemetry import StatusBoard
 
 
@@ -28,13 +30,11 @@ class _Crawler:
 
 
 @pytest.fixture(autouse=True)
-def isolated_state(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+def isolated_state(
+    monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
+) -> Iterator[None]:
     monkeypatch.setattr(run_routes, "is_offline", lambda: False)
     monkeypatch.setattr(run_routes, "Crawler", _Crawler)
-    monkeypatch.setattr(run_routes, "_current_task", None)
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
-    monkeypatch.setattr(run_routes, "_last_outcome", None)
-    monkeypatch.setattr(run_routes, "_stop_requested", False)
     _Crawler.behaviour = None
     yield
     _Crawler.behaviour = None
@@ -47,14 +47,17 @@ def _status() -> dict[str, Any]:  # the parsed /status JSON body
     return status
 
 
-async def _run() -> None:
-    await run_routes._run_crawler("wikiMD.json", config=default_runtime_config())
+async def _run(controller: CrawlController) -> None:
+    build = partial(run_routes.build_crawler, "wikiMD.json", default_runtime_config(), None)
+    await controller.run("wikiMD.json", build)
 
 
-async def test_failed_crawl_is_reported_with_a_plain_message() -> None:
+async def test_failed_crawl_is_reported_with_a_plain_message(
+    crawl_controller: CrawlController,
+) -> None:
     _Crawler.behaviour = ValueError("secret=abc123 in https://example.org/?key=abc123")
 
-    await _run()
+    await _run(crawl_controller)
 
     status = _status()
     assert status["last_outcome"] == "failed"
@@ -64,25 +67,25 @@ async def test_failed_crawl_is_reported_with_a_plain_message() -> None:
     assert "abc123" not in message
 
 
-async def test_finished_crawl_has_no_error() -> None:
-    await _run()
+async def test_finished_crawl_has_no_error(crawl_controller: CrawlController) -> None:
+    await _run(crawl_controller)
 
     assert _status()["last_outcome"] == "finished"
     assert _status()["last_error"] is None
 
 
 async def test_crawl_ended_by_a_stop_request_is_reported_as_stopped(
-    monkeypatch: pytest.MonkeyPatch,
+    crawl_controller: CrawlController,
 ) -> None:
-    monkeypatch.setattr(run_routes, "_stop_requested", True)
+    crawl_controller.stop_requested = True
 
-    await _run()
+    await _run(crawl_controller)
 
     assert _status()["last_outcome"] == "stopped"
 
 
 async def test_the_crawl_id_and_final_board_are_kept_after_the_crawl_ends(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
 ) -> None:
     class _ReportingCrawler(_Crawler):
         def __init__(self, template_name: str, **kwargs: Any) -> None:
@@ -95,7 +98,7 @@ async def test_the_crawl_id_and_final_board_are_kept_after_the_crawl_ends(
 
     monkeypatch.setattr(run_routes, "Crawler", _ReportingCrawler)
 
-    await _run()
+    await _run(crawl_controller)
 
     status = _status()
     assert status["crawl_id"] == "wikiMD-20261107"

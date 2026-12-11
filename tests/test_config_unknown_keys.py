@@ -15,6 +15,7 @@ from crawlviz.api import run as run_routes
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.config.settings_store import SettingsFileError, load_runtime_config
+from crawlviz.crawl import CrawlController
 from crawlviz.shared import ConfigSection
 
 
@@ -82,12 +83,12 @@ def test_the_defaults_survive_a_round_trip() -> None:
 
 
 @pytest.fixture
-def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RuntimePaths:
+def paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
+) -> RuntimePaths:
     paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
     monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
-    monkeypatch.setattr(run_routes, "_current_task", None)
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
     paths.settings_file.parent.mkdir(parents=True, exist_ok=True)
     return paths
 

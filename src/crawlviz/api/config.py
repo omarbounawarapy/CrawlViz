@@ -39,7 +39,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
 
-from crawlviz.api import run as run_routes
+from crawlviz.api import current_crawl
 from crawlviz.api.config_presets import router as presets_router
 from crawlviz.api.config_support import (
     ConfigPatch,
@@ -135,7 +135,7 @@ def effective_config(body: ConfigPatch) -> dict:
 
 @router.patch("/config/live")
 def patch_live(body: ConfigPatch) -> dict:
-    crawler = run_routes._current_crawler
+    crawler = current_crawl.controller.crawl
     if crawler is None:
         raise HTTPException(status_code=409, detail="No active crawl")
     try:

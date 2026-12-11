@@ -14,24 +14,22 @@ from crawlviz.api.schemas import (
     LlmCallsSnapshot,
 )
 from crawlviz.contracts import initial_board
+from crawlviz.crawl import CrawlController, failed_outcome
 from crawlviz.llm import CallBudget
 
 ADDED_BY_THE_BOARD = {"crawl_state", "crawl_id", "board"}
 
 
 @pytest.fixture
-def status_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+def status_client(crawl_controller: CrawlController) -> TestClient:
     app = FastAPI()
     app.include_router(run_routes.router)
-    monkeypatch.setattr(run_routes, "_current_task", None)
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
-    monkeypatch.setattr(run_routes, "_last_outcome", None)
     return TestClient(app)
 
 
-def _running(monkeypatch: pytest.MonkeyPatch, crawler: object) -> None:
-    monkeypatch.setattr(run_routes, "_current_task", SimpleNamespace(done=lambda: False))
-    monkeypatch.setattr(run_routes, "_current_crawler", crawler)
+def _running(controller: CrawlController, crawler: object) -> None:
+    controller.task = SimpleNamespace(done=lambda: False)  # type: ignore[assignment]
+    controller.crawl = crawler
 
 
 def _without_descriptions(schema: Any) -> Any:
@@ -64,21 +62,21 @@ def test_the_idle_reply_is_described(status_client: TestClient) -> None:
 
 
 def test_a_running_reply_with_budget_and_queues_is_described(
-    status_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    status_client: TestClient, crawl_controller: CrawlController
 ) -> None:
     budget = CallBudget(5)
     budget.take(3)
     queues = {"fetch": {"size": 2, "max": 50}, "score": {"size": 0, "max": None}}
-    _running(monkeypatch, SimpleNamespace(call_budget=budget, queue_depths=lambda: queues))
+    _running(crawl_controller, SimpleNamespace(call_budget=budget, queue_depths=lambda: queues))
 
     _assert_describes(status_client.get("/status").json())
 
 
 def test_a_failed_crawl_reply_is_described(
-    status_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    status_client: TestClient, crawl_controller: CrawlController
 ) -> None:
-    failure = run_routes._failed_outcome("demo.json", RuntimeError("secret"))
-    monkeypatch.setattr(run_routes, "_last_outcome", failure)
+    failure = failed_outcome("demo.json", RuntimeError("secret"))
+    crawl_controller.last_outcome = failure
 
     reply = status_client.get("/status").json()
 

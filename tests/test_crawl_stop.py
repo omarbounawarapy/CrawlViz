@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from crawlviz.api import run as run_routes
 from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS, RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
-from crawlviz.crawl import Crawler
+from crawlviz.crawl import CrawlController, Crawler
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway, allowed_origins_for
@@ -199,7 +199,7 @@ class _StubCrawler:
 
 
 def _install_running_task(
-    monkeypatch: pytest.MonkeyPatch, obeys: bool
+    controller: CrawlController, obeys: bool
 ) -> tuple[asyncio.Task[None], _StubCrawler, dict[str, bool]]:
     release = asyncio.Event()
     crawler = _StubCrawler(release, obeys)
@@ -215,14 +215,14 @@ def _install_running_task(
             raise
 
     task = asyncio.get_running_loop().create_task(body())
-    monkeypatch.setattr(run_routes, "_current_task", task)
-    monkeypatch.setattr(run_routes, "_current_crawler", crawler)
-    monkeypatch.setattr(run_routes, "STOP_DRAIN_MARGIN_SECONDS", STUB_GRACE_SECONDS)
+    controller.task = task
+    controller.crawl = crawler
+    controller.stop_drain_margin_seconds = STUB_GRACE_SECONDS
     return task, crawler, outcome
 
 
-async def test_stop_route_waits_for_a_graceful_finish(monkeypatch: pytest.MonkeyPatch) -> None:
-    task, crawler, outcome = _install_running_task(monkeypatch, obeys=True)
+async def test_stop_route_waits_for_a_graceful_finish(crawl_controller: CrawlController) -> None:
+    task, crawler, outcome = _install_running_task(crawl_controller, obeys=True)
     await asyncio.sleep(0)
 
     body = await run_routes.stop_crawl()
@@ -233,9 +233,9 @@ async def test_stop_route_waits_for_a_graceful_finish(monkeypatch: pytest.Monkey
 
 
 async def test_stop_route_cancels_and_awaits_a_crawl_that_ignores_the_request(
-    monkeypatch: pytest.MonkeyPatch,
+    crawl_controller: CrawlController,
 ) -> None:
-    task, _, outcome = _install_running_task(monkeypatch, obeys=False)
+    task, _, outcome = _install_running_task(crawl_controller, obeys=False)
     await asyncio.sleep(0)
 
     body = await run_routes.stop_crawl()
@@ -244,9 +244,8 @@ async def test_stop_route_cancels_and_awaits_a_crawl_that_ignores_the_request(
     assert body == {"stopped": True, "graceful": False}
 
 
-def test_stop_route_with_nothing_running_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_stop_route_with_nothing_running_says_so(crawl_controller: CrawlController) -> None:
     app = FastAPI()
     app.include_router(run_routes.router)
-    monkeypatch.setattr(run_routes, "_current_task", None)
     reply = TestClient(app).post("/stop").json()
     assert reply["stopped"] is False

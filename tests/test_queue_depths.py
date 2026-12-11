@@ -31,16 +31,16 @@ def test_queue_depths_is_empty_before_a_crawl_has_pipelines():
     assert Crawler.queue_depths(SimpleNamespace(_pipelines={})) == {}
 
 
-def test_status_reports_queues_only_while_running(monkeypatch):
+def test_status_reports_queues_only_while_running(crawl_controller):
     from crawlviz.api import run as run_routes
 
     class Running:
         def queue_depths(self):
             return {"fetch": {"size": 1, "max": None}}
 
-    monkeypatch.setattr(run_routes, "_current_crawler", Running())
-    monkeypatch.setattr(run_routes, "_current_task", SimpleNamespace(done=lambda: False))
+    crawl_controller.crawl = Running()
+    crawl_controller.task = SimpleNamespace(done=lambda: False)
     assert run_routes.crawl_status()["queues"] == {"fetch": {"size": 1, "max": None}}
 
-    monkeypatch.setattr(run_routes, "_current_task", SimpleNamespace(done=lambda: True))
+    crawl_controller.task = SimpleNamespace(done=lambda: True)
     assert run_routes.crawl_status()["queues"] is None

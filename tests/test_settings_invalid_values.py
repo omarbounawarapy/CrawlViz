@@ -12,17 +12,18 @@ from crawlviz.api import config_support
 from crawlviz.api import run as run_routes
 from crawlviz.config import RuntimePaths
 from crawlviz.config import settings_store as store
+from crawlviz.crawl import CrawlController
 
 INVALID_STORED = '{"fetch": {"min_delay": "slow"}}'
 
 
 @pytest.fixture
-def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RuntimePaths:
+def paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
+) -> RuntimePaths:
     paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
     monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
-    monkeypatch.setattr(run_routes, "_current_task", None)
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
     paths.settings_file.parent.mkdir(parents=True, exist_ok=True)
     return paths
 
@@ -88,7 +89,7 @@ def test_config_route_reports_invalid_stored_settings_then_reset_repairs_them(
 
 
 def test_a_run_with_invalid_stored_settings_says_which_file_to_fix(
-    client: TestClient, paths: RuntimePaths
+    client: TestClient, paths: RuntimePaths, crawl_controller: CrawlController
 ) -> None:
     _write_invalid_stored(paths)
 
@@ -97,7 +98,7 @@ def test_a_run_with_invalid_stored_settings_says_which_file_to_fix(
     assert response.status_code == 500
     detail = response.json()["detail"]
     assert str(paths.settings_file) in detail and "fetch.min_delay" in detail
-    assert run_routes._current_task is None
+    assert crawl_controller.task is None
 
 
 def test_a_run_with_an_invalid_override_names_the_key(client: TestClient) -> None:

@@ -48,26 +48,23 @@ def test_rejects_non_live_and_invalid_without_side_effects():
     assert pipes["requests"].min_delay == 1
 
 
-def test_patch_live_route_without_crawl_is_409(monkeypatch):
+def test_patch_live_route_without_crawl_is_409(crawl_controller):
     from fastapi.testclient import TestClient
     from crawlviz.app import app
-    from crawlviz.api import run as run_routes
 
-    monkeypatch.setattr(run_routes, "_current_crawler", None)
     client = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())
     r = client.patch("/config/live", json={"values": {"fetch": {"min_delay": 0.5}}})
     assert r.status_code == 409
 
 
-def test_patch_live_route_applies_to_running_crawler(monkeypatch):
+def test_patch_live_route_applies_to_running_crawler(crawl_controller):
     from fastapi.testclient import TestClient
     from crawlviz.crawl import Crawler
     from crawlviz.app import app
-    from crawlviz.api import run as run_routes
 
     crawler = Crawler("x.json")
     crawler._pipelines = _pipes()
-    monkeypatch.setattr(run_routes, "_current_crawler", crawler)
+    crawl_controller.crawl = crawler
     c = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())
     r = c.patch("/config/live", json={"values": {"fetch": {"min_delay": 0.5}}})
     assert r.status_code == 200 and crawler._pipelines["requests"].min_delay == 0.5

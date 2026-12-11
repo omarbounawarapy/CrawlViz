@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 from crawlviz.api import run as run_routes
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import find_preflight_problems
+from crawlviz.crawl import CrawlController, find_preflight_problems
+from crawlviz.crawl.crawl_controller import CrawlFactory
 
 PROVIDER = "groq"
 DUMMY_KEY = "dummy-key-for-tests-0000"
@@ -86,20 +87,17 @@ def test_a_busy_port_is_reported_with_what_to_do(tmp_path: Path, config: Runtime
 
 @pytest.fixture
 def client(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
 ) -> tuple[TestClient, RuntimePaths, list[str]]:
     paths = RuntimePaths.under(tmp_path)
     started: list[str] = []
 
-    async def fake_run(
-        template_name: str, config: RuntimeConfig | None = None, seed: int | None = None
-    ) -> None:
+    def record_start(template_name: str, build: CrawlFactory) -> None:
         started.append(template_name)
 
     monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
     monkeypatch.setattr(run_routes, "is_offline", lambda: False)
-    monkeypatch.setattr(run_routes, "_run_crawler", fake_run)
-    monkeypatch.setattr(run_routes, "_current_task", None)
+    monkeypatch.setattr(crawl_controller, "start", record_start)
     app = FastAPI()
     app.include_router(run_routes.router)
     return TestClient(app), paths, started
@@ -112,7 +110,7 @@ def test_run_without_a_key_is_refused_before_the_crawl_starts(
     response = c.post("/run", json={"templateName": "wikiMD.json"})
     assert response.status_code == 409
     assert "API key" in response.json()["detail"]
-    assert started == [] and run_routes._current_task is None
+    assert started == []
 
 
 def test_run_with_a_key_starts(

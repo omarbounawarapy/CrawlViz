@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from crawlviz.api import run as run_routes
+from crawlviz.api import current_crawl
 from crawlviz.api.config_support import get_paths
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
@@ -19,7 +19,7 @@ def get_key_manager() -> KeyManager:
 
 def _reload_running_keys() -> None:
     """Make a key change visible to the crawl in progress."""
-    crawler = run_routes._current_crawler
+    crawler = current_crawl.controller.crawl
     manager = getattr(crawler, "key_manager", None)
     if manager is not None:
         manager.reload()
