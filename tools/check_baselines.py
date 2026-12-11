@@ -4,7 +4,8 @@ Both baselines live in pyproject.toml. They record what was already wrong when a
 switched on; they may shrink but never grow. This script fails when:
 
 * a module joins the mypy legacy list, or a code joins a ruff per-file entry, compared with
-  the merge base with main (a rename shown by `git diff -M` in the same diff is not growth);
+  the merge base with main (a file renamed by any commit since then, followed through later
+  renames, is not growth);
 * an entry is stale: the module is strict-clean without it, or ruff no longer reports that
   code in that file (stale entries would silently hide future violations).
 
@@ -91,6 +92,13 @@ def parse_baselines(pyproject_text: str) -> Baselines:
     )
 
 
+def _holds_python(path: Path) -> bool:
+    """Whether a mypy files entry still has Python source; leftover caches or data do not count."""
+    if path.is_file():
+        return path.suffix == ".py"
+    return path.is_dir() and any(path.rglob("*.py"))
+
+
 def path_to_module(path: str) -> str:
     """The module name mypy gives a file: relative to the nearest `mypy_path` root."""
     for root in MODULE_ROOTS:
@@ -151,9 +159,9 @@ def _find_loosened_settings(
         for pattern in sorted(current.mypy_exclude - base.mypy_exclude)
     ]
     problems += [
-        f"mypy files dropped {entry}, which still exists"
+        f"mypy files dropped {entry}, which still holds Python files"
         for entry in sorted(base.mypy_files - current.mypy_files)
-        if (ROOT / entry).exists()
+        if _holds_python(ROOT / entry)
     ]
     return problems
 
@@ -195,7 +203,8 @@ def parse_mypy_modules(output: str) -> set[str]:
 
 
 # A file moved and edited across the branch can fall below git's default 50%.
-RENAME_SIMILARITY = "-M40%"
+# A strangler move keeps a shim at the old path, so the move reads as a copy, not a rename.
+COPY_SIMILARITY = "-C40%"
 
 
 def _git(*args: str) -> str:
@@ -205,14 +214,38 @@ def _git(*args: str) -> str:
     return result.stdout
 
 
+def chain_renames(name_status_log: str) -> dict[str, str]:
+    """Old path to final path, from `git log --name-status` lines in commit order.
+
+    A file moved by `git mv` and split in a later commit no longer looks renamed in one
+    base-to-HEAD diff, so renames are followed commit by commit and chained.
+    """
+    final: dict[str, str] = {}
+    for line in name_status_log.splitlines():
+        status, *paths = line.split("\t")
+        if not status.startswith(("R", "C")) or len(paths) < len(("old", "new")):
+            continue
+        old, new = paths[0], paths[1]
+        continued = [start for start, current in final.items() if current == old]
+        for start in continued:
+            final[start] = new
+        if not continued:  # a path a later commit created is not a base path
+            final[old] = new
+    return {old: new for old, new in final.items() if old != new}
+
+
 def read_renames(base_revision: str) -> dict[str, str]:
-    """Old path to new path for files `git diff -M` shows renamed since the base."""
-    renames = {}
-    diff = _git("diff", RENAME_SIMILARITY, "--name-status", "--diff-filter=R", base_revision)
-    for line in diff.splitlines():
-        _status, old, new = line.split("\t")[:3]
-        renames[old] = new
-    return renames
+    """Old path to new path for every file renamed since the base, followed commit by commit."""
+    log = _git(
+        "log",
+        "--reverse",
+        "--format=",
+        COPY_SIMILARITY,
+        "--name-status",
+        "--diff-filter=RC",
+        f"{base_revision}..HEAD",
+    )
+    return chain_renames(log)
 
 
 def _ruff_glob_override(globs: dict[str, frozenset[str]]) -> str:

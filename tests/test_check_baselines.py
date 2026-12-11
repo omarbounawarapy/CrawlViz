@@ -481,3 +481,25 @@ class TestLoosenedSettings:
         )
 
         assert problems == []
+
+
+class TestRenameChains:
+    """A file moved by `git mv`, then split or rewritten, is still the same file."""
+
+    def test_renames_in_later_commits_chain_from_the_first_path(self) -> None:
+        log = (
+            "R100\tui_bridge/sink.py\tsrc/crawlviz/sink.py\n"
+            "R100\tsrc/crawlviz/sink.py\tsrc/crawlviz/telemetry/sink.py\n"
+        )
+        assert guard.chain_renames(log) == {"ui_bridge/sink.py": "src/crawlviz/telemetry/sink.py"}
+
+    def test_a_file_renamed_back_to_its_old_path_is_not_a_rename(self) -> None:
+        log = "R100\ta.py\tb.py\nR100\tb.py\ta.py\n"
+        assert guard.chain_renames(log) == {}
+
+    def test_a_move_that_left_a_shim_reads_as_a_copy_and_counts(self) -> None:
+        log = "C095\tpipelines/robots.py\tsrc/crawlviz/fetch/robots.py\n"
+        assert guard.chain_renames(log) == {"pipelines/robots.py": "src/crawlviz/fetch/robots.py"}
+
+    def test_lines_that_are_not_renames_are_ignored(self) -> None:
+        assert guard.chain_renames("M\tc.py\n\nA\td.py\n") == {}
