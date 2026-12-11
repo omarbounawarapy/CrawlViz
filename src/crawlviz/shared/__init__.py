@@ -11,6 +11,7 @@ from .async_file_handler import AsyncFileHandler
 from .atomic_write import atomic_open, write_text_atomic
 from .background_tasks import BackgroundTasks
 from .domain import Domain
+from .errors import CrawlvizError, ErrorCode, ErrorParam
 from .fetch_errors import (
     REJECTION_ERROR_NAMES,
     BlockedAddressError,
@@ -81,7 +82,10 @@ __all__ = [
     "BackgroundTasks",
     "BlockedAddressError",
     "ConfigSection",
+    "CrawlvizError",
     "Domain",
+    "ErrorCode",
+    "ErrorParam",
     "FetchRejectedError",
     "FrontierQueue",
     "GetRequestStrategy",

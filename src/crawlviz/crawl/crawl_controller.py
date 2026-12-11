@@ -16,9 +16,11 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from http import HTTPStatus
 from typing import Any, Literal, Protocol
 
 from crawlviz.contracts import CrawlState, StatusBoardSnapshot
+from crawlviz.shared import CrawlvizError, ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +42,11 @@ class RunnableCrawl(Protocol):
 CrawlFactory = Callable[[], RunnableCrawl]
 
 
-class CrawlAlreadyRunningError(RuntimeError):
+class CrawlAlreadyRunningError(CrawlvizError):
     """A crawl was started while another one runs."""
+
+    code = ErrorCode.CRAWL_ALREADY_RUNNING
+    http_status = HTTPStatus.CONFLICT
 
     def __init__(self) -> None:
         super().__init__("A crawl is already running")
