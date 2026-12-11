@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from core.event_broker import EventBroker
+from crawlviz.fetch import FetchStage
 from crawlviz.shared import Domain, Node
-from pipelines.fetch_stage import FetchStage
 from tests.synthetic_crawl import build_synthetic_crawl
 
 CRAWL_TIMEOUT_SECONDS = 60.0

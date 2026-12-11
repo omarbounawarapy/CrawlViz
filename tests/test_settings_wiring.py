@@ -356,8 +356,8 @@ def test_unknown_priority_weight_rejected():
 def test_robots_ttl_refetches_after_expiry(monkeypatch):
     import asyncio
     from types import SimpleNamespace
-    from pipelines import robots
-    from pipelines.robots import RobotsPolicy
+    from crawlviz.fetch import robots
+    from crawlviz.fetch import RobotsPolicy
 
     class F:
         calls = 0

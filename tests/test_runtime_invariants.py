@@ -49,14 +49,13 @@ from pipelines import (
     FilterStage,
     PrioritizeStage,
     ExtractStage,
-    FetchStage,
-    RetryStage,
     ScoreStage,
     StopConditions,
     StopController,
     StorageSink,
     TransformStage,
 )
+from crawlviz.fetch import FetchStage, RetryStage
 
 BASE_URL = "https://synthetic.test"
 EXTRACTION = {"mode": "document", "fields": {}}

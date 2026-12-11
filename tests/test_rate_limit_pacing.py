@@ -6,8 +6,8 @@ from itertools import pairwise
 from typing import Any
 
 from core.event_broker import EventBroker
+from crawlviz.fetch import FetchStage
 from crawlviz.shared import Domain, Node
-from pipelines.fetch_stage import FetchStage
 
 MIN_DELAY = 0.05
 # Timer granularity: a gap this far under the delay still counts as honoured.

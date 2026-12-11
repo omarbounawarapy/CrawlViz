@@ -8,9 +8,10 @@ from config.runtime_config import PipelinesConfig, RuntimeConfig, default_runtim
 from core.event_broker import EventBroker
 from core.stages import STAGES, StageInputs, build_stages, priority_strategy_name
 from crawlviz.events import CrawlStage
+from crawlviz.fetch import RetryStage
 from crawlviz.llm import CallBudget
 from models import Storage
-from pipelines import FilterStage, RetryStage
+from pipelines import FilterStage
 
 BLUEPRINT: dict[str, Any] = {
     "blueprint_id": "test-bp",

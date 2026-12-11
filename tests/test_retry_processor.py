@@ -3,7 +3,7 @@
 import asyncio
 
 from crawlviz.events import RequestFailedEvent, ScoreRescheduledEvent, ScoringFailedEvent
-from pipelines.retry_stage import RetryStage
+from crawlviz.fetch import RetryStage
 
 
 class FakeNode:

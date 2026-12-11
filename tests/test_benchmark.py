@@ -64,7 +64,7 @@ async def test_frozen_graph_has_no_robots_file_so_robots_allows_its_pages(absent
     # "allow all". The read is not a page of the graph: no budget, no absent hit.
     from benchmark import FrozenGraph
     from benchmark.graph import GraphFetcher
-    from pipelines.robots import RobotsPolicy
+    from crawlviz.fetch import RobotsPolicy
 
     graph = FrozenGraph(seed="A", pages={"A": {"label": 0, "links": []}})
     fetcher = GraphFetcher(graph, absent=absent)

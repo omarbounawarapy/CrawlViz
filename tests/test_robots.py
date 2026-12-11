@@ -4,7 +4,7 @@ import aiohttp
 import pytest
 from yarl import URL
 
-from pipelines.robots import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
+from crawlviz.fetch import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
 
 
 class Site:

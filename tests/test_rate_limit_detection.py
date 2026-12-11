@@ -1,7 +1,7 @@
 import aiohttp
 from yarl import URL
 
-from pipelines.fetch_stage import is_rate_limited
+from crawlviz.fetch import is_rate_limited
 
 
 def _err(status):

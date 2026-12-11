@@ -39,14 +39,13 @@ from crawlviz.events import (
     StopCrawlEvent,
     StorageOperationFailedEvent,
 )
+from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.shared import Domain, FrontierQueue, Node
 from models import Storage
 from pipelines import (
     ExtractStage,
-    FetchStage,
     FilterStage,
     PrioritizeStage,
-    RetryStage,
     ScoreStage,
     StorageSink,
     TransformStage,
