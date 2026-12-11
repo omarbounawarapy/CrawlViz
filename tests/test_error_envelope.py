@@ -32,6 +32,14 @@ def client() -> TestClient:
     async def field() -> None:
         raise FieldError("Pick a smaller value.", params={"max": 10}, field="fetch.workers")
 
+    @app.get("/api/v2/items/{count}")
+    async def items(count: int) -> int:
+        return count
+
+    @app.get("/items/{count}")
+    async def items_v1(count: int) -> int:
+        return count
+
     @app.get("/bug")
     async def bug() -> None:
         raise RuntimeError(SECRET_IN_EXCEPTION)
@@ -80,3 +88,17 @@ def test_an_unexpected_exception_is_logged_and_answered_without_its_text(
 def test_every_code_is_snake_case() -> None:
     for code in ErrorCode:
         assert code.value == code.name.lower()
+
+
+def test_a_v2_request_that_does_not_fit_names_its_field() -> None:
+    response = client().get("/api/v2/items/many")
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    error = response.json()["error"]
+    assert (error["code"], error["field"]) == ("request_invalid", "count")
+    assert "many" not in error["message"]
+
+
+def test_a_v1_request_that_does_not_fit_keeps_the_detail_reply() -> None:
+    response = client().get("/items/many")
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert response.json()["detail"]["errors"][0]["path"] == "path.count"

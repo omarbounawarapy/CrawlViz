@@ -21,6 +21,7 @@ class ErrorCode(StrEnum):
     """Every code an API error reply can carry."""
 
     INTERNAL_ERROR = "internal_error"
+    REQUEST_INVALID = "request_invalid"
     CRAWL_ALREADY_RUNNING = "crawl_already_running"
     CRAWL_NOT_RUNNING = "crawl_not_running"
     ENDPOINT_OVERRIDE_REFUSED = "endpoint_override_refused"

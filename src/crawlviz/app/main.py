@@ -5,12 +5,10 @@ Serve it with the console script (`uv run crawlviz-api`) or with
 """
 
 from fastapi import FastAPI
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from crawlviz.api.benchmark import router as benchmark_router
 from crawlviz.api.config import router as config_router
-from crawlviz.api.config_support import request_validation_response
 from crawlviz.api.error_handlers import install_error_handlers
 from crawlviz.api.health import router as health_router
 from crawlviz.api.request_guards import RequestGuardMiddleware
@@ -35,7 +33,6 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title=APP_TITLE)
     install_error_handlers(app)
-    app.add_exception_handler(RequestValidationError, request_validation_response)
 
     # The last middleware added is the outermost. The checks sit inside CORS so that a refusal
     # still carries the CORS headers and the UI can show its message. Host, Origin and content
