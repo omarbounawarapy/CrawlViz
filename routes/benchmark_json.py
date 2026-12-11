@@ -1,9 +1,10 @@
-"""Small helpers for turning benchmark numbers into JSON."""
+"""Moved to `crawlviz.api.benchmark_json`.
 
-import math
-from typing import Any
+This alias keeps old imports working until callers move.
+"""
 
+# movetool-shim
+import importlib
+import sys
 
-def nan_to_none(value: Any) -> Any:
-    """JSON has no NaN, so a NaN float becomes null; everything else passes through."""
-    return None if isinstance(value, float) and math.isnan(value) else value
+sys.modules[__name__] = importlib.import_module("crawlviz.api.benchmark_json")

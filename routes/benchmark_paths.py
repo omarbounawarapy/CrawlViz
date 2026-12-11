@@ -1,8 +1,10 @@
-"""Where the benchmark area keeps its files, shared by its routers."""
+"""Moved to `crawlviz.api.benchmark_paths`.
 
-from crawlviz.config import BASE_DIR
+This alias keeps old imports working until callers move.
+"""
 
-ROOT = BASE_DIR
-BENCH_DIR = ROOT / "benchmark"
-DATA_DIR = BENCH_DIR / "data"
-RESULTS_DIR = BENCH_DIR / "results"
+# movetool-shim
+import importlib
+import sys
+
+sys.modules[__name__] = importlib.import_module("crawlviz.api.benchmark_paths")

@@ -101,11 +101,11 @@ max-complexity = 10
 "src/crawlviz/priority/strategy.py" = ["PLR0913"]
 "src/crawlviz/shared/html_utils.py" = ["PLW0603"]
 "src/crawlviz/shared/node.py" = ["PLR0913"]
-"routes/benchmark.py" = ["E501", "PLR2004"]
-"routes/config.py" = ["B904", "E501"]
-"routes/run.py" = ["B904", "N815", "PLW0603"]
-"routes/templates.py" = ["B904", "I001"]
-"routes/validation.py" = ["B904", "RUF001"]
+"src/crawlviz/api/benchmark.py" = ["E501", "PLR2004"]
+"src/crawlviz/api/config.py" = ["B904", "E501"]
+"src/crawlviz/api/run.py" = ["B904", "N815", "PLW0603"]
+"src/crawlviz/api/templates.py" = ["B904", "I001"]
+"src/crawlviz/api/validation.py" = ["B904", "RUF001"]
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/test_commit_msg_check.py" = ["RUF100"]
@@ -232,12 +232,12 @@ module = [
     "crawlviz.storage.storage_sink",
     "crawlviz.extract.transform_stage",
     "crawlviz.priority.strategy",
-    "routes.benchmark",
-    "routes.config",
-    "routes.run",
-    "routes.templates",
-    "routes.validation",
-    "routes.validation_db",
+    "crawlviz.api.benchmark",
+    "crawlviz.api.config",
+    "crawlviz.api.run",
+    "crawlviz.api.templates",
+    "crawlviz.api.validation",
+    "crawlviz.api.validation_db",
     "crawlviz.llm.llm_contracts",
     "crawlviz.scoring.results_mapper",
     "crawlviz.scoring.scoring_service",

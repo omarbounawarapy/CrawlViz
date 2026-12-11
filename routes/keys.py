@@ -1,55 +1,10 @@
-"""Masked API key management. Full keys are never returned."""
+"""Moved to `crawlviz.api.keys`.
 
-from typing import Any
+This alias keeps old imports working until callers move.
+"""
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+# movetool-shim
+import importlib
+import sys
 
-from crawlviz.llm.key_manager import KeyManager
-from crawlviz.llm.llm_handler import LlmHandler
-from routes import run as run_routes
-from routes.config_support import get_paths
-
-router = APIRouter(tags=["config"])
-
-
-def get_key_manager() -> KeyManager:
-    return KeyManager.load_or_create(get_paths().keys_file)
-
-
-def _reload_running_keys() -> None:
-    """Make a key change visible to the crawl in progress."""
-    crawler = run_routes._current_crawler
-    manager = getattr(crawler, "key_manager", None)
-    if manager is not None:
-        manager.reload()
-
-
-class KeyBody(BaseModel):
-    provider: str
-    key: str
-
-
-@router.get("/keys")
-def list_keys() -> dict[str, Any]:
-    return get_key_manager().snapshot()
-
-
-@router.post("/keys")
-def add_key(body: KeyBody) -> dict[str, Any]:
-    if body.provider not in LlmHandler.translators:
-        raise HTTPException(status_code=422, detail=f"Unknown provider '{body.provider}'")
-    try:
-        key_id = get_key_manager().add_key(body.provider, body.key)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    _reload_running_keys()
-    return {"id": key_id}
-
-
-@router.delete("/keys/{provider}/{key_id}")
-def delete_key(provider: str, key_id: str) -> dict[str, Any]:
-    if not get_key_manager().remove_key(provider, key_id):
-        raise HTTPException(status_code=404, detail="Key not found")
-    _reload_running_keys()
-    return {"removed": key_id}
+sys.modules[__name__] = importlib.import_module("crawlviz.api.keys")
