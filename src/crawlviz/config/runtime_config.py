@@ -1,36 +1,11 @@
-"""
-RuntimeConfig
-=============
-A validated, introspectable schema over the constants in config.py's
-"SCORING CASCADE" / "NLP EMBEDDINGS" / "EXPORT" sections -- the tunable
-surface a researcher needs visibility into to answer "what assumptions is
-this crawl operating under?".
+"""RuntimeConfig: every setting a crawl runs with, validated, with the hints the UI renders.
 
-Why this exists
-----------------
-`config/blueprint_schema.py` already solved this exact problem for
-blueprints: a Pydantic model as the single source of truth, with its
-JSON schema exported for the frontend rather than hand-duplicated. That
-model's own docstring documents three past incidents of drift between
-independently-maintained copies of the same shape. `routes/blueprint_ui_schema.json`
-took a further step -- a hand-written ui-hints JSON schema for
-form-rendering -- but was never wired to anything on either side (dead
-file). This module applies the
-working half of that pattern (a Pydantic model, `Field(...)` for both
-validation AND ui hints, `.model_json_schema()` generated rather than
-hand-copied) to the runtime tuning surface described in the engineering
-philosophy brief.
+Each domain defines its own section in `crawlviz/<domain>/settings.py` (ADR 7); this module
+composes them, keeps the sections no lower domain owns (scoring cascade, pipelines, run)
+and the cross-section rules. `Crawler` takes a RuntimeConfig, so a run carries its own
+overrides, and `GET /config/schema` serves its JSON schema to the settings page.
 
-Scope
------
-`Crawler` takes a RuntimeConfig (defaulting to `default_runtime_config()`)
-and reads these thresholds and batching sizes from it, so a run can carry
-its own overrides. `GET /config` reports the defaults. The percentile
-bucketing constants and the politeness settings stay in config.py.
-
-Content rule
-------------
-Every field a user can see (not ``advanced``) carries an ``effect`` line:
+Content rule: every field a user can see (not ``advanced``) carries an ``effect`` line,
 one plain sentence on what changes when the value is raised or changed.
 ``tests/test_schema_content.py`` enforces it on the served schema.
 """
