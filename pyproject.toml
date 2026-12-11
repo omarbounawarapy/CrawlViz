@@ -130,7 +130,6 @@ max-complexity = 10
 "src/crawlviz/shared/trace_emitter.py" = ["SIM102"]
 "src/crawlviz/shared/llm_trace_events.py" = ["N801"]
 "src/crawlviz/shared/network_trace_events.py" = ["N801"]
-"ui_bridge/__init__.py" = ["I001", "RUF022"]
 "src/crawlviz/telemetry/crawl_state_snapshot.py" = ["I001", "PLR0913", "UP006", "UP035", "UP045"]
 "src/crawlviz/runs/event_recorder.py" = ["SIM115"]
 "src/crawlviz/telemetry/telemetry_bridge.py" = ["PLR0913", "UP006", "UP035", "UP045"]
@@ -165,7 +164,6 @@ files = [
     "src/crawlviz",
     "tests",
     "tools",
-    "ui_bridge",
 ]
 
 # Libraries that ship no stubs or py.typed marker. Listed one by one so a new
@@ -303,7 +301,7 @@ ignore_errors = true
 root_packages = [
     "crawlviz",
     "benchmark", "config", "core", "pipelines",
-    "routes", "ui_bridge",
+    "routes",
 ]
 
 [[tool.importlinter.contracts]]
@@ -327,5 +325,5 @@ source_modules = [
 ]
 forbidden_modules = [
     "benchmark", "config", "core", "pipelines",
-    "routes", "ui_bridge",
+    "routes",
 ]
