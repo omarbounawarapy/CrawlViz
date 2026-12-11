@@ -1,7 +1,6 @@
 import asyncio
 import random
 
-from crawlviz.config import USER_AGENT
 from crawlviz.events import (
     SHUTDOWN,
     Fetcher,
@@ -16,6 +15,7 @@ from crawlviz.events import (
 from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy
+from crawlviz.fetch.settings import DEFAULT_USER_AGENT
 from crawlviz.shared import BackgroundTasks, FrontierQueue, NetworkClient, bind_node
 
 ROBOTS_DISALLOWED = "RobotsDisallowed"
@@ -49,7 +49,7 @@ class FetchStage:
         max_queue_size: int = 0,
         fetcher: Fetcher | None = None,
         min_delay: float = 1,
-        user_agent: str = USER_AGENT,
+        user_agent: str = DEFAULT_USER_AGENT,
         respect_robots: bool = False,
         rng: random.Random | None = None,
         jitter_max: float = 0.2,

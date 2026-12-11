@@ -14,9 +14,11 @@ from .http_failure import (
 )
 from .retry_stage import RetryStage
 from .robots import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
+from .settings import DEFAULT_USER_AGENT
 
 __all__ = [
     "BACKOFF_STATUSES",
+    "DEFAULT_USER_AGENT",
     "MAX_CRAWL_DELAY_SECONDS",
     "MAX_RETRY_AFTER_SECONDS",
     "FetchStage",

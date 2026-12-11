@@ -10,6 +10,7 @@ CORS origin) can be overridden with an environment variable.
 import os
 from pathlib import Path
 
+from crawlviz.fetch import DEFAULT_USER_AGENT
 from crawlviz.llm import default_llm_endpoints
 from crawlviz.nlp import default_composite_weights
 
@@ -73,10 +74,8 @@ BUFFER_MAX_SIZE: int = 500
 # =========================================================================
 # POLITENESS
 # =========================================================================
-# Identify the crawler honestly. The project page is the default contact; an operator
-# crawling live sites should set their own (a web or email address, see
-# src/crawlviz/config/user_agent.py).
-USER_AGENT: str = "CrawlViz/1.0 (+https://github.com/omarbounawarapy/crawlviz)"
+# The honest default User-Agent is defined by the fetch stage that sends it.
+USER_AGENT: str = DEFAULT_USER_AGENT
 RESPECT_ROBOTS: bool = True
 # Largest page body read, after decompression; a bigger response is refused.
 MAX_RESPONSE_BYTES: int = 5 * 1024 * 1024
