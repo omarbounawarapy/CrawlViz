@@ -42,8 +42,8 @@ from typing import Any
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
 import crawlviz.config.config as _config
-from crawlviz.config.user_agent import require_contact
 from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
+from crawlviz.fetch.user_agent import require_contact
 from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS, WEIGHT_KEYS
