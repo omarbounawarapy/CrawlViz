@@ -15,22 +15,22 @@ from crawlviz.events import (
     ScoringFailedEvent,
     ScoringStartedEvent,
 )
-from crawlviz.telemetry.translation_context import TranslationContext
+from crawlviz.telemetry.translation_context import Message, TranslationContext
 
 
-def on_scoring_enqueued(bridge: TranslationContext, event: Any) -> dict:
+def on_scoring_enqueued(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="scoring", phase="enqueued", node_id=event.node_id, queue_size=event.queue_size
     )
 
 
-def on_scoring_started(bridge: TranslationContext, event: Any) -> dict:
+def on_scoring_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="scoring", phase="started", node_id=event.node_id, worker_id=event.worker_id
     )
 
 
-def on_scoring_completed(bridge: TranslationContext, event: Any) -> dict:
+def on_scoring_completed(bridge: TranslationContext, event: Any) -> Message:
     node_id = str(event.node.get_id())
     return bridge.tick(
         stage="scoring",
@@ -40,7 +40,7 @@ def on_scoring_completed(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_scoring_failed(bridge: TranslationContext, event: Any) -> list:
+def on_scoring_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(stage="scoring", phase="failed", node_id=node_id, detail=event.error_message),
@@ -53,7 +53,7 @@ def on_scoring_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def _candidate_message(bridge: TranslationContext, event: Any, decision: str) -> dict | None:
+def _candidate_message(bridge: TranslationContext, event: Any, decision: str) -> Message | None:
     """Shared by on_high_score_links / on_low_score_links -- these are
     the two cascade buckets that (respectively) skip the LLM because
     the NLP signal is already confident, or get dropped outright. This
@@ -65,7 +65,7 @@ def _candidate_message(bridge: TranslationContext, event: Any, decision: str) ->
         return None
 
     parent_id = str(event.node.get_id())
-    candidates = []
+    candidates: list[Message] = []
     for link in event.links:
         nlp_score = getattr(link, "_nlp_score", 0.0)
         breakdown = dict(getattr(link, "nlp_vector", {}) or {})
@@ -93,11 +93,11 @@ def _candidate_message(bridge: TranslationContext, event: Any, decision: str) ->
     }
 
 
-def on_high_score_links(bridge: TranslationContext, event: Any) -> dict | None:
+def on_high_score_links(bridge: TranslationContext, event: Any) -> Message | None:
     return _candidate_message(bridge, event, "trusted_no_llm")
 
 
-def on_low_score_links(bridge: TranslationContext, event: Any) -> dict | None:
+def on_low_score_links(bridge: TranslationContext, event: Any) -> Message | None:
     return _candidate_message(bridge, event, "dropped")
 
 

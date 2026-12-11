@@ -25,16 +25,16 @@ from crawlviz.events import (
     TransformationFailedEvent,
     TransformationStartedEvent,
 )
-from crawlviz.telemetry.translation_context import TranslationContext
+from crawlviz.telemetry.translation_context import Message, TranslationContext
 
 
-def on_request_enqueued(bridge: TranslationContext, event: Any) -> dict:
+def on_request_enqueued(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="request", phase="enqueued", node_id=event.node_id, queue_size=event.queue_size
     )
 
 
-def on_request_started(bridge: TranslationContext, event: Any) -> dict:
+def on_request_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="request",
         phase="started",
@@ -44,7 +44,7 @@ def on_request_started(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_request_completed(bridge: TranslationContext, event: Any) -> dict:
+def on_request_completed(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="request",
         phase="completed",
@@ -53,7 +53,7 @@ def on_request_completed(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_request_failed(bridge: TranslationContext, event: Any) -> list:
+def on_request_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(stage="request", phase="failed", node_id=node_id, detail=event.error_message),
@@ -66,13 +66,13 @@ def on_request_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_extraction_started(bridge: TranslationContext, event: Any) -> dict:
+def on_extraction_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="extraction", phase="started", node_id=event.node_id, worker_id=event.worker_id
     )
 
 
-def on_extraction_links_done(bridge: TranslationContext, event: Any) -> dict:
+def on_extraction_links_done(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="extraction",
         phase="completed",
@@ -89,7 +89,7 @@ def on_extraction_items_done(bridge: TranslationContext, event: Any) -> None:
     return None
 
 
-def on_extraction_failed(bridge: TranslationContext, event: Any) -> list:
+def on_extraction_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(
@@ -104,19 +104,19 @@ def on_extraction_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_filtering_enqueued(bridge: TranslationContext, event: Any) -> dict:
+def on_filtering_enqueued(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="filtering", phase="enqueued", node_id=event.node_id, queue_size=event.queue_size
     )
 
 
-def on_filtering_started(bridge: TranslationContext, event: Any) -> dict:
+def on_filtering_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="filtering", phase="started", node_id=event.node_id, worker_id=event.worker_id
     )
 
 
-def on_filtering_failed(bridge: TranslationContext, event: Any) -> list:
+def on_filtering_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(stage="filtering", phase="failed", node_id=node_id, detail=event.error_message),
@@ -129,13 +129,13 @@ def on_filtering_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_priority_started(bridge: TranslationContext, event: Any) -> dict:
+def on_priority_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="priority", phase="started", node_id=event.node_id, worker_id=event.worker_id
     )
 
 
-def on_priority_failed(bridge: TranslationContext, event: Any) -> list:
+def on_priority_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(stage="priority", phase="failed", node_id=node_id, detail=event.error_message),
@@ -148,7 +148,7 @@ def on_priority_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_transformation_started(bridge: TranslationContext, event: Any) -> dict:
+def on_transformation_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="transformation",
         phase="started",
@@ -157,7 +157,7 @@ def on_transformation_started(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_transformation_completed(bridge: TranslationContext, event: Any) -> dict:
+def on_transformation_completed(bridge: TranslationContext, event: Any) -> Message:
     node_id = str(event.node.get_id())
     return bridge.tick(
         stage="transformation",
@@ -167,7 +167,7 @@ def on_transformation_completed(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_transformation_failed(bridge: TranslationContext, event: Any) -> list:
+def on_transformation_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     return [
         bridge.tick(
@@ -182,7 +182,7 @@ def on_transformation_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_storage_failed(bridge: TranslationContext, event: Any) -> dict:
+def on_storage_failed(bridge: TranslationContext, event: Any) -> Message:
     return bridge.record_error(
         node_id=event.correlation_id,
         stage="storage",
@@ -191,7 +191,7 @@ def on_storage_failed(bridge: TranslationContext, event: Any) -> dict:
     )
 
 
-def on_retry_failed(bridge: TranslationContext, event: Any) -> dict:
+def on_retry_failed(bridge: TranslationContext, event: Any) -> Message:
     return bridge.record_error(
         node_id=event.correlation_id,
         stage=f"retry:{event.stage}",

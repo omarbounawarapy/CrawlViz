@@ -4,6 +4,7 @@ in the results folder. Nothing here calls an LLM or writes a file."""
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from crawlviz.benchmark.analyze import harvest_at
 from crawlviz.benchmark.graph import FrozenGraph
@@ -101,7 +102,7 @@ def is_short_run(record: RunRecord) -> bool:
     return bool(record.budget) and len(record.sequence) < SHORT_RUN_FRACTION * record.budget
 
 
-def run_summary(name: str, record: RunRecord) -> dict:
+def run_summary(name: str, record: RunRecord) -> dict[str, Any]:  # Any: JSON for the UI
     """The fields the run list shows for one record."""
     labels = record.labels
     return {

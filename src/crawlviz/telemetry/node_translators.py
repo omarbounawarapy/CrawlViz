@@ -14,7 +14,7 @@ from crawlviz.events import (
     StopCrawlEvent,
     StorageNodeUpdatedEvent,
 )
-from crawlviz.telemetry.translation_context import TranslationContext
+from crawlviz.telemetry.translation_context import Message, TranslationContext
 
 # Defensive cap on the url -> pending-detail correlation cache (see
 # on_priority_calculated / on_node_added below). Only relevant if a link
@@ -24,7 +24,7 @@ from crawlviz.telemetry.translation_context import TranslationContext
 MAX_PENDING_DETAIL = 2000
 
 
-def on_node_added(bridge: TranslationContext, event: Any) -> list:
+def on_node_added(bridge: TranslationContext, event: Any) -> list[Message]:
     node = event.node
     node_id = str(node.get_id())
     url = unquote(node.link.url)
@@ -39,7 +39,7 @@ def on_node_added(bridge: TranslationContext, event: Any) -> list:
     )
     bridge.snapshot.increment("nodes_created")
 
-    messages = [
+    messages: list[Message] = [
         {
             "type": "NODE_ADDED",
             "ts": time.time(),
@@ -73,7 +73,7 @@ def on_node_added(bridge: TranslationContext, event: Any) -> list:
     return messages
 
 
-def on_page_fetched(bridge: TranslationContext, event: Any) -> dict:
+def on_page_fetched(bridge: TranslationContext, event: Any) -> Message:
     node_id = str(event.node.get_id())
     bridge.snapshot.set_node_state(node_id, "FETCHED")
     bridge.snapshot.increment("nodes_fetched")
@@ -86,7 +86,7 @@ def on_page_fetched(bridge: TranslationContext, event: Any) -> dict:
     }
 
 
-def on_content_filtered(bridge: TranslationContext, event: Any) -> list:
+def on_content_filtered(bridge: TranslationContext, event: Any) -> list[Message]:
     node_id = str(event.node.get_id())
     bridge.snapshot.set_node_state(node_id, "FILTERED")
     bridge.snapshot.increment("nodes_filtered")
@@ -112,7 +112,7 @@ def on_content_filtered(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_links_scored(bridge: TranslationContext, event: Any) -> dict:
+def on_links_scored(bridge: TranslationContext, event: Any) -> Message:
     node_id = str(event.node.get_id())
     bridge.snapshot.set_node_state(node_id, "SCORED")
     bridge.snapshot.increment("nodes_scored")
@@ -126,7 +126,7 @@ def on_links_scored(bridge: TranslationContext, event: Any) -> dict:
     }
 
 
-def on_priority_calculated(bridge: TranslationContext, event: Any) -> list:
+def on_priority_calculated(bridge: TranslationContext, event: Any) -> list[Message]:
     parent_id = str(event.parent.get_id())
     bridge.snapshot.set_node_state(parent_id, "EXPANDED")
     bridge.snapshot.increment("nodes_expanded")
@@ -175,7 +175,7 @@ def on_priority_calculated(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_node_updated(bridge: TranslationContext, event: Any) -> dict | None:
+def on_node_updated(bridge: TranslationContext, event: Any) -> Message | None:
     # Items are now persisted; update metric only. Not broadcast — too
     # granular as its own message (unchanged judgment call from V1) --
     # but every item that lands here already showed up as a
@@ -184,7 +184,7 @@ def on_node_updated(bridge: TranslationContext, event: Any) -> dict | None:
     return None
 
 
-def on_crawl_stopped(bridge: TranslationContext, event: Any) -> dict:
+def on_crawl_stopped(bridge: TranslationContext, event: Any) -> Message:
     bridge.snapshot.mark_stopped(event.reason)
 
     return {

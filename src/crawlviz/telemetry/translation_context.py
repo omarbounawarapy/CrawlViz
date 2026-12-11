@@ -4,6 +4,9 @@ from typing import Any, Protocol
 
 from crawlviz.telemetry.crawl_state_snapshot import CrawlStateSnapshot
 
+# One UI message as it goes on the wire (Any: a JSON boundary).
+Message = dict[str, Any]
+
 
 class TranslationContext(Protocol):
     """The bridge's shared state and helpers, as the translator functions see them."""
@@ -23,8 +26,8 @@ class TranslationContext(Protocol):
         worker_id: int | None = None,
         queue_size: int | None = None,
         detail: str | None = None,
-    ) -> dict[str, Any]: ...
+    ) -> Message: ...
 
     def record_error(
         self, *, node_id: str | None, stage: str, error_type: str, error_message: str
-    ) -> dict[str, Any]: ...
+    ) -> Message: ...

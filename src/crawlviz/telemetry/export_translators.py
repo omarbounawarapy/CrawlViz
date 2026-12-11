@@ -10,16 +10,16 @@ from crawlviz.events import (
     ExportBatchStartedEvent,
     ExportRowFailedEvent,
 )
-from crawlviz.telemetry.translation_context import TranslationContext
+from crawlviz.telemetry.translation_context import Message, TranslationContext
 
 
-def on_export_started(bridge: TranslationContext, event: Any) -> dict:
+def on_export_started(bridge: TranslationContext, event: Any) -> Message:
     return bridge.tick(
         stage="export", phase="started", detail=f"{event.table} (batch={event.batch_size})"
     )
 
 
-def on_export_completed(bridge: TranslationContext, event: Any) -> dict:
+def on_export_completed(bridge: TranslationContext, event: Any) -> Message:
     # This is the one V1 event that already carried its own duration --
     # honor it instead of the started/completed correlation, since export
     # batches aren't tracked per-node the way every other stage is.
@@ -39,7 +39,7 @@ def on_export_completed(bridge: TranslationContext, event: Any) -> dict:
     }
 
 
-def on_export_failed(bridge: TranslationContext, event: Any) -> list:
+def on_export_failed(bridge: TranslationContext, event: Any) -> list[Message]:
     return [
         bridge.tick(stage="export", phase="failed", detail=f"{event.table}: {event.error_message}"),
         bridge.record_error(
@@ -51,7 +51,7 @@ def on_export_failed(bridge: TranslationContext, event: Any) -> list:
     ]
 
 
-def on_export_row_failed(bridge: TranslationContext, event: Any) -> dict:
+def on_export_row_failed(bridge: TranslationContext, event: Any) -> Message:
     return bridge.record_error(
         node_id=None,
         stage="export",

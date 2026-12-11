@@ -19,7 +19,7 @@ def settings_field(  # noqa: PLR0913
     unit: str | None = None,
     apply: str = "next_run",
     advanced: bool = False,
-    options: list | None = None,
+    options: list[Any] | None = None,
     step: float | None = None,
     pair: str | None = None,
     active_when: tuple[str, Any] | None = None,
