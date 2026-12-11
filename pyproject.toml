@@ -110,7 +110,6 @@ max-complexity = 10
 "src/crawlviz/api/validation.py" = ["B904", "RUF001"]
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
-"tests/test_commit_msg_check.py" = ["RUF100"]
 "tests/test_benchmark.py" = ["B905", "I001", "PLC0415", "PLR0913", "PLW1510", "RUF012"]
 "tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
 "tests/test_blueprint_schema.py" = ["B017"]
