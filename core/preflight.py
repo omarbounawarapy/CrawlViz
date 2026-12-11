@@ -8,8 +8,8 @@ import os
 import socket
 from pathlib import Path
 
-from config import LLM_DEFAULT_ENDPOINTS
-from config.runtime_config import RuntimeConfig
+from crawlviz.config import LLM_DEFAULT_ENDPOINTS
+from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.llm import KeyManager
 
 # The host the live-graph WebSocket gateway binds (Crawler._build_ui_layer).

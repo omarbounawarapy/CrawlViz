@@ -9,10 +9,9 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
 import routes.config as config_routes
-from config import runtime_config
-from config.paths import RuntimePaths
-from config.runtime_config import RuntimeConfig, default_runtime_config
-from config.settings_store import SettingsFileError, load_runtime_config
+from crawlviz.config import RuntimePaths, runtime_config
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.config.settings_store import SettingsFileError, load_runtime_config
 from routes import config_support
 from routes import run as run_routes
 

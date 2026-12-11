@@ -5,7 +5,7 @@ needs a unit key (``""`` when it is a count or multiplier), every section in
 the guide needs at least one visible field, and the glossary is emitted.
 """
 
-from config.runtime_config import SECTION_GUIDE, RuntimeConfig
+from crawlviz.config.runtime_config import SECTION_GUIDE, RuntimeConfig
 
 SECTIONS = [name for name, _ in SECTION_GUIDE]
 
@@ -95,7 +95,7 @@ def test_every_visible_field_has_a_description():
 
 
 def test_glossary_defines_the_terms_the_page_uses():
-    from config.runtime_config import GLOSSARY
+    from crawlviz.config.runtime_config import GLOSSARY
 
     for term in (
         "percentile bucketing",
@@ -119,7 +119,7 @@ def test_glossary_defines_the_terms_the_page_uses():
 
 
 def test_default_priority_strategy_is_chosen_on_the_priority_page():
-    from config.runtime_config import ScoringCascadeConfig
+    from crawlviz.config.runtime_config import ScoringCascadeConfig
 
     field = ScoringCascadeConfig.model_fields["default_priority_strategy"]
     assert field.json_schema_extra["ui_section"] == "Priority"

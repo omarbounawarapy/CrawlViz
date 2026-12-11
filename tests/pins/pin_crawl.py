@@ -29,7 +29,7 @@ from pin_paths import REPO_ROOT
 from benchmark import runner
 from benchmark.graph import FrozenGraph
 from benchmark.llm_cache import CachedLlm
-from config import runtime_config
+from crawlviz.config import runtime_config
 
 PIN_RANDOM_SEED = 0
 PIN_SCOPE = "pins"

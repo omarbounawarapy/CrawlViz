@@ -11,10 +11,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from config.blueprint_schema import stop_condition_defaults
-from config.paths import RuntimePaths
-from config.runtime_config import FetchConfig, RuntimeConfig
 from core.event_broker import EventBroker
+from crawlviz.config import RuntimePaths
+from crawlviz.config.blueprint_schema import stop_condition_defaults
+from crawlviz.config.runtime_config import FetchConfig, RuntimeConfig
 from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, WorkTracker
 from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage

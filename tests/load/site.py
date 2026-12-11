@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from config import TEMPLATES_DIR
+from crawlviz.config import TEMPLATES_DIR
 from crawlviz.offline.site_script import SiteScript, SiteSpec
 
 DEMO_BLUEPRINT = "offline_demo_long.json"

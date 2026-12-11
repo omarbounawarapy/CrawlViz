@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import routes.config as config_routes
-from config.paths import RuntimePaths
-from config.runtime_config import RuntimeConfig
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import RuntimeConfig
 from routes import config_support
 
 FAKE_KEY = "FAKEKEY-0123456789"

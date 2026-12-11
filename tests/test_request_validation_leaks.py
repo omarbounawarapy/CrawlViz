@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths
 from main import app
 from routes import config_support
 from routes.session_token import TOKEN_ENV_VAR

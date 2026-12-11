@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from config import ALLOWED_HOSTS, CORS_ORIGIN_REGEX, CORS_ORIGINS
+from crawlviz.config import ALLOWED_HOSTS, CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.shared import configure_logging
 from crawlviz.shared import register_secrets
 from routes.config_support import request_validation_response

@@ -1,6 +1,6 @@
 """Where the benchmark area keeps its files, shared by its routers."""
 
-from config import BASE_DIR
+from crawlviz.config import BASE_DIR
 
 ROOT = BASE_DIR
 BENCH_DIR = ROOT / "benchmark"

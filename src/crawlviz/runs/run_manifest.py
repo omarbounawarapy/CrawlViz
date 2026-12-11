@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from config.runtime_config import RuntimeConfig
+from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
 from crawlviz.runs.event_recorder import EventRecorder, git_sha
 from crawlviz.runs.manifest_redaction import redact_manifest

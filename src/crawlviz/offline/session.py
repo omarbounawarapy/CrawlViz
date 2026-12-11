@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from benchmark.graph import FrozenGraph, GraphFetcher
-from config import BASE_DIR
-from config.runtime_config import RuntimeConfig
+from crawlviz.config import BASE_DIR
+from crawlviz.config.runtime_config import RuntimeConfig
 
 from .scripted_llm import ScriptedLlm
 from .site_script import RateLimitedFetcher, SiteScript

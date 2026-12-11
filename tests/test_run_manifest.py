@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from config.runtime_config import default_runtime_config
+from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.contracts import load_run_manifest
 from crawlviz.runs import EventRecorder, RunManifestWriter
 

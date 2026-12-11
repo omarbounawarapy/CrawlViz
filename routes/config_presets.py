@@ -9,8 +9,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
-from config import settings_store as store
-from config.runtime_config import default_runtime_config
+from crawlviz.config import settings_store as store
+from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.contracts import (
     SchemaVersionError,
     StoredFormatError,

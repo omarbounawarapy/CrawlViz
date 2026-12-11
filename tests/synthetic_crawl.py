@@ -11,9 +11,9 @@ import socket
 from dataclasses import dataclass
 from pathlib import Path
 
-from config.paths import RuntimePaths
-from config.runtime_config import RuntimeConfig, default_runtime_config
 from core import Crawler
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.events import StopCrawlEvent
 from crawlviz.offline import ScriptedLlm
 from crawlviz.offline.site_script import RateLimitedFetcher

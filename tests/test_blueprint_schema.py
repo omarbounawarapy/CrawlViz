@@ -1,5 +1,5 @@
 """Tests for the pydantic schema layer added to
-config/blueprint_translator.py's final validation pass.
+src/crawlviz/config/blueprint_translator.py's final validation pass.
 
 These specifically target cases the pre-existing hand-written validators
 never checked (they only checked key *presence*, not value *type*), to
@@ -11,14 +11,14 @@ import json
 
 import pytest
 
-from config.blueprint_schema import (
+from core.boot_strapper import BootStrapper
+from crawlviz.config.blueprint_schema import (
     Blueprint,
     BlueprintSchemaError,
     StopConditions,
     validate_blueprint,
 )
-from config.blueprint_translator import BlueprintValidationError
-from core.boot_strapper import BootStrapper
+from crawlviz.config.blueprint_translator import BlueprintValidationError
 from tests.test_blueprint_translator import base_user_input, translate
 
 

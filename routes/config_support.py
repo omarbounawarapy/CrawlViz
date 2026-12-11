@@ -8,8 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
-from config import RuntimePaths, default_runtime_paths
-from config.settings_store import EXTRA_KEY_MESSAGE, SettingsFileError
+from crawlviz.config import RuntimePaths, default_runtime_paths
+from crawlviz.config.settings_store import EXTRA_KEY_MESSAGE, SettingsFileError
 
 
 def report_settings_file_errors() -> Iterator[None]:

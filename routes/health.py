@@ -17,9 +17,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, Response
 
-from config import RuntimePaths
-from config.settings_store import SettingsFileError, load_runtime_config
 from crawlviz.api.schemas import HealthReply, ReadinessCheck, ReadyReply
+from crawlviz.config import RuntimePaths
+from crawlviz.config.settings_store import SettingsFileError, load_runtime_config
 from routes.config_support import get_paths
 
 STATUS_SERVICE_UNAVAILABLE = 503

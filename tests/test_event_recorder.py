@@ -1,8 +1,8 @@
 import asyncio
 import json
 
-from config.paths import RuntimePaths
 from core.crawler import Crawler
+from crawlviz.config import RuntimePaths
 from crawlviz.runs import EventRecorder, RecordingGateway
 from tests.test_event_wiring import FAKE_BLUEPRINT
 

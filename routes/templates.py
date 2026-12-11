@@ -2,10 +2,18 @@ import os
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Any
-from config import TEMPLATES_DIR
-from config.blueprint_file import load_blueprint_file, read_blueprint_document, save_blueprint_file
-from config.blueprint_schema import BlueprintSchemaError, validate_blueprint
-from config.template_names import TEMPLATE_SUFFIX, InvalidTemplateNameError, resolve_template_path
+from crawlviz.config import TEMPLATES_DIR
+from crawlviz.config.blueprint_file import (
+    load_blueprint_file,
+    read_blueprint_document,
+    save_blueprint_file,
+)
+from crawlviz.config.blueprint_schema import BlueprintSchemaError, validate_blueprint
+from crawlviz.config.template_names import (
+    TEMPLATE_SUFFIX,
+    InvalidTemplateNameError,
+    resolve_template_path,
+)
 from crawlviz.contracts import SchemaVersionError, StoredFormatError
 
 router = APIRouter(prefix="/templates", tags=["templates"])

@@ -27,9 +27,9 @@ from typing import Any
 from pin_doubles import RecordingLlm
 from pin_paths import REPO_ROOT
 
-from config.paths import RuntimePaths
-from config.runtime_config import default_runtime_config
 from core import Crawler
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.events import NullStatusReporter
 from crawlviz.offline import build_offline_session
 

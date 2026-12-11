@@ -5,7 +5,7 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 
-from config import ITEMS_DB_PATH
+from crawlviz.config import ITEMS_DB_PATH
 from crawlviz.events import (
     SHUTDOWN,
     ExportBatchCompletedEvent,

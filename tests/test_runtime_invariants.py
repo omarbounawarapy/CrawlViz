@@ -18,7 +18,7 @@ import random
 import types
 
 
-from config import (
+from crawlviz.config import (
     HIGH_SCORE_LLM_FRACTION,
     HIGH_SCORE_RANDOM_FRACTION,
     LOW_SCORE_SAMPLE_FRACTION,

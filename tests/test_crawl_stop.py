@@ -14,9 +14,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from config.paths import RuntimePaths
-from config.runtime_config import default_runtime_config
 from core.crawler import Crawler
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway

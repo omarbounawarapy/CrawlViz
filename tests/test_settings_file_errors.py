@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routes.config as config_routes
-from config import settings_store as store
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths
+from crawlviz.config import settings_store as store
 from routes import config_support
 
 

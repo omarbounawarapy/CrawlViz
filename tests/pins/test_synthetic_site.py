@@ -14,7 +14,7 @@ from synthetic_site import (
     build_site,
 )
 
-from config import PERCENTILE_MIN_LINKS
+from crawlviz.config import PERCENTILE_MIN_LINKS
 
 
 def test_the_site_has_the_documented_size_and_shape() -> None:

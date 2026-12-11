@@ -3,10 +3,10 @@
 from pathlib import Path
 from typing import Any
 
-from config.paths import RuntimePaths
-from config.runtime_config import PipelinesConfig, RuntimeConfig, default_runtime_config
 from core.event_broker import EventBroker
 from core.stages import STAGES, StageInputs, build_stages, priority_strategy_name
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import PipelinesConfig, RuntimeConfig, default_runtime_config
 from crawlviz.events import CrawlStage
 from crawlviz.extract import FilterStage
 from crawlviz.fetch import RetryStage

@@ -43,7 +43,7 @@ def test_list_presets_returns_the_labels():
 
 
 def test_frugal_names_the_default_it_moves_from():
-    from config.runtime_config import default_runtime_config
+    from crawlviz.config.runtime_config import default_runtime_config
 
     base = default_runtime_config().scoring_cascade
     frugal = presets.PRESET_DESCRIPTIONS["frugal"]
@@ -76,7 +76,7 @@ def _merge(base: dict, patch: dict) -> dict:
 
 @pytest.mark.parametrize("name", ["gentler", "cheaper", "explore"])
 def test_goal_patch_validates_against_the_schema(name):
-    from config.runtime_config import RuntimeConfig
+    from crawlviz.config.runtime_config import RuntimeConfig
 
     merged = _merge(RuntimeConfig().model_dump(mode="json"), presets.goals()[name]["values"])
     RuntimeConfig.model_validate(merged)

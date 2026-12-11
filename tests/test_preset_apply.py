@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routes.config as config_routes
-from config import settings_store as store
-from config.paths import RuntimePaths
-from config.runtime_config import default_runtime_config
+from crawlviz.config import RuntimePaths
+from crawlviz.config import settings_store as store
+from crawlviz.config.runtime_config import default_runtime_config
 from routes import config_support
 
 MY_AGENT = "Mine/1 (+https://example.org/bot)"

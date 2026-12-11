@@ -623,7 +623,7 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     import zlib
     from pathlib import Path
 
-    import config.runtime_config as rc
+    import crawlviz.config.runtime_config as rc
     from benchmark.llm_cache import CachedLlm
     from benchmark.runner import run_cascade
 
@@ -691,7 +691,7 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
 
 
 def _hashing_config(monkeypatch):
-    import config.runtime_config as rc
+    import crawlviz.config.runtime_config as rc
 
     real = rc.default_runtime_config
 
@@ -774,7 +774,7 @@ async def _arm(tmp_path, arm, llm, **kw):
 @pytest.mark.slow
 @pytest.mark.method_guard
 async def test_llm_all_sends_every_link_in_calls_of_the_cascades_size(tmp_path, monkeypatch):
-    from config import MAX_LLM_LINKS_PER_NODE
+    from crawlviz.config import MAX_LLM_LINKS_PER_NODE
 
     _hashing_config(monkeypatch)
     cascade_llm, all_llm = _RecordingLlm(), _RecordingLlm()

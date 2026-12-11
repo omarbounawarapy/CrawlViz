@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 import routes.config as config_routes
-from config import settings_store as store
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths
+from crawlviz.config import settings_store as store
 from routes import config_support
 from routes import run as run_routes
 

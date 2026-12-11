@@ -1,7 +1,7 @@
 """
 Config routes
 =============
-The runtime configuration (config/runtime_config.py) and the API keys,
+The runtime configuration (src/crawlviz/config/runtime_config.py) and the API keys,
 readable and editable from the frontend.
 
 GET  /config/schema     JSON Schema generated from the Pydantic model
@@ -39,9 +39,9 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
 
-from config import settings_store as store
-from config.runtime_config import RuntimeConfig, default_runtime_config
 from core.live_settings import LiveSettingsError
+from crawlviz.config import settings_store as store
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.llm import PromptBuilder
 from crawlviz.llm.llm_handler import LlmHandler
 from crawlviz.llm.prompts import STRATEGIES

@@ -24,7 +24,7 @@ REFUSED = [
     ("run", {"runs_file": "main.py"}),
     ("run", {"runs_file": "keys.json"}),
     ("run", {"save_sequences": "benchmark/runner.py"}),
-    ("run", {"save_sequences": "config/config.py"}),
+    ("run", {"save_sequences": "src/crawlviz/config/config.py"}),
     ("run", {"results_dir": "benchmark"}),
     ("run", {"results_dir": "core"}),
     ("run", {"results_dir": "templates"}),

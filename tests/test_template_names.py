@@ -7,12 +7,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from config.template_names import (
+from core import Crawler
+from crawlviz.config.template_names import (
     InvalidTemplateNameError,
     resolve_template_path,
     validate_template_name,
 )
-from core import Crawler
 from routes import run as run_routes
 from routes import templates as template_routes
 

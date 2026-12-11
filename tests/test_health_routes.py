@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-from config.paths import RuntimePaths
 from crawlviz.api import schemas
+from crawlviz.config import RuntimePaths
 from routes import config_support, health
 from routes.session_token import get_session_token
 

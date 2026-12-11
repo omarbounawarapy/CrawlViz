@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from config.runtime_config import default_runtime_config
+from crawlviz.config.runtime_config import default_runtime_config
 from core.live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
 from routes.session_token import get_session_token
 

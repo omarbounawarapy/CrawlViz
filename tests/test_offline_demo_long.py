@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from config import TEMPLATES_DIR
-from config.blueprint_schema import validate_blueprint
+from crawlviz.config import TEMPLATES_DIR
+from crawlviz.config.blueprint_schema import validate_blueprint
 
 BLUEPRINT_FILE = "offline_demo_long.json"
 MIN_DEMO_SECONDS = 120

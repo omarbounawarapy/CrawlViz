@@ -1,6 +1,6 @@
 """Turns a blueprint JSON file into the runtime objects a crawl needs.
 
-See config/blueprint_translator.py for how a blueprint gets authored,
+See src/crawlviz/config/blueprint_translator.py for how a blueprint gets authored,
 and templates/*.json for examples. BootStrapper only *consumes* an
 already-assembled blueprint: it registers each domain, creates a
 Node per seed URL, and emits the NodeAddedEvent that starts the crawl.
@@ -8,11 +8,11 @@ Node per seed URL, and emits the NodeAddedEvent that starts the crawl.
 
 import logging
 
-from config import TEMPLATES_DIR
-from config.blueprint_file import load_blueprint_file
-from config.blueprint_schema import validate_blueprint
-from config.extraction_profiles import resolve_extraction_profile
-from config.template_names import resolve_template_path
+from crawlviz.config import TEMPLATES_DIR
+from crawlviz.config.blueprint_file import load_blueprint_file
+from crawlviz.config.blueprint_schema import validate_blueprint
+from crawlviz.config.extraction_profiles import resolve_extraction_profile
+from crawlviz.config.template_names import resolve_template_path
 from crawlviz.events import NodeAddedEvent
 from crawlviz.shared import Domain, Node
 

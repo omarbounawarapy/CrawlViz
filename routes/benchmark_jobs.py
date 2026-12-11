@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from benchmark import POLICIES
-from config import TEMPLATES_DIR
+from crawlviz.config import TEMPLATES_DIR
 from crawlviz.shared import load_json, redact_bounded_text, save_json
 from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
 from routes.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR, ROOT

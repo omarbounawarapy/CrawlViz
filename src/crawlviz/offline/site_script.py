@@ -23,8 +23,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from yarl import URL
 
 from benchmark.graph import GENERIC_TERMS, TOPIC_TERMS, FrozenGraph, GraphFetcher, synthetic_graph
-from config.runtime_config import RuntimeConfig, default_runtime_config
-from config.settings_store import deep_merge, diff
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.config.settings_store import deep_merge, diff
 
 TOO_MANY_REQUESTS = 429
 PAGE_TEXT_WORDS = 12

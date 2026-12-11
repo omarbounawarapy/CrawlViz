@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths
 from crawlviz.llm.key_manager import KEYS_FILE_MODE
 from routes import config_support
 from routes.session_token import get_session_token

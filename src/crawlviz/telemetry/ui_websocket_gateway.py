@@ -30,7 +30,7 @@ try:
 except ImportError:
     raise ImportError("The 'websockets' package is required. Install with: pip install websockets")
 
-from config import CORS_ORIGIN_REGEX, CORS_ORIGINS
+from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.telemetry.crawl_state_snapshot import CrawlStateSnapshot
 
 log = logging.getLogger("ui_bridge.gateway")

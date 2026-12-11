@@ -19,8 +19,8 @@ EventBroker registry -- so a future edit that reintroduces this class of gap
 
 import pytest
 
-from config.paths import RuntimePaths
 from core.crawler import Crawler
+from crawlviz.config import RuntimePaths
 from crawlviz.events import (
     EventConsumer,
     FilteringPipelineErrorEvent,
@@ -181,7 +181,7 @@ class TestConsumersNameTheirEvents:
 
 class TestRuntimeConfigIsTheSource:
     def test_overrides_reach_the_pipelines(self, tmp_path):
-        from config.runtime_config import RuntimeConfig
+        from crawlviz.config.runtime_config import RuntimeConfig
 
         cfg = RuntimeConfig.model_validate(
             {

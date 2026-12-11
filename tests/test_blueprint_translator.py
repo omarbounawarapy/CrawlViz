@@ -1,4 +1,4 @@
-"""Unit tests for config/blueprint_translator.py.
+"""Unit tests for src/crawlviz/config/blueprint_translator.py.
 
 Covers the validation/defaulting logic directly responsible for two bugs
 found in this codebase's audit: `priority_strategy` being silently
@@ -11,7 +11,7 @@ import copy
 
 import pytest
 
-from config.blueprint_translator import (
+from crawlviz.config.blueprint_translator import (
     ALLOWED_EXPORT_TYPES,
     ALLOWED_PRIORITY_STRATEGIES,
     ALLOWED_STRATEGIES,

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from config.paths import KEYS_FILE_NAME
+from crawlviz.config.paths import KEYS_FILE_NAME
 from crawlviz.llm.key_manager import KEYS_FILE_MODE, KeyManager
 from crawlviz.shared import REDACTED, clear_registered_secrets
 from crawlviz.shared.logging_setup import JsonLineFormatter

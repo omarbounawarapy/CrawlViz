@@ -1,7 +1,7 @@
 import asyncio
 import random
 
-from config import USER_AGENT
+from crawlviz.config import USER_AGENT
 from crawlviz.events import (
     SHUTDOWN,
     Fetcher,

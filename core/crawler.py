@@ -17,9 +17,9 @@ from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from datetime import datetime
 
-from config.paths import RuntimePaths, default_runtime_paths
-from config.runtime_config import RuntimeConfig, default_runtime_config
-from config.template_names import template_stem
+from crawlviz.config import RuntimePaths, default_runtime_paths
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.config.template_names import template_stem
 from crawlviz.shared import NetworkClient, configure_url_normalization
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.llm import CallBudget

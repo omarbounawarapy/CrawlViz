@@ -20,7 +20,7 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
 
-from config import ITEMS_DB_PATH
+from crawlviz.config import ITEMS_DB_PATH
 
 # =========================================================
 # TABLE-NAME VALIDATION

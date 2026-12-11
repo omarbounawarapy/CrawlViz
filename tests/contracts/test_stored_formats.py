@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from config.blueprint_schema import validate_blueprint
-from config.runtime_config import default_runtime_config
-from config.settings_store import load_runtime_config, read_stored
+from crawlviz.config.blueprint_schema import validate_blueprint
+from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.config.settings_store import load_runtime_config, read_stored
 from crawlviz.contracts import (
     SCHEMA_VERSION_KEY,
     MigrationChain,

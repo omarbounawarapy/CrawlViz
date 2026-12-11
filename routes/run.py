@@ -22,13 +22,13 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ValidationError
 
-from config import TEMPLATES_DIR, default_runtime_paths
-from config.blueprint_file import load_blueprint_file
-from config.blueprint_schema import Blueprint, BlueprintSchemaError, validate_blueprint
-from config.settings_store import SettingsFileError, load_runtime_config, validation_errors
-from config.template_names import InvalidTemplateNameError, resolve_template_path
 from core import Crawler, find_preflight_problems
 from crawlviz.api.schemas import CrawlStatusReply
+from crawlviz.config import TEMPLATES_DIR, default_runtime_paths
+from crawlviz.config.blueprint_file import load_blueprint_file
+from crawlviz.config.blueprint_schema import Blueprint, BlueprintSchemaError, validate_blueprint
+from crawlviz.config.settings_store import SettingsFileError, load_runtime_config, validation_errors
+from crawlviz.config.template_names import InvalidTemplateNameError, resolve_template_path
 from crawlviz.contracts import (
     CrawlState,
     SchemaVersionError,

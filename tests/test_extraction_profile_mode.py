@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from config.blueprint_schema import BlueprintSchemaError, validate_blueprint
 from core.boot_strapper import BootStrapper
+from crawlviz.config.blueprint_schema import BlueprintSchemaError, validate_blueprint
 from crawlviz.extract import ItemExtractor
 
 with open("templates/wikiMD.json", encoding="utf-8") as _f:

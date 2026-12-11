@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from config.runtime_config import PipelinesConfig, RuntimeConfig
+from crawlviz.config.runtime_config import PipelinesConfig, RuntimeConfig
 from crawlviz.contracts import PIPELINES_SECTION, StoredFormatError
 from crawlviz.contracts.pipeline_settings import (
     PIPELINE_SETTING_RENAMES,

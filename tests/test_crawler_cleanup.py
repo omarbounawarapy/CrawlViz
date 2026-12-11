@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 
 import core.stages
-from config.paths import RuntimePaths
-from config.runtime_config import default_runtime_config
 from core.crawler import Crawler
 from core.stages import STAGES, StageInputs, StageSpec
+from crawlviz.config import RuntimePaths
+from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.llm import KeyManager
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder

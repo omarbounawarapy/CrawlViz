@@ -13,10 +13,10 @@ import routes.config as config_routes
 from routes import config_support
 from routes.session_token import get_session_token
 import routes.run as run_routes
-from config import settings_store as store
-from config.paths import RuntimePaths
+from crawlviz.config import settings_store as store
+from crawlviz.config import RuntimePaths
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS
-from config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from core.crawler import Crawler
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from config.runtime_config import RuntimeConfig
 from core.event_broker import EventBroker
+from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
 from crawlviz.runs import EventRecorder, RecordingGateway, redact_manifest
 from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge, UIWebSocketGateway

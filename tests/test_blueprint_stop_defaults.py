@@ -1,6 +1,6 @@
 """A blueprint that omits an optional stop condition runs with the schema's default.
 
-``StopConditions`` (config/blueprint_schema.py) lets ``stop_url`` default to
+``StopConditions`` (src/crawlviz/config/blueprint_schema.py) lets ``stop_url`` default to
 "", so such a blueprint passes validation. The crawler reads the raw blueprint
 dict, so the stages must fill the same defaults in themselves; before they did,
 building the stopping stage raised ``KeyError: 'stop_url'`` after the LLM
@@ -17,11 +17,15 @@ from typing import Any
 
 import pytest
 
-from config.blueprint_schema import BlueprintSchemaError, StopConditions, validate_blueprint
-from config.paths import RuntimePaths
-from config.runtime_config import RuntimeConfig, default_runtime_config
 from core import Crawler
 from core.stages import StageInputs, priority_strategy_name
+from crawlviz.config import RuntimePaths
+from crawlviz.config.blueprint_schema import (
+    BlueprintSchemaError,
+    StopConditions,
+    validate_blueprint,
+)
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.events import NodeAddedEvent, StopCrawlEvent
 from crawlviz.offline import build_offline_session
 from pipelines import StopConditions as StageStopConditions

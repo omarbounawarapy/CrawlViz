@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routes.config as config_routes
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths
 from routes import config_support
 
 PRESET_VALUES = {"fetch": {"min_delay": 4.0}}

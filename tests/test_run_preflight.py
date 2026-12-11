@@ -9,10 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from config import LLM_DEFAULT_ENDPOINTS
-from config.paths import RuntimePaths
-from config.runtime_config import RuntimeConfig, default_runtime_config
 from core import find_preflight_problems
+from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from routes import run as run_routes
 
 PROVIDER = "groq"

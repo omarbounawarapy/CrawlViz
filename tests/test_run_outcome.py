@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.telemetry import StatusBoard
 from routes import run as run_routes
 

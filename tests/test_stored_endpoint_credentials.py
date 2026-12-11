@@ -11,8 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routes.config as config_routes
-from config import settings_store
-from config.paths import RuntimePaths
+from crawlviz.config import RuntimePaths, settings_store
 from routes import config_support
 
 PASSWORD = "pw-FAKE-0123"

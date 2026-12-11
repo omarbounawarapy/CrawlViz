@@ -13,8 +13,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from config.runtime_config import RuntimeConfig
-from config.settings_store import deep_merge, with_current_names
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.config.settings_store import deep_merge, with_current_names
 
 RESIZE = "@resize"
 

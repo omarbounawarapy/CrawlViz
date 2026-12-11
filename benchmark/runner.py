@@ -20,14 +20,14 @@ from typing import ClassVar
 
 from benchmark.graph import BASE_URL, FrozenGraph
 from benchmark.policies import POLICIES
-from config import (
+from core.event_broker import EventBroker
+from crawlviz.config import (
     MAX_LLM_LINKS_PER_NODE,
     NLP_HIGH_PERCENTILE,
     NLP_LOW_PERCENTILE,
     NLP_PERCENTILE_BUCKETING,
     PERCENTILE_MIN_LINKS,
 )
-from core.event_broker import EventBroker
 from crawlviz.events import (
     SHUTDOWN,
     EmptyScoreResultsEvent,
@@ -659,7 +659,7 @@ async def run_cascade(
     passes it explicitly; then the default becomes False.
     """
     require_topic(graph.topic, allow_empty=allow_empty_topic)
-    from config.runtime_config import default_runtime_config
+    from crawlviz.config.runtime_config import default_runtime_config
     from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
     from crawlviz.priority.strategy import get_strategy
     from crawlviz.scoring import ScoringService

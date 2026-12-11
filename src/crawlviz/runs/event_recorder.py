@@ -17,7 +17,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from config.config import BASE_DIR
+from crawlviz.config import BASE_DIR
 from crawlviz.shared import get_git_revision, save_json
 
 log = logging.getLogger("ui_bridge.recorder")
