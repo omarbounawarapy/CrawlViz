@@ -271,7 +271,9 @@ def _audit_paths(annotator: str) -> Path:
 def _audit_rows(annotator: str = "1") -> list[dict]:
     path = DATA_DIR / "audit.tsv"
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="no audit sample; run `crawlviz.benchmark.audit sample`")
+        raise HTTPException(
+            status_code=404, detail="no audit sample; run `crawlviz.benchmark.audit sample`"
+        )
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     return rows[:SECOND_ANNOTATOR_ITEMS] if annotator == "2" else rows
