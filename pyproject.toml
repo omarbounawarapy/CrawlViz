@@ -163,7 +163,6 @@ files = [
     "models",
     "pipelines",
     "routes",
-    "services",
     "src/crawlviz",
     "tests",
     "tools",
@@ -305,7 +304,7 @@ ignore_errors = true
 root_packages = [
     "crawlviz",
     "benchmark", "config", "core", "models", "pipelines",
-    "routes", "services", "ui_bridge",
+    "routes", "ui_bridge",
 ]
 
 [[tool.importlinter.contracts]]
@@ -329,5 +328,5 @@ source_modules = [
 ]
 forbidden_modules = [
     "benchmark", "config", "core", "models", "pipelines",
-    "routes", "services", "ui_bridge",
+    "routes", "ui_bridge",
 ]
