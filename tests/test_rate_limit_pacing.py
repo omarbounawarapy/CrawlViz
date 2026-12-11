@@ -5,7 +5,7 @@ import time
 from itertools import pairwise
 from typing import Any
 
-from core.event_broker import EventBroker
+from crawlviz.crawl import EventBroker
 from crawlviz.fetch import FetchStage
 from crawlviz.shared import Domain, Node
 

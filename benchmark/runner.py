@@ -1,6 +1,6 @@
 """Runs one policy, or the cascade, on one frozen graph through the real stages.
 
-Wired like the crawler's stage registry (core.stages.build_stages) at
+Wired like the crawler's stage registry (crawlviz.crawl.stages.build_stages) at
 concurrency 1, so the visit order is deterministic for a seed. Only the stages
 a visit order needs are built: fetch, extract, filter, transform, storage,
 score, prioritize and retry. In ``run_policy`` the score stage's LLM call is a
@@ -20,7 +20,6 @@ from typing import ClassVar
 
 from benchmark.graph import BASE_URL, FrozenGraph
 from benchmark.policies import POLICIES
-from core.event_broker import EventBroker
 from crawlviz.config import (
     MAX_LLM_LINKS_PER_NODE,
     NLP_HIGH_PERCENTILE,
@@ -28,6 +27,7 @@ from crawlviz.config import (
     NLP_PERCENTILE_BUCKETING,
     PERCENTILE_MIN_LINKS,
 )
+from crawlviz.crawl import EventBroker
 from crawlviz.events import (
     SHUTDOWN,
     EmptyScoreResultsEvent,

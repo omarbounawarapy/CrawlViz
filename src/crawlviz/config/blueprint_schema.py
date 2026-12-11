@@ -218,7 +218,8 @@ class StopConditions(BaseModel):
 
 # Stop conditions the crawler resolves itself, so the schema default must not be
 # filled in: the blueprint's priority strategy, else the configured default
-# (`core.stages.priority_strategy_name`). Filling it in would hide a changed config default.
+# (`crawlviz.crawl.stages.priority_strategy_name`). Filling it in would hide a changed
+# config default.
 STOP_CONDITIONS_RESOLVED_BY_CONFIG: frozenset[str] = frozenset({"priority_strategy"})
 
 

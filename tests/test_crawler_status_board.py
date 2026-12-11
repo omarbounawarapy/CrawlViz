@@ -4,7 +4,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from core import Crawler
+from crawlviz.crawl import Crawler
 from crawlviz.events import NullStatusReporter
 from crawlviz.telemetry import StatusBoard
 from tests.synthetic_crawl import build_synthetic_crawl

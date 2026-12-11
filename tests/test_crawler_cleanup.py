@@ -8,11 +8,10 @@ from typing import Any
 
 import pytest
 
-import core.stages
-from core.crawler import Crawler
-from core.stages import STAGES, StageInputs, StageSpec
+import crawlviz.crawl.stages
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import STAGES, Crawler, StageInputs, StageSpec
 from crawlviz.llm import KeyManager
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
@@ -117,12 +116,12 @@ def _crawler(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Crawler:
 def _fail_last_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every stage but the last builds; the last one raises."""
 
-    def build_stopping(inputs: StageInputs, built: core.stages.Built) -> Any:
+    def build_stopping(inputs: StageInputs, built: crawlviz.crawl.stages.Built) -> Any:
         raise StageBuildError("the stopping stage could not be built")
 
     last = STAGES[-1]
     monkeypatch.setattr(
-        core.stages, "STAGES", (*STAGES[:-1], StageSpec(last.key, None, build_stopping))
+        crawlviz.crawl.stages, "STAGES", (*STAGES[:-1], StageSpec(last.key, None, build_stopping))
     )
 
 

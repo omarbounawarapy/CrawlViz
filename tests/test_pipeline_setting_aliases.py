@@ -10,10 +10,10 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import routes.config as config_routes
-from core.live_settings import apply_live
 from crawlviz.config import RuntimePaths
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.crawl import apply_live
 from routes import config_support
 
 OLD_AND_NEW = {"pipelines": {"requests": {"workers": 2}, "fetch": {"workers": 8}}}

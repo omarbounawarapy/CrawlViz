@@ -11,10 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-from core import Crawler
-from core.boot_strapper import BootStrapper
 from crawlviz.config import RuntimePaths
 from crawlviz.config.paths import KEYS_FILE_NAME
+from crawlviz.crawl import BootStrapper, Crawler
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.shared import REDACTED, clear_registered_secrets, redact_secrets
 from crawlviz.shared.logging_setup import JsonLineFormatter, get_log_ids

@@ -3,7 +3,7 @@
 import asyncio
 from types import SimpleNamespace
 
-from core.crawler import Crawler
+from crawlviz.crawl import Crawler
 
 
 def _stage(maxsize=0, items=0):

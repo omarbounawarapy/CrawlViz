@@ -1,7 +1,8 @@
 """A crawl through the real ``Crawler``, run offline, with what a pin compares recorded.
 
 ``pin_crawl`` pins the cascade through ``benchmark.runner``; this module pins the
-composition root (``core/crawler.py``, ``core/stages.py``). The same blueprint
+composition root (``src/crawlviz/crawl/crawler.py``, ``src/crawlviz/crawl/stages.py``).
+The same blueprint
 (``templates/offline_demo.json``) is crawled the way ``CRAWLVIZ_OFFLINE=1`` does
 it: ``build_offline_session`` supplies the frozen ISI site, ``ScriptedLlm`` and
 hashing embeddings.
@@ -27,9 +28,9 @@ from typing import Any
 from pin_doubles import RecordingLlm
 from pin_paths import REPO_ROOT
 
-from core import Crawler
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import Crawler
 from crawlviz.events import NullStatusReporter
 from crawlviz.offline import build_offline_session
 

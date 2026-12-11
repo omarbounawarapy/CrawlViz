@@ -1,7 +1,7 @@
 """Runtime invariants for the crawl pipelines, checked end to end.
 
 Each test builds the real pipelines by hand and subscribes each to its
-own ``event_types`` (as core/crawler.py does) around a fake fetcher serving a
+own ``event_types`` (as src/crawlviz/crawl/crawler.py does) around a fake fetcher serving a
 small synthetic site and a heuristic stand-in for NLPService/ScoringService.
 No API keys, embedding model, network, items.db, logs/ or export/ are
 involved, so these run anywhere in a few seconds.
@@ -30,7 +30,7 @@ from crawlviz.config import (
     NLP_PERCENTILE_BUCKETING,
     PERCENTILE_MIN_LINKS,
 )
-from core.event_broker import EventBroker
+from crawlviz.crawl import EventBroker
 from crawlviz.events import (
     EmptyScoreResultsEvent,
     HighScoreLinksEvent,
@@ -47,7 +47,7 @@ from crawlviz.shared import Domain, Link, Node
 from crawlviz.storage import Storage
 from crawlviz.extract import FilterStage, ExtractStage, TransformStage
 from crawlviz.priority import PrioritizeStage
-from pipelines import StopConditions, StopController
+from crawlviz.crawl import StopConditions, StopController
 from crawlviz.storage import StorageSink
 from crawlviz.scoring import ScoreStage
 from crawlviz.fetch import FetchStage, RetryStage
@@ -349,10 +349,10 @@ async def test_rescoring_does_not_create_duplicate_children():
 
 
 async def test_empty_llm_sample_raises_no_errors(caplog):
-    with caplog.at_level(logging.ERROR, logger="core.event_broker"):
+    with caplog.at_level(logging.ERROR, logger="crawlviz.crawl.event_broker"):
         await _score_one_ready_node(nlp_score=0.10, run_for=0.2)
 
-    failures = [r.getMessage() for r in caplog.records if r.name == "core.event_broker"]
+    failures = [r.getMessage() for r in caplog.records if r.name == "crawlviz.crawl.event_broker"]
     assert failures == []
 
 

@@ -1,12 +1,11 @@
-"""The stage registry (core/stages.py) is the one list of the crawl's stages."""
+"""The stage registry (src/crawlviz/crawl/stages.py) is the one list of the crawl's stages."""
 
 from pathlib import Path
 from typing import Any
 
-from core.event_broker import EventBroker
-from core.stages import STAGES, StageInputs, build_stages, priority_strategy_name
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import PipelinesConfig, RuntimeConfig, default_runtime_config
+from crawlviz.crawl import STAGES, EventBroker, StageInputs, build_stages, priority_strategy_name
 from crawlviz.events import CrawlStage
 from crawlviz.extract import FilterStage
 from crawlviz.fetch import RetryStage

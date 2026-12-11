@@ -12,9 +12,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from core import Crawler
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import Crawler
 from crawlviz.offline import ScriptedLlm
 from tests.load.event_counter import EventCounter
 from tests.load.loop_lag import LoopLagMonitor

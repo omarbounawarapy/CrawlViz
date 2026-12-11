@@ -14,7 +14,7 @@ model:
 	uv run python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 
 # Runs the FastAPI API (:8000), the crawl WebSocket gateway (:8765,
-# started per-crawl -- see core/crawler.py), and the Vite dev server
+# started per-crawl -- see src/crawlviz/crawl/crawler.py), and the Vite dev server
 # (:5173) together. Ctrl+C stops both.
 dev:
 	@trap 'kill 0' EXIT; \

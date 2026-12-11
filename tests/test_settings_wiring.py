@@ -17,7 +17,7 @@ from crawlviz.config import settings_store as store
 from crawlviz.config import RuntimePaths
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from core.crawler import Crawler
+from crawlviz.crawl import Crawler
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
 from tests.test_event_wiring import FAKE_BLUEPRINT, Fake

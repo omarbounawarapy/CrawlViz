@@ -1,6 +1,6 @@
 """Regression coverage for Crawler's event subscription wiring.
 
-core/crawler.py's _wire_subscriptions used to be a flat, hand-maintained list
+src/crawlviz/crawl/crawler.py's _wire_subscriptions used to be a flat, hand-maintained list
 mapping event types to the pipelines that should receive them. That shape made
 it easy for a pipeline to be built to handle an event (its handler table maps
 it) without ever being subscribed to receive it -- which is exactly what
@@ -12,15 +12,15 @@ consumer now names its events in ``event_types`` and is subscribed to exactly
 those (docs/adr/0002-crawl-composition-root.md).
 
 This suite builds a real Crawler, drives it through the same construction
-path core/crawler.py.start() uses, and asserts directly against the live
+path src/crawlviz/crawl/crawler.py.start() uses, and asserts directly against the live
 EventBroker registry -- so a future edit that reintroduces this class of gap
 (or a new one like it) fails a test instead of waiting for another audit.
 """
 
 import pytest
 
-from core.crawler import Crawler
 from crawlviz.config import RuntimePaths
+from crawlviz.crawl import Crawler
 from crawlviz.events import (
     EventConsumer,
     FilteringPipelineErrorEvent,

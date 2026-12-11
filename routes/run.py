@@ -3,10 +3,10 @@
 Only one crawl runs at a time, tracked by the module-level
 ``_current_task``. Manual stop (POST /stop) works in two phases: it asks the
 crawl to stop the way a stop condition does (a StopCrawlEvent, see
-pipelines/stop_controller.py), so every stage drains and flushes, and waits
+src/crawlviz/crawl/stop_controller.py), so every stage drains and flushes, and waits
 for the task to end; only if the crawl does not end in time does it cancel the
 task and wait for that too. Cancellation works even when a pipeline is stuck
-mid-request, and the crawl's own cleanup (core/crawler.py) still runs.
+mid-request, and the crawl's own cleanup (src/crawlviz/crawl/crawler.py) still runs.
 
 How the last crawl ended (finished, stopped or failed, with a plain-words message for a
 failure) is kept in ``_last_outcome`` and reported by GET /status.
@@ -22,7 +22,6 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ValidationError
 
-from core import Crawler, find_preflight_problems
 from crawlviz.api.schemas import CrawlStatusReply
 from crawlviz.config import TEMPLATES_DIR, default_runtime_paths
 from crawlviz.config.blueprint_file import load_blueprint_file
@@ -35,6 +34,7 @@ from crawlviz.contracts import (
     StatusBoardSnapshot,
     StoredFormatError,
 )
+from crawlviz.crawl import Crawler, find_preflight_problems
 from crawlviz.offline import build_offline_session, is_offline
 
 logger = logging.getLogger(__name__)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from core import Crawler
+from crawlviz.crawl import Crawler
 from tests.synthetic_crawl import CrawlOptions, build_synthetic_crawl
 
 # Large enough that the crawl outlasts the short shutdown grace of the helper.

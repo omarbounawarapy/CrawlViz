@@ -386,8 +386,8 @@ class TestTouchesMethod:
             "src/crawlviz/priority/queue_strategy.py",
             "src/crawlviz/nlp/embedding_engine.py",
             "src/crawlviz/llm/prompts.py",
-            "core/crawler.py",
-            "core/event_broker.py",
+            "src/crawlviz/crawl/crawler.py",
+            "src/crawlviz/crawl/event_broker.py",
         ],
     )
     def test_method_files_are_detected(self, repo: Path, relative: str) -> None:

@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from core.event_broker import EventBroker
+from crawlviz.crawl import EventBroker
 from crawlviz.events import StopCrawlEvent
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.shared import Domain, Node

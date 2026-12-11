@@ -17,8 +17,6 @@ from typing import Any
 
 import pytest
 
-from core import Crawler
-from core.stages import StageInputs, priority_strategy_name
 from crawlviz.config import RuntimePaths
 from crawlviz.config.blueprint_schema import (
     BlueprintSchemaError,
@@ -26,10 +24,10 @@ from crawlviz.config.blueprint_schema import (
     validate_blueprint,
 )
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
+from crawlviz.crawl import Crawler, StageInputs, StopController, priority_strategy_name
+from crawlviz.crawl import StopConditions as StageStopConditions
 from crawlviz.events import NodeAddedEvent, StopCrawlEvent
 from crawlviz.offline import build_offline_session
-from pipelines import StopConditions as StageStopConditions
-from pipelines import StopController
 from tests.test_stages import BLUEPRINT, inputs
 
 BLUEPRINT_NAME = "offline_demo.json"

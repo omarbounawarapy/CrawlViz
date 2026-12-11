@@ -5,10 +5,15 @@ from collections.abc import Callable
 
 import pytest
 
-from core.event_broker import EventBroker
-from core.stages import STAGES, _frontier_probe
+from crawlviz.crawl import (
+    IDLE_CONFIRMATION_CHECKS,
+    STAGES,
+    EventBroker,
+    StopConditions,
+    StopController,
+)
+from crawlviz.crawl.stages import _frontier_probe
 from crawlviz.events import CrawlStage, StopCrawlEvent
-from pipelines.stop_controller import IDLE_CONFIRMATION_CHECKS, StopConditions, StopController
 
 CHECK_INTERVAL = 0.01
 WAIT_CHECKS = IDLE_CONFIRMATION_CHECKS * 4

@@ -2,7 +2,7 @@
 
 import asyncio
 
-from core.event_broker import EventBroker
+from crawlviz.crawl import EventBroker
 from crawlviz.events import PageFetchedEvent, StopCrawlEvent
 from tests.load.event_counter import NO_STOP_REASON, EventCounter, all_event_types
 

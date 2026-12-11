@@ -8,7 +8,7 @@ import types
 import numpy as np
 import pytest
 
-from core.event_broker import EventBroker
+from crawlviz.crawl import EventBroker
 from crawlviz.nlp import NLPService, SpaceStore, VectorSpace
 from crawlviz.storage import ExportSink
 

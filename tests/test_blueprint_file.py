@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 import routes.run as run_routes
 import routes.templates as template_routes
-from core.boot_strapper import BootStrapper
+from crawlviz.crawl import BootStrapper
 
 NEWER_VERSION = 99
 

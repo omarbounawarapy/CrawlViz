@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from core import Crawler
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import Crawler
 from crawlviz.offline import OFFLINE_ENV_VAR, build_offline_session, is_offline
 
 EXPECTED_EMBEDDING_BACKEND = "hashing"
