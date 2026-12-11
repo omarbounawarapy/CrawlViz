@@ -103,3 +103,21 @@ def test_a_crawler_takes_the_id_it_is_given(tmp_path: Path) -> None:
 
 def test_a_new_crawl_id_starts_with_the_template_stem() -> None:
     assert new_crawl_id("wikiMD.json").startswith("wikiMD-")
+
+
+async def test_status_reports_the_running_crawl_then_the_last_one() -> None:
+    controller = CrawlController()
+    assert controller.status().state == "idle"
+    assert controller.status().crawl_id is None
+
+    crawl = _Crawl()
+    controller.start("demo.json", lambda: crawl, crawl_id="demo-1")
+    starting = controller.status()
+    assert (starting.running, starting.state, starting.crawl_id) == (True, "starting", "demo-1")
+
+    crawl.release.set()
+    assert controller.task is not None
+    await controller.task
+    ended = controller.status()
+    assert (ended.running, ended.state, ended.crawl_id) == (False, "finished", "demo-1")
+    assert ended.last_outcome is not None and ended.llm_calls is None

@@ -27,7 +27,6 @@ from crawlviz.crawl import (
     CrawlAlreadyRunningError,
     Crawler,
     RunnableCrawl,
-    crawl_identity,
     find_preflight_problems,
 )
 from crawlviz.offline import build_offline_session, is_offline
@@ -153,26 +152,19 @@ def crawl_status() -> dict[str, object]:
     """Whether a crawl is running and how the last one ended; the crawl's id, lifecycle state
     and status board; and, while one runs, its LLM call budget (calls used, the cap, calls
     refused) and the items waiting in each pipeline queue, so the pages can show them live."""
-    controller = current_crawl.controller
-    running = controller.running
-    crawl = controller.crawl if running else None
-    budget = getattr(crawl, "call_budget", None)
-    queues = crawl.queue_depths() if hasattr(crawl, "queue_depths") else None
-    last = controller.last_outcome
-    crawl_id, board = crawl_identity(crawl) if running else (None, None)
-    if not running and last is not None:
-        crawl_id, board = last.crawl_id, last.board
+    status = current_crawl.controller.status()
+    last = status.last_outcome
     return {
-        "running": running,
-        "llm_calls": budget.snapshot() if budget is not None else None,
-        "queues": queues,
+        "running": status.running,
+        "llm_calls": status.llm_calls,
+        "queues": status.queues,
         "last_outcome": last.state if last is not None else None,
         "last_error": (
             {"error_type": last.error_type, "message": last.message}
             if last is not None and last.state == "failed"
             else None
         ),
-        "crawl_state": controller.state(),
-        "crawl_id": crawl_id,
-        "board": board,
+        "crawl_state": status.state,
+        "crawl_id": status.crawl_id,
+        "board": status.board,
     }

@@ -72,6 +72,25 @@ class StopResult:
     graceful: bool | None = None
 
 
+@dataclass(frozen=True)
+class CrawlStatus:
+    """Where the current crawl is, read once for the status routes.
+
+    While a crawl runs, `crawl_id` and `board` are its own and `llm_calls` (the call
+    budget's snapshot) and `queues` (items waiting per stage key) are filled when the crawl
+    has them. Once it ended, `crawl_id` and `board` are the last crawl's.
+    """
+
+    running: bool
+    state: CrawlState
+    crawl_id: str | None
+    board: StatusBoardSnapshot | None
+    # Any: CallBudget.snapshot() and Crawler.queue_depths() are plain JSON dicts.
+    llm_calls: dict[str, Any] | None
+    queues: dict[str, Any] | None
+    last_outcome: CrawlOutcome | None
+
+
 def failed_outcome(template_name: str, error: Exception) -> CrawlOutcome:
     """A failure in plain words. The exception text stays in the log: it can hold URLs or
     keys, which must not reach the UI."""
@@ -139,6 +158,29 @@ class CrawlController:
                 return "stopping"
             return "running" if self.crawl is not None else "starting"
         return self.last_outcome.state if self.last_outcome is not None else "idle"
+
+    def status(self) -> CrawlStatus:
+        """The crawl's state, id and board, with its call budget and queues while it runs."""
+        running = self.running
+        # Any: the live Crawler or a test double, as for `self.crawl`.
+        crawl: Any = self.crawl if running else None
+        budget = getattr(crawl, "call_budget", None)
+        last = self.last_outcome
+        if running:
+            crawl_id, board = self.crawl_id, crawl_identity(crawl)[1]
+        elif last is not None:
+            crawl_id, board = last.crawl_id, last.board
+        else:
+            crawl_id, board = None, None
+        return CrawlStatus(
+            running=running,
+            state=self.state(),
+            crawl_id=crawl_id,
+            board=board,
+            llm_calls=budget.snapshot() if budget is not None else None,
+            queues=crawl.queue_depths() if hasattr(crawl, "queue_depths") else None,
+            last_outcome=last,
+        )
 
     def refuse_if_running(self) -> None:
         """Raises:
