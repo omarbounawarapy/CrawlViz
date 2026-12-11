@@ -125,6 +125,8 @@ class CrawlController:
         self.crawl: Any = None
         self.last_outcome: CrawlOutcome | None = None
         self.stop_requested = False
+        # The id the current crawl was started with, known before the crawl is built.
+        self.requested_crawl_id: str | None = None
 
     @property
     def running(self) -> bool:
@@ -144,9 +146,18 @@ class CrawlController:
         if self.running:
             raise CrawlAlreadyRunningError
 
-    def start(self, template_name: str, build: CrawlFactory) -> None:
+    @property
+    def crawl_id(self) -> str | None:
+        """The running crawl's id: the built crawl's own, else the one it was started with."""
+        if not self.running:
+            return None
+        built_id: str | None = getattr(self.crawl, "crawl_id", None)
+        return built_id if built_id is not None else self.requested_crawl_id
+
+    def start(self, template_name: str, build: CrawlFactory, crawl_id: str | None = None) -> None:
         """Start a crawl built by `build`, which runs inside the crawl's task, so a crawl
-        that cannot be built ends as a failed outcome like any other failure.
+        that cannot be built ends as a failed outcome like any other failure. `crawl_id`
+        is the id `build` gives the crawl, when the caller chose it.
 
         Raises:
             CrawlAlreadyRunningError: If a crawl is running.
@@ -154,6 +165,7 @@ class CrawlController:
         self.refuse_if_running()
         self.last_outcome = None
         self.stop_requested = False
+        self.requested_crawl_id = crawl_id
         self.task = asyncio.create_task(self.run(template_name, build))
 
     async def run(self, template_name: str, build: CrawlFactory) -> None:
@@ -172,7 +184,11 @@ class CrawlController:
         finally:
             crawl_id, board = crawl_identity(self.crawl)
             self.crawl = None
-            self.last_outcome = replace(outcome, crawl_id=crawl_id, board=board)
+            self.last_outcome = replace(
+                outcome,
+                crawl_id=crawl_id if crawl_id is not None else self.requested_crawl_id,
+                board=board,
+            )
 
     async def stop(self) -> StopResult:
         """Ask the crawl to stop and wait for it; cancel it if it does not end in time."""

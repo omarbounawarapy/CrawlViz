@@ -58,6 +58,11 @@ logger = logging.getLogger(__name__)
 CRAWL_ID_TIME_FORMAT = "%Y-%m-%d_%H-%M-%S"
 
 
+def new_crawl_id(template_file: str) -> str:
+    """The id of a crawl of this template started now: the template's stem and the time."""
+    return f"{template_stem(template_file)}-{datetime.now().strftime(CRAWL_ID_TIME_FORMAT)}"
+
+
 class Crawler:
     """Builds and runs one crawl session end to end.
 
@@ -78,6 +83,7 @@ class Crawler:
         llm: LlmSender | None = None,
         fetcher: Fetcher | None = None,
         status_reporter: StatusReporter | None = None,
+        crawl_id: str | None = None,
     ):
         self.config = config if config is not None else default_runtime_config()
         configure_url_normalization(
@@ -115,8 +121,8 @@ class Crawler:
         if isinstance(status_reporter, StatusBoard):
             self.status_board = status_reporter
         self.status_reporter: StatusReporter = status_reporter
-        started_at = datetime.now().strftime(CRAWL_ID_TIME_FORMAT)
-        self.crawl_id = f"{template_stem(template_file)}-{started_at}"
+        # The run API picks the id when the crawl is asked for, so it can answer with it.
+        self.crawl_id = crawl_id if crawl_id is not None else new_crawl_id(template_file)
 
     async def start(self) -> None:
         # Every log line of the crawl, and of the stage tasks it creates, carries this id.

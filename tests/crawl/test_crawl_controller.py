@@ -1,10 +1,12 @@
 """The crawl controller: one crawl at a time, its life states and how it ended."""
 
 import asyncio
+from pathlib import Path
 
 import pytest
 
-from crawlviz.crawl import CrawlAlreadyRunningError, CrawlController
+from crawlviz.config import RuntimePaths
+from crawlviz.crawl import CrawlAlreadyRunningError, CrawlController, Crawler, new_crawl_id
 
 
 class _Crawl:
@@ -65,3 +67,39 @@ async def test_a_crawl_that_cannot_be_built_ends_as_failed_without_its_error_tex
 async def test_stopping_with_nothing_running_stops_nothing() -> None:
     result = await CrawlController().stop()
     assert (result.stopped, result.graceful) == (False, None)
+
+
+async def test_a_crawl_that_cannot_be_built_keeps_the_id_it_was_started_with() -> None:
+    controller = CrawlController()
+
+    def build() -> _Crawl:
+        raise ValueError("broken")
+
+    controller.start("demo.json", build, crawl_id="demo-2")
+    assert controller.crawl_id == "demo-2"
+    assert controller.task is not None
+    await controller.task
+
+    assert controller.crawl_id is None
+    assert controller.last_outcome is not None
+    assert controller.last_outcome.crawl_id == "demo-2"
+
+
+async def test_the_crawl_id_is_the_built_crawls_own_once_it_exists() -> None:
+    controller = CrawlController()
+    crawl = _Crawl()
+    controller.start("demo.json", lambda: crawl, crawl_id="requested")
+    await asyncio.sleep(0)
+    assert controller.crawl_id == "demo-1"
+    crawl.release.set()
+    assert controller.task is not None
+    await controller.task
+
+
+def test_a_crawler_takes_the_id_it_is_given(tmp_path: Path) -> None:
+    crawler = Crawler("wikiMD.json", paths=RuntimePaths.under(tmp_path), crawl_id="wikiMD-chosen")
+    assert crawler.crawl_id == "wikiMD-chosen"
+
+
+def test_a_new_crawl_id_starts_with_the_template_stem() -> None:
+    assert new_crawl_id("wikiMD.json").startswith("wikiMD-")

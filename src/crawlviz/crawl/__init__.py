@@ -15,7 +15,7 @@ from .crawl_controller import (
     crawl_identity,
     failed_outcome,
 )
-from .crawler import Crawler
+from .crawler import Crawler, new_crawl_id
 from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
@@ -55,5 +55,6 @@ __all__ = [
     "failed_outcome",
     "find_preflight_problems",
     "live_fields",
+    "new_crawl_id",
     "priority_strategy_name",
 ]
