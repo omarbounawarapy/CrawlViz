@@ -22,6 +22,7 @@ from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
 from .preflight import find_preflight_problems
+from .run_mode import RunMode, RunModeInfo, resolve_run_mode
 from .stages import (
     STAGES,
     StageInputs,
@@ -46,6 +47,8 @@ __all__ = [
     "EventBroker",
     "EventRegistry",
     "LiveSettingsError",
+    "RunMode",
+    "RunModeInfo",
     "RunnableCrawl",
     "StageInputs",
     "StageSpec",
@@ -61,4 +64,5 @@ __all__ = [
     "live_fields",
     "new_crawl_id",
     "priority_strategy_name",
+    "resolve_run_mode",
 ]

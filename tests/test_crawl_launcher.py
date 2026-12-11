@@ -69,3 +69,10 @@ async def test_a_launched_crawl_is_started_under_the_id_it_returns(
 
     assert crawl_id.startswith("wikiMD-")
     assert started == [("wikiMD.json", crawl_id)]
+
+
+async def test_a_prepared_crawl_carries_its_run_mode(templates: Path) -> None:
+    (templates / "wikiMD.json").write_text(json.dumps(GOOD_BLUEPRINT), encoding="utf-8")
+    prepared = await prepare_crawl(CrawlController(), CrawlRequest("wikiMD.json"))
+    assert prepared.run_mode.mode == "offline"
+    assert not prepared.run_mode.calls_network

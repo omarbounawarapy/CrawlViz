@@ -10,8 +10,9 @@ from fastapi.testclient import TestClient
 
 from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
+from crawlviz.api.crawl_launcher import PreparedCrawl
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import CrawlController
+from crawlviz.crawl import CrawlController, resolve_run_mode
 from crawlviz.telemetry import StatusBoard
 
 
@@ -53,7 +54,9 @@ def _status() -> dict[str, Any]:  # the parsed /status JSON body
 
 
 async def _run(controller: CrawlController) -> None:
-    build = partial(crawl_launcher.build_crawler, "wikiMD.json", default_runtime_config(), None)
+    live = resolve_run_mode(offline=False)
+    prepared = PreparedCrawl("wikiMD.json", default_runtime_config(), None, live)
+    build = partial(crawl_launcher.build_crawler, prepared)
     await controller.run("wikiMD.json", build)
 
 

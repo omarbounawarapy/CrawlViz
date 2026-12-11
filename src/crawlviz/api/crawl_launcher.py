@@ -29,9 +29,11 @@ from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.crawl import (
     CrawlController,
     Crawler,
+    RunModeInfo,
     RunnableCrawl,
     find_preflight_problems,
     new_crawl_id,
+    resolve_run_mode,
 )
 from crawlviz.offline import build_offline_session, is_offline
 from crawlviz.shared import CrawlvizError, ErrorCode
@@ -87,23 +89,23 @@ class PreparedCrawl:
     template_name: str
     config: RuntimeConfig
     seed: int | None
+    run_mode: RunModeInfo
 
 
-def build_crawler(
-    template_name: str, config: RuntimeConfig, seed: int | None, crawl_id: str | None = None
-) -> RunnableCrawl:
+def build_crawler(prepared: PreparedCrawl, crawl_id: str | None = None) -> RunnableCrawl:
     """The crawl for a run; offline mode swaps in the scripted LLM and the local fetcher."""
-    if is_offline():
-        session = build_offline_session(config, template_name)
+    name, config, seed = prepared.template_name, prepared.config, prepared.seed
+    if prepared.run_mode.mode == "offline":
+        session = build_offline_session(config, name)
         return Crawler(
-            template_name,
+            name,
             config=session.config,
             seed=seed,
             llm=session.llm,
             fetcher=session.fetcher,
             crawl_id=crawl_id,
         )
-    return Crawler(template_name, config=config, seed=seed, crawl_id=crawl_id)
+    return Crawler(name, config=config, seed=seed, crawl_id=crawl_id)
 
 
 def refuse_endpoint_overrides(overrides: dict[str, Any] | None) -> None:
@@ -173,16 +175,20 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
     blueprint = read_blueprint(_template_path(request.template_name), request.template_name)
     paths = default_runtime_paths()
     config = _load_settings(paths, request.overrides)
+    scoring = blueprint.scoring.params
+    run_mode = resolve_run_mode(
+        offline=is_offline(), provider=scoring.scoring_type, model=scoring.model_information
+    )
     problems = await asyncio.to_thread(
         find_preflight_problems,
-        blueprint.scoring.params.scoring_type,
+        scoring.scoring_type,
         config,
         paths.keys_file,
-        is_offline(),
+        run_mode.mode == "offline",
     )
     if problems:
         raise PreflightFailedError(" ".join(problems))
-    return PreparedCrawl(request.template_name, config, request.seed)
+    return PreparedCrawl(request.template_name, config, request.seed, run_mode)
 
 
 def launch_crawl(controller: CrawlController, prepared: PreparedCrawl) -> str:
@@ -193,6 +199,6 @@ def launch_crawl(controller: CrawlController, prepared: PreparedCrawl) -> str:
             being checked.
     """
     crawl_id = new_crawl_id(prepared.template_name)
-    build = partial(build_crawler, prepared.template_name, prepared.config, prepared.seed, crawl_id)
+    build = partial(build_crawler, prepared, crawl_id)
     controller.start(prepared.template_name, build, crawl_id=crawl_id)
     return crawl_id

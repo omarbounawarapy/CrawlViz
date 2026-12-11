@@ -55,7 +55,7 @@ def templates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(
         crawl_launcher,
         "build_crawler",
-        lambda template, config, seed, crawl_id: _HeldCrawl(crawl_id),
+        lambda prepared, crawl_id: _HeldCrawl(crawl_id),
     )
     return folder
 
