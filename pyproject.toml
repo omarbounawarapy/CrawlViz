@@ -96,7 +96,7 @@ max-complexity = 10
 "src/crawlviz/extract/extract_stage.py" = ["I001"]
 "src/crawlviz/fetch/fetch_stage.py" = ["PLR0913"]
 "src/crawlviz/fetch/retry_stage.py" = ["PLR0913"]
-"pipelines/score_stage.py" = ["I001", "PLR0913"]
+"src/crawlviz/scoring/score_stage.py" = ["I001", "PLR0913"]
 "src/crawlviz/priority/__init__.py" = ["RUF022"]
 "src/crawlviz/priority/strategy.py" = ["PLR0913"]
 "src/crawlviz/shared/html_utils.py" = ["PLW0603"]
@@ -107,7 +107,7 @@ max-complexity = 10
 "routes/templates.py" = ["B904", "I001"]
 "routes/validation.py" = ["B904", "RUF001"]
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
-"services/scoring_service.py" = ["PLR0913", "PLR2004"]
+"src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/test_commit_msg_check.py" = ["RUF100"]
 "tests/test_benchmark.py" = ["B905", "I001", "PLC0415", "PLR0913", "PLW1510", "RUF012"]
 "tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
@@ -235,7 +235,7 @@ module = [
     "crawlviz.fetch.fetch_stage",
     "crawlviz.fetch.retry_stage",
     "crawlviz.fetch.robots",
-    "pipelines.score_stage",
+    "crawlviz.scoring.score_stage",
     "pipelines.stop_controller",
     "pipelines.storage_sink",
     "crawlviz.extract.transform_stage",
@@ -247,8 +247,8 @@ module = [
     "routes.validation",
     "routes.validation_db",
     "crawlviz.llm.llm_contracts",
-    "services.results_mapper",
-    "services.scoring_service",
+    "crawlviz.scoring.results_mapper",
+    "crawlviz.scoring.scoring_service",
     "tests.test_base_pipeline",
     "tests.test_benchmark",
     "tests.test_benchmark_routes",

@@ -1,5 +1,10 @@
-from crawlviz.llm import LlmContext
+"""Moved to `crawlviz.scoring.scoring_context`.
 
+This alias keeps old imports working until callers move.
+"""
 
-class ScoringContext(LlmContext):
-    """LlmContext specialization used for relevance-scoring requests."""
+# movetool-shim
+import importlib
+import sys
+
+sys.modules[__name__] = importlib.import_module("crawlviz.scoring.scoring_context")
