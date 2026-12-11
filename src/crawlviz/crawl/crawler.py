@@ -333,7 +333,7 @@ class Crawler:
         blueprint: dict,
         nlp_service: NLPService,
         scoring_service: ScoringService,
-        fetcher: Fetcher | None = None,
+        fetcher: Fetcher,
     ) -> dict:
         """Build every stage from the registry in src/crawlviz/crawl/stages.py, keyed by
         stage, and keep them for `queue_depths` and `apply_live`."""

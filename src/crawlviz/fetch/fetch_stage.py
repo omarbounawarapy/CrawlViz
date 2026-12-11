@@ -16,7 +16,7 @@ from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy
 from crawlviz.fetch.settings import DEFAULT_USER_AGENT
-from crawlviz.shared import BackgroundTasks, FrontierQueue, NetworkClient, bind_node, describe_error
+from crawlviz.shared import BackgroundTasks, FrontierQueue, bind_node, describe_error
 
 ROBOTS_DISALLOWED = "RobotsDisallowed"
 # Content types the extraction can parse; anything else is refused unread.
@@ -45,9 +45,9 @@ class FetchStage:
     def __init__(
         self,
         event_broker,
+        fetcher: Fetcher,
         max_concurrency: int = 4,
         max_queue_size: int = 0,
-        fetcher: Fetcher | None = None,
         min_delay: float = 1,
         user_agent: str = DEFAULT_USER_AGENT,
         respect_robots: bool = False,
@@ -69,7 +69,7 @@ class FetchStage:
         self.rng = rng if rng is not None else random.Random()
 
         self.queue = FrontierQueue(maxsize=max_queue_size)
-        self.network_client: Fetcher = fetcher if fetcher is not None else NetworkClient()
+        self.network_client: Fetcher = fetcher
 
         self.max_concurrency = max_concurrency
         self.workers = []

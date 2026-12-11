@@ -17,7 +17,7 @@ from crawlviz.config import settings_store as store
 from crawlviz.config import RuntimePaths
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import Crawler
+from crawlviz.crawl import Crawler, build_page_fetcher
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
 from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
@@ -81,7 +81,7 @@ def build(tmp_path, overrides=OVERRIDES):
     cfg = store.load_runtime_config(None, overrides)
     crawler = Crawler("wikiMD.json", config=cfg, paths=RuntimePaths.under(tmp_path))
     crawler._load_blueprint_config(FAKE_BLUEPRINT)
-    return crawler, crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake())
+    return crawler, crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
 
 
 def test_fetch_settings_reach_requests_pipeline(tmp_path):
@@ -94,14 +94,19 @@ def test_fetch_settings_reach_requests_pipeline(tmp_path):
     assert r.headers["X-Test"] == "1"
     assert r.robots is None
     assert r.max_concurrency == 6
-    assert r.network_client.total_timeout == 30
 
 
-def test_private_addresses_are_blocked_unless_the_config_allows_them(tmp_path):
-    _, blocked = build(tmp_path)
-    assert blocked["requests"].network_client.allow_private_addresses is False
-    _, allowed = build(tmp_path, {"fetch": {"allow_private_addresses": True}})
-    assert allowed["requests"].network_client.allow_private_addresses is True
+def test_fetch_settings_reach_the_page_fetcher():
+    fetcher = build_page_fetcher(store.load_runtime_config(None, OVERRIDES).fetch)
+    assert fetcher.total_timeout == 30
+
+
+def test_private_addresses_are_blocked_unless_the_config_allows_them():
+    blocked = build_page_fetcher(store.load_runtime_config(None, OVERRIDES).fetch)
+    assert blocked.allow_private_addresses is False
+    allowed_overrides = {"fetch": {"allow_private_addresses": True}}
+    allowed = build_page_fetcher(store.load_runtime_config(None, allowed_overrides).fetch)
+    assert allowed.allow_private_addresses is True
 
 
 def test_worker_counts_reach_every_pipeline(tmp_path):

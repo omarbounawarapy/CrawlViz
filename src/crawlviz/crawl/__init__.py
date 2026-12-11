@@ -20,7 +20,14 @@ from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
 from .preflight import find_preflight_problems
-from .stages import STAGES, StageInputs, StageSpec, build_stages, priority_strategy_name
+from .stages import (
+    STAGES,
+    StageInputs,
+    StageSpec,
+    build_page_fetcher,
+    build_stages,
+    priority_strategy_name,
+)
 from .stop_controller import IDLE_CONFIRMATION_CHECKS, StopConditions, StopController
 
 __all__ = [
@@ -42,6 +49,7 @@ __all__ = [
     "StopController",
     "StopResult",
     "apply_live",
+    "build_page_fetcher",
     "build_stages",
     "crawl_identity",
     "failed_outcome",

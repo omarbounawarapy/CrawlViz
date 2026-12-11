@@ -45,8 +45,9 @@ class StageInputs:
     fetch_concurrency: int
     scoring_concurrency: int
     seed: int | None
-    # Replaces the HTTP client, e.g. with a frozen site for offline runs.
-    fetcher: Fetcher | None = None
+    # The page transport the composition root built: the HTTP client, or a frozen site
+    # for offline runs. The crawler owns it and closes it.
+    fetcher: Fetcher
 
     @property
     def stop_conditions(self) -> dict[str, Any]:
@@ -135,7 +136,7 @@ def _requests(inputs: StageInputs, built: Built) -> CrawlStage:
         inputs.broker,
         max_concurrency=inputs.fetch_concurrency,
         max_queue_size=_queue_size(inputs.config.pipelines.fetch.max_queue_size),
-        fetcher=inputs.fetcher if inputs.fetcher is not None else build_page_fetcher(fetch),
+        fetcher=inputs.fetcher,
         min_delay=fetch.min_delay,
         user_agent=fetch.user_agent,
         respect_robots=fetch.respect_robots,

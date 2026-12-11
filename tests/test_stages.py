@@ -26,7 +26,14 @@ BLUEPRINT: dict[str, Any] = {
 
 
 class Inert:
-    """Stands in for the NLP and scoring services, which no builder calls."""
+    """Stands in for the NLP and scoring services and the page fetcher, which no builder
+    calls."""
+
+    async def emit_request(self, params: dict[str, object]) -> str:
+        return ""
+
+    async def close(self) -> None:
+        return None
 
     async def score_links(self, *args: object) -> list[object]:
         return []
@@ -50,6 +57,7 @@ def inputs(tmp_path: Path, config: RuntimeConfig | None = None) -> StageInputs:
         fetch_concurrency=2,
         scoring_concurrency=1,
         seed=3,
+        fetcher=Inert(),
     )
 
 

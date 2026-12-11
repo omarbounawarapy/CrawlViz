@@ -71,7 +71,7 @@ class Fake:
 def wired_crawler(tmp_path):
     crawler = Crawler("wikiMD.json", paths=RuntimePaths.under(tmp_path))
     crawler._load_blueprint_config(FAKE_BLUEPRINT)
-    pipelines = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake())
+    pipelines = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
     crawler._wire_subscriptions(pipelines, SpaceUpdater(Fake(), BufferManager()))
     crawler._build_ui_layer()
     return crawler
@@ -191,7 +191,7 @@ class TestRuntimeConfigIsTheSource:
         )
         crawler = Crawler("wikiMD.json", config=cfg, paths=RuntimePaths.under(tmp_path))
         crawler._load_blueprint_config(FAKE_BLUEPRINT)
-        p = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake())
+        p = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
         assert (p["scoring"].low_threshold, p["scoring"].high_threshold) == (0.1, 0.9)
 
 
@@ -201,7 +201,7 @@ class TestFilesystemRootsAreInjectable:
         assert not paths.keys_file.exists()
         crawler = Crawler("wikiMD.json", paths=paths)
         crawler._load_blueprint_config(FAKE_BLUEPRINT)
-        crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake())
+        crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
         assert (tmp_path / "logs").is_dir()
         assert (tmp_path / "debug").is_dir()
         assert (tmp_path / "export").is_dir()
@@ -218,7 +218,7 @@ class TestSeededDeterminism:
                 scoring_concurrency=1,
             )
             c._load_blueprint_config(FAKE_BLUEPRINT)
-            return c._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake())
+            return c._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
 
         class L:
             def __init__(self, s):
