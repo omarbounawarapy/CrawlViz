@@ -46,6 +46,14 @@ export default defineConfig([
   },
   ...featureBoundaryConfigs,
   {
+    // A component holds at most 250 lines (ARCH-3). A warning until the large ones are split.
+    files: ["src/**/*.{jsx,tsx}"],
+    ignores: ["src/**/*.test.{jsx,tsx}"],
+    rules: {
+      "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     // Numbers, times and scores are formatted only in shared/lib/format.ts (I18N-1). A warning
     // until every caller has moved, then an error.
     files: ["src/**/*.{js,jsx,ts,tsx}"],
