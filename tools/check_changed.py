@@ -36,7 +36,7 @@ PYTHON_TOOLING_FILES = {
 # Files that can change scores, visit order or prompts. A change to one also runs the
 # behaviour pins and the method guards. Patterns use fnmatch, so "**" covers subfolders.
 METHOD_FILES = (
-    "config/blueprint_schema.py",
+    "src/crawlviz/config/blueprint_schema.py",
     "core/crawler.py",
     "core/event_broker.py",
     "core/stages.py",
