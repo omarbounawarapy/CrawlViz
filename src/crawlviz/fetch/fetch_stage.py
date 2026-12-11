@@ -16,7 +16,7 @@ from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy
 from crawlviz.fetch.settings import DEFAULT_USER_AGENT
-from crawlviz.shared import BackgroundTasks, FrontierQueue, NetworkClient, bind_node
+from crawlviz.shared import BackgroundTasks, FrontierQueue, NetworkClient, bind_node, describe_error
 
 ROBOTS_DISALLOWED = "RobotsDisallowed"
 # Content types the extraction can parse; anything else is refused unread.
@@ -344,7 +344,7 @@ class FetchStage:
                 page_fetched = True
 
             except Exception as e:
-                error_str = str(e) or type(e).__name__
+                error_str = describe_error(e)
 
                 # Backoff strategy: exponential growth on rate-limit
                 # responses, gradual decay otherwise.

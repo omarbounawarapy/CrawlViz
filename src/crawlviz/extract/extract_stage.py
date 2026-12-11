@@ -12,7 +12,7 @@ from crawlviz.events import (
 from crawlviz.extract.item_extractor import ItemExtractor
 from crawlviz.extract.links_extractor import LinkExtractor
 
-from crawlviz.shared import bind_node
+from crawlviz.shared import bind_node, describe_error
 
 from crawlviz.events import BasePipeline
 
@@ -115,6 +115,6 @@ class ExtractStage(BasePipeline):
                     node=node,
                     stage="EXTRACTION",
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                 )
             )

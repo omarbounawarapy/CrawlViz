@@ -9,6 +9,7 @@ from crawlviz.events import (
     TransformationFailedEvent,
     TransformationStartedEvent,
 )
+from crawlviz.shared import describe_error
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ class TransformStage(BasePipeline):
                     correlation_id=str(node.get_id()),
                     node=node,
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                 )
             )
 

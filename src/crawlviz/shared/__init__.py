@@ -60,6 +60,7 @@ from .network_trace_events import (
 )
 from .node import Node
 from .redaction import (
+    describe_error,
     is_secret_name,
     redact_bounded_text,
     redact_text,
@@ -113,6 +114,7 @@ __all__ = [
     "clear_registered_secrets",
     "configure_logging",
     "configure_url_normalization",
+    "describe_error",
     "document_text",
     "ensure_public_url",
     "get_git_revision",

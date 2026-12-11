@@ -10,7 +10,7 @@ from crawlviz.events import (
     ScoringFailedEvent,
 )
 from crawlviz.fetch.http_failure import is_permanent_failure
-from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks
+from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks, describe_error
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class RetryStage(BasePipeline):
                     correlation_id=getattr(event, "correlation_id", None),
                     stage="WORKER",
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                 )
             )
 

@@ -125,6 +125,12 @@ def safe_error_message(exc: BaseException) -> str:
     return name
 
 
+def describe_error(exc: BaseException) -> str:
+    """An exception's message as a failure event may carry it: masked, capped, and the class
+    name when the exception has no message. Traces, the debug log and the UI show it."""
+    return redact_bounded_text(str(exc) or type(exc).__name__)
+
+
 def redact_text(text: str) -> str:
     """`text` with credentials masked.
 

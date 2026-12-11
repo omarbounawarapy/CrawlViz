@@ -11,7 +11,7 @@ from crawlviz.events import (
     PriorityInputSnapshotEvent,
 )
 from crawlviz.priority.strategy import StrategyFn, get_strategy
-from crawlviz.shared import Node
+from crawlviz.shared import Node, describe_error
 
 
 class PrioritizeStage(BasePipeline):
@@ -130,7 +130,7 @@ class PrioritizeStage(BasePipeline):
                     node=node,
                     stage="PRIORITY_COMPUTATION",
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                     input_links_count=len(links),
                 )
             )

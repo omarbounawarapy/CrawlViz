@@ -9,7 +9,7 @@ from crawlviz.events import (
     FilteringPipelineErrorEvent,
     FilteringWorkerCycleStartedEvent,
 )
-from crawlviz.shared import hash_item
+from crawlviz.shared import describe_error, hash_item
 
 
 class FilterStage(BasePipeline):
@@ -97,7 +97,7 @@ class FilterStage(BasePipeline):
                     node=getattr(event, "node", None),
                     stage="WORKER_EXECUTION",
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                 )
             )
 

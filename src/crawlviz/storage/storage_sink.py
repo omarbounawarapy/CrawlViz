@@ -14,7 +14,7 @@ from crawlviz.events import (
     StorageOperationFailedEvent,
     TransformationCompletedEvent,
 )
-from crawlviz.shared import Node, build_url
+from crawlviz.shared import Node, build_url, describe_error
 
 
 class StorageSink(BasePipeline):
@@ -64,7 +64,7 @@ class StorageSink(BasePipeline):
                     correlation_id=getattr(event, "correlation_id", None),
                     stage="WORKER",
                     error_type=type(e).__name__,
-                    error_message=str(e),
+                    error_message=describe_error(e),
                 )
             )
 
