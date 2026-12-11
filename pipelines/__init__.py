@@ -3,8 +3,7 @@ from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
 from crawlviz.storage import ExportSink, StorageSink
-from pipelines.crawl_log_sink import CrawlLogSink
-from pipelines.debug_log_sink import DebugLogSink
+from crawlviz.telemetry import CrawlLogSink, DebugLogSink
 from pipelines.stop_controller import StopConditions, StopController
 
 __all__ = [

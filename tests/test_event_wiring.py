@@ -32,7 +32,7 @@ from crawlviz.events import (
     StopCrawlEvent,
 )
 from crawlviz.nlp import BufferManager, SpaceUpdater
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
 
 FAKE_BLUEPRINT = {
     "blueprint_id": "test-bp",

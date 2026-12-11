@@ -12,7 +12,10 @@ from pydantic import BaseModel
 from crawlviz import contracts
 
 ROOT = Path(__file__).resolve().parent.parent
-EMITTERS = ["ui_bridge/telemetry_bridge.py", "ui_bridge/crawl_state_snapshot.py"]
+EMITTERS = [
+    "src/crawlviz/telemetry/telemetry_bridge.py",
+    "src/crawlviz/telemetry/crawl_state_snapshot.py",
+]
 CONTRACT = ROOT / "docs/crawl_messages.ts"
 
 _EMITTED = re.compile(r'"type":\s*"([A-Z_]+)"')

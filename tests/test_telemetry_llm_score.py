@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
 
 PARENT_ID = 3
 LINK_URL = "https://example.test/a"

@@ -24,7 +24,7 @@ from crawlviz.events import (
     RequestStartedEvent,
     StopCrawlEvent,
 )
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
 
 # What the CRAWL_STOPPED message keeps: its counts depend on when the stop landed.
 STOP_MESSAGE_KEYS = ("type", "reason")

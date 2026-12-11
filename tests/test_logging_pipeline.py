@@ -2,7 +2,7 @@ import asyncio
 import json
 
 from crawlviz.events import StopCrawlEvent
-from pipelines.crawl_log_sink import CrawlLogSink
+from crawlviz.telemetry import CrawlLogSink
 
 
 def test_lines_are_json_in_event_order(tmp_path):

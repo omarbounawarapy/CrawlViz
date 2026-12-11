@@ -4,7 +4,7 @@ shows how long each took."""
 from types import SimpleNamespace
 from typing import Any
 
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge
 
 NODE_ID = 7
 ACCEPTED_LINKS = 4

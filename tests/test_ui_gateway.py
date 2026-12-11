@@ -7,7 +7,7 @@ import json
 import pytest
 from websockets.asyncio.client import connect
 
-from ui_bridge import CrawlStateSnapshot, UIWebSocketGateway
+from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway
 
 
 @pytest.mark.asyncio

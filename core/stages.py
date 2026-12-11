@@ -23,7 +23,8 @@ from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import NetworkClient
 from crawlviz.storage import ExportSink, Storage, StorageSink
-from pipelines import CrawlLogSink, DebugLogSink, StopConditions, StopController
+from crawlviz.telemetry import CrawlLogSink, DebugLogSink
+from pipelines import StopConditions, StopController
 
 
 @dataclass(frozen=True)

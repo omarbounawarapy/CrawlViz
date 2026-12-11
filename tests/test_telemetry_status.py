@@ -7,8 +7,7 @@ import pytest
 
 from crawlviz.contracts import LlmFacts, SubsystemStatusMessage
 from crawlviz.events import StopCrawlEvent
-from crawlviz.telemetry import StatusBoard
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge
+from crawlviz.telemetry import CrawlStateSnapshot, StatusBoard, TelemetryBridge
 
 
 class _Gateway:

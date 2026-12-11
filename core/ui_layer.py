@@ -10,7 +10,7 @@ from config.runtime_config import RuntimeConfig
 from core.event_broker import EventBroker
 from core.manifest_redaction import redact_manifest
 from crawlviz.contracts import dump_run_manifest
-from ui_bridge import CrawlStateSnapshot, TelemetryBridge, UIWebSocketGateway
+from crawlviz.telemetry import CrawlStateSnapshot, TelemetryBridge, UIWebSocketGateway
 from ui_bridge.event_recorder import EventRecorder, RecordingGateway
 
 logger = logging.getLogger(__name__)
