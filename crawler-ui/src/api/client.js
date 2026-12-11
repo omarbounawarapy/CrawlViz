@@ -1,104 +1,11 @@
-const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+// The REST calls of the v1 routes, over the shared HTTP client (shared/api). Features move
+// their calls into their own api.ts as they are converted (ADR 10).
+import { request } from "../shared/api";
 
-export const API_STATUS_EVENT = "crawlviz:api-status";
-
-function announce(reachable) {
-  try {
-    window.dispatchEvent(new CustomEvent(API_STATUS_EVENT, { detail: { reachable } }));
-  } catch {
-    /* no window */
-  }
-}
-
-// Error text a person can act on: what was asked, and what to check.
-function describe(res, path, detail) {
-  if (res.status === 404 && (!detail || detail === "Not Found")) {
-    return `The backend has no endpoint ${path}. It may be running an older version; restart it from the repository root.`;
-  }
-  if (res.status >= 500) {
-    return `The backend failed handling ${path} (${res.status}). ${detail && detail !== res.statusText ? detail : "See its log for the traceback."}`;
-  }
-  return detail ?? res.statusText;
-}
-
-const SESSION_PATH = "/session";
-const STATUS_UNAUTHORIZED = 401;
-
-// Every route but /session wants `Authorization: Bearer <token>`. A build that knows the token
-// (VITE_API_TOKEN, matching CRAWLVIZ_API_TOKEN) uses it; otherwise the backend hands out the one
-// it generated at start-up, fetched once and kept as a promise so concurrent first calls share it.
-const configuredToken = () => import.meta.env.VITE_API_TOKEN || null;
-let sessionTokenRequest = null;
-
-/** True for the error a request throws when its AbortSignal fired: a cancel, not a failure. */
-export function isAbortError(error) {
-  return error?.name === "AbortError";
-}
-
-async function send(method, path, { headers, body, signal } = {}) {
-  const opts = { method, headers };
-  if (body !== undefined) opts.body = JSON.stringify(body);
-  if (signal) opts.signal = signal;
-  let res;
-  try {
-    res = await fetch(`${BASE}${path}`, opts);
-  } catch (e) {
-    // A cancelled request says nothing about whether the backend is up.
-    if (isAbortError(e)) throw e;
-    announce(false);
-    throw new Error(`Cannot reach the backend at ${BASE}.`);
-  }
-  announce(true);
-  return res;
-}
-
-// The error for a reply that is not ok: the backend's own message when it sent one.
-async function failureOf(res, path) {
-  const err = await res.json().catch(() => ({ detail: null }));
-  const detail =
-    typeof err.detail === "string"
-      ? err.detail
-      : Array.isArray(err.detail?.errors)
-        ? err.detail.errors.map((e) => `${e.path}: ${e.message}`).join("; ")
-        : err.detail
-          ? JSON.stringify(err.detail)
-          : null;
-  return Object.assign(new Error(describe(res, path, detail)), { errors: err.detail?.errors });
-}
-
-function fetchSessionToken() {
-  if (!sessionTokenRequest) {
-    sessionTokenRequest = (async () => {
-      const res = await send("GET", SESSION_PATH);
-      if (!res.ok) throw await failureOf(res, SESSION_PATH);
-      return (await res.json()).token;
-    })().catch((e) => {
-      sessionTokenRequest = null; // a failed lookup must not be cached
-      throw e;
-    });
-  }
-  return sessionTokenRequest;
-}
-
-async function authorizedSend(method, path, body, signal) {
-  const token = configuredToken() ?? (await fetchSessionToken());
-  // Content-Type stays on every call, DELETE and bodyless POST included: the backend answers
-  // 415 to a request without it.
-  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
-  return send(method, path, { headers, body, signal });
-}
+export { API_STATUS_EVENT, isAbortError } from "../shared/api";
 
 // `signal` is optional: pass an AbortController's signal to cancel a request a newer one replaces.
-async function req(method, path, body, signal) {
-  let res = await authorizedSend(method, path, body, signal);
-  // The backend restarted and made a new token: drop ours, ask again, retry once.
-  if (res.status === STATUS_UNAUTHORIZED && configuredToken() === null) {
-    sessionTokenRequest = null;
-    res = await authorizedSend(method, path, body, signal);
-  }
-  if (!res.ok) throw await failureOf(res, path);
-  return res.json();
-}
+const req = (method, path, body, signal) => request(method, path, { body, signal });
 
 export const fetchTemplates = () => req("GET", "/templates");
 export const fetchTemplate = (name) => req("GET", `/templates/${name}`);

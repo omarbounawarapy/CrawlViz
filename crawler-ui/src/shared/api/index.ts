@@ -1,0 +1,12 @@
+/** The shared API client and the hooks over it: the only import path into `shared/api`. */
+export {
+  API_BASE_URL,
+  API_STATUS_EVENT,
+  ApiError,
+  isAbortError,
+  request,
+  type ErrorParam,
+  type FieldProblem,
+  type HttpMethod,
+  type RequestOptions,
+} from "./http";
