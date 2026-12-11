@@ -20,7 +20,7 @@ from crawlviz.shared import LogWriter
 class CrawlLogSink(BasePipeline):
     """Renders each node-lifecycle event into one human-readable line,
     written to both the console and a per-crawl log file (see
-    infrastructure.LogWriter). This is the crawl's narrative log --
+    crawlviz.shared.LogWriter). This is the crawl's narrative log --
     fine-grained trace events live in pipelines.debug_log_sink instead.
 
     Lines are JSON objects. Concurrency is 1 on purpose: the file order is

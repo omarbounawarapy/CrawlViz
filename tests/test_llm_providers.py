@@ -28,7 +28,7 @@ from crawlviz.llm import (
 
 
 class FakeNetworkClient:
-    """Stands in for infrastructure.NetworkClient: records the params it
+    """Stands in for crawlviz.shared.NetworkClient: records the params it
     was called with and returns a preset canned response instead of
     making a real HTTP request.
     """
