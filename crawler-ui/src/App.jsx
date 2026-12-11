@@ -216,7 +216,7 @@ export default function App() {
       >
         <span>
           The backend is not answering. Pages that load data will show errors until it is back; start it with{" "}
-          <code>uvicorn main:app</code> from the repository root.
+          <code>uv run crawlviz-api</code> from the repository root.
         </span>
         <button
           type="button"

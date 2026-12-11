@@ -86,7 +86,6 @@ max-complexity = 10
 "src/crawlviz/events/nlp_events.py" = ["N801"]
 "src/crawlviz/llm/key_manager.py" = ["PLR2004"]
 "src/crawlviz/shared/log_writer.py" = ["UP017"]
-"main.py" = ["I001"]
 "src/crawlviz/extract/links_extractor.py" = ["SIM108"]
 "src/crawlviz/llm/prompts.py" = ["RUF001"]
 "src/crawlviz/nlp/embedding_engine.py" = ["PLC0415"]
@@ -157,7 +156,6 @@ explicit_package_bases = true
 # tests/pins is also on sys.path under pytest (no __init__.py), so its modules import each other by bare name.
 mypy_path = [".", "src", "tests/pins"]
 files = [
-    "main.py",
     "benchmark",
     "src/crawlviz",
     "tests",
