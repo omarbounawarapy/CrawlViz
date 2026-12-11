@@ -140,10 +140,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# This is an application, not a library -- there's nothing importable
-# to package as a wheel. Declaring one package keeps `hatchling` (and
-# therefore `uv sync`) happy without trying to guess a layout.
-packages = ["config"]
+# The application package. The root packages that have not moved yet are importable
+# through the editable install's dev-mode dirs only.
+packages = ["src/crawlviz"]
 # The editable install puts the repo root and src/ on sys.path, so `crawlviz` imports
 # outside pytest too (pytest.ini sets the same two paths for the test run).
 dev-mode-dirs = [".", "src"]
@@ -157,7 +156,6 @@ mypy_path = [".", "src", "tests/pins"]
 files = [
     "main.py",
     "benchmark",
-    "config",
     "core",
     "pipelines",
     "routes",
@@ -300,7 +298,7 @@ ignore_errors = true
 [tool.importlinter]
 root_packages = [
     "crawlviz",
-    "benchmark", "config", "core", "pipelines",
+    "benchmark", "core", "pipelines",
     "routes",
 ]
 
@@ -324,6 +322,6 @@ source_modules = [
     "crawlviz.nlp",
 ]
 forbidden_modules = [
-    "benchmark", "config", "core", "pipelines",
+    "benchmark", "core", "pipelines",
     "routes",
 ]
