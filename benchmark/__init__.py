@@ -1,11 +1,8 @@
-"""Frozen-graph benchmark: run traversal policies through the real pipelines
-on a graph that never changes, and compare what they fetch.
+"""Moved to `crawlviz.benchmark`.
 
-See benchmark/README.md.
+This re-export keeps old imports working until callers move.
 """
 
-from benchmark.graph import FrozenGraph, synthetic_graph
-from benchmark.policies import POLICIES
-from benchmark.runner import RunResult, run_policy
-
-__all__ = ["FrozenGraph", "synthetic_graph", "POLICIES", "RunResult", "run_policy"]
+# movetool-shim
+from crawlviz.benchmark import *  # noqa: F403
+from crawlviz.benchmark import __all__  # noqa: F401

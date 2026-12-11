@@ -62,20 +62,20 @@ max-complexity = 10
 # its file is clean; never add one. A listed code also hides new violations in that file.
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]
-"benchmark/__init__.py" = ["RUF022"]
-"benchmark/__main__.py" = ["B905", "C901", "E501", "PLC0415", "PLR0915"]
-"benchmark/analyze.py" = ["B006", "B905", "C901", "E501", "PLC0415", "PLR2004", "RUF005"]
-"benchmark/audit.py" = ["B905", "E501", "I001", "PLC0415", "PLR0124", "PLR0913", "RUF005"]
-"benchmark/graph.py" = ["PLR0913", "PLR2004", "PLW2901", "SIM905"]
-"benchmark/graph_stats.py" = ["E501", "PLR2004", "RUF005"]
-"benchmark/label.py" = ["B905", "E501", "PLR2004"]
-"benchmark/label_graph.py" = ["E501", "I001", "PLR2004"]
-"benchmark/llm_cache.py" = ["N818", "PLR0913", "PLR2004"]
-"benchmark/provenance.py" = ["PLC0415", "PLR0913"]
-"benchmark/record.py" = ["B905", "PLR2004"]
-"benchmark/record_ball.py" = ["C901", "PLR2004", "UP041"]
-"benchmark/runner.py" = ["C901", "PLC0415", "PLR0913", "PLR0915", "PLR2004"]
-"benchmark/seed_probe.py" = ["E501", "PLR2004"]
+"src/crawlviz/benchmark/__init__.py" = ["RUF022"]
+"src/crawlviz/benchmark/__main__.py" = ["B905", "C901", "E501", "PLC0415", "PLR0915"]
+"src/crawlviz/benchmark/analyze.py" = ["B006", "B905", "C901", "E501", "PLC0415", "PLR2004", "RUF005"]
+"src/crawlviz/benchmark/audit.py" = ["B905", "E501", "I001", "PLC0415", "PLR0124", "PLR0913", "RUF005"]
+"src/crawlviz/benchmark/graph.py" = ["PLR0913", "PLR2004", "PLW2901", "SIM905"]
+"src/crawlviz/benchmark/graph_stats.py" = ["E501", "PLR2004", "RUF005"]
+"src/crawlviz/benchmark/label.py" = ["B905", "E501", "PLR2004"]
+"src/crawlviz/benchmark/label_graph.py" = ["E501", "I001", "PLR2004"]
+"src/crawlviz/benchmark/llm_cache.py" = ["N818", "PLR0913", "PLR2004"]
+"src/crawlviz/benchmark/provenance.py" = ["PLC0415", "PLR0913"]
+"src/crawlviz/benchmark/record.py" = ["B905", "PLR2004"]
+"src/crawlviz/benchmark/record_ball.py" = ["C901", "PLR2004", "UP041"]
+"src/crawlviz/benchmark/runner.py" = ["C901", "PLC0415", "PLR0913", "PLR0915", "PLR2004"]
+"src/crawlviz/benchmark/seed_probe.py" = ["E501", "PLR2004"]
 "src/crawlviz/config/__init__.py" = ["I001", "RUF022"]
 "src/crawlviz/config/blueprint_schema.py" = ["I001"]
 "src/crawlviz/config/blueprint_translator.py" = ["C901", "I001", "RUF100"]
@@ -172,20 +172,20 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "benchmark.__main__",
-    "benchmark.analyze",
-    "benchmark.audit",
-    "benchmark.graph",
-    "benchmark.graph_stats",
-    "benchmark.label",
-    "benchmark.llm_cache",
-    "benchmark.policies",
-    "benchmark.provenance",
-    "benchmark.record",
-    "benchmark.record_ball",
-    "benchmark.results",
-    "benchmark.runner",
-    "benchmark.seed_probe",
+    "crawlviz.benchmark.__main__",
+    "crawlviz.benchmark.analyze",
+    "crawlviz.benchmark.audit",
+    "crawlviz.benchmark.graph",
+    "crawlviz.benchmark.graph_stats",
+    "crawlviz.benchmark.label",
+    "crawlviz.benchmark.llm_cache",
+    "crawlviz.benchmark.policies",
+    "crawlviz.benchmark.provenance",
+    "crawlviz.benchmark.record",
+    "crawlviz.benchmark.record_ball",
+    "crawlviz.benchmark.results",
+    "crawlviz.benchmark.runner",
+    "crawlviz.benchmark.seed_probe",
     "crawlviz.config.paths",
     "crawlviz.config.runtime_config",
     "crawlviz.config.settings_store",
