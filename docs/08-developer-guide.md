@@ -202,6 +202,8 @@ pytest reads `pytest.ini`: it imports from the repo root (no `PYTHONPATH`), reje
 
 ### CI
 
+CI and the dependency audit are currently disabled on GitHub because the project has a single maintainer. Run `make check` and `make audit` locally instead. To turn them back on, run `gh workflow enable CI` and `gh workflow enable "Dependency audit"`. The rest of this section describes what they do when enabled.
+
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It has these jobs:
 
 | Job | What it checks |
