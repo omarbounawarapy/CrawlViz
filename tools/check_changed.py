@@ -42,7 +42,7 @@ METHOD_FILES = (
     "core/stages.py",
     "core/ui_layer.py",
     "src/crawlviz/scoring/score_stage.py",
-    "pipelines/prioritize_stage.py",
+    "src/crawlviz/priority/prioritize_stage.py",
     "src/crawlviz/fetch/fetch_stage.py",
     "src/crawlviz/shared/frontier_queue.py",
     "src/crawlviz/fetch/retry_stage.py",

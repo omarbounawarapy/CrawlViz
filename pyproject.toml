@@ -92,7 +92,7 @@ max-complexity = 10
 "src/crawlviz/nlp/vector_space.py" = ["B905", "I001", "PLR2004"]
 "pipelines/debug_log_sink.py" = ["I001", "PLR0913", "RUF010"]
 "pipelines/export_sink.py" = ["PLR0911", "PLR0913", "PLW2901", "SIM105"]
-"pipelines/prioritize_stage.py" = ["PLR0913"]
+"src/crawlviz/priority/prioritize_stage.py" = ["PLR0913"]
 "src/crawlviz/extract/extract_stage.py" = ["I001"]
 "src/crawlviz/fetch/fetch_stage.py" = ["PLR0913"]
 "src/crawlviz/fetch/retry_stage.py" = ["PLR0913"]
@@ -229,7 +229,7 @@ module = [
     "crawlviz.extract.filter_stage",
     "crawlviz.shared.frontier_queue",
     "pipelines.crawl_log_sink",
-    "pipelines.prioritize_stage",
+    "crawlviz.priority.prioritize_stage",
     "crawlviz.extract.extract_stage",
     "crawlviz.fetch.fetch_stage",
     "crawlviz.fetch.retry_stage",
