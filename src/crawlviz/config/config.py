@@ -126,8 +126,3 @@ DEFAULT_MAX_DURATION_SECONDS: float = 3600.0
 # =========================================================================
 # Request URL per provider lives with the LLM adapters; re-exported for config users.
 LLM_DEFAULT_ENDPOINTS: dict[str, str] = default_llm_endpoints()
-
-# =========================================================================
-# EXPORT
-# =========================================================================
-EXPORT_BATCH_SIZE: int = 1

@@ -1,3 +1,4 @@
+from crawlviz.storage import EXPORT_BATCH_SIZE
 from .config import (
     ALLOWED_HOSTS,
     BASE_DIR,
@@ -8,7 +9,6 @@ from .config import (
     DEFAULT_PRIORITY_STRATEGY,
     EMBEDDING_BACKEND,
     EMBEDDING_MODEL,
-    EXPORT_BATCH_SIZE,
     EXPORT_PATH,
     FLUSH_INTERVAL_SECONDS,
     FLUSH_THRESHOLD,

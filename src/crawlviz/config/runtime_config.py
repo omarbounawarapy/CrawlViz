@@ -48,6 +48,7 @@ from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS, WEIGHT_KEYS
 from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
+from crawlviz.storage import ExportConfig
 
 
 class ScoringCascadeConfig(ConfigSection):
@@ -243,19 +244,6 @@ class EmbeddingConfig(ConfigSection):
         unit="links",
         gt=0,
         effect="When the buffer is full, the stage that feeds it waits instead of queuing more links.",
-    )
-
-
-class ExportConfig(ConfigSection):
-    """Item export / persistence batching (pipelines/export_sink.py)."""
-
-    batch_size: int = settings_field(
-        _config.EXPORT_BATCH_SIZE,
-        "Number of transformed items grouped into one export batch.",
-        "Export",
-        unit="items",
-        gt=0,
-        effect="Larger batches mean fewer writes; smaller batches write more often.",
     )
 
 

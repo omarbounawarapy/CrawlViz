@@ -6,10 +6,13 @@ Other areas import from `crawlviz.storage`, never from a module inside it (ARCH-
 
 from .export_sink import ExportSink
 from .export_tables import ensure_table
+from .settings import EXPORT_BATCH_SIZE, ExportConfig
 from .storage import Storage
 from .storage_sink import StorageSink
 
 __all__ = [
+    "EXPORT_BATCH_SIZE",
+    "ExportConfig",
     "ExportSink",
     "Storage",
     "StorageSink",
