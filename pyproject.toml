@@ -77,7 +77,7 @@ max-complexity = 10
 "src/crawlviz/config/blueprint_schema.py" = ["I001"]
 "src/crawlviz/config/blueprint_translator.py" = ["C901", "I001", "RUF100"]
 "src/crawlviz/config/runtime_config.py" = ["E501", "PLR0913", "UP037"]
-"core/crawler.py" = ["I001", "PLR0913"]
+"src/crawlviz/crawl/crawler.py" = ["I001", "PLR0913"]
 "src/crawlviz/events/__init__.py" = ["I001", "RUF022"]
 "src/crawlviz/events/expansion_events.py" = ["N801"]
 "src/crawlviz/events/nlp_events.py" = ["N801"]
@@ -191,11 +191,11 @@ module = [
     "crawlviz.config.paths",
     "crawlviz.config.runtime_config",
     "crawlviz.config.settings_store",
-    "core.boot_strapper",
-    "core.crawler",
-    "core.event_broker",
-    "core.event_registry",
-    "core.live_settings",
+    "crawlviz.crawl.boot_strapper",
+    "crawlviz.crawl.crawler",
+    "crawlviz.crawl.event_broker",
+    "crawlviz.crawl.event_registry",
+    "crawlviz.crawl.live_settings",
     "crawlviz.llm.anthropic_translator",
     "crawlviz.llm.gemini_translator",
     "crawlviz.llm.groq_translator",
@@ -230,7 +230,7 @@ module = [
     "crawlviz.fetch.retry_stage",
     "crawlviz.fetch.robots",
     "crawlviz.scoring.score_stage",
-    "pipelines.stop_controller",
+    "crawlviz.crawl.stop_controller",
     "crawlviz.storage.storage_sink",
     "crawlviz.extract.transform_stage",
     "crawlviz.priority.strategy",
