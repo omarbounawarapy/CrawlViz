@@ -156,8 +156,6 @@ mypy_path = [".", "src", "tests/pins"]
 files = [
     "main.py",
     "benchmark",
-    "core",
-    "pipelines",
     "routes",
     "src/crawlviz",
     "tests",
@@ -298,7 +296,7 @@ ignore_errors = true
 [tool.importlinter]
 root_packages = [
     "crawlviz",
-    "benchmark", "core", "pipelines",
+    "benchmark",
     "routes",
 ]
 
@@ -322,6 +320,6 @@ source_modules = [
     "crawlviz.nlp",
 ]
 forbidden_modules = [
-    "benchmark", "core", "pipelines",
+    "benchmark",
     "routes",
 ]

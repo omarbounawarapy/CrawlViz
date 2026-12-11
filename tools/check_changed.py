@@ -54,7 +54,7 @@ METHOD_FILES = (
     "src/crawlviz/llm/prompts.py",
     "prompts/**",
     "src/crawlviz/priority/**",
-    "src/crawlviz/score/**",
+    "src/crawlviz/scoring/**",
     "src/crawlviz/rank/**",
     "src/crawlviz/nlp/**",
 )
