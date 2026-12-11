@@ -23,9 +23,9 @@ from sklearn.cluster import DBSCAN
 from yarl import URL
 
 import crawlviz.fetch.fetch_stage as rp
+from crawlviz.extract import LinkExtractor
 from crawlviz.fetch import FetchStage, host_pacer
 from crawlviz.priority import strategy as strat
-from models.links_extractor import LinkExtractor
 from pipelines.score_stage import ScoreStage
 
 ROOT = Path(__file__).resolve().parent.parent

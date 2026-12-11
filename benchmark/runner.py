@@ -39,17 +39,11 @@ from crawlviz.events import (
     StopCrawlEvent,
     StorageOperationFailedEvent,
 )
+from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.shared import Domain, FrontierQueue, Node
 from models import Storage
-from pipelines import (
-    ExtractStage,
-    FilterStage,
-    PrioritizeStage,
-    ScoreStage,
-    StorageSink,
-    TransformStage,
-)
+from pipelines import PrioritizeStage, ScoreStage, StorageSink
 
 EXTRACTION = {"mode": "document", "fields": {}}
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-import models.links_extractor as le
+import crawlviz.extract.links_extractor as le
 from config.paths import RuntimePaths
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.nlp import NLPService

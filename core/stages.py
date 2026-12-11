@@ -16,23 +16,20 @@ from config.paths import RuntimePaths
 from config.runtime_config import FetchConfig, RuntimeConfig
 from core.event_broker import EventBroker
 from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, WorkTracker
+from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.llm import CallBudget
 from crawlviz.shared import NetworkClient
 from models import Storage
 from pipelines import (
-    CanonicalizeStage,
     CrawlLogSink,
     DebugLogSink,
     ExportSink,
-    ExtractStage,
-    FilterStage,
     PrioritizeStage,
     ScoreStage,
     StopConditions,
     StopController,
     StorageSink,
-    TransformStage,
 )
 
 

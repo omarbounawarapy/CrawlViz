@@ -13,7 +13,7 @@ import pytest
 
 from config.blueprint_schema import BlueprintSchemaError, validate_blueprint
 from core.boot_strapper import BootStrapper
-from models.item_extractor import ItemExtractor
+from crawlviz.extract import ItemExtractor
 
 with open("templates/wikiMD.json", encoding="utf-8") as _f:
     BASE = json.load(_f)

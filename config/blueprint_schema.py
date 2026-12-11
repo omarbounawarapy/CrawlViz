@@ -3,7 +3,7 @@ blueprint_schema.py
 --------------------
 Pydantic schema for the *assembled* blueprint dict -- the shape every
 consumer (core.Crawler, pipelines.export_sink.ExportSink,
-models.item_extractor.ItemExtractor, nlp.SpaceUpdater's caller, ...)
+crawlviz.extract.item_extractor.ItemExtractor, nlp.SpaceUpdater's caller, ...)
 actually reads.
 
 This exists because the informal shape agreement between
@@ -103,7 +103,7 @@ class BlueprintSchemaError(ValueError):
 # =========================================================
 # FIELD-LEVEL SHAPE
 # =========================================================
-# This is the exact shape models.item_extractor.FieldExtractor and
+# This is the exact shape crawlviz.extract.item_extractor.FieldExtractor and
 # pipelines.export_sink.ExportSink both read -- issue #1
 # above was this shape drifting between the translator and
 # ExportSink specifically.

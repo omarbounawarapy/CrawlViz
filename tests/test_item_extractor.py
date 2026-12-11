@@ -1,4 +1,4 @@
-"""Unit tests for models/item_extractor.py.
+"""Unit tests for src/crawlviz/extract/item_extractor.py.
 
 Uses real HTML strings through the real lxml-backed apply_selector, since
 that's the actual behavior contract (mocking it would just test the mock).
@@ -6,7 +6,7 @@ that's the actual behavior contract (mocking it would just test the mock).
 
 import pytest
 
-from models.item_extractor import (
+from crawlviz.extract import (
     ContainerStrategy,
     DocumentStrategy,
     FieldExtractor,
