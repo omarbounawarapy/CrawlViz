@@ -1,21 +1,24 @@
-"""The one place that masks secrets in text, URLs and error messages.
+"""The one place that masks secrets in text, URLs, error messages and log records.
 
-Trace events, scoring failures and benchmark job logs reach disk and the UI, so no
-credential may be in them. Four helpers cover the ways a secret travels:
+Trace events, scoring failures, logs and benchmark job logs reach disk and the UI, so no
+credential may be in them. The helpers cover the ways a secret travels:
 
 - ``sanitize_url`` for a URL that is recorded as a field,
 - ``safe_error_message`` for an exception that is recorded in place of ``str(exc)``,
 - ``redact_text`` for free text that might hold a header, a key or a request dump,
-- ``redact_bounded_text`` for free text that is also logged: cut to a limit, then masked.
+- ``redact_bounded_text`` for free text that is also logged: cut to a limit, then masked,
+- ``redact_secrets`` for a log record: registered secret values (``register_secrets``,
+  called by the API key store and the session token) and credential-shaped text.
 
 ``str(aiohttp.ClientResponseError)`` carries the request URL, and its ``repr`` carries
 the request headers, so an exception is described by its class and HTTP status only.
 
-It lives in the shared kernel, so every layer can use it. ``log_redaction`` beside it
-masks registered secrets and secret-named fields in log records.
+It lives in the shared kernel, so every layer can use it. `REDACTED` is the one
+placeholder, shared with the run manifest (``crawlviz.runs.manifest_redaction``).
 """
 
 import re
+from collections.abc import Iterable, Mapping
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 REDACTED = "[redacted]"
@@ -160,3 +163,48 @@ def redact_bounded_text(
     if was_cut or len(text) > max_chars or len(masked) > max_chars:
         return masked[:max_chars] + TEXT_CUT_MARK
     return masked
+
+
+# ── log records: registered values and credential shapes ──
+
+# A shorter value is more likely a common word or a number than a credential, and replacing
+# it would damage ordinary log text.
+MIN_SECRET_LENGTH = 8
+
+_BEARER_TOKEN = re.compile(r"(?P<prefix>\bBearer\s+)[^\s\"',;]+", re.IGNORECASE)
+# The name may carry a prefix ("X-Api-Key", "access_token"). The match starts only where a
+# name starts and the prefix is bounded, so a long word costs linear time, not quadratic.
+MAX_NAME_PREFIX_CHARS = 64
+_CREDENTIAL_PAIR = re.compile(
+    rf"(?P<prefix>(?<![\w-])[\w-]{{0,{MAX_NAME_PREFIX_CHARS}}}?"
+    r"(?:api[-_]?key|key|token|secret|passw(?:or)?d|authorization)"
+    r"[\"']?\s*[:=]\s*[\"']?)"
+    rf"[^\s&\"',;]{{{MIN_SECRET_LENGTH},}}",
+    re.IGNORECASE,
+)
+
+_registered_secrets: set[str] = set()
+
+
+def register_secrets(values: Iterable[str]) -> None:
+    """Replace every later occurrence of each value in log text. Short values are ignored."""
+    _registered_secrets.update(value for value in values if len(value) >= MIN_SECRET_LENGTH)
+
+
+def register_provider_keys(registry: Mapping[str, Iterable[str]]) -> None:
+    """Register every key of a ``{provider: [key, ...]}`` registry (``KeyManager.registry``)."""
+    register_secrets(key for keys in registry.values() for key in keys)
+
+
+def clear_registered_secrets() -> None:
+    """Forget every registered value; for tests, which must not leak secrets between cases."""
+    _registered_secrets.clear()
+
+
+def redact_secrets(text: str) -> str:
+    """`text` with registered secret values and credential-shaped text replaced."""
+    # Longest first, so a secret that contains another one is replaced whole.
+    for secret in sorted(_registered_secrets, key=len, reverse=True):
+        text = text.replace(secret, REDACTED)
+    text = _BEARER_TOKEN.sub(rf"\g<prefix>{REDACTED}", text)
+    return _CREDENTIAL_PAIR.sub(rf"\g<prefix>{REDACTED}", text)

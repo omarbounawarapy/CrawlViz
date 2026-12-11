@@ -11,7 +11,7 @@ inside a crawl carries them without being passed down:
 
 ``CRAWLVIZ_LOG_FORMAT=text`` switches to one readable line per record for development;
 ``CRAWLVIZ_LOG_LEVEL`` sets the level. Both formats pass the text through
-``crawlviz.shared.log_redaction`` first, so a registered secret never reaches a handler.
+``crawlviz.shared.redaction`` first, so a registered secret never reaches a handler.
 """
 
 import json
@@ -24,7 +24,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
 
-from crawlviz.shared.log_redaction import redact_secrets
+from crawlviz.shared.redaction import redact_secrets
 from crawlviz.shared.trace_context import get_trace, set_trace
 
 LOG_FORMAT_ENV_VAR = "CRAWLVIZ_LOG_FORMAT"

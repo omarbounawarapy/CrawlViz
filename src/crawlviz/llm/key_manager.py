@@ -23,7 +23,7 @@ class KeyManager:
     secrets and is gitignored -- it is never committed.
 
     Every key the store reads or is given is registered with
-    ``crawlviz.shared.log_redaction`` before it can be used, so no log line shows it,
+    ``crawlviz.shared.redaction`` before it can be used, so no log line shows it,
     whichever code holds the store.
     """
 

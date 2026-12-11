@@ -40,14 +40,6 @@ from .llm_trace_events import (
     LLM_ResponseParsed,
     LLM_ResponseReceived,
 )
-from .log_redaction import (
-    MIN_SECRET_LENGTH,
-    REDACTED,
-    clear_registered_secrets,
-    redact_secrets,
-    register_provider_keys,
-    register_secrets,
-)
 from .log_writer import LogWriter
 from .logging_setup import configure_logging, log_context
 from .network_client import MAX_REDIRECTS, GetRequestStrategy, NetworkClient
@@ -60,10 +52,16 @@ from .network_trace_events import (
 )
 from .node import Node
 from .redaction import (
+    MIN_SECRET_LENGTH,
+    REDACTED,
+    clear_registered_secrets,
     describe_error,
     is_secret_name,
     redact_bounded_text,
+    redact_secrets,
     redact_text,
+    register_provider_keys,
+    register_secrets,
     safe_error_message,
     sanitize_url,
     url_carries_credentials,

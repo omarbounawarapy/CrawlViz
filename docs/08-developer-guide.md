@@ -161,7 +161,7 @@ Any other value stops startup with an error that names the variable. uvicorn's o
 
 A JSON line has `ts` (UTC, ISO 8601, milliseconds), `level`, `logger` and `message`. An `exception` field holds the traceback when the record has one. `crawl_id`, `node_id` and `trace_id` are added when they are set for the code that logged and left out otherwise. `crawl_id` is bound for the whole run; `trace_id` and `node_id` are bound per node by the stages. In `text` format the ids are appended as `[crawl_id=... node_id=... trace_id=...]`.
 
-`src/crawlviz/shared/log_redaction.py` removes secrets from the message and the traceback before a line is written, in two ways:
+`src/crawlviz/shared/redaction.py` removes secrets from the message and the traceback before a line is written, in two ways:
 
 - Registered values: the session token at startup, and provider keys when a crawl starts or a key is added through `/keys`. Every exact occurrence becomes `[redacted]`. Values shorter than 8 characters are not registered.
 - Credential shapes: `Authorization: Bearer ...` and `key=`, `token:`, `secret=` or `password=` pairs with a value of 8 or more characters, such as a `?key=` in a provider URL, are redacted even if never registered.
