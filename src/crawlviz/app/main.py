@@ -17,6 +17,7 @@ from crawlviz.api.run import router as run_router
 from crawlviz.api.session_token import SessionTokenMiddleware, get_session_token
 from crawlviz.api.session_token import router as session_router
 from crawlviz.api.templates import router as templates_router
+from crawlviz.api.ui_config import router as ui_config_router
 from crawlviz.api.validation import router as validation_router
 from crawlviz.config import ALLOWED_HOSTS, CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.shared import configure_logging, register_secrets
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
         templates_router,
         run_router,
         crawls_router,
+        ui_config_router,
         validation_router,
         config_router,
         benchmark_router,

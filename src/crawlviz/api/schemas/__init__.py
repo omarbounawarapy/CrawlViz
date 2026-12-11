@@ -11,6 +11,7 @@ from .crawls import (
 from .errors import ErrorBody, ErrorReply
 from .health import HealthReply, ReadinessCheck, ReadyReply
 from .status import CrawlFailure, CrawlStatusReply, LlmCallsSnapshot, QueueDepth
+from .ui_config import RunModeReply, ScoreScales, UiConfigReply
 
 __all__ = [
     "CrawlFailure",
@@ -23,8 +24,11 @@ __all__ = [
     "QueueDepth",
     "ReadinessCheck",
     "ReadyReply",
+    "RunModeReply",
+    "ScoreScales",
     "StartCrawlReply",
     "StartCrawlRequest",
     "StatusReply",
     "StopCrawlReply",
+    "UiConfigReply",
 ]

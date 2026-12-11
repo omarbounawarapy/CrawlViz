@@ -152,7 +152,13 @@ def _template_path(template_name: str) -> Path:
     return template_path
 
 
-def _load_settings(paths: RuntimePaths, overrides: dict[str, Any] | None) -> RuntimeConfig:
+def load_run_settings(paths: RuntimePaths, overrides: dict[str, Any] | None) -> RuntimeConfig:
+    """The saved settings with this run's overrides merged in.
+
+    Raises:
+        SettingsInvalidError: If the result is not valid settings.
+        SettingsFileUnreadableError: If the saved settings file cannot be read.
+    """
     try:
         return load_runtime_config(paths.settings_file, overrides)
     except ValidationError as exc:
@@ -174,7 +180,7 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
     refuse_endpoint_overrides(request.overrides)
     blueprint = read_blueprint(_template_path(request.template_name), request.template_name)
     paths = default_runtime_paths()
-    config = _load_settings(paths, request.overrides)
+    config = load_run_settings(paths, request.overrides)
     scoring = blueprint.scoring.params
     run_mode = resolve_run_mode(
         offline=is_offline(), provider=scoring.scoring_type, model=scoring.model_information

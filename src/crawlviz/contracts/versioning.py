@@ -21,6 +21,10 @@ from typing import Any, Final
 SCHEMA_VERSION_KEY: Final = "schema_version"
 # The version of a document written before it carried one.
 UNVERSIONED: Final = 0
+# The wire protocol this backend speaks. The UI compares it with the one its types were
+# generated for, through GET /api/v2/ui-config, and asks for a reload when they differ.
+PROTOCOL_KEY: Final = "protocol"
+WIRE_PROTOCOL: Final = 1
 
 # Any: stored documents are JSON objects of any shape until the format's model validates them.
 Document = dict[str, Any]
