@@ -32,6 +32,7 @@ class CallOutcome(StrEnum):
     NETWORK_ERROR = "network_error"  # no answer: the connection was refused or reset
     TIMEOUT = "timeout"  # no answer within the request timeout
     BAD_RESPONSE = "bad_response"  # an answer that is not a chat completion
+    NO_KEY = "no_key"  # no key is stored for the provider, so nothing was sent
 
 
 # Outcomes of a call that ended without a valid answer.
@@ -42,6 +43,7 @@ FAILED_OUTCOMES: Final = frozenset(
         CallOutcome.NETWORK_ERROR,
         CallOutcome.TIMEOUT,
         CallOutcome.BAD_RESPONSE,
+        CallOutcome.NO_KEY,
     }
 )
 
@@ -147,6 +149,18 @@ class LlmTimeoutError(LlmCallError, TimeoutError):
     def __init__(self, message: str, *, attempts: int, latency_ms: float) -> None:
         super().__init__(
             message, outcome=CallOutcome.TIMEOUT, attempts=attempts, latency_ms=latency_ms
+        )
+
+
+class LlmMissingKeyError(LlmCallError):
+    """A call not sent because no key is stored for its provider."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(
+            f"No API key is stored for {provider}; add one on the config page",
+            outcome=CallOutcome.NO_KEY,
+            attempts=0,
+            latency_ms=0.0,
         )
 
 

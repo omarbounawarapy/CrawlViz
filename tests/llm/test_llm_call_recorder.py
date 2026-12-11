@@ -63,7 +63,8 @@ async def test_totals_count_calls_tokens_cost_and_budget() -> None:
 
 
 @pytest.mark.parametrize(
-    "outcome", ["invalid_output", "http_error", "network_error", "timeout", "bad_response"]
+    "outcome",
+    ["invalid_output", "http_error", "network_error", "timeout", "bad_response", "no_key"],
 )
 async def test_a_call_without_a_valid_answer_counts_as_failed(outcome: str) -> None:
     recorder = LlmCallRecorder(None)

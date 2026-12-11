@@ -107,7 +107,8 @@ def llm_facts(
 def llm_state(recent: RecentCalls, *, budget_exhausted: bool = False) -> LlmState:
     """The board state for ``recent`` calls; see the module docstring for the rules."""
     failed_last = recent.last_outcome in FAILED_OUTCOMES
-    if failed_last and recent.last_http_status in REJECTED_KEY_STATUSES:
+    keys_refused = recent.last_http_status in REJECTED_KEY_STATUSES
+    if failed_last and (keys_refused or recent.last_outcome is CallOutcome.NO_KEY):
         return LlmState("failed", KEYS_MISSING)
     if budget_exhausted:
         return LlmState("waiting", BUDGET_EXHAUSTED)

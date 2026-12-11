@@ -23,7 +23,7 @@ from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
 from .provider_statuses import REJECTED_KEY_STATUSES, SERVER_ERROR_STATUSES, TOO_MANY_REQUESTS
-from .types import LlmTimeoutError, TokenUsage
+from .types import LlmMissingKeyError, LlmTimeoutError, TokenUsage
 
 logger = logging.getLogger(__name__)
 
@@ -347,6 +347,9 @@ class LlmHandler:
         retries = 0
         while True:
             key = await self.key_manager.next_key(llm_type)
+            if key is None:
+                # Never send a request with no credential ("Bearer None").
+                raise LlmMissingKeyError(llm_type)
             context.set_key(key)
             params = translator_cls.translate_request(context)
             self._apply_endpoint(llm_type, params, context)
