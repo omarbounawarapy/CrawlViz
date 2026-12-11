@@ -1,3 +1,4 @@
+from crawlviz.fetch import MAX_RESPONSE_BYTES, RESPECT_ROBOTS, USER_AGENT
 from crawlviz.storage import EXPORT_BATCH_SIZE
 from .config import (
     ALLOWED_HOSTS,
@@ -18,7 +19,6 @@ from .config import (
     LLM_DEFAULT_ENDPOINTS,
     LOW_SCORE_SAMPLE_FRACTION,
     MAX_LLM_LINKS_PER_NODE,
-    MAX_RESPONSE_BYTES,
     NLP_COMPOSITE_WEIGHTS,
     NLP_HIGH_PERCENTILE,
     NLP_HIGH_SCORE_THRESHOLD,
@@ -26,10 +26,8 @@ from .config import (
     NLP_LOW_SCORE_THRESHOLD,
     NLP_PERCENTILE_BUCKETING,
     PERCENTILE_MIN_LINKS,
-    RESPECT_ROBOTS,
     SPACE_STORE_DIR,
     TEMPLATES_DIR,
-    USER_AGENT,
 )
 from .paths import RuntimePaths, default_runtime_paths
 

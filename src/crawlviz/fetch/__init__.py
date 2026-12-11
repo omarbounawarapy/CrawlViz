@@ -14,15 +14,27 @@ from .http_failure import (
 )
 from .retry_stage import RetryStage
 from .robots import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
-from .settings import DEFAULT_USER_AGENT
+from .settings import (
+    DEFAULT_USER_AGENT,
+    MAX_RESPONSE_BYTES,
+    RESPECT_ROBOTS,
+    USER_AGENT,
+    FetchConfig,
+    RetryConfig,
+)
 
 __all__ = [
     "BACKOFF_STATUSES",
     "DEFAULT_USER_AGENT",
     "MAX_CRAWL_DELAY_SECONDS",
+    "MAX_RESPONSE_BYTES",
     "MAX_RETRY_AFTER_SECONDS",
+    "RESPECT_ROBOTS",
+    "USER_AGENT",
+    "FetchConfig",
     "FetchStage",
     "HostPacer",
+    "RetryConfig",
     "RetryStage",
     "RobotsPolicy",
     "host_of",

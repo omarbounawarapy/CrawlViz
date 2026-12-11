@@ -10,7 +10,6 @@ CORS origin) can be overridden with an environment variable.
 import os
 from pathlib import Path
 
-from crawlviz.fetch import DEFAULT_USER_AGENT
 from crawlviz.llm import default_llm_endpoints
 from crawlviz.nlp import default_composite_weights
 
@@ -71,14 +70,6 @@ FLUSH_INTERVAL_SECONDS: float = 60.0
 FLUSH_THRESHOLD: int = 50
 BUFFER_MAX_SIZE: int = 500
 
-# =========================================================================
-# POLITENESS
-# =========================================================================
-# The honest default User-Agent is defined by the fetch stage that sends it.
-USER_AGENT: str = DEFAULT_USER_AGENT
-RESPECT_ROBOTS: bool = True
-# Largest page body read, after decompression; a bigger response is refused.
-MAX_RESPONSE_BYTES: int = 5 * 1024 * 1024
 
 # =========================================================================
 # SCORING CASCADE (REPORT SECTION 0.13 "EVALUATION MULTI-ETAPES")

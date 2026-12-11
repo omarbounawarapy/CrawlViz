@@ -13,12 +13,12 @@ from typing import Any
 
 from crawlviz.config import RuntimePaths
 from crawlviz.config.blueprint_schema import stop_condition_defaults
-from crawlviz.config.runtime_config import FetchConfig, RuntimeConfig
+from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.crawl.stop_controller import StopConditions, StopController
 from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, WorkTracker
 from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, TransformStage
-from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.fetch import FetchConfig, FetchStage, RetryStage
 from crawlviz.llm import CallBudget
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage

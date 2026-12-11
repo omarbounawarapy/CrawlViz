@@ -3,7 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from crawlviz.config.runtime_config import FetchConfig, default_runtime_config
+from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.fetch import FetchConfig
 from crawlviz.fetch.user_agent import has_contact
 
 BROWSER_USER_AGENTS = [
