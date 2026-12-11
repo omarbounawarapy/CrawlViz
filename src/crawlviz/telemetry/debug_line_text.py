@@ -5,6 +5,10 @@ from urllib.parse import unquote
 
 # Longest free-text value a debug line shows before it is cut.
 PREVIEW_CHARS = 120
+# Shorter cut for a URL, topic or seed shown beside other fields on the same line.
+SHORT_PREVIEW_CHARS = 60
+# Cut for a request URL, the main field of a network trace line.
+REQUEST_URL_PREVIEW_CHARS = 80
 
 
 def clean(url: str) -> str:
