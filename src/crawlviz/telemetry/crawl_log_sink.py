@@ -14,7 +14,7 @@ from crawlviz.events import (
     StopCrawlEvent,
     TransformationCompletedEvent,
 )
-from crawlviz.shared import LogWriter
+from crawlviz.shared import LogWriter, describe_error
 
 
 class CrawlLogSink(BasePipeline):
@@ -84,7 +84,11 @@ class CrawlLogSink(BasePipeline):
 
         except Exception as e:
             await self.log_writer.write_record(
-                {"event": "logging_error", "source": type(event).__name__, "error": str(e)}
+                {
+                    "event": "logging_error",
+                    "source": type(event).__name__,
+                    "error": describe_error(e),
+                }
             )
 
     # =========================================================
