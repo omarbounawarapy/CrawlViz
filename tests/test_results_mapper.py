@@ -216,7 +216,7 @@ class TestExpansionContract:
     def _bootstrapper(self, send):
         import asyncio
         from unittest.mock import MagicMock
-        from services.space_bootstrap import SpaceBootstrapper
+        from crawlviz.nlp import SpaceBootstrapper
 
         bootstrapper = SpaceBootstrapper(
             "bp", MagicMock(), MagicMock(send=send), {"llm_type": "t", "llm_model": "m"}

@@ -13,7 +13,8 @@ from pathlib import Path
 
 import aiohttp
 import pytest
-from models import ExpansionContext, ScoringContext
+from crawlviz.nlp import ExpansionContext
+from models import ScoringContext
 
 from crawlviz.llm import (
     AnthropicTranslator,

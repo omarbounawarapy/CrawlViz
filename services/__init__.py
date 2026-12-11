@@ -1,4 +1,4 @@
-from services.nlp_service import NLPService
+from crawlviz.nlp import NLPService
 from services.scoring_service import ScoringService
 
 __all__ = [

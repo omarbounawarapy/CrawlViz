@@ -1,4 +1,4 @@
-from models.expansion_context import ExpansionContext
+from crawlviz.nlp import ExpansionContext
 from models.item_extractor import ItemExtractor
 from models.links_extractor import LinkExtractor
 from models.scoring_context import ScoringContext

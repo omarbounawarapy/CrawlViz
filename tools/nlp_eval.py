@@ -20,8 +20,8 @@ import numpy as np
 import models.links_extractor as le
 from config.paths import RuntimePaths
 from crawlviz.llm import KeyManager, LlmHandler
+from crawlviz.nlp import NLPService
 from models import ScoringContext
-from services.nlp_service import NLPService
 from services.scoring_service import ScoringService
 
 DATA = Path(__file__).parent / "eval_data"

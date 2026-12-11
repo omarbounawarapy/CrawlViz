@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
+from crawlviz.nlp import NLPService
 from crawlviz.shared import Link
-from services.nlp_service import NLPService
 from tests.test_nlp_service import make
 
 NEEDS_SPACE_MESSAGE = r"{caller}\(\) needs a semantic space; call NLPService\.start\(\) first"

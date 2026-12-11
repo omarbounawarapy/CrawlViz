@@ -342,7 +342,7 @@ def test_snapshot_bounds_and_url_rules(tmp_path):
 
 def test_nlp_knobs_reach_service():
     import inspect
-    from services.nlp_service import NLPService
+    from crawlviz.nlp import NLPService
 
     sig = inspect.signature(NLPService.__init__).parameters
     assert {"target_top_k", "cluster_eps", "cluster_min_samples"} <= set(sig)

@@ -9,9 +9,8 @@ import numpy as np
 import pytest
 
 from core.event_broker import EventBroker
-from crawlviz.nlp import SpaceStore, VectorSpace
+from crawlviz.nlp import NLPService, SpaceStore, VectorSpace
 from pipelines.export_sink import ExportSink
-from services.nlp_service import NLPService
 
 
 def _space(version=3):
