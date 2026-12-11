@@ -21,7 +21,7 @@ MAX_RESPONSE_BYTES: int = 5 * 1024 * 1024
 
 class FetchConfig(ConfigSection):
     """Page fetching: politeness, backoff, timeouts and request headers
-    (pipelines/fetch_stage.py, infrastructure/network_client.py)."""
+    (fetch_stage.py, crawlviz.shared.network_client)."""
 
     min_delay: float = settings_field(
         1.0,
@@ -247,7 +247,7 @@ class FetchConfig(ConfigSection):
 
 
 class RetryConfig(ConfigSection):
-    """Retry policy (pipelines/retry_stage.py)."""
+    """Retry policy (retry_stage.py)."""
 
     max_request_retries: int = settings_field(
         3,

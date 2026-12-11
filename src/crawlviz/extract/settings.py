@@ -7,7 +7,7 @@ from crawlviz.shared import ConfigSection, settings_field
 
 
 class UrlConfig(ConfigSection):
-    """Node identity rules (utils/html_utils.py:normalize_url). Changing them
+    """Node identity rules (crawlviz.shared.html_utils: normalize_url). Changing them
     changes which links count as the same page."""
 
     strip_fragment: bool = settings_field(

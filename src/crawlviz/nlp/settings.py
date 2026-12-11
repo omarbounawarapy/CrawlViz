@@ -19,7 +19,7 @@ NLP_COMPOSITE_WEIGHTS: dict[str, float] = default_composite_weights()
 
 
 class EmbeddingConfig(ConfigSection):
-    """Semantic-space embedding backend (nlp/vector_space.py, nlp/space_updater.py)."""
+    """Semantic-space embedding backend (vector_space.py, space_updater.py)."""
 
     backend: str = settings_field(
         EMBEDDING_BACKEND,
@@ -71,7 +71,7 @@ class EmbeddingConfig(ConfigSection):
 
 
 class NlpConfig(ConfigSection):
-    """NLP composite score (services/nlp_service.py)."""
+    """NLP composite score (nlp_service.py)."""
 
     composite_weights: dict[str, float] = settings_field(
         dict(NLP_COMPOSITE_WEIGHTS),

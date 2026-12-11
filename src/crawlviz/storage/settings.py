@@ -9,7 +9,7 @@ EXPORT_BATCH_SIZE: int = 1
 
 
 class ExportConfig(ConfigSection):
-    """Item export / persistence batching (pipelines/export_sink.py)."""
+    """Item export / persistence batching (export_sink.py)."""
 
     batch_size: int = settings_field(
         EXPORT_BATCH_SIZE,

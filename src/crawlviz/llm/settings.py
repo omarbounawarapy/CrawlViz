@@ -61,7 +61,7 @@ class LlmConfig(ConfigSection):
 
 
 class PromptsConfig(ConfigSection):
-    """Wording of the scoring prompt (models/prompts.py). The output format
+    """Wording of the scoring prompt (prompts.py). The output format
     and JSON constraints are fixed because the response parser depends on
     them."""
 

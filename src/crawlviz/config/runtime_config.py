@@ -257,7 +257,7 @@ def _pl(workers: int) -> Any:
 
 
 class PipelinesConfig(ConfigSection):
-    """Per-stage parallelism (core/stages.py:build_stages), one section per stage.
+    """Per-stage parallelism (crawlviz.crawl.stages: build_stages), one section per stage.
     Logging and canonicalization stay single-worker so output order is preserved."""
 
     extract: PipelineSettings = _pl(1)

@@ -2,7 +2,7 @@
   "$defs": {
     "EmbeddingConfig": {
       "additionalProperties": false,
-      "description": "Semantic-space embedding backend (nlp/vector_space.py, nlp/space_updater.py).",
+      "description": "Semantic-space embedding backend (vector_space.py, space_updater.py).",
       "properties": {
         "backend": {
           "default": "sentence_transformers",
@@ -73,7 +73,7 @@
     },
     "ExportConfig": {
       "additionalProperties": false,
-      "description": "Item export / persistence batching (pipelines/export_sink.py).",
+      "description": "Item export / persistence batching (export_sink.py).",
       "properties": {
         "batch_size": {
           "default": 1,
@@ -94,7 +94,7 @@
     },
     "FetchConfig": {
       "additionalProperties": false,
-      "description": "Page fetching: politeness, backoff, timeouts and request headers\n(pipelines/fetch_stage.py, infrastructure/network_client.py).",
+      "description": "Page fetching: politeness, backoff, timeouts and request headers\n(fetch_stage.py, crawlviz.shared.network_client).",
       "properties": {
         "min_delay": {
           "default": 1.0,
@@ -416,7 +416,7 @@
     },
     "NlpConfig": {
       "additionalProperties": false,
-      "description": "NLP composite score (services/nlp_service.py).",
+      "description": "NLP composite score (nlp_service.py).",
       "properties": {
         "composite_weights": {
           "additionalProperties": {
@@ -590,7 +590,7 @@
     },
     "PipelinesConfig": {
       "additionalProperties": false,
-      "description": "Per-stage parallelism (core/stages.py:build_stages), one section per stage.\nLogging and canonicalization stay single-worker so output order is preserved.",
+      "description": "Per-stage parallelism (crawlviz.crawl.stages: build_stages), one section per stage.\nLogging and canonicalization stay single-worker so output order is preserved.",
       "properties": {
         "extract": {
           "$ref": "#/$defs/PipelineSettings"
@@ -700,7 +700,7 @@
     },
     "PromptsConfig": {
       "additionalProperties": false,
-      "description": "Wording of the scoring prompt (models/prompts.py). The output format\nand JSON constraints are fixed because the response parser depends on\nthem.",
+      "description": "Wording of the scoring prompt (prompts.py). The output format\nand JSON constraints are fixed because the response parser depends on\nthem.",
       "properties": {
         "scoring_system": {
           "default": "You are a semantic relevance scoring engine for a focused web crawler.\n\nYour job is to evaluate candidate links and assign:\n- a relevance score (0 to 100)\n- a relevance type\n- optional semantic expansions\n\nReturn ONLY valid JSON.\nNo markdown.\nNo explanation outside JSON.",
@@ -745,7 +745,7 @@
     },
     "ProvidersConfig": {
       "additionalProperties": false,
-      "description": "Request URL per LLM provider (config/config.py). Point a\nprovider at any compatible server; Gemini takes a base URL.",
+      "description": "Request URL per LLM provider (endpoints.py). Point a\nprovider at any compatible server; Gemini takes a base URL.",
       "properties": {
         "endpoints": {
           "additionalProperties": {
@@ -766,7 +766,7 @@
     },
     "RetryConfig": {
       "additionalProperties": false,
-      "description": "Retry policy (pipelines/retry_stage.py).",
+      "description": "Retry policy (retry_stage.py).",
       "properties": {
         "max_request_retries": {
           "default": 3,
@@ -1116,7 +1116,7 @@
     },
     "UrlConfig": {
       "additionalProperties": false,
-      "description": "Node identity rules (utils/html_utils.py:normalize_url). Changing them\nchanges which links count as the same page.",
+      "description": "Node identity rules (crawlviz.shared.html_utils: normalize_url). Changing them\nchanges which links count as the same page.",
       "properties": {
         "strip_fragment": {
           "default": true,
