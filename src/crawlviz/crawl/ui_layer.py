@@ -18,6 +18,15 @@ from crawlviz.telemetry import (
     allowed_origins_for,
 )
 
+# The host the live-graph WebSocket gateway binds; the UI connects to `crawl_stream_url`.
+GATEWAY_HOST = "localhost"
+
+
+def crawl_stream_url(port: int) -> str:
+    """The WebSocket URL the UI opens to follow a crawl whose gateway listens on `port`."""
+    return f"ws://{GATEWAY_HOST}:{port}"
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -54,7 +63,7 @@ def build_ui_layer(
     )
     ui_gateway = UIWebSocketGateway(
         snapshot,
-        host="localhost",
+        host=GATEWAY_HOST,
         port=ui_port,
         allowed_origins=allowed_origins_for(CORS_ORIGINS, CORS_ORIGIN_REGEX),
     )

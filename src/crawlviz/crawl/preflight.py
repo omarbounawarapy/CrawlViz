@@ -10,10 +10,8 @@ from pathlib import Path
 
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS
 from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.crawl.ui_layer import GATEWAY_HOST
 from crawlviz.llm import KeyManager
-
-# The host the live-graph WebSocket gateway binds (Crawler._build_ui_layer).
-GATEWAY_HOST = "localhost"
 
 
 def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> str | None:
