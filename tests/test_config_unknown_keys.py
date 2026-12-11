@@ -2,6 +2,7 @@
 
 import inspect
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from fastapi import FastAPI
@@ -11,19 +12,31 @@ from pydantic import BaseModel, ValidationError
 import crawlviz.api.config as config_routes
 from crawlviz.api import config_support
 from crawlviz.api import run as run_routes
-from crawlviz.config import RuntimePaths, runtime_config
+from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.config.settings_store import SettingsFileError, load_runtime_config
+from crawlviz.shared import ConfigSection
+
+
+def _nested_models(annotation: object) -> list[type[BaseModel]]:
+    """The models an annotation names, through containers and unions."""
+    if inspect.isclass(annotation) and issubclass(annotation, BaseModel):
+        return [annotation]
+    return [model for arg in get_args(annotation) for model in _nested_models(arg)]
 
 
 def _model_classes() -> list[type[BaseModel]]:
-    return [
-        cls
-        for _, cls in inspect.getmembers(runtime_config, inspect.isclass)
-        if issubclass(cls, BaseModel)
-        and cls is not BaseModel
-        and cls.__module__ == runtime_config.__name__
-    ]
+    """The section base, RuntimeConfig and every model nested in it, wherever it is defined."""
+    found: dict[str, type[BaseModel]] = {"ConfigSection": ConfigSection}
+    pending: list[type[BaseModel]] = [RuntimeConfig]
+    while pending:
+        model = pending.pop()
+        if model.__name__ in found:
+            continue
+        found[model.__name__] = model
+        for field in model.model_fields.values():
+            pending.extend(_nested_models(field.annotation))
+    return list(found.values())
 
 
 def _locations(error: ValidationError) -> list[tuple[str | int, ...]]:
