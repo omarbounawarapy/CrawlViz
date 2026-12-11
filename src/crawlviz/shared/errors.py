@@ -22,6 +22,13 @@ class ErrorCode(StrEnum):
 
     INTERNAL_ERROR = "internal_error"
     CRAWL_ALREADY_RUNNING = "crawl_already_running"
+    ENDPOINT_OVERRIDE_REFUSED = "endpoint_override_refused"
+    INVALID_BLUEPRINT_NAME = "invalid_blueprint_name"
+    BLUEPRINT_NOT_FOUND = "blueprint_not_found"
+    BLUEPRINT_UNUSABLE = "blueprint_unusable"
+    SETTINGS_INVALID = "settings_invalid"
+    SETTINGS_FILE_UNREADABLE = "settings_file_unreadable"
+    PREFLIGHT_FAILED = "preflight_failed"
 
 
 class CrawlvizError(Exception):

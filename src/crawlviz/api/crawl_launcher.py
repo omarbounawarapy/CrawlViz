@@ -1,0 +1,198 @@
+"""Checking a crawl request and starting the crawl, for every version of the run routes.
+
+A request names a blueprint file, optional per-run settings overrides and a random seed.
+`prepare_crawl` checks it in the order a person would fix it (no crawl running, the
+overrides, the file name, the file, the blueprint, the settings, then the preflight checks)
+and raises a `CrawlvizError` with a code and a plain-words message for the first problem.
+`launch_crawl` starts it on the controller and returns the new crawl's id.
+
+Nothing here imports FastAPI: the routers map the errors to their reply shape.
+"""
+
+import asyncio
+import json
+from dataclasses import dataclass
+from functools import partial
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from crawlviz.config import TEMPLATES_DIR, RuntimePaths, default_runtime_paths
+from crawlviz.config.blueprint_file import load_blueprint_file
+from crawlviz.config.blueprint_schema import Blueprint, BlueprintSchemaError, validate_blueprint
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.config.settings_store import SettingsFileError, load_runtime_config, validation_errors
+from crawlviz.config.template_names import InvalidTemplateNameError, resolve_template_path
+from crawlviz.contracts import SchemaVersionError, StoredFormatError
+from crawlviz.crawl import (
+    CrawlController,
+    Crawler,
+    RunnableCrawl,
+    find_preflight_problems,
+    new_crawl_id,
+)
+from crawlviz.offline import build_offline_session, is_offline
+from crawlviz.shared import CrawlvizError, ErrorCode
+
+
+class EndpointOverrideRefusedError(CrawlvizError):
+    code = ErrorCode.ENDPOINT_OVERRIDE_REFUSED
+    http_status = HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+class InvalidBlueprintNameError(CrawlvizError):
+    code = ErrorCode.INVALID_BLUEPRINT_NAME
+    http_status = HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+class BlueprintNotFoundError(CrawlvizError):
+    code = ErrorCode.BLUEPRINT_NOT_FOUND
+    http_status = HTTPStatus.NOT_FOUND
+
+
+class BlueprintUnusableError(CrawlvizError):
+    code = ErrorCode.BLUEPRINT_UNUSABLE
+    http_status = HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+class SettingsInvalidError(CrawlvizError):
+    code = ErrorCode.SETTINGS_INVALID
+    http_status = HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+class SettingsFileUnreadableError(CrawlvizError):
+    code = ErrorCode.SETTINGS_FILE_UNREADABLE
+    http_status = HTTPStatus.INTERNAL_SERVER_ERROR
+
+
+class PreflightFailedError(CrawlvizError):
+    code = ErrorCode.PREFLIGHT_FAILED
+    http_status = HTTPStatus.CONFLICT
+
+
+@dataclass(frozen=True)
+class CrawlRequest:
+    template_name: str
+    # Any: a partial RuntimeConfig as JSON, deep-merged over the saved settings for this run.
+    overrides: dict[str, Any] | None = None
+    seed: int | None = None
+
+
+@dataclass(frozen=True)
+class PreparedCrawl:
+    """A request that passed every check, with the settings the crawl will run with."""
+
+    template_name: str
+    config: RuntimeConfig
+    seed: int | None
+
+
+def build_crawler(
+    template_name: str, config: RuntimeConfig, seed: int | None, crawl_id: str | None = None
+) -> RunnableCrawl:
+    """The crawl for a run; offline mode swaps in the scripted LLM and the local fetcher."""
+    if is_offline():
+        session = build_offline_session(config, template_name)
+        return Crawler(
+            template_name,
+            config=session.config,
+            seed=seed,
+            llm=session.llm,
+            fetcher=session.fetcher,
+            crawl_id=crawl_id,
+        )
+    return Crawler(template_name, config=config, seed=seed, crawl_id=crawl_id)
+
+
+def refuse_endpoint_overrides(overrides: dict[str, Any] | None) -> None:
+    """Per-run overrides may not redirect an LLM provider: the request carries the API key,
+    so a changed URL would send the key to whoever runs that server. Saved settings
+    (PUT /config, behind the session token) are the only place endpoints change."""
+    providers = (overrides or {}).get("providers")
+    if isinstance(providers, dict) and "endpoints" in providers:
+        raise EndpointOverrideRefusedError(
+            "Provider endpoints cannot be changed for a single run. "
+            "Change them on the Configuration page, which saves them.",
+            field="providers.endpoints",
+        )
+
+
+def read_blueprint(template_path: Path, template_name: str) -> Blueprint:
+    """The validated blueprint, or an error that names the file and what to fix."""
+    try:
+        return validate_blueprint(load_blueprint_file(template_path))
+    except json.JSONDecodeError as exc:
+        reason = f"it is not valid JSON ({exc})"
+    except OSError as exc:
+        reason = f"it could not be read ({exc.strerror or exc})"
+    except BlueprintSchemaError as exc:
+        reason = str(exc)
+    except (SchemaVersionError, StoredFormatError) as exc:
+        reason = str(exc).rstrip(".")
+    raise BlueprintUnusableError(
+        f"The blueprint {template_name} cannot be used: {reason}. "
+        "Fix it on the Blueprints page, then start the crawl again.",
+        params={"blueprint": template_name},
+    )
+
+
+def _template_path(template_name: str) -> Path:
+    try:
+        template_path = resolve_template_path(TEMPLATES_DIR, template_name)
+    except InvalidTemplateNameError as exc:
+        raise InvalidBlueprintNameError(str(exc), params={"blueprint": template_name}) from exc
+    if not template_path.exists():
+        raise BlueprintNotFoundError(
+            f"Template '{template_name}' not found", params={"blueprint": template_name}
+        )
+    return template_path
+
+
+def _load_settings(paths: RuntimePaths, overrides: dict[str, Any] | None) -> RuntimeConfig:
+    try:
+        return load_runtime_config(paths.settings_file, overrides)
+    except ValidationError as exc:
+        problems = "; ".join(f"{e['path']}: {e['message']}" for e in validation_errors(exc))
+        raise SettingsInvalidError(
+            f"These settings are not valid: {problems}. Correct them and start again."
+        ) from exc
+    except SettingsFileError as exc:
+        raise SettingsFileUnreadableError(str(exc)) from exc
+
+
+async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> PreparedCrawl:
+    """Check the request and return what the crawl runs with.
+
+    Raises:
+        CrawlvizError: A subclass naming the first problem found.
+    """
+    controller.refuse_if_running()
+    refuse_endpoint_overrides(request.overrides)
+    blueprint = read_blueprint(_template_path(request.template_name), request.template_name)
+    paths = default_runtime_paths()
+    config = _load_settings(paths, request.overrides)
+    problems = await asyncio.to_thread(
+        find_preflight_problems,
+        blueprint.scoring.params.scoring_type,
+        config,
+        paths.keys_file,
+        is_offline(),
+    )
+    if problems:
+        raise PreflightFailedError(" ".join(problems))
+    return PreparedCrawl(request.template_name, config, request.seed)
+
+
+def launch_crawl(controller: CrawlController, prepared: PreparedCrawl) -> str:
+    """Start the prepared crawl and return its id.
+
+    Raises:
+        CrawlAlreadyRunningError: If another request started a crawl while this one was
+            being checked.
+    """
+    crawl_id = new_crawl_id(prepared.template_name)
+    build = partial(build_crawler, prepared.template_name, prepared.config, prepared.seed, crawl_id)
+    controller.start(prepared.template_name, build, crawl_id=crawl_id)
+    return crawl_id

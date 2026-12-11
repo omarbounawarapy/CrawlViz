@@ -8,6 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import CrawlController
@@ -20,7 +21,11 @@ class _Crawler:
     behaviour: Exception | None = None
 
     def __init__(
-        self, template_name: str, config: RuntimeConfig | None = None, seed: int | None = None
+        self,
+        template_name: str,
+        config: RuntimeConfig | None = None,
+        seed: int | None = None,
+        crawl_id: str | None = None,
     ) -> None:
         self.template_name = template_name
 
@@ -33,8 +38,8 @@ class _Crawler:
 def isolated_state(
     monkeypatch: pytest.MonkeyPatch, crawl_controller: CrawlController
 ) -> Iterator[None]:
-    monkeypatch.setattr(run_routes, "is_offline", lambda: False)
-    monkeypatch.setattr(run_routes, "Crawler", _Crawler)
+    monkeypatch.setattr(crawl_launcher, "is_offline", lambda: False)
+    monkeypatch.setattr(crawl_launcher, "Crawler", _Crawler)
     _Crawler.behaviour = None
     yield
     _Crawler.behaviour = None
@@ -48,7 +53,7 @@ def _status() -> dict[str, Any]:  # the parsed /status JSON body
 
 
 async def _run(controller: CrawlController) -> None:
-    build = partial(run_routes.build_crawler, "wikiMD.json", default_runtime_config(), None)
+    build = partial(crawl_launcher.build_crawler, "wikiMD.json", default_runtime_config(), None)
     await controller.run("wikiMD.json", build)
 
 
@@ -96,7 +101,7 @@ async def test_the_crawl_id_and_final_board_are_kept_after_the_crawl_ends(
         async def start(self) -> None:
             self.status_board.report("fetch", "waiting", "backing_off")
 
-    monkeypatch.setattr(run_routes, "Crawler", _ReportingCrawler)
+    monkeypatch.setattr(crawl_launcher, "Crawler", _ReportingCrawler)
 
     await _run(crawl_controller)
 

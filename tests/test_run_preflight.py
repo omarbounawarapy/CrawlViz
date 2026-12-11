@@ -9,6 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
@@ -92,11 +93,11 @@ def client(
     paths = RuntimePaths.under(tmp_path)
     started: list[str] = []
 
-    def record_start(template_name: str, build: CrawlFactory) -> None:
+    def record_start(template_name: str, build: CrawlFactory, crawl_id: str | None = None) -> None:
         started.append(template_name)
 
-    monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
-    monkeypatch.setattr(run_routes, "is_offline", lambda: False)
+    monkeypatch.setattr(crawl_launcher, "default_runtime_paths", lambda: paths)
+    monkeypatch.setattr(crawl_launcher, "is_offline", lambda: False)
     monkeypatch.setattr(crawl_controller, "start", record_start)
     app = FastAPI()
     app.include_router(run_routes.router)
@@ -140,7 +141,7 @@ def test_run_with_a_broken_blueprint_names_the_file_and_the_fix(
 ) -> None:
     c, _, _ = client
     (tmp_path / "broken.json").write_text("{not json", encoding="utf-8")
-    monkeypatch.setattr(run_routes, "TEMPLATES_DIR", str(tmp_path))
+    monkeypatch.setattr(crawl_launcher, "TEMPLATES_DIR", str(tmp_path))
     response = c.post("/run", json={"templateName": "broken.json"})
     assert response.status_code == 422
     detail = response.json()["detail"]

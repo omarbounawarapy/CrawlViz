@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
 import crawlviz.api.config as config_routes
-from crawlviz.api import config_support
+from crawlviz.api import config_support, crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
@@ -88,7 +88,7 @@ def paths(
 ) -> RuntimePaths:
     paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
-    monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
+    monkeypatch.setattr(crawl_launcher, "default_runtime_paths", lambda: paths)
     paths.settings_file.parent.mkdir(parents=True, exist_ok=True)
     return paths
 

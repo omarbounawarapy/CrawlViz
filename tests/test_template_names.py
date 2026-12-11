@@ -7,6 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.api import templates as template_routes
 from crawlviz.config.template_names import (
@@ -35,7 +36,7 @@ HOSTILE_NAMES = [
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(template_routes, "TEMPLATES_DIR", str(tmp_path))
-    monkeypatch.setattr(run_routes, "TEMPLATES_DIR", str(tmp_path))
+    monkeypatch.setattr(crawl_launcher, "TEMPLATES_DIR", str(tmp_path))
     app = FastAPI()
     app.include_router(template_routes.router)
     app.include_router(run_routes.router)

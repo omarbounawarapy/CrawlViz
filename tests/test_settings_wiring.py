@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import crawlviz.api.config as config_routes
-from crawlviz.api import config_support
+from crawlviz.api import config_support, crawl_launcher
 from crawlviz.api.session_token import get_session_token
 import crawlviz.api.run as run_routes
 from crawlviz.config import settings_store as store
@@ -202,7 +202,7 @@ def test_default_runtime_config_ignores_stored_settings(tmp_path):
 def client(tmp_path, monkeypatch):
     paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
-    monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
+    monkeypatch.setattr(crawl_launcher, "default_runtime_paths", lambda: paths)
     app = FastAPI()
     app.include_router(config_routes.router)
     return TestClient(app), paths
@@ -277,10 +277,10 @@ def test_llm_options_use_each_providers_request_shape():
 
 def test_run_overrides_are_validated(tmp_path, monkeypatch):
     paths = RuntimePaths.under(tmp_path)
-    monkeypatch.setattr(run_routes, "default_runtime_paths", lambda: paths)
+    monkeypatch.setattr(crawl_launcher, "default_runtime_paths", lambda: paths)
     tpl = tmp_path / "t"
     tpl.mkdir()
-    monkeypatch.setattr(run_routes, "TEMPLATES_DIR", str(tpl))
+    monkeypatch.setattr(crawl_launcher, "TEMPLATES_DIR", str(tpl))
     with open("templates/wikiMD.json", encoding="utf-8") as f:
         (tpl / "wikiMD.json").write_text(f.read())
     app = FastAPI()

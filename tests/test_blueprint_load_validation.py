@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import crawlviz.api.run as run_routes
 import crawlviz.api.templates as template_routes
+from crawlviz.api import crawl_launcher
 from crawlviz.config.blueprint_schema import BlueprintSchemaError, validate_blueprint
 from crawlviz.crawl import BootStrapper
 
@@ -35,7 +36,7 @@ def test_bootstrapper_rejects_malformed_template(tmp_path):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(template_routes, "TEMPLATES_DIR", str(tmp_path))
-    monkeypatch.setattr(run_routes, "TEMPLATES_DIR", str(tmp_path))
+    monkeypatch.setattr(crawl_launcher, "TEMPLATES_DIR", str(tmp_path))
     app = FastAPI()
     app.include_router(template_routes.router)
     app.include_router(run_routes.router)
