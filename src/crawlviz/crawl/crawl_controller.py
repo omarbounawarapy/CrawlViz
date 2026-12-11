@@ -42,6 +42,20 @@ class RunnableCrawl(Protocol):
 CrawlFactory = Callable[[], RunnableCrawl]
 
 
+class CrawlNotRunningError(CrawlvizError):
+    """A stop named a crawl that is not the one running."""
+
+    code = ErrorCode.CRAWL_NOT_RUNNING
+    http_status = HTTPStatus.CONFLICT
+
+    def __init__(self, crawl_id: str) -> None:
+        super().__init__(
+            f"The crawl {crawl_id} is not running, so there is nothing to stop. "
+            "Refresh the page to see the crawl's current state.",
+            params={"crawl_id": crawl_id},
+        )
+
+
 class CrawlAlreadyRunningError(CrawlvizError):
     """A crawl was started while another one runs."""
 
@@ -146,6 +160,8 @@ class CrawlController:
         self.stop_requested = False
         # The id the current crawl was started with, known before the crawl is built.
         self.requested_crawl_id: str | None = None
+        # A stop started by `begin_stop`, kept so the task is not garbage collected.
+        self.stop_task: asyncio.Task[StopResult] | None = None
 
     @property
     def running(self) -> bool:
@@ -231,6 +247,19 @@ class CrawlController:
                 crawl_id=crawl_id if crawl_id is not None else self.requested_crawl_id,
                 board=board,
             )
+
+    def begin_stop(self, crawl_id: str) -> None:
+        """Start stopping the crawl `crawl_id` and return at once; `state()` says
+        "stopping" until it has ended. A second request while it stops changes nothing.
+
+        Raises:
+            CrawlNotRunningError: If `crawl_id` is not the running crawl.
+        """
+        if self.crawl_id != crawl_id:
+            raise CrawlNotRunningError(crawl_id)
+        if self.stop_task is None or self.stop_task.done():
+            self.stop_requested = True
+            self.stop_task = asyncio.create_task(self.stop())
 
     async def stop(self) -> StopResult:
         """Ask the crawl to stop and wait for it; cancel it if it does not end in time."""

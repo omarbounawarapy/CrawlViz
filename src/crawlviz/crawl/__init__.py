@@ -9,6 +9,7 @@ from .boot_strapper import BootStrapper
 from .crawl_controller import (
     CrawlAlreadyRunningError,
     CrawlController,
+    CrawlNotRunningError,
     CrawlOutcome,
     CrawlStatus,
     RunnableCrawl,
@@ -38,6 +39,7 @@ __all__ = [
     "BootStrapper",
     "CrawlAlreadyRunningError",
     "CrawlController",
+    "CrawlNotRunningError",
     "CrawlOutcome",
     "CrawlStatus",
     "Crawler",

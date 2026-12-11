@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 
 from crawlviz.config import RuntimePaths
-from crawlviz.crawl import CrawlAlreadyRunningError, CrawlController, Crawler, new_crawl_id
+from crawlviz.crawl import (
+    CrawlAlreadyRunningError,
+    CrawlController,
+    Crawler,
+    CrawlNotRunningError,
+    new_crawl_id,
+)
 
 
 class _Crawl:
@@ -121,3 +127,32 @@ async def test_status_reports_the_running_crawl_then_the_last_one() -> None:
     ended = controller.status()
     assert (ended.running, ended.state, ended.crawl_id) == (False, "finished", "demo-1")
     assert ended.last_outcome is not None and ended.llm_calls is None
+
+
+class _UnstoppableCrawl(_Crawl):
+    """Refuses the polite stop, so the controller cancels it."""
+
+    async def request_stop(self) -> bool:
+        return False
+
+
+async def test_begin_stop_returns_at_once_and_the_crawl_ends_stopped() -> None:
+    controller = CrawlController(cancel_cleanup_seconds=1)
+    controller.start("demo.json", _UnstoppableCrawl)
+    await asyncio.sleep(0)
+
+    with pytest.raises(CrawlNotRunningError):
+        controller.begin_stop("another-crawl")
+    controller.begin_stop("demo-1")
+    controller.begin_stop("demo-1")
+    assert controller.state() == "stopping"
+
+    assert controller.stop_task is not None
+    result = await controller.stop_task
+    assert result.stopped and controller.state() == "stopped"
+
+
+async def test_begin_stop_with_nothing_running_is_refused() -> None:
+    with pytest.raises(CrawlNotRunningError) as raised:
+        CrawlController().begin_stop("demo-1")
+    assert raised.value.params == {"crawl_id": "demo-1"}

@@ -22,6 +22,7 @@ class ErrorCode(StrEnum):
 
     INTERNAL_ERROR = "internal_error"
     CRAWL_ALREADY_RUNNING = "crawl_already_running"
+    CRAWL_NOT_RUNNING = "crawl_not_running"
     ENDPOINT_OVERRIDE_REFUSED = "endpoint_override_refused"
     INVALID_BLUEPRINT_NAME = "invalid_blueprint_name"
     BLUEPRINT_NOT_FOUND = "blueprint_not_found"
