@@ -85,7 +85,7 @@ def test_wiki_name_keeps_only_articles():
 
 async def test_llm_cache_answers_a_repeat_without_calling_the_model(tmp_path):
     from benchmark.llm_cache import CachedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Inner:
         calls = 0
@@ -109,7 +109,7 @@ async def test_llm_cache_answers_a_repeat_without_calling_the_model(tmp_path):
 
 async def test_llm_cache_scopes_give_independent_realizations_and_replay_each(tmp_path):
     from benchmark.llm_cache import CachedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Inner:
         calls = 0
@@ -135,7 +135,7 @@ def test_unscoped_cache_key_is_the_original_one(tmp_path):
     import hashlib
 
     from benchmark.llm_cache import CachedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     ctx = LlmContext("groq", "m", "p")
     assert CachedLlm(None, tmp_path / "c").key(ctx) == hashlib.sha256(b"groq\0m\0p").hexdigest()
@@ -257,7 +257,7 @@ def test_invalid_repeats_stay_out_of_the_statistics(capsys):
 
 async def test_replay_only_never_calls_the_model_and_fails_loudly(tmp_path):
     from benchmark.llm_cache import CachedLlm, ReplayMiss
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Inner:
         calls = 0
@@ -435,7 +435,7 @@ async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
 
 async def test_llm_cache_counts_tokens_for_live_and_replayed_answers(tmp_path):
     from benchmark.llm_cache import CachedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Inner:
         async def send(self, context):
@@ -583,7 +583,7 @@ async def test_paced_llm_reports_waiting_while_it_backs_off(monkeypatch):
     import aiohttp
 
     from benchmark.llm_cache import CachedLlm, PacedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Limited:
         client = None
@@ -995,7 +995,7 @@ def test_audit_score_with_two_annotators(tmp_path, capsys):
 
 async def test_cache_key_separates_graph_prompt_version_provider_and_model(tmp_path):
     from benchmark.llm_cache import CachedLlm
-    from models.llm_context import LlmContext
+    from crawlviz.llm import LlmContext
 
     class Inner:
         calls = 0

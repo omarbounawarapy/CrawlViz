@@ -49,7 +49,7 @@ from core.ui_layer import RunRecord, build_ui_layer
 # "[NLP] SCORE_EMITTED" / "[LLM] DISPATCHED" trace log lines.
 from crawlviz.shared import TraceEmitter
 from crawlviz.shared import log_context
-from traceability.traced_llm_handler import TracedLlmHandler
+from crawlviz.llm import TracedLlmHandler
 from crawlviz.shared import TracedNetworkClient
 
 logger = logging.getLogger(__name__)

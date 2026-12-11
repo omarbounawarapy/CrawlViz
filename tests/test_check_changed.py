@@ -385,7 +385,7 @@ class TestTouchesMethod:
         [
             "src/crawlviz/priority/queue_strategy.py",
             "src/crawlviz/nlp/embedding_engine.py",
-            "models/prompts.py",
+            "src/crawlviz/llm/prompts.py",
             "core/crawler.py",
             "core/event_broker.py",
         ],

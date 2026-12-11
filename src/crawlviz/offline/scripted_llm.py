@@ -5,7 +5,7 @@ import re
 import zlib
 from typing import Any
 
-from models import LlmContext
+from crawlviz.llm import LlmContext
 
 # One answer in this many carries an expansion, so the semantic space grows
 # during the crawl and later NLP scores depend on it.

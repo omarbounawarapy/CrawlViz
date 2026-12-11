@@ -1,7 +1,8 @@
 import os
 
+from crawlviz.llm import PromptBuilder
 from crawlviz.shared import Link, Node
-from models import PromptBuilder, ScoringContext
+from models import ScoringContext
 from services.results_mapper import ResultMapper
 
 
@@ -13,7 +14,7 @@ class ScoringService:
     Args:
         llm_handler: Client used to actually send the scoring request.
         target_topic: The crawl's target topic, restated in every prompt.
-        strategy: Scoring strategy key from `models.prompts.STRATEGIES`.
+        strategy: Scoring strategy key from `crawlviz.llm.prompts.STRATEGIES`.
         scoring_type: LLM provider key (e.g. "openrouter").
         model_information: Provider-specific model identifier.
     """

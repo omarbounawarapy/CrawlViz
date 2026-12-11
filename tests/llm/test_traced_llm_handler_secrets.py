@@ -9,7 +9,7 @@ import pytest
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
-from traceability.traced_llm_handler import TracedLlmHandler
+from crawlviz.llm import TracedLlmHandler
 
 FAKE_KEY = "FAKEKEY-0123456789"
 SECRET_URL = f"https://user:hunter2@api.example/v1/models?alt=sse&key={FAKE_KEY}"

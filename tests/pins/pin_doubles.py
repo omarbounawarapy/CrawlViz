@@ -7,8 +7,8 @@ doubles are written for the pins.
 
 from typing import Any, Protocol
 
+from crawlviz.llm import LlmContext
 from crawlviz.offline import ScriptedLlm
-from models import LlmContext
 
 __all__ = ["LlmSender", "RecordingGateway", "RecordingLlm", "ScriptedLlm"]
 

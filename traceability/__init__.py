@@ -1,3 +1,4 @@
+from crawlviz.llm import TracedLlmHandler
 from crawlviz.shared import (
     LLM_PromptBuilt,
     LLM_RequestDispatched,
@@ -14,7 +15,6 @@ from crawlviz.shared import (
     configure_logging,
     log_context,
 )
-from traceability.traced_llm_handler import TracedLlmHandler
 
 __all__ = [
     # Core tracing infrastructure

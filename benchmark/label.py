@@ -23,7 +23,7 @@ import aiohttp
 
 from benchmark.graph import FrozenGraph
 from benchmark.llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
-from models.llm_context import LlmContext
+from crawlviz.llm import LlmContext
 
 PROVIDER, MODEL = (
     "groq",

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from benchmark import judge as judge_module
-from models.llm_context import LlmContext
+from crawlviz.llm import LlmContext
 
 ROWS = [
     {"id": "a", "title": "Alpha", "excerpt": "first page"},

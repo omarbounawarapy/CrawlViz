@@ -6,7 +6,7 @@ import pytest
 
 from benchmark import judge as graded_judge
 from benchmark import label as binary_judge
-from models.llm_context import LlmContext
+from crawlviz.llm import LlmContext
 
 
 class ScriptedSender:

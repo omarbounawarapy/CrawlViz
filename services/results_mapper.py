@@ -1,6 +1,6 @@
 from typing import Any
 
-from services.llm_contracts import VALID_RELEVANCE_TYPES, Outcomes, ScoredLink, parse_scored_link
+from crawlviz.llm import VALID_RELEVANCE_TYPES, Outcomes, ScoredLink, parse_scored_link
 
 
 class ResultMapper:

@@ -408,7 +408,7 @@ def test_presets_and_export(client):
 
 
 def test_prompts_and_endpoints_reach_their_objects(tmp_path):
-    from models.prompts import PromptBuilder
+    from crawlviz.llm import PromptBuilder
 
     cfg = store.load_runtime_config(
         None,
@@ -484,7 +484,7 @@ def test_prompt_preview_uses_draft_wording_and_matches_builder():
     from fastapi.testclient import TestClient
 
     from main import app
-    from models.prompts import PromptBuilder
+    from crawlviz.llm import PromptBuilder
 
     client = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())
     res = client.post(

@@ -42,9 +42,10 @@ from pydantic import BaseModel, ValidationError
 from config import settings_store as store
 from config.runtime_config import RuntimeConfig, default_runtime_config
 from core.live_settings import LiveSettingsError
+from crawlviz.llm import PromptBuilder
 from crawlviz.llm.llm_handler import LlmHandler
+from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.shared import Link, load_json
-from models.prompts import STRATEGIES, PromptBuilder
 from routes import run as run_routes
 from routes.config_presets import router as presets_router
 from routes.config_support import (

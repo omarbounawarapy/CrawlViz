@@ -1,4 +1,4 @@
-from models.llm_context import LlmContext
+from crawlviz.llm import LlmContext
 
 
 class ScoringContext(LlmContext):

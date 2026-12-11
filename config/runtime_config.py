@@ -44,9 +44,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 import config as _config
 from config.user_agent import require_contact
 from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
+from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
+from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS, WEIGHT_KEYS
 from crawlviz.shared import url_carries_credentials
-from models.prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, STRATEGIES
 
 
 def _f(

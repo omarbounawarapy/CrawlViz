@@ -4,7 +4,7 @@ import json
 
 from pin_doubles import RecordingGateway, RecordingLlm, ScriptedLlm
 
-from models import LlmContext
+from crawlviz.llm import LlmContext
 
 
 def scoring_context(urls: list[str]) -> LlmContext:

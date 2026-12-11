@@ -17,7 +17,7 @@ Inputs available on every node:
 All weights are explicit. No branching. No LLM calls. No embeddings.
 
 NOT to be confused with the LLM *scoring* strategies in
-models/prompts.py (TOPICAL / PATHFINDING / EXPLORATION / GOAL_ORIENTED /
+src/crawlviz/llm/prompts.py (TOPICAL / PATHFINDING / EXPLORATION / GOAL_ORIENTED /
 DENSITY_FOCUSED / UNCERTAINTY_BIASED, blueprint key: scoring.strategy),
 which bias how the scoring LLM's prompt is worded. This module's three
 strategies (blueprint key: stop_conditions.priority_strategy) instead
