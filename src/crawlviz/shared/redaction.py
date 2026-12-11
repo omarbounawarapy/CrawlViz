@@ -11,8 +11,8 @@ credential may be in them. Four helpers cover the ways a secret travels:
 ``str(aiohttp.ClientResponseError)`` carries the request URL, and its ``repr`` carries
 the request headers, so an exception is described by its class and HTTP status only.
 
-This module lives in ``config`` because every other backend package already imports
-``config``, so any of them can use it without an import cycle.
+It lives in the shared kernel, so every layer can use it. ``log_redaction`` beside it
+masks registered secrets and secret-named fields in log records.
 """
 
 import re
