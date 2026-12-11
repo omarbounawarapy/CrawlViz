@@ -82,7 +82,7 @@ max-complexity = 10
 "src/crawlviz/events/expansion_events.py" = ["N801"]
 "src/crawlviz/events/nlp_events.py" = ["N801"]
 "src/crawlviz/llm/key_manager.py" = ["PLR2004"]
-"infrastructure/log_writer.py" = ["UP017"]
+"src/crawlviz/shared/log_writer.py" = ["UP017"]
 "main.py" = ["I001"]
 "models/links_extractor.py" = ["SIM108"]
 "models/prompts.py" = ["RUF001"]
@@ -128,9 +128,9 @@ max-complexity = 10
 "tools/gen_explainer_fixtures.py" = ["PLC0415"]
 "tools/nlp_eval.py" = ["B905", "E501", "N806", "PLC0415", "RUF100"]
 "traceability/__init__.py" = ["RUF022"]
-"traceability/emitter.py" = ["SIM102"]
-"traceability/llm_trace_events.py" = ["N801"]
-"traceability/network_trace_events.py" = ["N801"]
+"src/crawlviz/shared/trace_emitter.py" = ["SIM102"]
+"src/crawlviz/shared/llm_trace_events.py" = ["N801"]
+"src/crawlviz/shared/network_trace_events.py" = ["N801"]
 "ui_bridge/__init__.py" = ["I001", "RUF022"]
 "ui_bridge/crawl_state_snapshot.py" = ["I001", "PLR0913", "UP006", "UP035", "UP045"]
 "ui_bridge/event_recorder.py" = ["SIM115"]
@@ -210,7 +210,7 @@ module = [
     "crawlviz.llm.groq_translator",
     "crawlviz.llm.key_manager",
     "crawlviz.llm.llm_handler",
-    "infrastructure.log_writer",
+    "crawlviz.shared.log_writer",
     "crawlviz.llm.nvidia_translator",
     "crawlviz.llm.open_router_translator",
     "crawlviz.llm.openai_translator",
@@ -231,7 +231,7 @@ module = [
     "pipelines.debug_log_sink",
     "pipelines.export_sink",
     "pipelines.filter_stage",
-    "pipelines.frontier_queue",
+    "crawlviz.shared.frontier_queue",
     "pipelines.crawl_log_sink",
     "pipelines.prioritize_stage",
     "pipelines.extract_stage",
@@ -291,9 +291,9 @@ module = [
     "tests.test_wire_protocol",
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
-    "traceability.emitter",
+    "crawlviz.shared.trace_emitter",
     "traceability.traced_llm_handler",
-    "traceability.traced_network_client",
+    "crawlviz.shared.traced_network_client",
     "ui_bridge.crawl_state_snapshot",
     "ui_bridge.event_recorder",
     "ui_bridge.telemetry_bridge",
