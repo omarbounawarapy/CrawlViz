@@ -302,22 +302,16 @@ root_packages = [
 name = "Backend layers import downwards only"
 type = "layers"
 layers = [
-    "crawlviz.nlp",
-    "crawlviz.llm",
-    "crawlviz.events",
-    "crawlviz.shared",
-]
-
-[[tool.importlinter.contracts]]
-name = "Lower layers do not import the packages that have not moved yet"
-type = "forbidden"
-source_modules = [
-    "crawlviz.shared",
-    "crawlviz.events",
-    "crawlviz.llm",
-    "crawlviz.nlp",
-]
-forbidden_modules = [
+    "crawlviz.api",
+    "crawlviz.offline",
     "benchmark",
-    "routes",
+    "crawlviz.crawl",
+    "crawlviz.config",
+    "crawlviz.telemetry | crawlviz.runs",
+    "crawlviz.fetch | crawlviz.extract | crawlviz.scoring | crawlviz.priority | crawlviz.storage",
+    "crawlviz.nlp",
+    "crawlviz.llm",
+    "crawlviz.events",
+    "crawlviz.contracts",
+    "crawlviz.shared",
 ]
