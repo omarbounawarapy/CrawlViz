@@ -35,7 +35,7 @@ from pathlib import Path
 
 from scipy import stats
 
-from .results import RunRecord, load_records
+from benchmark.results import RunRecord, load_records
 
 TABLE_KS = (10, 30, 50, 100)
 
@@ -99,7 +99,7 @@ def load_titles(graph_file: Path) -> dict[str, str]:
     import json
 
     pages = json.loads(graph_file.read_text())["pages"]
-    from .graph import page_key
+    from benchmark.graph import page_key
 
     return {page_key(n): p["title"] for n, p in pages.items() if p.get("title")}
 

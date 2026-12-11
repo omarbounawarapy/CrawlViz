@@ -30,12 +30,18 @@ from services import NLPService, ScoringService
 from crawlviz.telemetry import StatusBoard
 from ui_bridge.event_recorder import RecordingGateway
 
-from .boot_strapper import BootStrapper
-from .event_broker import EventBroker
-from .live_settings import LiveSettingsApplier
-from .run_manifest import RunManifestWriter
-from .stages import STAGES, StageInputs, build_page_fetcher, build_stages, priority_strategy_name
-from .ui_layer import RunRecord, build_ui_layer
+from core.boot_strapper import BootStrapper
+from core.event_broker import EventBroker
+from core.live_settings import LiveSettingsApplier
+from core.run_manifest import RunManifestWriter
+from core.stages import (
+    STAGES,
+    StageInputs,
+    build_page_fetcher,
+    build_stages,
+    priority_strategy_name,
+)
+from core.ui_layer import RunRecord, build_ui_layer
 
 # Traceability is a second, finer-grained event stream (see
 # traceability/emitter.py) plus thin wrappers around the network/LLM

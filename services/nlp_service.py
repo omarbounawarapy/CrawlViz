@@ -15,8 +15,7 @@ from crawlviz.nlp import (
     create_embedding_engine,
 )
 from crawlviz.shared import Link
-
-from .space_bootstrap import SpaceBootstrapper
+from services.space_bootstrap import SpaceBootstrapper
 
 logger = logging.getLogger(__name__)
 

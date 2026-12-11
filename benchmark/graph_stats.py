@@ -8,7 +8,7 @@ import statistics
 from collections import Counter, deque
 from pathlib import Path
 
-from .graph import FrozenGraph
+from benchmark.graph import FrozenGraph
 
 
 def depths(graph: FrozenGraph) -> dict[str, int]:

@@ -18,7 +18,7 @@ from urllib.parse import unquote, urldefrag
 import aiohttp
 from lxml import html as lhtml
 
-from .graph import FrozenGraph
+from benchmark.graph import FrozenGraph
 
 HOST = "https://fr.wikipedia.org"
 USER_AGENT = "crawlviz-benchmark/0.1 (https://github.com/omarbounawarapy; research benchmark)"

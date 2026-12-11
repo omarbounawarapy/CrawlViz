@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING
 
 from config.redaction import safe_error_message
 from crawlviz.shared import get_trace
-
-from .llm_trace_events import (
+from traceability.llm_trace_events import (
     LLM_PromptBuilt,
     LLM_RequestDispatched,
     LLM_RequestFailed,
@@ -15,8 +14,7 @@ from .llm_trace_events import (
 
 if TYPE_CHECKING:
     from crawlviz.llm import LlmHandler
-
-    from .emitter import TraceEmitter
+    from traceability.emitter import TraceEmitter
 
 
 class TracedLlmHandler:

@@ -2,8 +2,7 @@ import os
 
 from crawlviz.shared import Link, Node
 from models import PromptBuilder, ScoringContext
-
-from .results_mapper import ResultMapper
+from services.results_mapper import ResultMapper
 
 
 class ScoringService:

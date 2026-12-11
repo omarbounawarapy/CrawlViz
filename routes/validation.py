@@ -14,7 +14,7 @@ stored values happens here.
 
 from fastapi import APIRouter, HTTPException, Query
 
-from .validation_db import (
+from routes.validation_db import (
     fetch_all_tables,
     fetch_crawls_for_table,
     fetch_sample,

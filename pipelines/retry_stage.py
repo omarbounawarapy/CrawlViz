@@ -10,8 +10,7 @@ from crawlviz.events import (
     ScoringFailedEvent,
 )
 from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks
-
-from .http_failure import is_permanent_failure
+from pipelines.http_failure import is_permanent_failure
 
 logger = logging.getLogger(__name__)
 

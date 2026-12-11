@@ -1,5 +1,5 @@
-from .nlp_service import NLPService
-from .scoring_service import ScoringService
+from services.nlp_service import NLPService
+from services.scoring_service import ScoringService
 
 __all__ = [
     "NLPService",

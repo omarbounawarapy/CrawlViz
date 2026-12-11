@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING
 
 from config.redaction import is_secret_name, safe_error_message, sanitize_url
 from crawlviz.shared import get_trace
-
-from .network_trace_events import (
+from traceability.network_trace_events import (
     NET_RequestCreated,
     NET_RequestDispatched,
     NET_RequestFailed,
@@ -14,8 +13,7 @@ from .network_trace_events import (
 
 if TYPE_CHECKING:
     from crawlviz.shared import NetworkClient
-
-    from .emitter import TraceEmitter
+    from traceability.emitter import TraceEmitter
 
 
 class TracedNetworkClient:

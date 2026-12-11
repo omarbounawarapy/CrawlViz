@@ -26,13 +26,12 @@ from benchmark.analyze import (
 from benchmark.graph import FrozenGraph
 from benchmark.graph_stats import stats as graph_stats
 from benchmark.results import RunRecord
-
-from .benchmark_audit_score import audit_result, labels_of
-from .benchmark_graph_view import seed_subgraph
-from .benchmark_jobs import router as jobs_router
-from .benchmark_json import nan_to_none
-from .benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
-from .benchmark_protocol import read_protocol
+from routes.benchmark_audit_score import audit_result, labels_of
+from routes.benchmark_graph_view import seed_subgraph
+from routes.benchmark_jobs import router as jobs_router
+from routes.benchmark_json import nan_to_none
+from routes.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
+from routes.benchmark_protocol import read_protocol
 
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])
 router.include_router(jobs_router)

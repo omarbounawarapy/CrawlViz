@@ -79,6 +79,6 @@ def manifest(
 
 
 def graph_module():
-    from . import graph
+    from benchmark import graph
 
     return graph

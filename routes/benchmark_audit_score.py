@@ -5,8 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from benchmark import audit as audit_mod
-
-from .benchmark_json import nan_to_none
+from routes.benchmark_json import nan_to_none
 
 
 def labels_of(path: Path) -> dict[str, int]:

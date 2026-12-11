@@ -32,7 +32,7 @@ import html
 from collections import Counter
 from pathlib import Path
 
-from .graph import FrozenGraph, page_key
+from benchmark.graph import FrozenGraph, page_key
 
 EXCERPT_CHARS = 450
 # Shares of the sample that is not label 2: label 1, label 0, uniform (60 : 60 : 30).

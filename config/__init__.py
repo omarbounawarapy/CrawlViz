@@ -1,5 +1,5 @@
-from .paths import RuntimePaths, default_runtime_paths
-from .config import (
+from config.paths import RuntimePaths, default_runtime_paths
+from config.config import (
     ALLOWED_HOSTS,
     BASE_DIR,
     BUFFER_MAX_SIZE,

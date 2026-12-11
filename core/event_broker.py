@@ -2,9 +2,8 @@ import asyncio
 import logging
 from typing import Any
 
+from core.event_registry import EventRegistry
 from crawlviz.events import StopCrawlEvent
-
-from .event_registry import EventRegistry
 
 logger = logging.getLogger(__name__)
 

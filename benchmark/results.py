@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .runner import RunResult
+from benchmark.runner import RunResult
 
 FORMAT = 1
 

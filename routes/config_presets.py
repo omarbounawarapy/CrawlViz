@@ -18,8 +18,7 @@ from crawlviz.contracts import (
     load_presets_document,
 )
 from crawlviz.shared import save_json
-
-from .config_support import ConfigPatch, get_paths, validation_http_error
+from routes.config_support import ConfigPatch, get_paths, validation_http_error
 
 logger = logging.getLogger(__name__)
 

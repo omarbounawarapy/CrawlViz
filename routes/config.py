@@ -45,17 +45,16 @@ from core.live_settings import LiveSettingsError
 from crawlviz.llm.llm_handler import LlmHandler
 from crawlviz.shared import Link, load_json
 from models.prompts import STRATEGIES, PromptBuilder
-
-from . import run as run_routes
-from .config_presets import router as presets_router
-from .config_support import (
+from routes import run as run_routes
+from routes.config_presets import router as presets_router
+from routes.config_support import (
     ConfigPatch,
     get_paths,
     report_settings_file_errors,
     validation_http_error,
 )
-from .keys import get_key_manager
-from .keys import router as keys_router
+from routes.keys import get_key_manager
+from routes.keys import router as keys_router
 
 router = APIRouter(tags=["config"], dependencies=[Depends(report_settings_file_errors)])
 router.include_router(presets_router)

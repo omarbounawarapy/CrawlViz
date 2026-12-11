@@ -1,4 +1,4 @@
-from .llm_context import LlmContext
+from models.llm_context import LlmContext
 
 
 class ScoringContext(LlmContext):

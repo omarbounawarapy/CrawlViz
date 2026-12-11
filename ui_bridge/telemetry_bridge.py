@@ -94,8 +94,7 @@ from crawlviz.events import (
     TransformationStartedEvent,
 )
 from crawlviz.telemetry import StatusBoard, StatusObserver
-
-from .crawl_state_snapshot import CrawlStateSnapshot
+from ui_bridge.crawl_state_snapshot import CrawlStateSnapshot
 
 log = logging.getLogger("ui_bridge.telemetry")
 

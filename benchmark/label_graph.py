@@ -16,10 +16,10 @@ from pathlib import Path
 
 import aiohttp
 
-from .graph import FrozenGraph, page_key
-from .judge import judge
-from .llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
-from .label import BATCH, EXCERPT_CHARS, TOKENS_PER_MINUTE
+from benchmark.graph import FrozenGraph, page_key
+from benchmark.judge import judge
+from benchmark.llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
+from benchmark.label import BATCH, EXCERPT_CHARS, TOKENS_PER_MINUTE
 
 RUBRIC = Path(__file__).with_name("rubric.md")
 # Batches that fail in a row before the run stops. A provider's daily token cap

@@ -14,11 +14,10 @@ from crawlviz.events import (
     StopCrawlEvent,
 )
 from crawlviz.shared import BackgroundTasks, NetworkClient, bind_node
-
-from .frontier_queue import FrontierQueue
-from .host_pacer import HostPacer, host_of
-from .http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
-from .robots import RobotsPolicy
+from pipelines.frontier_queue import FrontierQueue
+from pipelines.host_pacer import HostPacer, host_of
+from pipelines.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
+from pipelines.robots import RobotsPolicy
 
 ROBOTS_DISALLOWED = "RobotsDisallowed"
 # Content types the extraction can parse; anything else is refused unread.

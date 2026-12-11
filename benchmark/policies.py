@@ -9,7 +9,7 @@ Equal scores keep first-in-first-out order, so a constant score is BFS.
 
 import random
 
-from .graph import BASE_URL, TOPIC_TERMS, FrozenGraph
+from benchmark.graph import BASE_URL, TOPIC_TERMS, FrozenGraph
 
 
 class _Policy:

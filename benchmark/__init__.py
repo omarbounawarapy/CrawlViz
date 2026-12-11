@@ -4,8 +4,8 @@ on a graph that never changes, and compare what they fetch.
 See benchmark/README.md.
 """
 
-from .graph import FrozenGraph, synthetic_graph
-from .policies import POLICIES
-from .runner import RunResult, run_policy
+from benchmark.graph import FrozenGraph, synthetic_graph
+from benchmark.policies import POLICIES
+from benchmark.runner import RunResult, run_policy
 
 __all__ = ["FrozenGraph", "synthetic_graph", "POLICIES", "RunResult", "run_policy"]

@@ -25,8 +25,7 @@ from crawlviz.llm import LlmHandler
 from crawlviz.nlp import BaseEmbeddingEngine, ExpansionPromptBuilder, VectorSpace
 from crawlviz.shared import get_trace, new_trace_id
 from models import ExpansionContext
-
-from .llm_contracts import Outcomes, parse_expansion_seeds
+from services.llm_contracts import Outcomes, parse_expansion_seeds
 
 logger = logging.getLogger(__name__)
 

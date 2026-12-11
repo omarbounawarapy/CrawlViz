@@ -13,8 +13,7 @@ from crawlviz.events import (
     TransformationCompletedEvent,
 )
 from crawlviz.shared import BackgroundTasks, Node
-
-from .export_tables import ensure_table
+from pipelines.export_tables import ensure_table
 
 logger = logging.getLogger(__name__)
 

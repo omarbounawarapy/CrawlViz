@@ -6,9 +6,8 @@ from typing import Any, Protocol
 
 import aiohttp
 
+from benchmark.label import EXCERPT_CHARS, MODEL, PROVIDER, answer_labels
 from models.llm_context import LlmContext
-
-from .label import EXCERPT_CHARS, MODEL, PROVIDER, answer_labels
 
 RUBRIC = Path(__file__).with_name("rubric.md")
 MAX_ATTEMPTS = 4

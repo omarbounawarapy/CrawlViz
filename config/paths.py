@@ -8,7 +8,7 @@ a temporary directory with ``RuntimePaths.under(tmp_path)``.
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import (
+from config.config import (
     BASE_DIR,
     EXPORT_DIR_NAME,
     EXPORT_PATH,

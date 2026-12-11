@@ -2,7 +2,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from .async_file_handler import AsyncFileHandler
+from infrastructure.async_file_handler import AsyncFileHandler
 
 
 class LogWriter(AsyncFileHandler):

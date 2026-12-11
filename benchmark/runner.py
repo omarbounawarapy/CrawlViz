@@ -18,6 +18,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+from benchmark.graph import BASE_URL, FrozenGraph
+from benchmark.policies import POLICIES
 from config import (
     MAX_LLM_LINKS_PER_NODE,
     NLP_HIGH_PERCENTILE,
@@ -50,9 +52,6 @@ from pipelines import (
     TransformStage,
 )
 from pipelines.frontier_queue import FrontierQueue
-
-from .graph import BASE_URL, FrozenGraph
-from .policies import POLICIES
 
 EXTRACTION = {"mode": "document", "fields": {}}
 

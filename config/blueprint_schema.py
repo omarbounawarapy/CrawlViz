@@ -39,13 +39,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, ValidationError
 
-from .config import (
+from config.config import (
     DEFAULT_MAX_DEPTH,
     DEFAULT_MAX_DURATION_SECONDS,
     DEFAULT_MAX_NODES,
     DEFAULT_PRIORITY_STRATEGY,
 )
-from .extraction_profiles import ProfileError, resolve_profile_fields
+from config.extraction_profiles import ProfileError, resolve_profile_fields
 from crawlviz.priority.strategy import STRATEGY_REGISTRY
 
 # =========================================================

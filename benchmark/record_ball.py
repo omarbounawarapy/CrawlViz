@@ -18,8 +18,8 @@ from urllib.parse import quote, unquote
 
 import aiohttp
 
-from .graph import FrozenGraph
-from .record import HOST, USER_AGENT, parse
+from benchmark.graph import FrozenGraph
+from benchmark.record import HOST, USER_AGENT, parse
 
 
 def key(name: str) -> str:

@@ -13,11 +13,11 @@ import statistics
 import tempfile
 from pathlib import Path
 
-from .graph import FrozenGraph, synthetic_graph
-from .policies import POLICIES
-from .provenance import manifest
-from .results import ResultSink, RunRecord
-from .runner import run_cascade, run_policy
+from benchmark.graph import FrozenGraph, synthetic_graph
+from benchmark.policies import POLICIES
+from benchmark.provenance import manifest
+from benchmark.results import ResultSink, RunRecord
+from benchmark.runner import run_cascade, run_policy
 
 
 async def main(args) -> None:
@@ -88,8 +88,8 @@ def report(name: str, runs: list, budget: int) -> None:
 
 async def cascade_row(graphs, args, sink: ResultSink) -> None:
     """The real cascade; needs a labelled recorded graph and the blueprint's settings."""
-    from .llm_cache import CachedLlm, PacedLlm, ReplayMiss, retry_free_handler
-    from .provenance import file_sha256, prompt_version
+    from benchmark.llm_cache import CachedLlm, PacedLlm, ReplayMiss, retry_free_handler
+    from benchmark.provenance import file_sha256, prompt_version
 
     bp = json.loads(Path(args.template).read_text())
     # The provider is stated here, not read from the template: the template names

@@ -14,6 +14,7 @@ from typing import Any
 from config.blueprint_schema import stop_condition_defaults
 from config.paths import RuntimePaths
 from config.runtime_config import FetchConfig, RuntimeConfig
+from core.event_broker import EventBroker
 from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, WorkTracker
 from crawlviz.llm import CallBudget
 from crawlviz.shared import NetworkClient
@@ -34,8 +35,6 @@ from pipelines import (
     StorageSink,
     TransformStage,
 )
-
-from .event_broker import EventBroker
 
 
 @dataclass(frozen=True)
