@@ -5,7 +5,8 @@ needs a unit key (``""`` when it is a count or multiplier), every section in
 the guide needs at least one visible field, and the glossary is emitted.
 """
 
-from crawlviz.config.runtime_config import SECTION_GUIDE, RuntimeConfig
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.config.settings_guide import SECTION_GUIDE
 
 SECTIONS = [name for name, _ in SECTION_GUIDE]
 
@@ -95,7 +96,7 @@ def test_every_visible_field_has_a_description():
 
 
 def test_glossary_defines_the_terms_the_page_uses():
-    from crawlviz.config.runtime_config import GLOSSARY
+    from crawlviz.config.settings_guide import GLOSSARY
 
     for term in (
         "percentile bucketing",
