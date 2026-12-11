@@ -1,12 +1,29 @@
 """The run manifest: what a crawl was started with, written beside its event log."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
-from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
-from crawlviz.runs.event_recorder import EventRecorder, git_sha
+from crawlviz.runs.event_recorder import EventRecorder
 from crawlviz.runs.manifest_redaction import redact_manifest
+
+
+class EmbeddingSettings(Protocol):
+    @property
+    def model_name(self) -> str: ...
+
+
+class ManifestConfig(Protocol):
+    """What the manifest reads from the runtime configuration (`RuntimeConfig` fits it).
+
+    A protocol, so recorded runs do not import the config layer above them.
+    """
+
+    @property
+    def embeddings(self) -> EmbeddingSettings: ...
+
+    # Any: the settings as JSON-shaped data.
+    def model_dump(self, *, mode: str) -> dict[str, Any]: ...
 
 
 @dataclass(frozen=True)
@@ -16,8 +33,10 @@ class RunManifestWriter:
     crawl_id: str
     # The blueprint is JSON loaded from a template file.
     blueprint: dict[str, Any]
-    config: RuntimeConfig
+    config: ManifestConfig
     model_information: Any
+    # The code revision the crawl ran, or None outside a git checkout.
+    git_sha: str | None
     seed: int | None
     fetch_concurrency: int
     scoring_concurrency: int
@@ -29,7 +48,7 @@ class RunManifestWriter:
             "runtime_config": self.config.model_dump(mode="json"),
             "embedding_model": self.config.embeddings.model_name,
             "llm_model": self.model_information,
-            "git_sha": git_sha(),
+            "git_sha": self.git_sha,
             "seed": self.seed,
             "fetch_concurrency": self.fetch_concurrency,
             "scoring_concurrency": self.scoring_concurrency,

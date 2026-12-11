@@ -17,14 +17,9 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from crawlviz.config import BASE_DIR
-from crawlviz.shared import get_git_revision, save_json
+from crawlviz.shared import save_json
 
 log = logging.getLogger("ui_bridge.recorder")
-
-
-def git_sha() -> str | None:
-    return get_git_revision(BASE_DIR)
 
 
 class EventRecorder:

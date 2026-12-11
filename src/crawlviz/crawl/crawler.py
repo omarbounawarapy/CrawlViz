@@ -17,10 +17,10 @@ from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from datetime import datetime
 
-from crawlviz.config import RuntimePaths, default_runtime_paths
+from crawlviz.config import BASE_DIR, RuntimePaths, default_runtime_paths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.config.template_names import template_stem
-from crawlviz.shared import NetworkClient, configure_url_normalization
+from crawlviz.shared import NetworkClient, configure_url_normalization, get_git_revision
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.llm import CallBudget
 from crawlviz.storage import Storage
@@ -406,6 +406,7 @@ class Crawler:
             blueprint=self.blueprint,
             config=self.config,
             model_information=self.model_information,
+            git_sha=get_git_revision(BASE_DIR),
             seed=self.seed,
             fetch_concurrency=self.fetch_concurrency,
             scoring_concurrency=self.scoring_concurrency,

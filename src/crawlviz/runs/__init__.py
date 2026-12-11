@@ -3,14 +3,14 @@
 Other areas import from `crawlviz.runs`, never from a module inside it (ARCH-2).
 """
 
-from .event_recorder import EventRecorder, RecordingGateway, git_sha
+from .event_recorder import EventRecorder, RecordingGateway
 from .manifest_redaction import redact_manifest
-from .run_manifest import RunManifestWriter
+from .run_manifest import ManifestConfig, RunManifestWriter
 
 __all__ = [
     "EventRecorder",
+    "ManifestConfig",
     "RecordingGateway",
     "RunManifestWriter",
-    "git_sha",
     "redact_manifest",
 ]

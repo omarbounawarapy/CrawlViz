@@ -15,6 +15,7 @@ def _write_manifest(run_dir: Path) -> dict[str, Any]:
         blueprint={"blueprint_id": "bp"},
         config=default_runtime_config(),
         model_information="model-x",
+        git_sha="abc123",
         seed=7,
         fetch_concurrency=2,
         scoring_concurrency=3,
@@ -36,6 +37,7 @@ def test_the_manifest_keeps_every_field_it_had(tmp_path: Path) -> None:
     assert manifest["seed"] == 7
     assert manifest["blueprint"] == {"blueprint_id": "bp"}
     assert manifest["scoring_concurrency"] == 3
+    assert manifest["git_sha"] == "abc123"
 
 
 def test_a_written_manifest_loads_back_unchanged(tmp_path: Path) -> None:
