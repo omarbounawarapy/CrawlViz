@@ -10,3 +10,5 @@ export {
   type HttpMethod,
   type RequestOptions,
 } from "./http";
+export { useApiMutation, type ApiMutation } from "./useApiMutation";
+export { useApiResource, type ApiResource } from "./useApiResource";
