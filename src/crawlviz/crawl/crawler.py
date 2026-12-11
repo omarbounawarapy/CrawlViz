@@ -12,29 +12,18 @@ outside (the manual STOP endpoint in ``crawlviz.api.run``).
 
 import asyncio
 import logging
-from typing import Any
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from datetime import datetime
+from typing import Any
 
 from crawlviz.config import BASE_DIR, RuntimePaths, default_runtime_paths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.config.template_names import template_stem
-from crawlviz.shared import NetworkClient, configure_url_normalization, get_git_revision
-from crawlviz.llm import KeyManager, LlmHandler
-from crawlviz.llm import CallBudget
-from crawlviz.storage import Storage
-from crawlviz.nlp import BufferManager, SpaceUpdater
-from crawlviz.events import Fetcher, LlmSender, StatusReporter
-from crawlviz.nlp import NLPService
-from crawlviz.scoring import ScoringService
-from crawlviz.telemetry import StatusBoard
-from crawlviz.runs import RecordingGateway
-
 from crawlviz.crawl.boot_strapper import BootStrapper
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.crawl.live_settings import LiveSettingsApplier
-from crawlviz.runs import RunManifestWriter
+from crawlviz.crawl.llm_clients import build_traced_llm
 from crawlviz.crawl.stages import (
     STAGES,
     StageInputs,
@@ -43,15 +32,24 @@ from crawlviz.crawl.stages import (
     priority_strategy_name,
 )
 from crawlviz.crawl.ui_layer import RunRecord, build_ui_layer
+from crawlviz.events import Fetcher, LlmSender, StatusReporter
+from crawlviz.llm import CallBudget, KeyManager, TracedLlmHandler
+from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
+from crawlviz.runs import RecordingGateway, RunManifestWriter
+from crawlviz.scoring import ScoringService
 
-# Traceability is a second, finer-grained event stream (see
-# src/crawlviz/shared/trace_emitter.py) plus thin wrappers around the network/LLM
-# clients that emit it -- this is what produces the granular
-# "[NLP] SCORE_EMITTED" / "[LLM] DISPATCHED" trace log lines.
-from crawlviz.shared import TraceEmitter
-from crawlviz.shared import log_context
-from crawlviz.llm import TracedLlmHandler
-from crawlviz.shared import TracedNetworkClient
+# Traceability is a second, finer-grained event stream (crawlviz.shared.trace_emitter)
+# plus thin wrappers around the network and LLM clients that emit it; it produces the
+# "[NLP] SCORE_EMITTED" / "[LLM] DISPATCHED" debug log lines.
+from crawlviz.shared import (
+    TracedNetworkClient,
+    TraceEmitter,
+    configure_url_normalization,
+    get_git_revision,
+    log_context,
+)
+from crawlviz.storage import Storage
+from crawlviz.telemetry import StatusBoard
 
 logger = logging.getLogger(__name__)
 
@@ -268,12 +266,8 @@ class Crawler:
     def _setup_traceability(
         self,
     ) -> tuple[TraceEmitter, TracedNetworkClient | None, TracedLlmHandler]:
-        """TraceEmitter reads TRACE_MODE / TRACE_SAMPLE_RATE from env
-        (defaults: mode="full", sample_rate=0.1). Everything downstream
-        (NetworkClient, LlmHandler) gets wrapped in traced variants so
-        every request/response also emits a fine-grained trace event
-        (see src/crawlviz/shared/trace_emitter.py).
-        """
+        """The tracer (TRACE_MODE / TRACE_SAMPLE_RATE from the environment) and the traced
+        LLM stack (`build_traced_llm`); an injected LLM sender needs no HTTP client."""
         tracer = TraceEmitter.from_env(self.event_broker)
         if self.llm is not None:
             # No keys and no LLM HTTP traffic: the injected sender answers.
@@ -283,25 +277,7 @@ class Crawler:
                 cooldown=self.config.llm.key_cooldown_seconds,
                 keys_file=self.paths.keys_file,
             )
-        fetch = self.config.fetch
-        # LLM endpoints are chosen by the operator (a local server is allowed),
-        # unlike page URLs, which come from crawled pages.
-        traced_network = TracedNetworkClient(
-            NetworkClient(
-                fetch.http_total_timeout, fetch.http_connect_timeout, allow_private_addresses=True
-            ),
-            tracer,
-        )
-        traced_llm = TracedLlmHandler(
-            LlmHandler(
-                self.key_manager,
-                client=traced_network,
-                max_tokens=self.config.llm.max_tokens,
-                temperature=self.config.llm.temperature,
-                endpoints=self.config.providers.endpoints,
-            ),
-            tracer,
-        )
+        traced_network, traced_llm = build_traced_llm(self.config, self.key_manager, tracer)
         return tracer, traced_network, traced_llm
 
     async def _build_nlp_subsystem(
