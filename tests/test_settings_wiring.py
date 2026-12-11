@@ -483,7 +483,7 @@ def test_cascade_pair_hints_in_schema():
 def test_prompt_preview_uses_draft_wording_and_matches_builder():
     from fastapi.testclient import TestClient
 
-    from main import app
+    from crawlviz.app import app
     from crawlviz.llm import PromptBuilder
 
     client = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())

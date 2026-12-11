@@ -11,7 +11,7 @@ from crawlviz.api.session_token import (
     authorization_matches,
     get_session_token,
 )
-from main import app
+from crawlviz.app import app
 
 
 @pytest.fixture(autouse=True)

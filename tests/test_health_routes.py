@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import main
 from crawlviz.api import config_support, health, schemas
 from crawlviz.api.session_token import get_session_token
+from crawlviz.app import app
 from crawlviz.config import RuntimePaths
 
 SKIP_WHEN_ROOT = pytest.mark.skipif(
@@ -19,7 +19,7 @@ SKIP_WHEN_ROOT = pytest.mark.skipif(
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(main.app, base_url="http://localhost:8000")
+    return TestClient(app, base_url="http://localhost:8000")
 
 
 @pytest.fixture

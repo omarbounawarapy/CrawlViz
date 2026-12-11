@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import main
 from crawlviz.api import config_support
 from crawlviz.api.session_token import get_session_token
+from crawlviz.app import app
 from crawlviz.config import RuntimePaths
 from crawlviz.llm.key_manager import KEYS_FILE_MODE
 
@@ -19,7 +19,7 @@ FAKE_SECRET = "gsk_ThisIsAFakeKeyForTests1234567890"
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(main.app, base_url="http://localhost:8000")
+    return TestClient(app, base_url="http://localhost:8000")
 
 
 @pytest.fixture

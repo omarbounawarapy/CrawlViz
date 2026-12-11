@@ -50,7 +50,7 @@ def test_rejects_non_live_and_invalid_without_side_effects():
 
 def test_patch_live_route_without_crawl_is_409(monkeypatch):
     from fastapi.testclient import TestClient
-    from main import app
+    from crawlviz.app import app
     from crawlviz.api import run as run_routes
 
     monkeypatch.setattr(run_routes, "_current_crawler", None)
@@ -62,7 +62,7 @@ def test_patch_live_route_without_crawl_is_409(monkeypatch):
 def test_patch_live_route_applies_to_running_crawler(monkeypatch):
     from fastapi.testclient import TestClient
     from crawlviz.crawl import Crawler
-    from main import app
+    from crawlviz.app import app
     from crawlviz.api import run as run_routes
 
     crawler = Crawler("x.json")

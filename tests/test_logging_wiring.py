@@ -9,10 +9,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import main
 from crawlviz.api import config_support
 from crawlviz.api.session_token import get_session_token
-from crawlviz.app import create_app
+from crawlviz.app import app, create_app
 from crawlviz.config import RuntimePaths
 from crawlviz.config.paths import KEYS_FILE_NAME
 from crawlviz.crawl import BootStrapper, Crawler
@@ -77,7 +76,7 @@ def test_adding_a_key_through_the_api_registers_it(
 ) -> None:
     paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
-    client = TestClient(main.app, base_url="http://localhost:8000")
+    client = TestClient(app, base_url="http://localhost:8000")
     token = client.get("/session").json()["token"]
     reply = client.post(
         "/keys",
