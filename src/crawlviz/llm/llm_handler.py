@@ -23,7 +23,7 @@ from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
 from .provider_statuses import REJECTED_KEY_STATUSES, SERVER_ERROR_STATUSES, TOO_MANY_REQUESTS
-from .types import LlmMissingKeyError, LlmTimeoutError, TokenUsage
+from .types import CallOutcome, LlmCallError, LlmMissingKeyError, LlmTimeoutError, TokenUsage
 
 logger = logging.getLogger(__name__)
 
@@ -319,6 +319,21 @@ class LlmHandler:
         started_at = datetime.now(UTC)
         try:
             result = await self._exchange(context, llm_type, translator_cls, call)
+        except asyncio.CancelledError:
+            if call.attempts:  # sent, so it may be billed: the cap and the cost must see it
+                cancelled = LlmCallError(
+                    f"LLM {call.name} was cancelled before it answered",
+                    outcome=CallOutcome.CANCELLED,
+                    attempts=call.attempts,
+                    latency_ms=call.latency_ms(),
+                )
+                try:
+                    await call_log.call_failed(request, cancelled, started_at)
+                except OSError:
+                    logger.warning(
+                        "%s: the cancelled call's record could not be written", call.name
+                    )
+            raise
         except Exception as error:
             failure = call_error(error, call.name, call.timing(started_at))
             try:

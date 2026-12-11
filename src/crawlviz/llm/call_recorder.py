@@ -39,9 +39,10 @@ class LlmCallTotals(BaseModel):
     """What a crawl's LLM calls have used so far.
 
     Attributes:
-        calls: Calls that reached the provider; cache hits are not counted.
+        calls: Calls that reached the provider; cache hits and unsent calls are not counted.
         cache_hits: Answers served from the cache.
-        failed_calls: Calls with no valid answer, cache hits included.
+        failed_calls: Calls with no valid answer, cache hits included; a call the crawl
+            cancelled is not a failure.
         input_tokens, output_tokens: Tokens the provider used; cache hits add none.
         repaired_calls: Calls whose answer passed only after the repair attempt.
         estimated_cost_usd: Sum over calls with a known price; None while none has one.
@@ -119,7 +120,7 @@ class LlmCallRecorder:
         """
         priced = self.price(record)
         self._totals = _add(self._totals, priced)
-        if self.budget is not None and not priced.cache_hit:
+        if self.budget is not None and _reached_provider(priced):
             self.budget.charge(priced.input_tokens, priced.output_tokens, priced.cost_usd)
         async with self._write_lock:  # keeps this recorder's lines in call order
             # Masking long text takes milliseconds, so it runs off the event loop.
@@ -137,8 +138,9 @@ class LlmCallRecorder:
 
 
 def _add(totals: LlmCallTotals, record: LlmCallRecord) -> LlmCallTotals:
-    # A cache hit spends no call and no tokens; its record keeps the original counts.
-    spent = 0 if record.cache_hit else 1
+    # A cache hit, or a call that never reached the provider, spends no call and no tokens;
+    # its record keeps the original counts.
+    spent = 0 if not _reached_provider(record) else 1
     calls = totals.calls + spent
     cost = totals.estimated_cost_usd
     if record.cost_usd is not None:
@@ -158,6 +160,11 @@ def _add(totals: LlmCallTotals, record: LlmCallRecord) -> LlmCallTotals:
             "outcomes": {**totals.outcomes, record.outcome: totals.outcomes[record.outcome] + 1},
         }
     )
+
+
+def _reached_provider(record: LlmCallRecord) -> bool:
+    """Whether the call may have cost money: not a cache hit, and at least one attempt sent."""
+    return not record.cache_hit and record.attempts > 0
 
 
 def _for_storage(record: LlmCallRecord, *, keep_text: bool) -> LlmCallRecord:

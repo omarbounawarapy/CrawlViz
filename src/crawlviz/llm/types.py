@@ -33,6 +33,7 @@ class CallOutcome(StrEnum):
     TIMEOUT = "timeout"  # no answer within the request timeout
     BAD_RESPONSE = "bad_response"  # an answer that is not a chat completion
     NO_KEY = "no_key"  # no key is stored for the provider, so nothing was sent
+    CANCELLED = "cancelled"  # the crawl stopped the call after it was sent, before the answer
 
 
 # Outcomes of a call that ended without a valid answer.
