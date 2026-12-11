@@ -49,6 +49,18 @@ from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
 from crawlviz.llm.prompts import STRATEGIES
 from crawlviz.nlp import EmbeddingConfig, NlpConfig
 from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, STRATEGY_REGISTRY, PriorityConfig
+from crawlviz.scoring import (
+    HIGH_SCORE_LLM_FRACTION,
+    HIGH_SCORE_RANDOM_FRACTION,
+    LOW_SCORE_SAMPLE_FRACTION,
+    MAX_LLM_LINKS_PER_NODE,
+    NLP_HIGH_PERCENTILE,
+    NLP_HIGH_SCORE_THRESHOLD,
+    NLP_LOW_PERCENTILE,
+    NLP_LOW_SCORE_THRESHOLD,
+    NLP_PERCENTILE_BUCKETING,
+    PERCENTILE_MIN_LINKS,
+)
 from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
 from crawlviz.storage import ExportConfig
 
@@ -58,7 +70,7 @@ class ScoringCascadeConfig(ConfigSection):
     sampling fractions (report section 0.13, "Evaluation multi-etapes")."""
 
     percentile_bucketing: bool = settings_field(
-        _config.NLP_PERCENTILE_BUCKETING,
+        NLP_PERCENTILE_BUCKETING,
         "Bucket links by per-node score percentile instead of the absolute thresholds.",
         "Scoring cascade",
         "segmented",
@@ -70,7 +82,7 @@ class ScoringCascadeConfig(ConfigSection):
     )
 
     low_threshold: float = settings_field(
-        _config.NLP_LOW_SCORE_THRESHOLD,
+        NLP_LOW_SCORE_THRESHOLD,
         "NLP similarity score below which a link is considered low-confidence.",
         "Scoring cascade",
         "range",
@@ -83,7 +95,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Raising it moves more links into the low-confidence bucket, where most are dropped.",
     )
     high_threshold: float = settings_field(
-        _config.NLP_HIGH_SCORE_THRESHOLD,
+        NLP_HIGH_SCORE_THRESHOLD,
         "NLP similarity score above which a link is considered high-confidence.",
         "Scoring cascade",
         "range",
@@ -96,7 +108,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Lowering it moves more links into the high-confidence bucket, which the LLM judges less often.",
     )
     high_score_llm_fraction: float = settings_field(
-        _config.HIGH_SCORE_LLM_FRACTION,
+        HIGH_SCORE_LLM_FRACTION,
         "Fraction of the high-confidence bucket still sent to the LLM rather than trusted outright.",
         "Scoring cascade",
         "slider",
@@ -106,7 +118,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Lowering it saves LLM calls; raising it checks more of the high bucket with the LLM.",
     )
     high_score_random_fraction: float = settings_field(
-        _config.HIGH_SCORE_RANDOM_FRACTION,
+        HIGH_SCORE_RANDOM_FRACTION,
         "Of the LLM-bound slice of the high bucket, the fraction chosen at random rather than by top NLP rank.",
         "Scoring cascade",
         "slider",
@@ -116,7 +128,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Raising it checks more random high-bucket links, which corrects bias from always taking the top-ranked ones.",
     )
     low_score_sample_fraction: float = settings_field(
-        _config.LOW_SCORE_SAMPLE_FRACTION,
+        LOW_SCORE_SAMPLE_FRACTION,
         "Fraction of the low-confidence bucket kept anyway, for exploration, instead of dropped outright.",
         "Scoring cascade",
         "slider",
@@ -135,7 +147,7 @@ class ScoringCascadeConfig(ConfigSection):
     )
 
     low_percentile: float = settings_field(
-        _config.NLP_LOW_PERCENTILE,
+        NLP_LOW_PERCENTILE,
         "Percentile below which a link falls in the low bucket.",
         "Scoring cascade",
         "range",
@@ -148,7 +160,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Raising it sends fewer links to the low bucket, so fewer are dropped outright.",
     )
     high_percentile: float = settings_field(
-        _config.NLP_HIGH_PERCENTILE,
+        NLP_HIGH_PERCENTILE,
         "Percentile above which a link falls in the high bucket.",
         "Scoring cascade",
         "range",
@@ -161,7 +173,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Lowering it sends more links to the high bucket, which the LLM judges less often.",
     )
     percentile_min_links: int = settings_field(
-        _config.PERCENTILE_MIN_LINKS,
+        PERCENTILE_MIN_LINKS,
         "Fewer links than this on a page fall back to the absolute thresholds.",
         "Scoring cascade",
         unit="links",
@@ -169,7 +181,7 @@ class ScoringCascadeConfig(ConfigSection):
         effect="Raising it makes small pages use the fixed cut-offs instead of percentiles.",
     )
     max_llm_links_per_node: int = settings_field(
-        _config.MAX_LLM_LINKS_PER_NODE,
+        MAX_LLM_LINKS_PER_NODE,
         "Hard cap on links sent to the LLM for one page.",
         "Scoring cascade",
         unit="links",

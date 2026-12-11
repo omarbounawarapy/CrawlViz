@@ -60,36 +60,6 @@ ALLOWED_HOSTS: tuple[str, ...] = (
 # =========================================================================
 SPACE_STORE_DIR: str = ".space_store"
 
-# =========================================================================
-# SCORING CASCADE (REPORT SECTION 0.13 "EVALUATION MULTI-ETAPES")
-# =========================================================================
-# A link's NLP similarity score buckets it into low / mid / high confidence.
-NLP_LOW_SCORE_THRESHOLD: float = 0.20
-NLP_HIGH_SCORE_THRESHOLD: float = 0.75
-
-# Fraction of the "high confidence" bucket that still gets an LLM call
-# rather than being trusted outright -- this is the cascade's cost saving.
-HIGH_SCORE_LLM_FRACTION: float = 0.30
-# Of that LLM-bound slice, the fraction filled by random sampling (for
-# bias correction, report section 0.15.2) rather than top-ranked links.
-HIGH_SCORE_RANDOM_FRACTION: float = 0.30
-# Fraction of the "low confidence" bucket kept anyway, for exploration.
-LOW_SCORE_SAMPLE_FRACTION: float = 0.01
-
-# Percentile bucketing: NLP scores from a sentence-embedding model cluster in
-# a narrow band (median ~0.4, max ~0.6), so the fixed thresholds above never
-# separate anything. When True, "low"/"high" are the given percentiles of each
-# node's own link scores instead (the absolute thresholds remain as the
-# fallback for batches smaller than PERCENTILE_MIN_LINKS).
-NLP_PERCENTILE_BUCKETING: bool = True
-NLP_LOW_PERCENTILE: float = 20.0
-NLP_HIGH_PERCENTILE: float = 75.0
-PERCENTILE_MIN_LINKS: int = 10
-# Hard cap on links sent to the LLM per node (keeps one prompt well under
-# provider token limits). Overflow is kept, ranked by NLP score only.
-MAX_LLM_LINKS_PER_NODE: int = 60
-
-
 # Stop conditions a blueprint gets when it does not set its own: a crawl that ends on
 # its own after a modest, bounded amount of work (ETH-1).
 DEFAULT_MAX_NODES: int = 500
