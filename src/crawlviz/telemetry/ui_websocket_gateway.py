@@ -66,8 +66,8 @@ class UIWebSocketGateway:
         self,
         snapshot: CrawlStateSnapshot,
         host: str = "localhost",
-        port: int = 8765,
         *,
+        port: int,
         allowed_origins: Sequence[OriginRule],
     ) -> None:
         self._snapshot: CrawlStateSnapshot = snapshot

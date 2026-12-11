@@ -41,6 +41,8 @@ from collections import deque
 from dataclasses import asdict, dataclass, field
 from typing import Deque, Dict, List, Optional
 
+from crawlviz.telemetry.settings import SNAPSHOT_MAX_CANDIDATES, SNAPSHOT_MAX_ERRORS
+
 
 # ---------------------------------------------------------------------------
 # Value objects — V1 (unchanged)
@@ -96,14 +98,6 @@ PIPELINE_STAGES: tuple = (
     "transformation",
     "export",
 )
-
-# Bounds on unbounded-growth collections. Generous relative to the default
-# blueprint's max_nodes (500) -- a few thousand candidate evaluations or
-# errors is a realistic ceiling for a single run; this just protects against
-# a pathological very-long crawl growing the snapshot without limit.
-_MAX_CANDIDATES = 4000
-_MAX_ERRORS = 1000
-
 
 @dataclass
 class StageStats:
@@ -190,7 +184,7 @@ class CrawlStateSnapshot:
     """
 
     def __init__(
-        self, max_candidates: int = _MAX_CANDIDATES, max_errors: int = _MAX_ERRORS
+        self, max_candidates: int = SNAPSHOT_MAX_CANDIDATES, max_errors: int = SNAPSHOT_MAX_ERRORS
     ) -> None:
         self.status: str = "RUNNING"  # RUNNING | STOPPED
         self.stop_reason: Optional[str] = None

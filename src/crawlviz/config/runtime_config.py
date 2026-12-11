@@ -41,7 +41,6 @@ from typing import Any
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
-import crawlviz.config.config as _config
 from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
 from crawlviz.extract import UrlConfig
 from crawlviz.fetch import FetchConfig, RetryConfig
@@ -66,6 +65,7 @@ from crawlviz.scoring import (
 )
 from crawlviz.shared import ConfigSection, settings_field
 from crawlviz.storage import ExportConfig
+from crawlviz.telemetry import ObservabilityConfig
 
 
 class ScoringCascadeConfig(ConfigSection):
@@ -283,41 +283,6 @@ class PipelinesConfig(ConfigSection):
             return rename_pipeline_settings({"pipelines": data})["pipelines"]
         except StoredFormatError as exc:
             raise ValueError(str(exc)) from exc
-
-
-class ObservabilityConfig(ConfigSection):
-    debug_enabled: bool = settings_field(
-        _config.DEBUG,
-        "Write the per-crawl debug trace file.",
-        "Observability",
-        "toggle",
-        effect="On writes a detailed trace file for each crawl, which takes disk space.",
-    )
-    ui_port: int = settings_field(
-        8765,
-        "Websocket port the live graph connects to.",
-        "Observability",
-        unit="",
-        ge=1,
-        le=65535,
-        effect="Changing it means the live graph page has to connect to the new port.",
-    )
-    snapshot_max_candidates: int = settings_field(
-        4000,
-        "Scoring decisions kept for the live view.",
-        "Observability",
-        advanced=True,
-        ge=1,
-        effect="Caps how many scoring decisions the live view can show; older ones are dropped.",
-    )
-    snapshot_max_errors: int = settings_field(
-        1000,
-        "Crawl errors kept for the live view.",
-        "Observability",
-        advanced=True,
-        ge=1,
-        effect="Caps how many crawl errors the live view keeps; older ones are dropped.",
-    )
 
 
 class RunConfig(ConfigSection):

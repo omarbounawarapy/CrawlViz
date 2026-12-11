@@ -22,10 +22,8 @@ ITEMS_DB_PATH: Path = BASE_DIR / ITEMS_DB_NAME
 TEMPLATES_DIR: Path = BASE_DIR / "templates"
 
 # =========================================================================
-# GENERAL
+# API SERVER
 # =========================================================================
-DEBUG: bool = True
-
 # API server CORS. A comma-separated CRAWLVIZ_CORS_ORIGINS overrides the
 # Vite dev-server default, e.g. for deploying the frontend elsewhere.
 CORS_ORIGINS: list[str] = os.environ.get("CRAWLVIZ_CORS_ORIGINS", "http://localhost:5173").split(
