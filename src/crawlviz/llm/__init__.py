@@ -38,6 +38,7 @@ from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
 from .prompt_registry import PromptFileError, PromptRegistry, RenderedPrompt
 from .prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, PromptBuilder
+from .settings import LLM_DEFAULT_ENDPOINTS, LlmConfig, PromptsConfig, ProvidersConfig
 from .traced_llm_handler import TracedLlmHandler
 from .types import (
     LLM_CALL_RECORD_SCHEMA_VERSION,
@@ -57,6 +58,7 @@ from .types import (
 __all__ = [
     "LLM_CALLS_FILE_NAME",
     "LLM_CALL_RECORD_SCHEMA_VERSION",
+    "LLM_DEFAULT_ENDPOINTS",
     "SCORING_RULES",
     "SCORING_SYSTEM_PROMPT",
     "VALID_RELEVANCE_TYPES",
@@ -75,6 +77,7 @@ __all__ = [
     "LlmCallRecorder",
     "LlmCallTotals",
     "LlmClient",
+    "LlmConfig",
     "LlmContext",
     "LlmHandler",
     "LlmMessage",
@@ -92,6 +95,8 @@ __all__ = [
     "PromptBuilder",
     "PromptFileError",
     "PromptRegistry",
+    "PromptsConfig",
+    "ProvidersConfig",
     "RecentCalls",
     "RenderedPrompt",
     "RepairCall",

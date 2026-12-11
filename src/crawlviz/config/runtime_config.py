@@ -45,8 +45,11 @@ import crawlviz.config.config as _config
 from crawlviz.contracts import StoredFormatError, rename_pipeline_settings
 from crawlviz.extract import UrlConfig
 from crawlviz.fetch import FetchConfig, RetryConfig
-from crawlviz.llm import SCORING_RULES, SCORING_SYSTEM_PROMPT
-from crawlviz.llm.prompts import STRATEGIES
+from crawlviz.llm import (
+    LlmConfig,
+    PromptsConfig,
+    ProvidersConfig,
+)
 from crawlviz.nlp import EmbeddingConfig, NlpConfig
 from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, STRATEGY_REGISTRY, PriorityConfig
 from crawlviz.scoring import (
@@ -61,7 +64,7 @@ from crawlviz.scoring import (
     NLP_PERCENTILE_BUCKETING,
     PERCENTILE_MIN_LINKS,
 )
-from crawlviz.shared import ConfigSection, settings_field, url_carries_credentials
+from crawlviz.shared import ConfigSection, settings_field
 from crawlviz.storage import ExportConfig
 
 
@@ -282,44 +285,6 @@ class PipelinesConfig(ConfigSection):
             raise ValueError(str(exc)) from exc
 
 
-class LlmConfig(ConfigSection):
-    """Request parameters shared by every LLM provider call."""
-
-    max_calls_per_crawl: int | None = settings_field(
-        None,
-        "Total LLM calls one crawl may make; empty means no cap.",
-        "LLM",
-        unit="calls",
-        ge=1,
-        effect="At the cap the crawl keeps going, but links the LLM would have judged are scored on NLP alone.",
-    )
-    max_tokens: int | None = settings_field(
-        None,
-        "Completion token cap; empty uses the provider default.",
-        "LLM",
-        unit="tokens",
-        ge=1,
-        effect="Caps how long each LLM reply can be; a cap that is too low cuts replies short.",
-    )
-    temperature: float | None = settings_field(
-        None,
-        "Sampling temperature; empty uses the provider default.",
-        "LLM",
-        unit="",
-        ge=0.0,
-        le=2.0,
-        effect="Higher values make the LLM's judgements vary more between calls; lower values make them more repeatable.",
-    )
-    key_cooldown_seconds: float = settings_field(
-        0.0,
-        "Minimum gap before the same API key is reused.",
-        "LLM",
-        unit="s",
-        ge=0.0,
-        effect="After a key is used it waits this long before it is used again, which spreads requests across keys.",
-    )
-
-
 class ObservabilityConfig(ConfigSection):
     debug_enabled: bool = settings_field(
         _config.DEBUG,
@@ -353,73 +318,6 @@ class ObservabilityConfig(ConfigSection):
         ge=1,
         effect="Caps how many crawl errors the live view keeps; older ones are dropped.",
     )
-
-
-class PromptsConfig(ConfigSection):
-    """Wording of the scoring prompt (models/prompts.py). The output format
-    and JSON constraints are fixed because the response parser depends on
-    them."""
-
-    scoring_system: str = settings_field(
-        SCORING_SYSTEM_PROMPT,
-        "System prompt of the link-scoring LLM call.",
-        "Prompts",
-        "textarea",
-        min_length=1,
-        effect="Changes the instructions the LLM follows on every scoring call; the output format stays fixed so replies still parse.",
-    )
-    scoring_rules: str = settings_field(
-        SCORING_RULES,
-        "RULES block of the scoring prompt.",
-        "Prompts",
-        "textarea",
-        min_length=1,
-        effect="Changes the rules the LLM applies when it judges links, on every call.",
-    )
-    strategy_contexts: dict[str, str] = settings_field(
-        {k: v["context"] for k, v in STRATEGIES.items()},
-        "Wording that biases the scoring LLM, per scoring strategy.",
-        "Prompts",
-        "stringmap",
-        effect="Each line tilts the LLM toward that strategy's goal, so changing it shifts which links score high.",
-    )
-
-    @model_validator(mode="after")
-    def _known_strategies(self) -> "PromptsConfig":
-        unknown = set(self.strategy_contexts) - set(STRATEGIES)
-        if unknown:
-            raise ValueError(f"Unknown scoring strategy: {', '.join(sorted(unknown))}.")
-        return self
-
-
-class ProvidersConfig(ConfigSection):
-    """Request URL per LLM provider (config/config.py). Point a
-    provider at any compatible server; Gemini takes a base URL."""
-
-    # A refused URL must not be echoed back in the error text.
-    model_config = ConfigDict(hide_input_in_errors=True)
-
-    endpoints: dict[str, str] = settings_field(
-        dict(_config.LLM_DEFAULT_ENDPOINTS),
-        "Request URL used for each provider.",
-        "Providers",
-        "stringmap",
-        effect="Changing a URL sends that provider's requests to another server, such as a local or compatible one.",
-    )
-
-    @model_validator(mode="after")
-    def _valid(self) -> "ProvidersConfig":
-        for name, url in self.endpoints.items():
-            if name not in _config.LLM_DEFAULT_ENDPOINTS:
-                raise ValueError(f"Unknown LLM provider: {name}.")
-            if not url.startswith(("http://", "https://")):
-                raise ValueError(f"The {name} endpoint must start with http:// or https://.")
-            if url_carries_credentials(url):
-                raise ValueError(
-                    f"The {name} endpoint must not contain a user name, password or key. "
-                    "Remove it from the URL and add the key to the keys store instead."
-                )
-        return self
 
 
 class RunConfig(ConfigSection):

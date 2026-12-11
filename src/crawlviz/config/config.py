@@ -10,8 +10,6 @@ CORS origin) can be overridden with an environment variable.
 import os
 from pathlib import Path
 
-from crawlviz.llm import default_llm_endpoints
-
 # =========================================================================
 # PATHS
 # =========================================================================
@@ -66,8 +64,3 @@ DEFAULT_MAX_NODES: int = 500
 DEFAULT_MAX_DEPTH: int = 5
 DEFAULT_MAX_DURATION_SECONDS: float = 3600.0
 
-# =========================================================================
-# LLM PROVIDERS
-# =========================================================================
-# Request URL per provider lives with the LLM adapters; re-exported for config users.
-LLM_DEFAULT_ENDPOINTS: dict[str, str] = default_llm_endpoints()

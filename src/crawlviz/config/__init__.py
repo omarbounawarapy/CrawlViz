@@ -1,3 +1,4 @@
+from crawlviz.llm import LLM_DEFAULT_ENDPOINTS
 from crawlviz.scoring import (
     NLP_LOW_SCORE_THRESHOLD,
     NLP_HIGH_SCORE_THRESHOLD,
@@ -29,7 +30,6 @@ from .config import (
     DEBUG,
     EXPORT_PATH,
     ITEMS_DB_PATH,
-    LLM_DEFAULT_ENDPOINTS,
     SPACE_STORE_DIR,
     TEMPLATES_DIR,
 )
