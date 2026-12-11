@@ -15,12 +15,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from crawlviz.api.benchmark_audit_score import audit_result, labels_of
-from crawlviz.api.benchmark_graph_view import seed_subgraph
 from crawlviz.api.benchmark_jobs import router as jobs_router
-from crawlviz.api.benchmark_json import nan_to_none
 from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
-from crawlviz.api.benchmark_protocol import read_protocol
 from crawlviz.benchmark import FrozenGraph
 from crawlviz.benchmark.analyze import (
     by_policy,
@@ -30,7 +26,11 @@ from crawlviz.benchmark.analyze import (
     mean_ci,
     validity_counts,
 )
+from crawlviz.benchmark.audit_score import audit_result, labels_of
 from crawlviz.benchmark.graph_stats import stats as graph_stats
+from crawlviz.benchmark.graph_view import seed_subgraph
+from crawlviz.benchmark.json_values import nan_to_none
+from crawlviz.benchmark.protocol_summary import read_protocol
 from crawlviz.benchmark.results import RunRecord
 
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])

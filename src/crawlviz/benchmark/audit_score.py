@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from crawlviz.api.benchmark_json import nan_to_none
 from crawlviz.benchmark import audit as audit_mod
+from crawlviz.benchmark.json_values import nan_to_none
 
 
 def labels_of(path: Path) -> dict[str, int]:
