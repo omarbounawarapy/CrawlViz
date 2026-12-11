@@ -1,7 +1,7 @@
 from crawlviz.extract import ItemExtractor, LinkExtractor
 from crawlviz.nlp import ExpansionContext
 from crawlviz.scoring import ScoringContext
-from models.storage import Storage
+from crawlviz.storage import Storage
 
 __all__ = [
     "ExpansionContext",

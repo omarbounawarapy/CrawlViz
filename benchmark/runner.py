@@ -44,8 +44,7 @@ from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Domain, FrontierQueue, Node
-from models import Storage
-from pipelines import StorageSink
+from crawlviz.storage import Storage, StorageSink
 
 EXTRACTION = {"mode": "document", "fields": {}}
 

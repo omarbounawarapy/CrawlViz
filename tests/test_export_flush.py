@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from core.event_broker import EventBroker
-from pipelines.export_sink import ExportSink
+from crawlviz.storage import ExportSink
 
 BLUEPRINT = {"extraction": {"fields": {"title": {"export_type": "text"}}}}
 

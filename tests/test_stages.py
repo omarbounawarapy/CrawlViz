@@ -11,7 +11,7 @@ from crawlviz.events import CrawlStage
 from crawlviz.extract import FilterStage
 from crawlviz.fetch import RetryStage
 from crawlviz.llm import CallBudget
-from models import Storage
+from crawlviz.storage import Storage
 
 BLUEPRINT: dict[str, Any] = {
     "blueprint_id": "test-bp",

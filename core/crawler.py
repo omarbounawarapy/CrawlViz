@@ -23,7 +23,7 @@ from config.template_names import template_stem
 from crawlviz.shared import NetworkClient, configure_url_normalization
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.llm import CallBudget
-from models import Storage
+from crawlviz.storage import Storage
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.events import Fetcher, LlmSender, StatusReporter
 from crawlviz.nlp import NLPService

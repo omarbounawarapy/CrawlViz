@@ -44,10 +44,11 @@ from crawlviz.events import (
     StopCrawlEvent,
 )
 from crawlviz.shared import Domain, Link, Node
-from models import Storage
+from crawlviz.storage import Storage
 from crawlviz.extract import FilterStage, ExtractStage, TransformStage
 from crawlviz.priority import PrioritizeStage
-from pipelines import StopConditions, StopController, StorageSink
+from pipelines import StopConditions, StopController
+from crawlviz.storage import StorageSink
 from crawlviz.scoring import ScoreStage
 from crawlviz.fetch import FetchStage, RetryStage
 

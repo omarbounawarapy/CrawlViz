@@ -20,7 +20,7 @@ def test_link_stores_normalized_url():
 
 
 def test_storage_treats_relative_and_absolute_links_as_one_page():
-    from models.storage import Storage
+    from crawlviz.storage import Storage
 
     base = "https://fr.wikipedia.org"
     storage = Storage()

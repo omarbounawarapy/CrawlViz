@@ -2,11 +2,10 @@ from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, Trans
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
+from crawlviz.storage import ExportSink, StorageSink
 from pipelines.crawl_log_sink import CrawlLogSink
 from pipelines.debug_log_sink import DebugLogSink
-from pipelines.export_sink import ExportSink
 from pipelines.stop_controller import StopConditions, StopController
-from pipelines.storage_sink import StorageSink
 
 __all__ = [
     "CanonicalizeStage",

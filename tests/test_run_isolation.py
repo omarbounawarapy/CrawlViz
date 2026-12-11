@@ -10,7 +10,7 @@ import pytest
 
 from core.event_broker import EventBroker
 from crawlviz.nlp import NLPService, SpaceStore, VectorSpace
-from pipelines.export_sink import ExportSink
+from crawlviz.storage import ExportSink
 
 
 def _space(version=3):
