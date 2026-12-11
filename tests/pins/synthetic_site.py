@@ -8,7 +8,7 @@ topic-focused crawl has something to find. Every page is reachable from the seed
 import random
 from typing import Any
 
-from benchmark.graph import FrozenGraph
+from crawlviz.benchmark import FrozenGraph
 
 SITE_SEED = "pin-site"
 PAGE_COUNT = 200

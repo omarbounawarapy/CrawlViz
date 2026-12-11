@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from benchmark import judge as graded_judge
-from benchmark import label as binary_judge
+from crawlviz.benchmark import judge as graded_judge
+from crawlviz.benchmark import label as binary_judge
 from crawlviz.llm import LlmContext
 
 

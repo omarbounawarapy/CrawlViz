@@ -7,7 +7,7 @@ import pytest
 from pin_crawl import run_pin_crawl
 from pin_paths import REPO_ROOT
 
-from benchmark.graph import FrozenGraph
+from crawlviz.benchmark import FrozenGraph
 
 ISI_GRAPH = REPO_ROOT / "benchmark" / "data" / "isi.json"
 PIN = "isi"

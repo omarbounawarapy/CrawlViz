@@ -3,8 +3,8 @@
 import aiohttp
 import pytest
 
-from benchmark import POLICIES, run_policy, synthetic_graph
-from benchmark.graph import ABSENT_PAGE_MODES
+from crawlviz.benchmark import POLICIES, run_policy, synthetic_graph
+from crawlviz.benchmark.graph import ABSENT_PAGE_MODES
 
 
 @pytest.mark.slow
@@ -38,7 +38,7 @@ async def test_oracle_beats_bfs_and_lexical_beats_random():
 
 
 async def test_recorded_pages_are_served_as_the_markup_extraction_expects():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     graph = FrozenGraph(
         seed="A",
@@ -62,8 +62,8 @@ async def test_recorded_pages_are_served_as_the_markup_extraction_expects():
 async def test_frozen_graph_has_no_robots_file_so_robots_allows_its_pages(absent):
     # A real server without robots.txt answers 404, which RobotsPolicy reads as
     # "allow all". The read is not a page of the graph: no budget, no absent hit.
-    from benchmark import FrozenGraph
-    from benchmark.graph import GraphFetcher
+    from crawlviz.benchmark import FrozenGraph
+    from crawlviz.benchmark.graph import GraphFetcher
     from crawlviz.fetch import RobotsPolicy
 
     graph = FrozenGraph(seed="A", pages={"A": {"label": 0, "links": []}})
@@ -74,7 +74,7 @@ async def test_frozen_graph_has_no_robots_file_so_robots_allows_its_pages(absent
 
 
 def test_wiki_name_keeps_only_articles():
-    from benchmark.record import wiki_name
+    from crawlviz.benchmark.record import wiki_name
 
     assert wiki_name("/wiki/Tunis#Histoire") == "Tunis"
     assert wiki_name("https://fr.wikipedia.org/wiki/Universit%C3%A9") == "Universit%C3%A9"
@@ -84,7 +84,7 @@ def test_wiki_name_keeps_only_articles():
 
 
 async def test_llm_cache_answers_a_repeat_without_calling_the_model(tmp_path):
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.llm import LlmContext
 
     class Inner:
@@ -108,7 +108,7 @@ async def test_llm_cache_answers_a_repeat_without_calling_the_model(tmp_path):
 
 
 async def test_llm_cache_scopes_give_independent_realizations_and_replay_each(tmp_path):
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.llm import LlmContext
 
     class Inner:
@@ -134,7 +134,7 @@ async def test_llm_cache_scopes_give_independent_realizations_and_replay_each(tm
 def test_unscoped_cache_key_is_the_original_one(tmp_path):
     import hashlib
 
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.llm import LlmContext
 
     ctx = LlmContext("groq", "m", "p")
@@ -153,7 +153,7 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
     # Lockstep: a page is fetched only after the previous page's scoring has landed.
     import asyncio
 
-    from benchmark import policies, runner
+    from crawlviz.benchmark import policies, runner
 
     class Slow(policies.AnchorLexical):
         delay = 0.0
@@ -177,7 +177,7 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
 async def test_space_growth_is_committed_by_count_not_by_clock():
     import asyncio
 
-    from benchmark.runner import _CountedFlush
+    from crawlviz.benchmark.runner import _CountedFlush
 
     class Nlp:
         async def update_space(self, results):
@@ -199,7 +199,7 @@ async def test_space_growth_is_committed_by_count_not_by_clock():
 
 
 async def test_a_run_whose_scoring_fails_is_invalid():
-    from benchmark import policies, runner
+    from crawlviz.benchmark import policies, runner
 
     class Broken(policies.Bfs):
         async def score_links(self, links, parent):
@@ -216,14 +216,14 @@ async def test_a_run_whose_scoring_fails_is_invalid():
 
 
 async def test_a_healthy_run_is_valid():
-    from benchmark import run_policy
+    from crawlviz.benchmark import run_policy
 
     result = await run_policy(synthetic_graph(n_pages=100, seed=1), "bfs", 20)
     assert result.health.valid, result.health.problems
 
 
 def test_handled_empty_answers_are_reported_but_do_not_invalidate():
-    from benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
 
     class Retry:
         max_scoring_retries = 3
@@ -239,8 +239,9 @@ def test_handled_empty_answers_are_reported_but_do_not_invalidate():
 
 
 def test_invalid_repeats_stay_out_of_the_statistics(capsys):
-    from benchmark.__main__ import report
-    from benchmark.runner import RunHealth, RunResult
+    from crawlviz.benchmark.__main__ import report
+    from crawlviz.benchmark.runner import RunHealth
+    from crawlviz.benchmark import RunResult
 
     def run(found, problems=()):
         return RunResult(
@@ -256,7 +257,7 @@ def test_invalid_repeats_stay_out_of_the_statistics(capsys):
 
 
 async def test_replay_only_never_calls_the_model_and_fails_loudly(tmp_path):
-    from benchmark.llm_cache import CachedLlm, ReplayMiss
+    from crawlviz.benchmark.llm_cache import CachedLlm, ReplayMiss
     from crawlviz.llm import LlmContext
 
     class Inner:
@@ -285,7 +286,7 @@ async def test_visit_order_survives_irregular_scoring_latency():
     import asyncio
     import random
 
-    from benchmark import policies, runner
+    from crawlviz.benchmark import policies, runner
 
     class Jittery(policies.AnchorLexical):
         rng = random.Random(0)
@@ -308,7 +309,7 @@ async def test_visit_order_survives_irregular_scoring_latency():
 
 
 def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not():
-    from benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
 
     class Retry:
         max_scoring_retries = 3
@@ -325,7 +326,7 @@ def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not():
 
 
 async def test_graph_names_are_encoded_the_way_the_crawler_asks_for_them():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     graph = FrozenGraph(
         seed="Université",
@@ -349,7 +350,7 @@ async def test_graph_names_are_encoded_the_way_the_crawler_asks_for_them():
 
 
 def test_duplicate_titles_are_reported_and_can_be_merged():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     def page(title, *targets):
         return {
@@ -378,7 +379,7 @@ def test_duplicate_titles_are_reported_and_can_be_merged():
 
 
 def test_loading_a_graph_with_duplicate_titles_warns(tmp_path):
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     page = {"relevant": False, "title": "Same", "text": "t", "links": []}
     path = tmp_path / "g.json"
@@ -388,7 +389,7 @@ def test_loading_a_graph_with_duplicate_titles_warns(tmp_path):
 
 
 def test_graded_labels_fall_back_to_relevant_and_tolerate_missing_fields():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     graph = FrozenGraph(
         seed="A",
@@ -405,7 +406,7 @@ def test_graded_labels_fall_back_to_relevant_and_tolerate_missing_fields():
 
 
 def test_found_counts_neighbourhood_and_direct_targets_separately():
-    from benchmark.runner import RunResult
+    from crawlviz.benchmark import RunResult
 
     result = RunResult("x", list("abcde"), [0, 1, 2, 0, 2])
     assert (result.found(5), result.found_direct(5)) == (3, 2)
@@ -414,7 +415,7 @@ def test_found_counts_neighbourhood_and_direct_targets_separately():
 
 
 async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     def page(label, *targets):
         return {
@@ -434,7 +435,7 @@ async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
 
 
 async def test_llm_cache_counts_tokens_for_live_and_replayed_answers(tmp_path):
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.llm import LlmContext
 
     class Inner:
@@ -456,7 +457,7 @@ async def test_llm_cache_counts_tokens_for_live_and_replayed_answers(tmp_path):
 
 @pytest.mark.slow
 async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
-    from benchmark.results import ResultSink, RunRecord, load_records
+    from crawlviz.benchmark.results import ResultSink, RunRecord, load_records
 
     graph = synthetic_graph(n_pages=120, seed=3)
     sink = ResultSink(tmp_path / "results", tmp_path / "seq.json")
@@ -481,7 +482,7 @@ async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
 
 
 def _record(policy, rep, labels, valid=True):
-    from benchmark.results import RunRecord
+    from crawlviz.benchmark.results import RunRecord
 
     return RunRecord(
         graph="g",
@@ -496,7 +497,7 @@ def _record(policy, rep, labels, valid=True):
 
 
 def test_analysis_excludes_invalid_runs_and_pairs_the_wilcoxon_test():
-    from benchmark.analyze import by_policy, harvest_at, mean_ci, wilcoxon
+    from crawlviz.benchmark.analyze import by_policy, harvest_at, mean_ci, wilcoxon
 
     records = [_record("cascade", r, [1] * (6 + r) + [0] * (4 - r)) for r in range(8)]
     records += [_record("bfs", r, [1] * 3 + [0] * 7) for r in range(8)]
@@ -511,7 +512,7 @@ def test_analysis_excludes_invalid_runs_and_pairs_the_wilcoxon_test():
 
 
 def test_identical_policies_give_p_of_one_instead_of_crashing():
-    from benchmark.analyze import by_policy, wilcoxon
+    from crawlviz.benchmark.analyze import by_policy, wilcoxon
 
     records = [_record(p, r, [1, 0, 1, 0]) for p in ("cascade", "bfs") for r in range(3)]
     (row,) = wilcoxon(by_policy(records), 4)
@@ -519,7 +520,12 @@ def test_identical_policies_give_p_of_one_instead_of_crashing():
 
 
 def test_latex_tables_name_every_policy():
-    from benchmark.analyze import by_policy, harvest_table_tex, wilcoxon, wilcoxon_table_tex
+    from crawlviz.benchmark.analyze import (
+        by_policy,
+        harvest_table_tex,
+        wilcoxon,
+        wilcoxon_table_tex,
+    )
 
     records = [_record(p, r, [1, 0] * 5) for p in ("cascade", "anchor_lexical") for r in range(3)]
     groups = by_policy(records)
@@ -532,8 +538,8 @@ def test_latex_tables_name_every_policy():
 async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     import asyncio
 
-    from benchmark import runner
-    from benchmark.policies import AnchorLexical
+    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.policies import AnchorLexical
 
     state = {"waiting": False, "slept": False}
 
@@ -582,7 +588,7 @@ async def test_paced_llm_reports_waiting_while_it_backs_off(monkeypatch):
 
     import aiohttp
 
-    from benchmark.llm_cache import CachedLlm, PacedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm, PacedLlm
     from crawlviz.llm import LlmContext
 
     class Limited:
@@ -604,7 +610,7 @@ async def test_paced_llm_reports_waiting_while_it_backs_off(monkeypatch):
 
     paced = PacedLlm(Limited())
     cached = CachedLlm(paced, "unused.jsonl")
-    monkeypatch.setattr("benchmark.llm_cache.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("crawlviz.benchmark.llm_cache.asyncio.sleep", fake_sleep)
     await paced.send(LlmContext("groq", "m", "p"))
     assert seen == [(True, True, 15)]
     assert not paced.waiting and paced.rate_limit_seconds == 15 and paced.rate_limit_waits == 1
@@ -624,8 +630,8 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     from pathlib import Path
 
     import crawlviz.config.runtime_config as rc
-    from benchmark.llm_cache import CachedLlm
-    from benchmark.runner import run_cascade
+    from crawlviz.benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.runner import run_cascade
 
     real = rc.default_runtime_config
 
@@ -736,7 +742,7 @@ def _fan_out_graph(links: int = 130):
         "text": "t",
         "links": [{"to": f"L{i}", "anchor": f"leaf {i}"} for i in range(links)],
     }
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     return FrozenGraph(seed="S", pages={"S": seed, **leaves}, topic="diabetes insulin")
 
@@ -745,8 +751,8 @@ async def _arm(tmp_path, arm, llm, **kw):
     import json
     from pathlib import Path
 
-    from benchmark.llm_cache import CachedLlm
-    from benchmark.runner import run_cascade
+    from crawlviz.benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.runner import run_cascade
 
     bp = json.loads(Path("templates/isi.json").read_text())
     expansion = {**bp["expansion"], "llm_type": "groq", "llm_model": "m"}
@@ -805,7 +811,7 @@ async def test_llm_all_sends_every_link_in_calls_of_the_cascades_size(tmp_path, 
 async def test_no_llm_makes_no_scoring_call_and_reuses_the_recorded_expansion(
     tmp_path, monkeypatch
 ):
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
 
     _hashing_config(monkeypatch)
     recorder = _RecordingLlm()
@@ -832,7 +838,7 @@ async def test_bad_arm_or_thresholds_are_rejected(tmp_path, monkeypatch):
 def test_analysis_counts_each_title_once(tmp_path):
     import json
 
-    from benchmark.analyze import dedupe_records
+    from crawlviz.benchmark.analyze import dedupe_records
 
     graph = {
         "seed": "A",
@@ -867,7 +873,7 @@ async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet(
     import asyncio
     from types import SimpleNamespace
 
-    from benchmark.runner import _QuietQueue
+    from crawlviz.benchmark.runner import _QuietQueue
 
     queue, quiet = _QuietQueue(), {"now": False}
     queue.gate = lambda: quiet["now"]
@@ -883,7 +889,7 @@ async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet(
 def test_merge_writes_graded_labels_the_rubric_hash_and_a_derived_relevant(tmp_path, monkeypatch):
     import json
 
-    from benchmark import FrozenGraph, label_graph
+    from crawlviz.benchmark import FrozenGraph, label_graph
 
     graph = FrozenGraph(
         seed="A",
@@ -906,7 +912,7 @@ def test_merge_writes_graded_labels_the_rubric_hash_and_a_derived_relevant(tmp_p
 
 
 def _audit_graph(n=120):
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     pages = {}
     for i in range(n):
@@ -925,7 +931,7 @@ def test_audit_sample_is_stratified_blind_and_seeded(tmp_path):
     import csv
     import json
 
-    from benchmark import audit
+    from crawlviz.benchmark import audit
 
     graph = _audit_graph()
     path = tmp_path / "g.json"
@@ -955,7 +961,7 @@ def test_audit_sample_is_stratified_blind_and_seeded(tmp_path):
 
 
 def test_audit_kappa_and_reweighting():
-    from benchmark import audit
+    from crawlviz.benchmark import audit
 
     perfect = [(0, 0), (1, 1), (2, 2), (0, 0)]
     assert audit.kappa(perfect) == 1.0 and audit.agreement(perfect) == 1.0
@@ -974,7 +980,7 @@ def test_audit_kappa_and_reweighting():
 def test_audit_score_with_two_annotators(tmp_path, capsys):
     import json
 
-    from benchmark import audit
+    from crawlviz.benchmark import audit
 
     items = {
         str(i): {"page": f"P{i}", "stratum": "uniform", "judge_label": i % 3} for i in range(1, 31)
@@ -994,7 +1000,7 @@ def test_audit_score_with_two_annotators(tmp_path, capsys):
 
 
 async def test_cache_key_separates_graph_prompt_version_provider_and_model(tmp_path):
-    from benchmark.llm_cache import CachedLlm
+    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.llm import LlmContext
 
     class Inner:
@@ -1021,7 +1027,7 @@ async def test_cache_key_separates_graph_prompt_version_provider_and_model(tmp_p
 
 
 async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost():
-    from benchmark import FrozenGraph, graph as graph_module
+    from crawlviz.benchmark import FrozenGraph, graph as graph_module
 
     def build():
         return FrozenGraph(
@@ -1058,9 +1064,9 @@ async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost():
 async def test_every_result_carries_a_manifest(tmp_path):
     import json
 
-    from benchmark import synthetic_graph
-    from benchmark.provenance import manifest
-    from benchmark.results import RunRecord, load_records
+    from crawlviz.benchmark import synthetic_graph
+    from crawlviz.benchmark.provenance import manifest
+    from crawlviz.benchmark.results import RunRecord, load_records
 
     graph = synthetic_graph(n_pages=60, seed=1)
     path = tmp_path / "g.json"
@@ -1101,8 +1107,8 @@ async def test_every_result_carries_a_manifest(tmp_path):
 
 
 def test_graph_stats_counts_depths_labels_and_absent_links():
-    from benchmark import FrozenGraph
-    from benchmark.graph_stats import stats, to_tex
+    from crawlviz.benchmark import FrozenGraph
+    from crawlviz.benchmark.graph_stats import stats, to_tex
 
     def link(to):
         return {"to": to, "anchor": to}
@@ -1129,7 +1135,7 @@ def test_graph_stats_counts_depths_labels_and_absent_links():
 
 
 def _record(policy, rep, labels, graph="g.json", valid=True, status="completed", **kw):
-    from benchmark.results import RunRecord
+    from crawlviz.benchmark.results import RunRecord
 
     return RunRecord(
         graph=graph,
@@ -1147,7 +1153,7 @@ def _record(policy, rep, labels, graph="g.json", valid=True, status="completed",
 def test_analyze_metrics_on_known_runs(tmp_path):
     import math
 
-    from benchmark import analyze
+    from crawlviz.benchmark import analyze
 
     labels = [2, 0, 1, 0]
     assert analyze.harvest_at(labels, 4) == 0.5
@@ -1200,7 +1206,7 @@ def test_analyze_metrics_on_known_runs(tmp_path):
 
 
 def test_failed_replay_does_not_overwrite_the_live_record(tmp_path):
-    from benchmark.results import ResultSink, load_records
+    from crawlviz.benchmark.results import ResultSink, load_records
 
     sink = ResultSink(tmp_path)
     sink.add(_record("cascade", 0, [1, 2]))
@@ -1216,7 +1222,7 @@ def test_failed_replay_does_not_overwrite_the_live_record(tmp_path):
     ]
     live = [r for r in recs if not r.replay]
     assert len(live) == 1 and live[0].llm_replayed == 0  # the live record is intact
-    from benchmark import analyze
+    from crawlviz.benchmark import analyze
 
     assert list(analyze.by_policy(recs)["cascade"]) == live  # replays are not extra samples
     assert analyze.validity_counts(recs) == {"cascade": {"valid": 1, "invalid": 0, "early": 0}}
@@ -1226,8 +1232,8 @@ def test_analyze_main_writes_every_table(tmp_path, monkeypatch, capsys):
     import json
     import sys
 
-    from benchmark import analyze
-    from benchmark.results import ResultSink
+    from crawlviz.benchmark import analyze
+    from crawlviz.benchmark.results import ResultSink
 
     (tmp_path / "g.json").write_text(
         json.dumps(
@@ -1292,7 +1298,7 @@ def test_analyze_main_writes_every_table(tmp_path, monkeypatch, capsys):
 
 
 def test_grading_problems_flag_ungraded_and_sparse_graphs():
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     def graph(labels):
         return FrozenGraph(
@@ -1312,7 +1318,7 @@ def test_grading_problems_flag_ungraded_and_sparse_graphs():
 def test_audit_sample_refuses_a_graph_without_judge_labels(tmp_path):
     import pytest
 
-    from benchmark import FrozenGraph, audit
+    from crawlviz.benchmark import FrozenGraph, audit
 
     path = tmp_path / "g.json"
     FrozenGraph(
@@ -1329,12 +1335,12 @@ def test_cli_refuses_an_ungraded_graph_before_running_anything(tmp_path):
     import subprocess
     import sys
 
-    from benchmark import FrozenGraph
+    from crawlviz.benchmark import FrozenGraph
 
     path = tmp_path / "g.json"
     FrozenGraph(seed="a", pages={"a": {"relevant": True, "links": []}}).save(path)
     run = subprocess.run(
-        [sys.executable, "-m", "benchmark", "--graph", str(path), "--budget", "1"],
+        [sys.executable, "-m", "crawlviz.benchmark", "--graph", str(path), "--budget", "1"],
         capture_output=True,
         text=True,
         timeout=60,
@@ -1343,7 +1349,7 @@ def test_cli_refuses_an_ungraded_graph_before_running_anything(tmp_path):
 
 
 def test_label_log_is_per_graph(tmp_path):
-    from benchmark import label_graph
+    from crawlviz.benchmark import label_graph
 
     assert label_graph.labels_path(tmp_path / "isi.json") == tmp_path / "isi_labels.jsonl"
 
@@ -1363,7 +1369,7 @@ async def _label_with_judge(tmp_path, monkeypatch, judge=None, client=None):
 
     Without a judge the real one runs, against an LLM that never gives a usable answer.
     """
-    from benchmark import FrozenGraph, label_graph
+    from crawlviz.benchmark import FrozenGraph, label_graph
 
     graph = FrozenGraph(
         seed="a",
@@ -1393,7 +1399,7 @@ async def _label_with_judge(tmp_path, monkeypatch, judge=None, client=None):
 
 
 async def test_label_graph_stops_after_consecutive_failed_batches(tmp_path, monkeypatch):
-    from benchmark import label_graph
+    from crawlviz.benchmark import label_graph
 
     calls = []
 
@@ -1406,7 +1412,7 @@ async def test_label_graph_stops_after_consecutive_failed_batches(tmp_path, monk
 
 
 async def test_a_provider_timeout_counts_as_a_failed_batch(tmp_path, monkeypatch, capsys):
-    from benchmark import label_graph
+    from crawlviz.benchmark import label_graph
 
     # aiohttp's total timeout raises a plain TimeoutError, which is not a ClientError.
     calls = []
@@ -1482,7 +1488,7 @@ def _error_quoting_the_key():
 async def test_a_failed_label_batch_prints_the_error_class_and_status_never_the_key(
     tmp_path, monkeypatch, capsys, make_error, summary
 ):
-    from benchmark import label_graph
+    from crawlviz.benchmark import label_graph
 
     # The label job's output is the benchmark job log, which the UI shows.
     async def failing_judge(llm, rows):
@@ -1502,7 +1508,7 @@ async def test_a_failed_label_batch_prints_the_error_class_and_status_never_the_
 
 
 async def test_a_batch_the_judge_cannot_label_is_reported_by_name(tmp_path, monkeypatch, capsys):
-    from benchmark import label_graph
+    from crawlviz.benchmark import label_graph
 
     # The failure line shows only the error class, so the class has to say what went wrong.
     await _label_with_judge(tmp_path, monkeypatch)
@@ -1513,7 +1519,7 @@ async def test_a_batch_the_judge_cannot_label_is_reported_by_name(tmp_path, monk
 def test_audit_form_carries_only_the_tsv_columns_and_escapes_script_text(tmp_path):
     import json
 
-    from benchmark import audit
+    from crawlviz.benchmark import audit
 
     tsv = tmp_path / "a.tsv"
     tsv.write_text("id\ttitle\texcerpt\thuman_label\n1\tA </script> B\tx <!-- y\t\n2\tC\tz\t\n")
@@ -1529,7 +1535,7 @@ def test_audit_form_carries_only_the_tsv_columns_and_escapes_script_text(tmp_pat
 
 @pytest.mark.parametrize("topic", ["", "   ", "--- / ()", "\n"])
 def test_a_topic_without_a_word_is_refused(topic):
-    from benchmark.runner import require_topic
+    from crawlviz.benchmark.runner import require_topic
 
     with pytest.raises(ValueError, match="has no word in it"):
         require_topic(topic)
@@ -1537,19 +1543,19 @@ def test_a_topic_without_a_word_is_refused(topic):
 
 @pytest.mark.parametrize("topic", ["diabetes", "ISI (tunisia / ariana)", "école", "x"])
 def test_a_topic_with_a_word_is_accepted(topic):
-    from benchmark.runner import require_topic
+    from crawlviz.benchmark.runner import require_topic
 
     require_topic(topic)
 
 
 def test_an_empty_topic_runs_only_when_the_caller_allows_it():
-    from benchmark.runner import require_topic
+    from crawlviz.benchmark.runner import require_topic
 
     require_topic("", allow_empty=True)
 
 
 async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_path):
-    from benchmark.runner import run_cascade
+    from crawlviz.benchmark.runner import run_cascade
 
     graph = synthetic_graph(n_pages=10, seed=1)
     assert graph.topic == ""
@@ -1569,7 +1575,7 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
 
 
 async def test_benchmark_handlers_leave_retries_to_the_benchmark(tmp_path, monkeypatch):
-    from benchmark import llm_cache
+    from crawlviz.benchmark import llm_cache
     from crawlviz.llm import LlmHandler
 
     class NoKeys:

@@ -1,6 +1,6 @@
 """A crawl on a frozen graph, run offline, with everything a pin compares recorded.
 
-The crawl is ``benchmark.runner.run_cascade``: the production pipelines, the
+The crawl is ``crawlviz.benchmark.runner.run_cascade``: the production pipelines, the
 real ``NLPService`` and ``ScoringService``, lockstep so the visit order does not
 depend on timing. Only the outside world is replaced:
 
@@ -26,9 +26,8 @@ from pin_doubles import RecordingLlm, ScriptedLlm
 from pin_observer import PinObserver
 from pin_paths import REPO_ROOT
 
-from benchmark import runner
-from benchmark.graph import FrozenGraph
-from benchmark.llm_cache import CachedLlm
+from crawlviz.benchmark import FrozenGraph, runner
+from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.config import runtime_config
 
 PIN_RANDOM_SEED = 0

@@ -15,8 +15,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from benchmark import POLICIES
 from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR, ROOT
+from crawlviz.benchmark import POLICIES
 from crawlviz.config import TEMPLATES_DIR
 from crawlviz.shared import load_json, redact_bounded_text, save_json
 from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
@@ -96,9 +96,9 @@ RUN_FLAGS: FlagSpecs = {
 ANALYZE_FLAGS: FlagSpecs = {"k": int, "test_k": int, "ndcg": bool, "no_dedupe": bool}
 LABEL_FLAGS: FlagSpecs = {"graph": _graph_arg, "merge": bool}
 JOBS: dict[str, tuple[str, FlagSpecs]] = {
-    "run": ("benchmark", RUN_FLAGS),
-    "analyze": ("benchmark.analyze", ANALYZE_FLAGS),
-    "label": ("benchmark.label_graph", LABEL_FLAGS),
+    "run": ("crawlviz.benchmark", RUN_FLAGS),
+    "analyze": ("crawlviz.benchmark.analyze", ANALYZE_FLAGS),
+    "label": ("crawlviz.benchmark.label_graph", LABEL_FLAGS),
 }
 
 

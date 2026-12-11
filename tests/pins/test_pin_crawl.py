@@ -8,7 +8,7 @@ from golden_files import render_lines
 from pin_crawl import run_pin_crawl
 from synthetic_site import build_site
 
-from benchmark.graph import FrozenGraph
+from crawlviz.benchmark import FrozenGraph
 
 TOPIC = "diabetes insulin"
 BRANCHES = 3

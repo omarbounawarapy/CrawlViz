@@ -3,7 +3,7 @@
 A script is a JSON file in the package folder ``scripts/`` named after the blueprint it serves
 (``offline_demo_long.json`` serves the blueprint ``offline_demo_long.json``). It holds:
 
-* ``site``: the size of a synthetic site (``benchmark.graph.synthetic_graph``);
+* ``site``: the size of a synthetic site (``crawlviz.benchmark.graph.synthetic_graph``);
 * ``rate_limit_episodes``: when the site starts answering 429 Too Many Requests, and how
   many requests it turns away before it recovers;
 * ``config``: settings that slow the crawl and shrink its LLM call budget so it runs out,
@@ -22,7 +22,8 @@ import aiohttp
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from yarl import URL
 
-from benchmark.graph import GENERIC_TERMS, TOPIC_TERMS, FrozenGraph, GraphFetcher, synthetic_graph
+from crawlviz.benchmark import FrozenGraph, synthetic_graph
+from crawlviz.benchmark.graph import GENERIC_TERMS, TOPIC_TERMS, GraphFetcher
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.config.settings_store import deep_merge, diff
 

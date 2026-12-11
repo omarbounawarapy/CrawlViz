@@ -20,10 +20,10 @@ ALLOWED = [
 
 REFUSED = [
     # Outputs that would overwrite code, settings or secrets inside the project.
-    ("run", {"llm_cache": "benchmark/policies.py"}),
+    ("run", {"llm_cache": "src/crawlviz/benchmark/policies.py"}),
     ("run", {"runs_file": "main.py"}),
     ("run", {"runs_file": "keys.json"}),
-    ("run", {"save_sequences": "benchmark/runner.py"}),
+    ("run", {"save_sequences": "src/crawlviz/benchmark/runner.py"}),
     ("run", {"save_sequences": "src/crawlviz/config/config.py"}),
     ("run", {"results_dir": "benchmark"}),
     ("run", {"results_dir": "core"}),

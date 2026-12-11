@@ -1,6 +1,6 @@
 """A crawl through the real ``Crawler``, run offline, with what a pin compares recorded.
 
-``pin_crawl`` pins the cascade through ``benchmark.runner``; this module pins the
+``pin_crawl`` pins the cascade through ``crawlviz.benchmark.runner``; this module pins the
 composition root (``src/crawlviz/crawl/crawler.py``, ``src/crawlviz/crawl/stages.py``).
 The same blueprint
 (``templates/offline_demo.json``) is crawled the way ``CRAWLVIZ_OFFLINE=1`` does

@@ -4,7 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from benchmark.graph import FrozenGraph, GraphFetcher
+from crawlviz.benchmark import FrozenGraph
+from crawlviz.benchmark.graph import GraphFetcher
 from crawlviz.config import BASE_DIR
 from crawlviz.config.runtime_config import RuntimeConfig
 

@@ -15,7 +15,14 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from benchmark.analyze import (
+from crawlviz.api.benchmark_audit_score import audit_result, labels_of
+from crawlviz.api.benchmark_graph_view import seed_subgraph
+from crawlviz.api.benchmark_jobs import router as jobs_router
+from crawlviz.api.benchmark_json import nan_to_none
+from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
+from crawlviz.api.benchmark_protocol import read_protocol
+from crawlviz.benchmark import FrozenGraph
+from crawlviz.benchmark.analyze import (
     by_policy,
     dedupe_records,
     efficiency,
@@ -23,15 +30,8 @@ from benchmark.analyze import (
     mean_ci,
     validity_counts,
 )
-from benchmark.graph import FrozenGraph
-from benchmark.graph_stats import stats as graph_stats
-from benchmark.results import RunRecord
-from crawlviz.api.benchmark_audit_score import audit_result, labels_of
-from crawlviz.api.benchmark_graph_view import seed_subgraph
-from crawlviz.api.benchmark_jobs import router as jobs_router
-from crawlviz.api.benchmark_json import nan_to_none
-from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
-from crawlviz.api.benchmark_protocol import read_protocol
+from crawlviz.benchmark.graph_stats import stats as graph_stats
+from crawlviz.benchmark.results import RunRecord
 
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])
 router.include_router(jobs_router)
@@ -271,7 +271,7 @@ def _audit_paths(annotator: str) -> Path:
 def _audit_rows(annotator: str = "1") -> list[dict]:
     path = DATA_DIR / "audit.tsv"
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="no audit sample; run `benchmark.audit sample`")
+        raise HTTPException(status_code=404, detail="no audit sample; run `crawlviz.benchmark.audit sample`")
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     return rows[:SECOND_ANNOTATOR_ITEMS] if annotator == "2" else rows

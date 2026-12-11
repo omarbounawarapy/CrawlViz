@@ -161,7 +161,7 @@ def test_estimate_comes_from_recorded_runs(client):
 
 
 def test_expected_results_counts_baselines_and_the_arm():
-    from benchmark import POLICIES
+    from crawlviz.benchmark import POLICIES
 
     assert jobs.expected_results("run", {"reps": 2}) == len(POLICIES) * 2
     assert jobs.expected_results("run", {"reps": 2, "cascade": True}) == len(POLICIES) * 2 + 2

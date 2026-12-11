@@ -1,6 +1,6 @@
 import asyncio
 
-from benchmark.llm_cache import CachedLlm
+from crawlviz.benchmark.llm_cache import CachedLlm
 
 
 class _Ctx:

@@ -59,7 +59,7 @@ async def test_job_log_masks_secrets_from_subprocess_output(
     last_job_file = tmp_path / "analysis" / "last_job.json"
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", last_job_file)
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     job.proc = _Process(_leaky_lines())  # type: ignore[assignment]
 
     await benchmark_jobs._pump(job)
@@ -81,7 +81,7 @@ async def test_job_log_cuts_a_very_long_line_before_masking_it(
 ) -> None:
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", tmp_path / "analysis" / "last_job.json")
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     job.proc = _Process(["before", (filler * LONG_LINE_CHARS)[:LONG_LINE_CHARS], "after"])  # type: ignore[assignment]
 
     started = time.perf_counter()
@@ -100,7 +100,7 @@ async def test_job_log_keeps_a_line_at_the_limit_whole(
 ) -> None:
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", tmp_path / "analysis" / "last_job.json")
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     line = "x" * benchmark_jobs.MAX_LOG_LINE_CHARS
     job.proc = _Process([line])  # type: ignore[assignment]
 
@@ -117,7 +117,7 @@ async def test_job_log_survives_a_line_over_the_stream_reader_limit(
 ) -> None:
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", tmp_path / "analysis" / "last_job.json")
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     too_long = "y" * (STREAM_READER_LIMIT_BYTES + 1)
     job.proc = _Process(["before", too_long, "after", "after the second"])  # type: ignore[assignment]
 
@@ -136,7 +136,7 @@ async def test_job_log_cuts_a_long_line_that_arrives_in_chunks_and_has_no_final_
 ) -> None:
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", tmp_path / "analysis" / "last_job.json")
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     process = _Process([])
     job.proc = process  # type: ignore[assignment]
     reader = asyncio.StreamReader()
@@ -163,7 +163,7 @@ async def test_job_leaves_running_state_when_its_output_cannot_be_read(
 ) -> None:
     monkeypatch.setattr(benchmark_jobs, "LAST_JOB_FILE", tmp_path / "analysis" / "last_job.json")
     monkeypatch.setattr(benchmark_jobs, "RESULTS_DIR", tmp_path / "results")
-    job = benchmark_jobs._Job("judge", ["python", "-m", "benchmark"], {})
+    job = benchmark_jobs._Job("judge", ["python", "-m", "crawlviz.benchmark"], {})
     process = _Process([])
     process.stdout = _BrokenStream()  # type: ignore[assignment]
     job.proc = process  # type: ignore[assignment]

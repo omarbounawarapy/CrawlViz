@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from benchmark import judge as judge_module
+from crawlviz.benchmark import judge as judge_module
 from crawlviz.llm import LlmContext
 
 ROWS = [

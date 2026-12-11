@@ -9,9 +9,9 @@ from pin_crawl import use_hashing_embeddings
 from pin_doubles import RecordingLlm, ScriptedLlm
 from pin_paths import REPO_ROOT
 
-from benchmark import FrozenGraph, run_policy, synthetic_graph
-from benchmark.llm_cache import CachedLlm
-from benchmark.runner import RunResult, run_cascade
+from crawlviz.benchmark import FrozenGraph, RunResult, run_policy, synthetic_graph
+from crawlviz.benchmark.llm_cache import CachedLlm
+from crawlviz.benchmark.runner import run_cascade
 from crawlviz.events import RequestStartedEvent, StorageNodeUpdatedEvent
 
 BLUEPRINT = REPO_ROOT / "templates" / "isi.json"
