@@ -3,6 +3,7 @@
 Other areas import from `crawlviz.scoring`, never from a module inside it (ARCH-2).
 """
 
+from .display_scale import DISPLAY_MAX, SCORE_DISPLAY_FACTORS, ScoreKind, to_display
 from .results_mapper import ResultMapper
 from .score_stage import ScoreStage
 from .scoring_context import ScoringContext
@@ -21,6 +22,7 @@ from .settings import (
 )
 
 __all__ = [
+    "DISPLAY_MAX",
     "HIGH_SCORE_LLM_FRACTION",
     "HIGH_SCORE_RANDOM_FRACTION",
     "LOW_SCORE_SAMPLE_FRACTION",
@@ -31,8 +33,11 @@ __all__ = [
     "NLP_LOW_SCORE_THRESHOLD",
     "NLP_PERCENTILE_BUCKETING",
     "PERCENTILE_MIN_LINKS",
+    "SCORE_DISPLAY_FACTORS",
     "ResultMapper",
+    "ScoreKind",
     "ScoreStage",
     "ScoringContext",
     "ScoringService",
+    "to_display",
 ]
