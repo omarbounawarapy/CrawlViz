@@ -7,9 +7,6 @@ never ``audit_filled.tsv``) and whatever the whitelisted CLIs themselves write.
 """
 
 import csv
-import json
-import math
-import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
@@ -17,21 +14,26 @@ from pydantic import BaseModel
 
 from crawlviz.api.benchmark_jobs import router as jobs_router
 from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
-from crawlviz.benchmark import FrozenGraph
-from crawlviz.benchmark.analyze import (
-    by_policy,
-    dedupe_records,
-    efficiency,
-    harvest_at,
-    mean_ci,
-    validity_counts,
+from crawlviz.benchmark import (
+    ExperimentFileError,
+    FrozenGraph,
+    RunRecord,
+    audit_result,
+    data_file,
+    graph_names,
+    graph_overview,
+    graph_stats,
+    harvest_curves,
+    labels_of,
+    load_graph,
+    load_named_records,
+    load_record,
+    page_view,
+    read_protocol,
+    run_summary,
+    seed_subgraph,
+    token_estimate,
 )
-from crawlviz.benchmark.audit_score import audit_result, labels_of
-from crawlviz.benchmark.graph_stats import stats as graph_stats
-from crawlviz.benchmark.graph_view import seed_subgraph
-from crawlviz.benchmark.json_values import nan_to_none
-from crawlviz.benchmark.protocol_summary import read_protocol
-from crawlviz.benchmark.results import RunRecord
 
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])
 router.include_router(jobs_router)
@@ -39,99 +41,34 @@ router.include_router(jobs_router)
 PROTOCOL_FILE = BENCH_DIR / "PROTOCOL.md"
 
 
-def _file(name: str, suffix: str) -> Path:
-    """A file directly inside benchmark/data, by plain name."""
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or not name.endswith(suffix):
-        raise HTTPException(status_code=422, detail=f"bad file name: {name!r}")
-    return DATA_DIR / name
-
-
-# ── graphs ───────────────────────────────────────────────────────────────────
-
-_graph_cache: dict[str, tuple[float, FrozenGraph]] = {}
-
-
 def _graph(name: str) -> FrozenGraph:
-    path = _file(name, ".json")
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail=f"graph {name!r} not found")
-    mtime = path.stat().st_mtime
-    hit = _graph_cache.get(name)
-    if hit and hit[0] == mtime:
-        return hit[1]
-    graph = FrozenGraph.load(path)
-    _graph_cache[name] = (mtime, graph)
-    return graph
+    try:
+        return load_graph(data_file(DATA_DIR, name, ".json"))
+    except ExperimentFileError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=f"graph {name!r} not found") from exc
 
 
-def _graph_names() -> list[str]:
-    """Graph files that carry pages (the raw scrape and caches are not graphs)."""
-    out = []
-    for p in sorted(DATA_DIR.glob("*.json")):
-        try:
-            with p.open("rb") as f:
-                head = f.read(65536)
-        except OSError:
-            continue
-        if b'"pages"' in head:
-            out.append(p.name)
-    return out
-
-
-# ── runs ─────────────────────────────────────────────────────────────────────
-
-
-def _records() -> list[tuple[str, RunRecord]]:
-    out = []
-    for p in sorted(RESULTS_DIR.glob("*.json")):
-        try:
-            out.append((p.stem, RunRecord.from_json(json.loads(p.read_text()))))
-        except (OSError, ValueError, TypeError):
-            continue
-    return out
-
-
-def _summary(name: str, r: RunRecord) -> dict:
-    found = sum(1 for v in r.labels if v >= 1)
-    return {
-        "name": name,
-        "graph": r.graph,
-        "policy": r.policy,
-        "rep": r.rep,
-        "budget": r.budget,
-        "valid": r.valid,
-        "status": r.status,
-        "replay": r.replay,
-        "fetched": len(r.sequence),
-        "found": found,
-        "found_label2": sum(1 for v in r.labels if v == 2),
-        "harvest30": harvest_at(r.labels, 30) if r.labels else None,
-        "input_tokens": r.input_tokens,
-        "output_tokens": r.output_tokens,
-        "llm_calls": r.llm_calls,
-        "llm_replayed": r.llm_replayed,
-        "wall_seconds": r.wall_seconds,
-        "replay_misses": r.replay_misses,
-        "problems": r.problems,
-        "short": len(r.sequence) < 0.9 * r.budget if r.budget else False,
-    }
+def _records() -> list[RunRecord]:
+    return [record for _, record in load_named_records(RESULTS_DIR)]
 
 
 @router.get("/runs")
 def list_runs():
-    return [_summary(n, r) for n, r in _records()]
+    return [run_summary(n, r) for n, r in load_named_records(RESULTS_DIR)]
 
 
 @router.get("/runs/{name}")
 def get_run(name: str):
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
-        raise HTTPException(status_code=422, detail="bad run name")
-    path = RESULTS_DIR / f"{name}.json"
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="run not found")
-    record = RunRecord.from_json(json.loads(path.read_text()))
+    try:
+        record = load_record(RESULTS_DIR, name)
+    except ExperimentFileError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="run not found") from exc
     return {
-        **_summary(name, record),
+        **run_summary(name, record),
         "sequence": record.sequence,
         "labels": record.labels,
         "manifest": record.manifest,
@@ -145,60 +82,19 @@ def get_curves(
     max_k: int = Query(100, ge=1, le=500),
     budget: int | None = None,
 ):
-    records = [r for _, r in _records() if budget is None or r.budget == budget]
-    records = dedupe_records(records, DATA_DIR)
-    groups = by_policy(records)
-    series = {}
-    # No curve beyond the longest run: past it the value is a constant, not a measurement.
-    max_k = min(max_k, max((len(r.sequence) for runs in groups.values() for r in runs), default=1))
-    for policy, runs in groups.items():
-        points = []
-        for k in range(1, max_k + 1):
-            mean, ci = mean_ci([harvest_at(r.labels, k, min_grade) for r in runs])
-            points.append({"k": k, "mean": nan_to_none(mean), "ci95": nan_to_none(ci)})
-        eff = [efficiency(r) for r in runs]
-
-        def avg(vals):
-            vals = [v for v in vals if not math.isnan(v) and not math.isinf(v)]
-            return sum(vals) / len(vals) if vals else None
-
-        series[policy] = {
-            "runs": len(runs),
-            "points": points,
-            "short": sum(1 for r in runs if r.budget and len(r.sequence) < 0.9 * r.budget),
-            "tokens": sum(r.input_tokens + r.output_tokens for r in runs) / len(runs),
-            "rel_per_call": avg([e[0] for e in eff]),
-            "rel_per_1k_tokens": avg([e[1] for e in eff]),
-        }
-    return {"min_grade": min_grade, "series": series, "validity": validity_counts(records)}
-
-
-# ── overview and graph ───────────────────────────────────────────────────────
+    records = [r for r in _records() if budget is None or r.budget == budget]
+    return harvest_curves(records, DATA_DIR, min_grade, max_k)
 
 
 @router.get("/overview")
 def overview():
     graphs = {}
-    for name in _graph_names():
+    for name in graph_names(DATA_DIR):
         try:
-            s = graph_stats(_graph(name))
+            stats = graph_stats(_graph(name))
         except Exception:  # unreadable or half-written graph file
             continue
-        graphs[name] = {
-            **{
-                k: s[k]
-                for k in (
-                    "pages",
-                    "edges",
-                    "absent_links",
-                    "reachable",
-                    "out_degree",
-                    "labels",
-                    "relevant_unreachable",
-                )
-            },
-            "depth": [{"depth": d, **row} for d, row in s["relevant_per_depth"].items()],
-        }
+        graphs[name] = graph_overview(stats)
     key = DATA_DIR / "audit_key.json"
     return {
         "protocol": read_protocol(PROTOCOL_FILE),
@@ -220,40 +116,16 @@ def get_graph(
 
 @router.get("/page")
 def get_page(name: str, graph: str = "isi.json"):
-    g = _graph(graph)
-    page = g.pages.get(name)
+    page = page_view(_graph(graph), name)
     if page is None:
         raise HTTPException(status_code=404, detail="page not in graph")
-    return {
-        "id": name,
-        "title": page.get("title"),
-        "label": g.label(name),
-        "text": (page.get("text") or "")[:3000],
-        "links": page["links"][:60],
-    }
+    return page
 
 
 @router.get("/estimate")
 def estimate(budget: int = Query(50, ge=1)):
     """Tokens per fetched page of each recorded LLM arm, from the result files (none if never run)."""
-    per: dict[str, list[float]] = {}
-    for _, r in _records():
-        tokens = r.input_tokens + r.output_tokens
-        if r.replay or not r.valid or not r.sequence or not tokens:
-            continue
-        arm = "cascade" if r.policy.startswith("cascade") else r.policy
-        per.setdefault(arm, []).append(tokens / len(r.sequence))
-    return {
-        "budget": budget,
-        "arms": {
-            arm: {
-                "tokens_per_page": sum(v) / len(v),
-                "runs": len(v),
-                "tokens_for_budget": sum(v) / len(v) * budget,
-            }
-            for arm, v in per.items()
-        },
-    }
+    return token_estimate(_records(), budget)
 
 
 # ── audit annotation ─────────────────────────────────────────────────────────

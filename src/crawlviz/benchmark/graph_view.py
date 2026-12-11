@@ -3,7 +3,7 @@
 from collections import deque
 from typing import Any
 
-from crawlviz.benchmark import FrozenGraph
+from crawlviz.benchmark.graph import FrozenGraph
 
 
 def _breadth_first_tree(graph: FrozenGraph) -> tuple[dict[str, int], dict[str, str | None]]:
