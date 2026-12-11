@@ -1,7 +1,6 @@
 """Logging is set up where the app and a crawl start (OBS-1), and keys never reach it (SEC-3)."""
 
 import asyncio
-import importlib
 import json
 import logging
 from collections.abc import Iterator
@@ -13,6 +12,7 @@ from fastapi.testclient import TestClient
 import main
 from crawlviz.api import config_support
 from crawlviz.api.session_token import get_session_token
+from crawlviz.app import create_app
 from crawlviz.config import RuntimePaths
 from crawlviz.config.paths import KEYS_FILE_NAME
 from crawlviz.crawl import BootStrapper, Crawler
@@ -91,7 +91,7 @@ def test_adding_a_key_through_the_api_registers_it(
 def test_the_app_redacts_its_session_token_and_logs_json(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    importlib.reload(main)
+    create_app()
     assert redact_secrets(f"sent {get_session_token()}") == f"sent {REDACTED}"
     logging.getLogger("uvicorn.error").info("up")
     assert json.loads(capsys.readouterr().err.splitlines()[-1])["message"] == "up"

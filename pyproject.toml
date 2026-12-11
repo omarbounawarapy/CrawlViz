@@ -19,6 +19,9 @@ dependencies = [
     "websockets>=12.0",
 ]
 
+[project.scripts]
+crawlviz-api = "crawlviz.app.cli:main"
+
 # torch from the CPU-only index on Linux and Windows: crawls embed on the CPU, and the default
 # wheels pull about 2 GB of CUDA libraries.
 [[tool.uv.index]]
@@ -302,6 +305,7 @@ root_packages = [
 name = "Backend layers import downwards only"
 type = "layers"
 layers = [
+    "crawlviz.app",
     "crawlviz.api",
     "crawlviz.offline",
     "benchmark",
