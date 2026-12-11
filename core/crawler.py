@@ -29,12 +29,12 @@ from crawlviz.events import Fetcher, LlmSender, StatusReporter
 from crawlviz.nlp import NLPService
 from crawlviz.scoring import ScoringService
 from crawlviz.telemetry import StatusBoard
-from ui_bridge.event_recorder import RecordingGateway
+from crawlviz.runs import RecordingGateway
 
 from core.boot_strapper import BootStrapper
 from core.event_broker import EventBroker
 from core.live_settings import LiveSettingsApplier
-from core.run_manifest import RunManifestWriter
+from crawlviz.runs import RunManifestWriter
 from core.stages import (
     STAGES,
     StageInputs,

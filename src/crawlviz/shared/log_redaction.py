@@ -9,7 +9,8 @@ Two layers, because a secret reaches a log in two ways:
   an ``Authorization: Bearer ...`` header, and ``key=...``, ``token: ...`` or ``password=...``
   pairs such as the ``?key=`` query some providers put in the URL.
 
-`REDACTED` is the one placeholder shared with the run manifest (``core/manifest_redaction.py``).
+`REDACTED` is the one placeholder shared with the run manifest
+(``src/crawlviz/runs/manifest_redaction.py``).
 """
 
 import re

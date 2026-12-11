@@ -3,8 +3,8 @@ import json
 
 from config.paths import RuntimePaths
 from core.crawler import Crawler
+from crawlviz.runs import EventRecorder, RecordingGateway
 from tests.test_event_wiring import FAKE_BLUEPRINT
-from ui_bridge.event_recorder import EventRecorder, RecordingGateway
 
 
 class _Gateway:

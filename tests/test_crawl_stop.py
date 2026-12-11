@@ -18,10 +18,10 @@ from config.paths import RuntimePaths
 from config.runtime_config import default_runtime_config
 from core.crawler import Crawler
 from crawlviz.nlp import BufferManager, SpaceUpdater
+from crawlviz.runs import EventRecorder
 from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway
 from routes import run as run_routes
 from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
-from ui_bridge.event_recorder import EventRecorder
 
 STARTUP_WAIT_SECONDS = 10
 FINISH_WAIT_SECONDS = 15

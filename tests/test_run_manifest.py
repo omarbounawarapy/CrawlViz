@@ -5,9 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from config.runtime_config import default_runtime_config
-from core.run_manifest import RunManifestWriter
 from crawlviz.contracts import load_run_manifest
-from ui_bridge.event_recorder import EventRecorder
+from crawlviz.runs import EventRecorder, RunManifestWriter
 
 
 def _write_manifest(run_dir: Path) -> dict[str, Any]:

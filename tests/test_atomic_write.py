@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from crawlviz.nlp import SpaceStore
+from crawlviz.runs import EventRecorder
 from crawlviz.shared import atomic_open, write_text_atomic
-from ui_bridge.event_recorder import EventRecorder
 
 
 def test_write_text_atomic_replaces_the_file_and_leaves_no_temp(tmp_path: Path) -> None:

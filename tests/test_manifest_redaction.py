@@ -1,4 +1,4 @@
-from core.manifest_redaction import redact_manifest
+from crawlviz.runs import redact_manifest
 from crawlviz.shared import REDACTED
 
 
