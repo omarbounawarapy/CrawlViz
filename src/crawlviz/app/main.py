@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from crawlviz.api.benchmark import router as benchmark_router
 from crawlviz.api.config import router as config_router
+from crawlviz.api.crawls import router as crawls_router
 from crawlviz.api.error_handlers import install_error_handlers
 from crawlviz.api.health import router as health_router
 from crawlviz.api.request_guards import RequestGuardMiddleware
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
         health_router,
         templates_router,
         run_router,
+        crawls_router,
         validation_router,
         config_router,
         benchmark_router,

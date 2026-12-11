@@ -1,0 +1,102 @@
+"""``/api/v2`` crawl routes: the crawl's status, starting a crawl and stopping it.
+
+Each route parses the request, calls the crawl launcher or the crawl controller, and maps
+the result. Errors are `CrawlvizError` subclasses, which the app's error handler turns into
+the one error reply (ADR 12). Each ``operation_id`` is the name of the UI client function.
+"""
+
+from http import HTTPStatus
+
+from fastapi import APIRouter
+
+from crawlviz.api import current_crawl
+from crawlviz.api.api_versions import API_V2_PREFIX
+from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
+from crawlviz.api.schemas import (
+    CrawlFailure,
+    CrawlOutcomeReply,
+    ErrorReply,
+    LlmCallsSnapshot,
+    QueueDepth,
+    StartCrawlReply,
+    StartCrawlRequest,
+    StatusReply,
+    StopCrawlReply,
+)
+from crawlviz.crawl import CrawlOutcome
+
+router = APIRouter(prefix=API_V2_PREFIX, tags=["crawls"])
+
+ERROR_REPLIES: dict[int | str, dict[str, object]] = {
+    status: {"model": ErrorReply}
+    for status in (
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+    )
+}
+
+
+def _outcome_reply(outcome: CrawlOutcome | None) -> CrawlOutcomeReply | None:
+    if outcome is None:
+        return None
+    failure = (
+        CrawlFailure(error_type=outcome.error_type, message=outcome.message)
+        if outcome.state == "failed" and outcome.error_type and outcome.message
+        else None
+    )
+    return CrawlOutcomeReply(state=outcome.state, failure=failure)
+
+
+@router.get("/status", response_model=StatusReply, operation_id="fetchStatus")
+def fetch_status() -> StatusReply:
+    """The crawl's state, id and status board; while it runs, its LLM call budget and the
+    items waiting in each stage's queue; once it ended, how it ended."""
+    status = current_crawl.controller.status()
+    queues = status.queues
+    return StatusReply(
+        state=status.state,
+        crawl_id=status.crawl_id,
+        board=status.board,
+        llm_calls=(
+            LlmCallsSnapshot.model_validate(status.llm_calls)
+            if status.llm_calls is not None
+            else None
+        ),
+        queues=(
+            {key: QueueDepth.model_validate(depth) for key, depth in queues.items()}
+            if queues is not None
+            else None
+        ),
+        outcome=_outcome_reply(status.last_outcome),
+    )
+
+
+@router.post(
+    "/crawls",
+    response_model=StartCrawlReply,
+    status_code=HTTPStatus.ACCEPTED,
+    operation_id="startCrawl",
+    responses=ERROR_REPLIES,
+)
+async def start_crawl(body: StartCrawlRequest) -> StartCrawlReply:
+    """Check the request and start the crawl; the reply names the new crawl."""
+    controller = current_crawl.controller
+    request = CrawlRequest(body.blueprint_file, body.overrides, body.seed)
+    crawl_id = launch_crawl(controller, await prepare_crawl(controller, request))
+    return StartCrawlReply(crawl_id=crawl_id)
+
+
+@router.post(
+    "/crawls/{crawl_id}/stop",
+    response_model=StopCrawlReply,
+    status_code=HTTPStatus.ACCEPTED,
+    operation_id="stopCrawl",
+    responses=ERROR_REPLIES,
+)
+async def stop_crawl(crawl_id: str) -> StopCrawlReply:
+    """Begin stopping the running crawl; the status then reads stopping, then stopped.
+    Async because the stop is a task on the event loop."""
+    current_crawl.controller.begin_stop(crawl_id)
+    return StopCrawlReply(crawl_id=crawl_id)
