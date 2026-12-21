@@ -162,12 +162,35 @@ def _read_presets() -> dict[str, dict[str, Any]]:
         logger.warning("the saved presets file %s is not a JSON object", _presets_file())
         return {}
     try:
-        return load_presets_document(data)
+        presets = load_presets_document(data)
     except (SchemaVersionError, StoredFormatError) as exc:
         # Listing nothing here would let the next save overwrite a file this build cannot read.
         raise HTTPException(
             status_code=500, detail=f"{exc} The saved presets file is {_presets_file()}."
         ) from exc
+    _clean_preset_endpoints(presets)
+    return presets
+
+
+def _clean_preset_endpoints(presets: dict[str, dict[str, Any]]) -> None:
+    """Drop a credential a preset saved by an older build holds in an endpoint, in place, and
+    write the file back so the key leaves the disk too."""
+    cleaned = [
+        name
+        for name, values in presets.items()
+        if isinstance(values, dict) and store.drop_endpoint_credentials(values)
+    ]
+    if not cleaned:
+        return
+    logger.warning(
+        "Dropped the credential from a stored endpoint in preset(s) %r; keep the key in the "
+        "keys store, not in the endpoint URL.",
+        cleaned,
+    )
+    try:
+        save_json(_presets_file(), dump_presets_document(presets), sort_keys=True)
+    except OSError:
+        logger.exception("Could not rewrite the cleaned presets file; it still holds a credential.")
 
 
 def _check_preset_name(name: str) -> None:

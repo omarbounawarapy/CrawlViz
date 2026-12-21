@@ -149,9 +149,10 @@ def validation_errors(exc: ValidationError) -> list[dict[str, Any]]:
     ]
 
 
-def _drop_endpoint_credentials(stored: dict) -> list[str]:
+def drop_endpoint_credentials(stored: dict) -> list[str]:
     """Strip user info and credential-like queries from each stored provider endpoint, in
-    place. Returns the names of the providers that were changed."""
+    place. Returns the names of the providers that were changed. Used for the settings file
+    and for each saved preset."""
     providers = stored.get("providers")
     endpoints = providers.get("endpoints") if isinstance(providers, dict) else None
     if not isinstance(endpoints, dict):
@@ -201,7 +202,7 @@ def read_stored(path: Path) -> dict:
             f"{exc} The file is {path}. To start over instead, reset the settings from "
             "the Config page, which replaces it with the defaults."
         ) from exc
-    cleaned = _drop_endpoint_credentials(stored)
+    cleaned = drop_endpoint_credentials(stored)
     if cleaned:
         logger.warning(
             "Dropped the credential from the stored endpoint of provider(s) %r; "

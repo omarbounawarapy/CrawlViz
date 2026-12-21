@@ -93,3 +93,23 @@ def test_an_unreadable_presets_file_still_lists_no_presets(
 ) -> None:
     _presets_file(paths).write_text("{oops", encoding="utf-8")
     assert client.get("/config/presets").json()["user"] == {}
+
+
+FAKE_KEY = "FAKEKEY-0123456789"
+
+
+def test_a_saved_preset_with_a_key_in_an_endpoint_is_cleaned_before_it_is_listed(
+    client: TestClient, paths: RuntimePaths
+) -> None:
+    leaky = {"providers": {"endpoints": {"openai": f"https://api.example/v1?key={FAKE_KEY}"}}}
+    _presets_file(paths).write_text(
+        json.dumps({"schema_version": 2, "presets": {"old": leaky}}), encoding="utf-8"
+    )
+
+    listed = client.get("/config/presets")
+
+    assert FAKE_KEY not in listed.text
+    assert listed.json()["user"]["old"]["providers"]["endpoints"]["openai"] == (
+        "https://api.example/v1"
+    )
+    assert FAKE_KEY not in _presets_file(paths).read_text(encoding="utf-8")
