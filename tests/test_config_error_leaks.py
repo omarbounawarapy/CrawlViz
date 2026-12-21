@@ -32,7 +32,9 @@ def test_a_refused_endpoint_is_not_echoed_in_the_422_body(client: TestClient) ->
     response = client.put("/config", json=REFUSED_VALUES)
 
     assert response.status_code == 422
-    assert "openai endpoint must not contain" in response.text
+    problem = response.json()["detail"]["errors"][0]
+    assert problem["path"] == "providers.endpoints.openai"
+    assert "endpoint must not contain" in problem["message"]
     assert FAKE_KEY not in response.text
     assert "hunter2" not in response.text
 

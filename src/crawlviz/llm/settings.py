@@ -3,7 +3,9 @@
 `crawlviz.config` composes them into `RuntimeConfig` (ADR 7).
 """
 
-from pydantic import ConfigDict, model_validator
+from typing import Annotated
+
+from pydantic import AfterValidator, ConfigDict, model_validator
 
 from crawlviz.llm.endpoints import default_llm_endpoints
 from crawlviz.llm.prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, STRATEGIES
@@ -103,6 +105,28 @@ class PromptsConfig(ConfigSection):
         return self
 
 
+def _known_provider(name: str) -> str:
+    if name not in LLM_DEFAULT_ENDPOINTS:
+        raise ValueError(f"Unknown LLM provider: {name}.")
+    return name
+
+
+def _usable_endpoint(url: str) -> str:
+    # Checked per entry, so a refusal is reported at providers.endpoints.<name>.
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("The endpoint must start with http:// or https://.")
+    if url_carries_credentials(url):
+        raise ValueError(
+            "The endpoint must not contain a user name, password or key. "
+            "Remove it from the URL and add the key to the keys store instead."
+        )
+    return url
+
+
+ProviderName = Annotated[str, AfterValidator(_known_provider)]
+EndpointUrl = Annotated[str, AfterValidator(_usable_endpoint)]
+
+
 class ProvidersConfig(ConfigSection):
     """Request URL per LLM provider (endpoints.py). Point a
     provider at any compatible server; Gemini takes a base URL."""
@@ -110,7 +134,7 @@ class ProvidersConfig(ConfigSection):
     # A refused URL must not be echoed back in the error text.
     model_config = ConfigDict(hide_input_in_errors=True)
 
-    endpoints: dict[str, str] = settings_field(
+    endpoints: dict[ProviderName, EndpointUrl] = settings_field(
         dict(LLM_DEFAULT_ENDPOINTS),
         "Request URL used for each provider.",
         "Providers",
@@ -120,17 +144,3 @@ class ProvidersConfig(ConfigSection):
             "compatible one."
         ),
     )
-
-    @model_validator(mode="after")
-    def _valid(self) -> "ProvidersConfig":
-        for name, url in self.endpoints.items():
-            if name not in LLM_DEFAULT_ENDPOINTS:
-                raise ValueError(f"Unknown LLM provider: {name}.")
-            if not url.startswith(("http://", "https://")):
-                raise ValueError(f"The {name} endpoint must start with http:// or https://.")
-            if url_carries_credentials(url):
-                raise ValueError(
-                    f"The {name} endpoint must not contain a user name, password or key. "
-                    "Remove it from the URL and add the key to the keys store instead."
-                )
-        return self

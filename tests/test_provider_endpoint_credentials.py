@@ -4,6 +4,7 @@ must not hold a credential. Keys belong in the keys store (SEC-3)."""
 import pytest
 from pydantic import ValidationError
 
+from crawlviz.api.config_support import validation_errors
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.llm import ProvidersConfig
 
@@ -44,3 +45,21 @@ def test_an_endpoint_without_a_credential_is_accepted() -> None:
     config = ProvidersConfig(endpoints={"openai": "http://localhost:11434/v1/chat?model=llama"})
 
     assert config.endpoints["openai"].startswith("http://localhost")
+
+
+@pytest.mark.parametrize(
+    ("endpoints", "path"),
+    [
+        ({"openai": "ftp://api.example/v1"}, "providers.endpoints.openai"),
+        ({"openai": f"https://api.example/v1?key={FAKE_KEY}"}, "providers.endpoints.openai"),
+        ({"nosuchprovider": "https://api.example/v1"}, "providers.endpoints.nosuchprovider"),
+    ],
+)
+def test_a_refused_endpoint_is_reported_at_its_own_field(
+    endpoints: dict[str, str], path: str
+) -> None:
+    # The config form highlights the field a 422 names, so the path must reach the provider.
+    with pytest.raises(ValidationError) as caught:
+        RuntimeConfig.model_validate({"providers": {"endpoints": endpoints}})
+
+    assert [error["path"] for error in validation_errors(caught.value)] == [path]

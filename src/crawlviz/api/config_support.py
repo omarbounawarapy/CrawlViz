@@ -24,6 +24,10 @@ def get_paths() -> RuntimePaths:
     return default_runtime_paths()
 
 
+# The last location part pydantic gives an error raised by a dict key's validator.
+DICT_KEY_LOCATION = "[key]"
+
+
 def validation_errors(exc: ValidationError | RequestValidationError) -> list[dict[str, Any]]:
     """Field path and message per error. The submitted value and the pydantic docs URL are
     never requested, so a refused key or endpoint cannot travel in the 422 body.
@@ -36,7 +40,8 @@ def validation_errors(exc: ValidationError | RequestValidationError) -> list[dic
         errors = exc.errors(include_input=False, include_url=False)
     return [
         {
-            "path": ".".join(str(p) for p in e["loc"]),
+            # pydantic marks a refused dict key with "[key]"; the path names the entry.
+            "path": ".".join(str(p) for p in e["loc"] if p != DICT_KEY_LOCATION),
             "message": EXTRA_KEY_MESSAGE if e.get("type") == "extra_forbidden" else e["msg"],
         }
         for e in errors
