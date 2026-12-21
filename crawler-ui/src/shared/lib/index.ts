@@ -4,6 +4,7 @@ export {
   currentLocale,
   formatCost,
   formatCount,
+  formatDateTime,
   formatDecimal,
   formatDuration,
   formatPercent,
@@ -16,3 +17,4 @@ export {
   type ScoreScales,
 } from "./format";
 export { describeStageFailure, type StageFailure, type StageFailureText } from "./stageErrors";
+export { svgNumber } from "./svgPath";

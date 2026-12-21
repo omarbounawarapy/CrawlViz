@@ -3,6 +3,7 @@ import {
   MISSING,
   formatCost,
   formatCount,
+  formatDateTime,
   formatDecimal,
   formatDuration,
   formatPercent,
@@ -53,6 +54,14 @@ describe("format in English", () => {
     expect(formatScore("nlp", 0.42, SCALES)).toBe("42");
     expect(formatScore("llm", 73, SCALES)).toBe("73");
     expect(formatScore("priority", 1.4, SCALES)).toBe("100");
+  });
+
+  it("shows a date and time in the reader's own time zone", () => {
+    const shown = formatDateTime("2026-10-01T10:00:00Z");
+    expect(shown).toMatch(/2026/);
+    expect(shown).toMatch(/Oct/);
+    expect(formatDateTime("not a date")).toBe(MISSING);
+    expect(formatDateTime(null)).toBe(MISSING);
   });
 
   it("shows a missing value as a dash", () => {

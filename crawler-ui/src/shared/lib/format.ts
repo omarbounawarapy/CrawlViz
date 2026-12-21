@@ -90,6 +90,22 @@ export function formatTimestamp(timestamp: string | number | Date | null | undef
   return new Date(timestamp).toISOString().slice(ISO_TIME_START, ISO_TIME_END);
 }
 
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** A date and time for people, in their locale and time zone: "Oct 1, 2026, 12:00 PM". */
+export function formatDateTime(value: string | number | Date | null | undefined): string {
+  if (value == null || value === "") return MISSING;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return MISSING;
+  const locale = currentLocale();
+  let format = dateTimeFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+    dateTimeFormats.set(locale, format);
+  }
+  return format.format(date);
+}
+
 const RELATIVE_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400],
   ["hour", 3_600],
