@@ -5,6 +5,7 @@ The tool reads the repository through git, so these tests build a small reposito
 """
 
 import ast
+import fnmatch
 import subprocess
 import sys
 from pathlib import Path
@@ -157,9 +158,7 @@ class TestPythonTestsFor:
 
         assert selected_tests(repo, "src/app/mod.py") == ["tests/test_app.py"]
 
-    def test_a_relative_import_under_src_resolves_without_the_src_folder(
-        self, repo: Path
-    ) -> None:
+    def test_a_relative_import_under_src_resolves_without_the_src_folder(self, repo: Path) -> None:
         write(repo, "src/app/__init__.py")
         write(repo, "src/app/low.py")
         write(repo, "src/app/high.py", "from . import low\n")
@@ -405,10 +404,19 @@ class TestTouchesMethod:
             "src/crawlviz/llm/prompts.py",
             "src/crawlviz/crawl/crawler.py",
             "src/crawlviz/crawl/event_broker.py",
+            "src/crawlviz/benchmark/runner.py",
         ],
     )
     def test_method_files_are_detected(self, repo: Path, relative: str) -> None:
         assert tool.touches_method(self.paths(repo, relative))
+
+    def test_every_entry_of_the_method_list_names_files_that_exist(self) -> None:
+        tracked = subprocess.run(
+            ["git", "ls-files"], cwd=tool.ROOT, capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+
+        for pattern in tool.METHOD_FILES:
+            assert any(fnmatch.fnmatchcase(name, pattern) for name in tracked), pattern
 
     def test_every_literal_entry_of_the_method_list_is_detected(self, repo: Path) -> None:
         literal = [pattern for pattern in tool.METHOD_FILES if "*" not in pattern]

@@ -57,8 +57,9 @@ METHOD_FILES = (
     "prompts/**",
     "src/crawlviz/priority/**",
     "src/crawlviz/scoring/**",
-    "src/crawlviz/rank/**",
     "src/crawlviz/nlp/**",
+    # The frozen-graph benchmark: judges, labeller, runner and analysis.
+    "src/crawlviz/benchmark/**",
 )
 UI_SUFFIXES = {".js", ".jsx", ".ts", ".tsx"}
 
