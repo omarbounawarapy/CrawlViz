@@ -218,7 +218,10 @@ def check_python(python_files: list[Path], tooling_changed: bool) -> bool:
     relative = [str(path.relative_to(ROOT)) for path in python_files if path.exists()]
     ok = True
     if relative or tooling_changed:
-        ok = run([*PYTHON_M, "ruff", "check", *([] if tooling_changed else relative)], ROOT)
+        targets = [] if tooling_changed else relative
+        ok = run([*PYTHON_M, "ruff", "check", *targets], ROOT)
+        # make lint checks the format too; checking it here catches a format diff before commit.
+        ok &= run([*PYTHON_M, "ruff", "format", "--check", *targets], ROOT)
     # mypy follows imports, so a change anywhere can break another module: always whole.
     ok &= run([*PYTHON_M, "mypy"], ROOT)
     tests = [] if tooling_changed else python_tests_for(python_files)

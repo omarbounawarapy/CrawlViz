@@ -476,6 +476,14 @@ class TestCheckPython:
             "tests/test_mod.py",
         ]
 
+    def test_the_format_is_checked_on_the_same_files(self, repo: Path, runs: RecordedRuns) -> None:
+        mod = write(repo, "pkg/mod.py")
+
+        tool.check_python([mod], tooling_changed=False)
+
+        commands = [command for command, _cwd, _accepted in runs.commands]
+        assert [*PYTHON_M, "ruff", "format", "--check", "pkg/mod.py"] in commands
+
     def test_pytest_exit_code_for_no_collected_tests_is_accepted(
         self, repo: Path, runs: RecordedRuns
     ) -> None:
@@ -502,7 +510,7 @@ class TestCheckPython:
 
         assert tool.check_python([lonely], tooling_changed=False)
 
-        assert runs.tools_run() == ["ruff", "mypy"]
+        assert runs.tools_run() == ["ruff", "ruff", "mypy"]
 
     def test_a_failing_linter_fails_the_check_but_the_rest_still_run(
         self, repo: Path, monkeypatch: pytest.MonkeyPatch
@@ -512,7 +520,7 @@ class TestCheckPython:
         lonely = write(repo, "pkg/lonely.py")
 
         assert not tool.check_python([lonely], tooling_changed=False)
-        assert failing.tools_run() == ["ruff", "mypy"]
+        assert failing.tools_run() == ["ruff", "ruff", "mypy"]
 
 
 class TestMain:
