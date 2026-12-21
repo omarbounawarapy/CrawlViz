@@ -5,6 +5,7 @@ import useReducedMotion from "./useReducedMotion";
 import { FEATURES, priorityParts, rank, topFiveSummary, weightTotal } from "./strategyModel";
 import sample from "./sampleData.json";
 import { Button, nextChoice } from "../../common";
+import { formatDecimal } from "../../../shared/lib";
 
 const theme = getTheme();
 const { text, background } = theme.colors;
@@ -224,7 +225,7 @@ export default function StrategyCards({ priority, defaults, defaultStrategy, onC
                 height="16"
                 role="img"
                 style={{ width: `min(${BAR_W}px, 42%)`, flexShrink: 0 }}
-                aria-label={`Priority ${r.total.toFixed(1)}: ${segs.map((g) => `${g.key === "llm" ? "LLM score" : g.key.replace(/_/g, " ")} ${g.value.toFixed(2)}`).join(", ")}`}
+                aria-label={`Priority ${formatDecimal(r.total, 1)}: ${segs.map((g) => `${g.key === "llm" ? "LLM score" : g.key.replace(/_/g, " ")} ${formatDecimal(g.value, 2)}`).join(", ")}`}
               >
                 {segs.map((g) => {
                   const w = (g.value / scale) * BAR_W;
@@ -248,7 +249,7 @@ export default function StrategyCards({ priority, defaults, defaultStrategy, onC
                 aria-hidden="true"
                 style={{ fontSize: 13, color: text.secondary, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
               >
-                {r.total.toFixed(1)}
+                {formatDecimal(r.total, 1)}
               </span>
             </li>
           );
@@ -273,7 +274,7 @@ export default function StrategyCards({ priority, defaults, defaultStrategy, onC
           }}
         >
           <span>0</span>
-          <span>{scale.toFixed(1)} (longest bar)</span>
+          <span>{formatDecimal(scale, 1)} (longest bar)</span>
         </span>
       </div>
       <ul
@@ -304,8 +305,8 @@ export default function StrategyCards({ priority, defaults, defaultStrategy, onC
           Weights of the {active} strategy
         </summary>
         <p style={{ fontSize: 13, color: text.secondary, margin: "0 0 6px", maxWidth: "60ch" }}>
-          The weights add up to {weightTotal(weights).toFixed(2)}. They are not divided by that total, so a bigger total
-          lifts the NLP part of every link's priority; the NLP share above scales it.
+          The weights add up to {formatDecimal(weightTotal(weights), 2)}. They are not divided by that total, so a
+          bigger total lifts the NLP part of every link's priority; the NLP share above scales it.
         </p>
         {[...keys, "depth_penalty"].map((k) => {
           const v = weights[k] ?? 0;
@@ -342,7 +343,7 @@ export default function StrategyCards({ priority, defaults, defaultStrategy, onC
                 aria-hidden="true"
                 style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: text.secondary }}
               >
-                {v.toFixed(2)}
+                {formatDecimal(v, 2)}
               </span>
             </div>
           );

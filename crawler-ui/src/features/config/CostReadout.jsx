@@ -2,12 +2,13 @@ import { useMemo, useState } from "react";
 import { getTheme } from "../../theme";
 import { llmCost } from "./costModel";
 import { NumberField } from "../../shared/ui";
+import { formatCount, formatDecimal } from "../../shared/lib";
 import sample from "./explainers/sampleData.json";
 
 const theme = getTheme();
 const { text } = theme.colors;
 
-const n = (v) => Math.round(v).toLocaleString("en-US");
+const n = (v) => formatCount(v);
 
 /**
  * The LLM cost of the cascade settings: one example page, and a crawl of 100 pages like it.
@@ -34,7 +35,7 @@ export default function CostReadout({ cascade, nlp, llm, prompts, priced = false
       <p style={{ margin: 0, color: text.secondary, fontSize: 13 }}>
         {c.cap === null
           ? `No call cap. A crawl of 100 pages like this one makes about ${n(crawlCalls)} calls and about ${n(crawlTokens)} tokens` +
-            (dollars !== null ? `, about $${dollars.toFixed(2)} at the price you typed.` : ".")
+            (dollars !== null ? `, about $${formatDecimal(dollars, 2)} at the price you typed.` : ".")
           : `Call cap ${n(c.cap)} per crawl, enough for about ${n(c.pagesWithinCap ?? 0)} pages like this one. Past the cap the rest is scored on NLP alone.`}
       </p>
       {priced && (

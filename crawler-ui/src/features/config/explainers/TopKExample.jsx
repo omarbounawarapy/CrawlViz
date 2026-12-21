@@ -3,6 +3,7 @@ import { getTheme } from "../../../theme";
 import ExplainerFrame from "./ExplainerFrame";
 import { clusterAngles, linkContext, topKMean } from "./topkModel";
 import sample from "./sampleData.json";
+import { formatDecimal } from "../../../shared/lib";
 
 const theme = getTheme();
 const { text } = theme.colors;
@@ -10,7 +11,7 @@ const R = 78;
 // Cluster inks keep 3:1 on the card; each dot also carries its cluster's letter (WCAG 1.4.1).
 const PALETTE = ["#0f1b2d", "#56657a", "#707d90", "#33435a"];
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const f2 = (v) => v.toFixed(2);
+const f2 = (v) => formatDecimal(v, 2);
 
 /** `target_top_k`: which reference vectors count towards a link's topic similarity. */
 export function TopKExample({ k }) {
