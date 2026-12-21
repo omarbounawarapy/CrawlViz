@@ -4,7 +4,7 @@ from pathlib import Path
 
 from crawlviz.extract import MAX_REGEX_INPUT_CHARS, TransformStage
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "wikiMD.json"
+TEMPLATE = Path(__file__).resolve().parents[2] / "templates" / "wikiMD.json"
 
 
 def test_wikimd_transforms_are_applied():
