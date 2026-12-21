@@ -8,6 +8,28 @@ import defaults from "./features/config/fixtures/defaults.json";
 
 configure({ asyncUtilTimeout: 8000 });
 
+// The run feature calls the API through its own module.
+vi.mock("./features/run/api", () => {
+  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  return {
+    fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
+    fetchTemplate: ok({
+      content: {
+        blueprint_id: "wiki",
+        id: "run_1",
+        target_topic: "Type 2 diabetes",
+        scoring: { strategy: "TOPICAL" },
+        stop_conditions: { max_nodes: 100 },
+        domains: {},
+        extraction: { fields: {} },
+      },
+    }),
+    fetchCrawlStatus: ok({ running: false, llm_calls: null }),
+    startCrawl: ok({}),
+    stopCrawl: ok({ stopped: true }),
+  };
+});
+
 vi.mock("./api/client", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {

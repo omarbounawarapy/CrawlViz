@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { fetchTemplates, fetchTemplate, runCrawl, stopCrawl, crawlStatus } from "../../api/client";
+import { useState, useCallback } from "react";
+import { startCrawl, stopCrawl } from "./api";
+import useRunPageData from "./useRunPageData";
 import { getTheme } from "../../theme";
 import { formatDuration } from "../../utils/formatters";
 import { crawlStatusWords } from "../crawl-session";
@@ -76,59 +77,10 @@ function SessionSummary({ state, metrics }) {
 }
 
 export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
-  const [templates, setTemplates] = useState([]);
-  const [selected, setSelected] = useState("");
-  const [blueprint, setBlueprint] = useState(null);
-  const [running, setRunning] = useState(false);
-  const [llmCalls, setLlmCalls] = useState(null);
+  const { templates, templatesError, selected, setSelected, blueprint, status, refetchStatus } = useRunPageData();
   const [msg, setMsg] = useState(null); // { ok, text }
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const poll = async () => {
-      try {
-        const s = await crawlStatus();
-        setRunning(s.running);
-        setLlmCalls(s.llm_calls ?? null);
-      } catch (err) {
-        console.warn("Status poll failed:", err);
-      }
-    };
-    poll();
-    const id = setInterval(poll, 3000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    fetchTemplates()
-      .then((d) => {
-        setTemplates(d.templates);
-        // Blueprints can hand over "run this one" through sessionStorage.
-        let wanted = null;
-        try {
-          wanted = sessionStorage.getItem("crawlviz.run.blueprint");
-          sessionStorage.removeItem("crawlviz.run.blueprint");
-        } catch {
-          /* storage unavailable */
-        }
-        if (d.templates.length > 0) setSelected(d.templates.includes(wanted) ? wanted : d.templates[0]);
-      })
-      .catch((e) => setMsg({ ok: false, text: e.message }));
-  }, []);
-
-  useEffect(() => {
-    if (!selected) {
-      setBlueprint(null);
-      return;
-    }
-    let cancelled = false;
-    fetchTemplate(selected)
-      .then((d) => !cancelled && setBlueprint(d.content ?? d))
-      .catch(() => !cancelled && setBlueprint(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [selected]);
+  const llmCalls = status?.llm_calls ?? null;
 
   const [overrides, setOverrides] = useState({});
   const onPatch = useCallback((p) => setOverrides(p), []);
@@ -138,8 +90,8 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
     setLoading(true);
     setMsg(null);
     try {
-      await runCrawl(selected, overrides);
-      setRunning(true);
+      await startCrawl(selected, overrides);
+      refetchStatus();
       setMsg({ ok: true, text: `Started "${selected}".` });
       if (onNavigate) setTimeout(() => onNavigate("graph"), 900);
     } catch (e) {
@@ -153,7 +105,7 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
     setLoading(true);
     try {
       const res = await stopCrawl();
-      setRunning(false);
+      refetchStatus();
       if (res.stopped) onUserStopped?.();
       setMsg({ ok: true, text: res.stopped ? "Crawl stopped." : "No active crawl." });
     } catch (e) {
@@ -164,7 +116,8 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
   };
 
   // The backend's own answer wins; the live stream covers the gap between polls.
-  const isRunning = running || state?.status === "RUNNING";
+  const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
+  const shownMsg = msg ?? (templatesError ? { ok: false, text: templatesError.message } : null);
   const blocked = loading || isRunning || !selected;
 
   return (
@@ -227,19 +180,19 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
         </button>
       </div>
 
-      {msg && (
+      {shownMsg && (
         <p
-          role={msg.ok ? "status" : "alert"}
+          role={shownMsg.ok ? "status" : "alert"}
           style={{
             fontSize: 14,
             marginTop: 12,
             fontWeight: 500,
-            color: msg.ok ? theme.colors.text.primary : theme.colors.accent.red,
+            color: shownMsg.ok ? theme.colors.text.primary : theme.colors.accent.red,
           }}
         >
-          {msg.ok
-            ? msg.text
-            : `${msg.text.replace(/[.!?]?\s*$/, ".")} Check that the backend is running (make dev-backend), then try again.`}
+          {shownMsg.ok
+            ? shownMsg.text
+            : `${shownMsg.text.replace(/[.!?]?\s*$/, ".")} Check that the backend is running (make dev-backend), then try again.`}
         </p>
       )}
 
