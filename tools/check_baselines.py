@@ -7,7 +7,9 @@ switched on; they may shrink but never grow. This script fails when:
   the merge base with main (a file renamed by any commit since then, followed through later
   renames, is not growth);
 * an entry is stale: the module is strict-clean without it, or ruff no longer reports that
-  code in that file (stale entries would silently hide future violations).
+  code in that file (stale entries would silently hide future violations);
+* the tracked Python files hold more inline ``# noqa`` or ``# type: ignore`` comments in
+  all than at the merge base.
 
 Used by `make check-baselines` and CI. The pure functions take in-memory inputs so tests
 can call them directly.
@@ -164,6 +166,53 @@ def _find_loosened_settings(
         if _holds_python(ROOT / entry)
     ]
     return problems
+
+
+# An inline comment that silences ruff or mypy for one line.
+SUPPRESSION_PATTERN = r"#\s*(noqa|type:\s*ignore)\b"
+
+
+def parse_suppression_counts(grep_output: str, revision: str | None = None) -> dict[str, int]:
+    """``{path: count}`` from ``git grep -c`` output, with or without a revision prefix."""
+    prefix = f"{revision}:" if revision else ""
+    counts: dict[str, int] = {}
+    for line in grep_output.splitlines():
+        path, _, count = line.removeprefix(prefix).rpartition(":")
+        if path and count.isdigit():
+            counts[path] = int(count)
+    return counts
+
+
+def find_more_suppressions(base: dict[str, int], current: dict[str, int]) -> list[str]:
+    """A problem when there are more inline suppressions in all than at the base.
+
+    The total is compared, not each file, so moving code between files is not growth.
+    """
+    base_total, current_total = sum(base.values()), sum(current.values())
+    if current_total <= base_total:
+        return []
+    grown = ", ".join(
+        f"{path} +{count - base.get(path, 0)}"
+        for path, count in sorted(current.items())
+        if count > base.get(path, 0)
+    )
+    return [
+        f"inline noqa or type: ignore comments grew from {base_total} to {current_total} "
+        f"({grown}); fix the finding instead of silencing it"
+    ]
+
+
+def collect_suppression_counts(revision: str | None = None) -> dict[str, int]:
+    """Inline suppressions per tracked Python file, at `revision` or in the work tree."""
+    args = ["grep", "-c", "-E", SUPPRESSION_PATTERN]
+    if revision:
+        args.append(revision)
+    result = subprocess.run(
+        ["git", *args, "--", "*.py"], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    if result.returncode not in SUCCESS_OR_FINDINGS:
+        raise RuntimeError(f"git grep failed: {result.stderr.strip()}")
+    return parse_suppression_counts(result.stdout, revision)
 
 
 def find_stale_ruff(
@@ -326,6 +375,9 @@ def main() -> int:
         problems = find_additions(base, current, read_renames(base_revision))
     else:
         print(f"check-baselines: {args.base} has no baselines yet; skipping the growth check")
+    problems += find_more_suppressions(
+        collect_suppression_counts(base_revision), collect_suppression_counts()
+    )
     if not args.skip_stale:
         globs = {key: codes for key, codes in current.ruff_codes.items() if is_glob(key)}
         existing = {path for path in current.ruff_codes if (ROOT / path).exists()}

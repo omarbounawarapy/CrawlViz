@@ -503,3 +503,25 @@ class TestRenameChains:
 
     def test_lines_that_are_not_renames_are_ignored(self) -> None:
         assert guard.chain_renames("M\tc.py\n\nA\td.py\n") == {}
+
+
+def test_inline_suppressions_are_counted_per_file_from_git_grep_output() -> None:
+    output = "abc123:src/a.py:2\nabc123:tests/b.py:1\n"
+
+    assert guard.parse_suppression_counts(output, revision="abc123") == {
+        "src/a.py": 2,
+        "tests/b.py": 1,
+    }
+    assert guard.parse_suppression_counts("src/a.py:3\n") == {"src/a.py": 3}
+
+
+def test_more_inline_suppressions_than_the_base_is_growth() -> None:
+    base = {"src/a.py": 1}
+
+    assert guard.find_more_suppressions(base, {"src/a.py": 1}) == []
+    assert guard.find_more_suppressions(base, {"src/a.py": 0, "src/c.py": 1}) == []
+    problems = guard.find_more_suppressions(base, {"src/a.py": 1, "src/c.py": 2})
+    assert problems == [
+        "inline noqa or type: ignore comments grew from 1 to 3 (src/c.py +2); "
+        "fix the finding instead of silencing it"
+    ]
