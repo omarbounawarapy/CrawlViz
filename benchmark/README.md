@@ -23,7 +23,7 @@ scoring finishes. That would make a live LLM run and its cached replay walk
 different pages. In lockstep (the default) a page is fetched only after the
 previous page's scoring, priority calculation and new frontier nodes have
 landed, and the scoring worker picks its next node only then too. Only state
-decides when the crawler moves on, never the clock. `tests/test_benchmark.py`
+decides when the crawler moves on, never the clock. `tests/benchmark/test_benchmark.py`
 checks that the visit order is identical under different and irregular
 scoring latencies.
 
