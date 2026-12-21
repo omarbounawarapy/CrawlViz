@@ -1,6 +1,7 @@
 """A refused settings value comes back to the browser in a 422 body, so the error list
 must hold the field path and a message, never the submitted value (SEC-3)."""
 
+import ast
 from pathlib import Path
 from typing import Any
 
@@ -72,3 +73,40 @@ def test_the_real_error_list_carries_no_input() -> None:
         RuntimeConfig.model_validate(REFUSED_VALUES["values"])
 
     assert FAKE_KEY not in str(config_support.validation_errors(caught.value))
+
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+
+
+def _errors_calls_that_keep_the_input() -> list[str]:
+    """``x.errors()`` calls in src that do not pass ``include_input=False``."""
+    found = []
+    for path in sorted(SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "errors"
+            ):
+                continue
+            keeps_input = not any(
+                kw.arg == "include_input"
+                and isinstance(kw.value, ast.Constant)
+                and kw.value.value is False
+                for kw in node.keywords
+            )
+            if keeps_input:
+                found.append(f"{path.relative_to(SRC)}:{node.lineno}")
+    return found
+
+
+# A RequestValidationError has no include_input option; its entries are copied field by field.
+ALLOWED_ERRORS_CALLS = {"crawlviz/api/config_support.py"}
+
+
+def test_every_validation_error_list_is_read_without_the_submitted_value() -> None:
+    # hide_input_in_errors only hides the value from str(error); errors() still returns it, and
+    # a value here can be an endpoint holding a key.
+    calls = _errors_calls_that_keep_the_input()
+    assert [call for call in calls if call.split(":")[0] not in ALLOWED_ERRORS_CALLS] == []

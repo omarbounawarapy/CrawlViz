@@ -287,6 +287,6 @@ def validate_blueprint(data: object) -> Blueprint:
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(str(p) for p in err['loc']) or '(root)'}: {err['msg']}"
-            for err in exc.errors()
+            for err in exc.errors(include_input=False, include_url=False)
         )
         raise BlueprintSchemaError(f"Invalid blueprint: {problems}") from exc

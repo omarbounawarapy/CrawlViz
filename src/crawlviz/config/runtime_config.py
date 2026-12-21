@@ -311,7 +311,9 @@ class RuntimeConfig(ConfigSection):
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
 
     model_config = ConfigDict(
-        hide_input_in_errors=True,  # a refused provider URL must not be echoed back
+        # A refused provider URL must not be echoed back. This hides it from str(error) only:
+        # errors() and json() still carry it unless called with include_input=False.
+        hide_input_in_errors=True,
         json_schema_extra={
             "ui_sections": [{"name": n, "help": h} for n, h in SECTION_GUIDE],
             "ui_glossary": GLOSSARY,

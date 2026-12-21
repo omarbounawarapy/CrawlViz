@@ -145,7 +145,7 @@ def validation_errors(exc: ValidationError) -> list[dict[str, Any]]:
             if problem["type"] == "extra_forbidden"
             else problem["msg"],
         }
-        for problem in exc.errors()
+        for problem in exc.errors(include_input=False, include_url=False)
     ]
 
 
