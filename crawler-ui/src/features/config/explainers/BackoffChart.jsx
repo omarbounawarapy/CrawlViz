@@ -3,6 +3,7 @@ import { getTheme } from "../../../theme";
 import ExplainerFrame from "./ExplainerFrame";
 import { scenario, summary, timeline } from "./backoffModel";
 import { Chip } from "../../common";
+import { svgNumber } from "../../../shared/lib";
 
 const theme = getTheme();
 const { text } = theme.colors;
@@ -22,7 +23,9 @@ function niceMax(v) {
 
 const STEP = 0.1,
   MAX_DELAY = 10;
-const roundStep = (v) => Number((Math.round(v / STEP) * STEP).toFixed(1));
+// Steps in one second: dividing by it, not multiplying by STEP, keeps 0.30000000000000004 out.
+const STEPS_PER_SECOND = Math.round(1 / STEP);
+const roundStep = (v) => Math.round(v / STEP) / STEPS_PER_SECOND;
 // Round up to a multiple of half a power of ten (20.2 becomes 25), so the axis top is not far off.
 const roundUp = (v) => {
   const step = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))) / 2;
@@ -107,7 +110,7 @@ function Panel({ top, points, field, max, tMax, label, handle }) {
   const inner = W - PAD.l - PAD.r;
   const x = (t) => PAD.l + (t / tMax) * inner;
   const y = (v) => top + PAD.t + PANEL_H - (v / max) * PANEL_H;
-  const d = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p[field]).toFixed(1)}`).join(" ");
+  const d = points.map((p, i) => `${i ? "L" : "M"}${svgNumber(x(p.t))} ${svgNumber(y(p[field]))}`).join(" ");
   const yTicks = [0, max / 2, max];
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * tMax);
   const hits = points.filter((p) => p.outcome === "429");

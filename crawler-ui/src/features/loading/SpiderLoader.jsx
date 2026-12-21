@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { svgNumber } from "../../shared/lib";
 import Spider from "./Spider";
 import "./loading.css";
 
@@ -30,11 +31,11 @@ function buildWeb() {
       const a = (i / SPOKES) * Math.PI * 2 - Math.PI / 2;
       const x = C + Math.cos(a) * rad;
       const y = C + Math.sin(a) * rad;
-      if (i === 0) d += `M${x.toFixed(1)} ${y.toFixed(1)}`;
+      if (i === 0) d += `M${svgNumber(x)} ${svgNumber(y)}`;
       else {
         const pa = ((i - 0.5) / SPOKES) * Math.PI * 2 - Math.PI / 2;
         const sag = rad * 0.965;
-        d += ` Q${(C + Math.cos(pa) * sag * 1.0).toFixed(1)} ${(C + Math.sin(pa) * sag).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+        d += ` Q${svgNumber(C + Math.cos(pa) * sag)} ${svgNumber(C + Math.sin(pa) * sag)} ${svgNumber(x)} ${svgNumber(y)}`;
       }
     }
     rings.push(d);
