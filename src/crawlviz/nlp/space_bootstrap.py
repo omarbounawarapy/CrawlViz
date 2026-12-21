@@ -20,9 +20,10 @@ from crawlviz.events import (
     EXP_SeedsGenerated,
     EXP_SpaceBootstrapped,
     EXP_Triggered,
+    LlmSender,
     TraceSink,
 )
-from crawlviz.llm import LlmHandler, Outcomes, parse_expansion_seeds
+from crawlviz.llm import Outcomes, parse_expansion_seeds
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine
 from crawlviz.nlp.expansion_context import ExpansionContext
 from crawlviz.nlp.expansion_prompt_builder import ExpansionPromptBuilder
@@ -61,7 +62,7 @@ class SpaceBootstrapper:
         self,
         blueprint_id: str,
         engine: BaseEmbeddingEngine,
-        llm_handler: LlmHandler,
+        llm_handler: LlmSender,
         # The blueprint's JSON section, as loaded.
         expansion_config: dict[str, Any],
         tracer: TraceSink | None = None,

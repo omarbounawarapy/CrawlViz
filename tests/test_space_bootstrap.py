@@ -38,7 +38,7 @@ def test_seeds_and_target_reach_the_space_before_bootstrap_is_reported() -> None
     bootstrapper = SpaceBootstrapper(
         "bp",
         HashingEmbeddingEngine(),
-        SeedLlm(),  # type: ignore[arg-type]
+        SeedLlm(),
         EXPANSION,
         tracer=RecordingTracer(log),
     )
@@ -66,7 +66,7 @@ def test_seed_keys_are_the_same_in_every_process() -> None:
     bootstrapper = SpaceBootstrapper(
         "bp",
         HashingEmbeddingEngine(),
-        SeedLlm(),  # type: ignore[arg-type]
+        SeedLlm(),
         EXPANSION,
     )
     asyncio.run(bootstrapper.build(TOPIC, lambda space, _target: adopted.update(space=space)))

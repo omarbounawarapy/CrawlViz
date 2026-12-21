@@ -3,8 +3,7 @@ from typing import Any
 
 import numpy as np
 
-from crawlviz.events import TraceSink
-from crawlviz.llm import LlmHandler
+from crawlviz.events import LlmSender, TraceSink
 from crawlviz.nlp.buffer_manager import BufferManager
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine, create_embedding_engine
 from crawlviz.nlp.link_features import FeatureSettings, LinkFeatureScorer
@@ -67,7 +66,7 @@ class NLPService:
         self,
         blueprint_id: str,
         target_topic: str,
-        llm_handler: LlmHandler,
+        llm_handler: LlmSender,
         expansion_config: dict[str, Any],
         embedding_backend: str = "sentence_transformers",
         model_name: str = "all-MiniLM-L6-v2",
