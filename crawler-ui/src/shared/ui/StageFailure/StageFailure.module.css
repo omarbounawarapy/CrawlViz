@@ -1,0 +1,25 @@
+/* A failure note: what happened in the error colour, then what to do, then the detail. */
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-family: var(--type-annotation-family);
+  font-size: var(--type-annotation-size);
+  line-height: var(--type-annotation-line-height);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-plum-error);
+}
+
+.advice {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.detail {
+  margin: 0;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}

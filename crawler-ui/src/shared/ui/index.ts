@@ -12,3 +12,4 @@ export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberTex
 export { Explain, type ExplainProps } from "./Term/Explain";
 export { GlossaryProvider, Term, type GlossaryProviderProps, type TermProps } from "./Term/Term";
 export type { GlossaryDefinitions } from "./Term/glossaryContext";
+export { StageFailure, type StageFailureProps } from "./StageFailure/StageFailure";

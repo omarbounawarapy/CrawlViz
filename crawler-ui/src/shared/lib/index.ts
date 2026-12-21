@@ -15,3 +15,4 @@ export {
   type ScoreKind,
   type ScoreScales,
 } from "./format";
+export { describeStageFailure, type StageFailure, type StageFailureText } from "./stageErrors";
