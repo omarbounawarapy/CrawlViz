@@ -326,7 +326,7 @@ lists those threats.
   changes the mode to 0600 and logs a warning; if chmod fails it logs an error saying to run
   `chmod 600` and carries on. Windows is skipped (known limitation, no ACL check). `save()`
   opens the temp file with 0600 and chmods it; `os.replace` keeps the mode. Tests:
-  `tests/test_key_manager_permissions.py`.
+  `tests/llm/test_key_manager_permissions.py`.
 - Still open (Low), being fixed: a failed `save()` leaves `keys.json.tmp` holding every key;
   `save()` reuses an existing temp file; `save()` does not fsync before the rename. Git now
   ignores `keys.json*`.
