@@ -64,6 +64,17 @@ def test_matching_records_pass_and_leave_the_file_alone(tmp_path: Path) -> None:
     assert path.stat().st_mtime_ns == stamp
 
 
+def test_update_keeps_a_file_whose_scores_moved_only_within_the_tolerance(tmp_path: Path) -> None:
+    path = tmp_path / "pin" / "kind.jsonl"
+    check_golden(path, [{"priority": 0.534522}], update=True)
+    golden = path.read_text(encoding="utf-8")
+
+    rewritten = check_golden(path, [{"priority": 0.534523}], update=True)
+
+    assert not rewritten
+    assert path.read_text(encoding="utf-8") == golden
+
+
 def test_update_creates_the_folder_and_rewrites_a_changed_file(tmp_path: Path) -> None:
     path = tmp_path / "pin" / "kind.jsonl"
 

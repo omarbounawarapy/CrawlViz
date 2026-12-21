@@ -91,7 +91,8 @@ method review.
 A failure lists the changed values by line and path, for example
 `line 69: record.nlp_breakdown.boilerplate_score: 0.534522 became 0.5346`,
 followed by the unified diff. Lines that differ only within the tolerance are
-left out of the diff. `--update-pins` still writes the run's rounded values.
+left out of the diff. `--update-pins` leaves a golden file alone when it matches within
+the tolerance; a file with a real change is rewritten whole, with the run's rounded values.
 
 ## Run
 

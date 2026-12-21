@@ -107,7 +107,9 @@ def check_golden(path: Path, records: Iterable[object], update: bool) -> bool:
     """Compare ``records`` with the golden file at ``path``.
 
     With ``update`` the file is rewritten instead (created with its folder if
-    needed) and the result says whether its content changed. Without it, a
+    needed) and the result says whether it was. A file that already matches, the
+    computed scores within ``FLOAT_TOLERANCE``, is left alone, so an update on
+    another numpy build does not churn the goldens. Without ``update``, a
     missing file or any difference raises ``AssertionError`` carrying a unified
     diff, and the result is always False.
     """
@@ -115,8 +117,10 @@ def check_golden(path: Path, records: Iterable[object], update: bool) -> bool:
     text = "".join(f"{line}\n" for line in lines)
     if update:
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists() and path.read_text(encoding="utf-8") == text:
-            return False
+        if path.exists():
+            expected = path.read_text(encoding="utf-8").splitlines()
+            if explain_difference(path.name, expected, lines) is None:
+                return False
         path.write_text(text, encoding="utf-8")
         return True
     if not path.exists():
