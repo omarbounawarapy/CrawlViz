@@ -5,6 +5,7 @@ import pytest
 
 from crawlviz.benchmark import POLICIES, run_policy, synthetic_graph
 from crawlviz.benchmark.graph import ABSENT_PAGE_MODES
+from crawlviz.offline import ScriptedLlm, candidate_urls
 
 
 @pytest.mark.slow
@@ -625,8 +626,6 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     import asyncio
     import json
     import random
-    import re
-    import zlib
     from pathlib import Path
 
     import crawlviz.config.runtime_config as rc
@@ -643,30 +642,14 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
 
     monkeypatch.setattr(rc, "default_runtime_config", hashing_config)
 
-    class FakeLlm:
+    class FakeLlm(ScriptedLlm):
+        """The offline double with a random delay, so concurrent calls finish out of order."""
+
         rng = random.Random(7)
 
-        async def send(self, ctx):
+        async def send(self, context):
             await asyncio.sleep(self.rng.random() * 0.03)
-            prompt = ctx.get_prompt()
-            match = re.search(r"CANDIDATES:\n(\[.*?\])\n", prompt, re.S)
-            if not match:
-                return {
-                    "target": "t",
-                    "descriptions": ["diabetes insulin glucose", "pancreas care"],
-                }
-            urls = [c["url"] for c in json.loads(match.group(1))]
-            return {
-                "results": [
-                    {
-                        "url": u,
-                        "score": zlib.crc32(u.encode()) % 100,
-                        "relevance_type": "direct",
-                        "expansions": [f"insulin {u}"] if zlib.crc32(u.encode()) % 5 == 0 else [],
-                    }
-                    for u in urls
-                ]
-            }
+            return await super().send(context)
 
     graph = synthetic_graph(n_pages=200, seed=4)
     graph.topic = "diabetes insulin"
@@ -717,13 +700,9 @@ class _RecordingLlm:
         self.batches: list[int] = []
 
     async def send(self, ctx):
-        import json
-        import re
-
-        match = re.search(r"CANDIDATES:\n(\[.*?\])\n", ctx.get_prompt(), re.S)
-        if not match:
+        urls = candidate_urls(ctx.get_prompt())
+        if urls is None:
             return {"target": "t", "descriptions": ["diabetes insulin glucose", "pancreas care"]}
-        urls = [c["url"] for c in json.loads(match.group(1))]
         self.batches.append(len(urls))
         return {
             "results": [

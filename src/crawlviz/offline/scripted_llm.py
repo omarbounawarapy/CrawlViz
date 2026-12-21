@@ -16,6 +16,14 @@ _CANDIDATES = re.compile(r"CANDIDATES:\n(\[.*?\])\n", re.DOTALL)
 _EXPANSION_DESCRIPTIONS = ["diabetes insulin glucose", "pancreas care"]
 
 
+def candidate_urls(prompt: str) -> list[str] | None:
+    """The URLs of a scoring prompt's candidate links, or None for any other prompt."""
+    match = _CANDIDATES.search(prompt)
+    if not match:
+        return None
+    return [candidate["url"] for candidate in json.loads(match.group(1))]
+
+
 class ScriptedLlm:
     """Answers expansion and scoring prompts from the prompt alone.
 
@@ -24,10 +32,9 @@ class ScriptedLlm:
     """
 
     async def send(self, context: LlmContext) -> dict[str, Any]:
-        match = _CANDIDATES.search(context.get_prompt())
-        if not match:
+        urls = candidate_urls(context.get_prompt())
+        if urls is None:
             return {"target": "pin topic", "descriptions": _EXPANSION_DESCRIPTIONS}
-        urls = [candidate["url"] for candidate in json.loads(match.group(1))]
         results = []
         for url in urls:
             checksum = zlib.crc32(url.encode())
