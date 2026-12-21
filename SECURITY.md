@@ -25,6 +25,16 @@ Include:
 - Open decision for Omar: denial of service from crawled content, such as oversized or compressed response bodies that exhaust the API process (threat T6 below). It is undecided whether this class is in scope. The threat model below treats it as in scope until he decides.
 - Issues that only manifest with a maliciously crafted `keys.json` that you would have to place there yourself (you already have local filesystem access). Blueprints are different: they can be written through the API without a token today (T2, T21, T22), so a hostile blueprint is in scope.
 
+## Files written by older versions
+
+Older versions could write a provider key into files on disk: an endpoint URL with the key
+in it, a run manifest that copied the whole settings, or trace and log lines with prompt or
+error text. Current versions refuse a key in an endpoint, drop one they find in the stored
+settings or a saved preset, and redact manifests, traces and logs. They do not rewrite
+recorded runs. If you recorded runs with an older version, delete them (`make clean-runs
+YES=1` removes `export/`, `logs/`, `debug/` and `.space_store/`) before you share the folder,
+and rotate any key that may have been written there.
+
 ## Response
 
 This is maintained by one person outside of full-time work, so there's no formal SLA. Reports will be acknowledged as soon as reasonably possible.
