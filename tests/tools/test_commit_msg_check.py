@@ -10,7 +10,7 @@ import pytest
 
 from tools.commit_msg_check import check_message, check_title
 
-CHECKER = Path(__file__).resolve().parents[1] / "tools" / "commit_msg_check.py"
+CHECKER = Path(__file__).resolve().parents[2] / "tools" / "commit_msg_check.py"
 
 
 @pytest.mark.parametrize(

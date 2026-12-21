@@ -3,7 +3,7 @@
 Writes crawler-ui/src/features/config/explainers/fixtures/python_cases.json
 from the real ScoreStage.bucket_links, priority strategies, the
 FetchStage backoff loop, DBSCAN and the link context extractor. The
-JS calculators are tested against that file; tests/test_explainer_fixtures.py
+JS calculators are tested against that file; tests/tools/test_explainer_fixtures.py
 fails when the committed file no longer matches what this script produces.
 
     .venv/bin/python -m tools.gen_explainer_fixtures

@@ -4,7 +4,7 @@ docs/glossary.md is where a term's meaning is decided (NAME-4). This script read
 table there with a "Say" and a "Meaning" column and writes the meanings, keyed by the
 lower-case term, to src/crawlviz/config/glossary_meanings.json. The settings page's hover
 definitions (crawlviz.config.settings_guide.GLOSSARY) take a term's text from that file,
-so the doc and the app cannot drift; tests/test_glossary.py fails when the committed file
+so the doc and the app cannot drift; tests/tools/test_glossary.py fails when the committed file
 no longer matches the doc.
 
     uv run python -m tools.gen_glossary

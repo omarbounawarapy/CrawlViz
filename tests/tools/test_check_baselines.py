@@ -76,7 +76,7 @@ class TestParseBaselines:
         assert parsed == baselines()
 
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 # Folders with Python that mypy does not check yet; the list may only shrink.
 UNCHECKED_PYTHON_FOLDERS: set[str] = set()
 

@@ -13,7 +13,7 @@ reader understands.
 
 The app reads these meanings from `src/crawlviz/config/glossary_meanings.json`, which
 `uv run python -m tools.gen_glossary` writes from the tables here; run it after editing a
-meaning, and `tests/test_glossary.py` fails until you do. Words that only the settings page
+meaning, and `tests/tools/test_glossary.py` fails until you do. Words that only the settings page
 explains, and this file does not define, live in `src/crawlviz/config/settings_guide.py`.
 
 ## Crawl setup

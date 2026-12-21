@@ -251,7 +251,7 @@ module = [
     "tests.test_document_text",
     "tests.test_event_recorder",
     "tests.test_event_wiring",
-    "tests.test_explainer_fixtures",
+    "tests.tools.test_explainer_fixtures",
     "tests.test_frontier_queue",
     "tests.test_item_extractor",
     "tests.test_live_settings",
