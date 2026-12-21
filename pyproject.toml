@@ -121,7 +121,7 @@ max-complexity = 10
 "tests/test_preset_text.py" = ["PLC0415"]
 "tests/priority/test_priority_strategy.py" = ["E501", "PLC0415"]
 "tests/test_queue_depths.py" = ["PLC0415"]
-"tests/test_results_mapper.py" = ["I001", "PLC0415"]
+"tests/scoring/test_results_mapper.py" = ["I001", "PLC0415"]
 "tests/test_runtime_invariants.py" = ["I001", "PLC0415"]
 "tests/test_schema_content.py" = ["PLC0415"]
 "tests/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
@@ -264,7 +264,7 @@ module = [
     "tests.priority.test_priority_strategy",
     "tests.test_queue_depths",
     "tests.fetch.test_rate_limit_detection",
-    "tests.test_results_mapper",
+    "tests.scoring.test_results_mapper",
     "tests.fetch.test_retry_processor",
     "tests.fetch.test_robots",
     "tests.test_run_isolation",
