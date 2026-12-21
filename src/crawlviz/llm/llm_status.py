@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from crawlviz.contracts import LlmFacts, SubsystemState
+from crawlviz.contracts import LlmFacts, LlmReason, SubsystemState
 from crawlviz.events import StatusReporter
 
 from .call_budget import CallBudget
@@ -36,10 +36,10 @@ from .types import FAILED_OUTCOMES, CallOutcome, LlmCallRecord
 
 SUBSYSTEM: Final = "llm"
 # Reason codes from the LLM subsystem's closed list (crawlviz.contracts).
-KEYS_MISSING: Final = "keys_missing"
-RATE_LIMITED: Final = "rate_limited"
-BUDGET_EXHAUSTED: Final = "budget_exhausted"
-PROVIDER_ERROR: Final = "provider_error"
+KEYS_MISSING: Final[LlmReason] = "keys_missing"
+RATE_LIMITED: Final[LlmReason] = "rate_limited"
+BUDGET_EXHAUSTED: Final[LlmReason] = "budget_exhausted"
+PROVIDER_ERROR: Final[LlmReason] = "provider_error"
 
 # Calls in a row that end without an answer before the LLM counts as failed, not waiting.
 FAILURES_TO_REPORT_FAILED: Final = 3
@@ -50,7 +50,7 @@ class LlmState:
     """The board state and reason code for the LLM subsystem."""
 
     state: SubsystemState
-    reason: str | None = None
+    reason: LlmReason | None = None
 
 
 @dataclass(frozen=True)
