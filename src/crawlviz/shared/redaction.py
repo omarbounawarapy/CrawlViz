@@ -44,7 +44,8 @@ _SECRET_CORE = (
     rf"|{_WORD_START}auth(?!or)"  # auth_code, authkey, authentication
     r"|(?<=[a-np-z])auth(?![a-z0-9])"  # basicAuth, proxyauth; not oauth, not Unauthorized
     rf"|{_WORD_START}oauth(?=[-_])"  # oauth_verifier; oauth alone is a flag
-    rf"|{_WORD_START}key(?![\w-]))"
+    rf"|{_WORD_START}key(?![\w-])"
+    r"|(?:amz|goog)-(?:signature|credential))"  # signed cloud URLs: X-Amz-Signature
 )
 _SECRET_NAME_PATTERN = re.compile(_SECRET_CORE, re.IGNORECASE)
 _SECRET_NAME = rf"{_SECRET_CORE}[\w-]{{0,{MAX_NAME_AFFIX_CHARS}}}"
@@ -54,8 +55,8 @@ _SECRET_NAME = rf"{_SECRET_CORE}[\w-]{{0,{MAX_NAME_AFFIX_CHARS}}}"
 # prefix and spaces; a quote that never closes (a cut line) masks the rest of the word.
 _NAMED_VALUE = re.compile(
     rf"(?P<name>{_SECRET_NAME})"
-    r"(?P<separator>[\"']?\s*[:=]\s*|[\"']\s*,\s*)"
-    r"(?:b?(?P<quote>[\"']).*?(?P=quote)"
+    r"(?P<separator>\\?[\"']?\s*[:=]\s*|\\?[\"']\s*,\s*)"
+    r"(?:b?\\?(?P<quote>[\"']).*?(?P=quote)"
     r"|(?:Bearer|Basic|Token)\s+[^\s\"',&)>}]+"
     r"|b?[\"'][^\s\"',&)>}]*"
     r"|[^\s\"',&)>}]+)",
@@ -87,6 +88,26 @@ MAX_SCHEME_CHARS = 32
 _URL_USERINFO = re.compile(
     rf"(?P<scheme>(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{{0,{MAX_SCHEME_CHARS - 1}}}://)"
     r"[^/\s@\"']+@"
+)
+# ``//user:pw@host`` written without a scheme (a protocol-relative URL).
+_SCHEMELESS_USERINFO = re.compile(r"(?<![\w:/])//[^/\s@\"']+@")
+# ``name=value`` in a query string: the value runs to ``&``, a quote or a space, commas
+# included, so ``key=a,b`` is masked whole.
+_QUERY_VALUE = re.compile(
+    rf"(?P<name>{_SECRET_NAME})(?P<separator>=)(?![\"'])[^\s\"'&)>}}]+", re.IGNORECASE
+)
+# A pair inside a URL-encoded query (``%26key%3D...``): after ``%26`` or ``%3F`` the name
+# cannot start at a word boundary, so it has its own, simpler name rule.
+_ENCODED_NAMED_VALUE = re.compile(
+    rf"(?P<lead>%(?:26|3[fF]))(?P<name>[\w-]{{0,{MAX_NAME_AFFIX_CHARS}}}?"
+    r"(?:key|token|secret|passw(?:or)?d|auth\w*|signature))(?P<separator>%3[dD])[^&\s\"']+",
+    re.IGNORECASE,
+)
+# Provider keys have known prefixes, so a bare one is masked even with no name before it.
+MIN_PROVIDER_KEY_BODY_CHARS = 16
+_PROVIDER_KEY = re.compile(
+    r"(?<![\w-])(?:sk-(?:ant-|or-|proj-)?|gsk_|nvapi-|AIza)"
+    rf"[A-Za-z0-9_-]{{{MIN_PROVIDER_KEY_BODY_CHARS},}}"
 )
 
 
@@ -142,11 +163,15 @@ def redact_text(text: str) -> str:
     (``Authorization``, ``x-api-key``, ``access_key``, ``password``) and user info in URLs.
     A ``Cookie`` or ``Authorization`` header is masked to the end of its line.
     """
+    text = _mask_known_values(text)
     text = _REQUEST_INFO.sub(f"RequestInfo({REDACTED})", text)
     text = _URL_USERINFO.sub(rf"\g<scheme>{REDACTED}@", text)
+    text = _SCHEMELESS_USERINFO.sub(f"//{REDACTED}@", text)
     text = _HEADER_LINE.sub(rf"\g<name>\g<separator>{REDACTED}", text)
     text = _QUOTED_SCHEME_VALUE.sub(rf"\1 {REDACTED}", text)
     text = _BEARER.sub(rf"\1 {REDACTED}", text)
+    text = _ENCODED_NAMED_VALUE.sub(rf"\g<lead>\g<name>\g<separator>{REDACTED}", text)
+    text = _QUERY_VALUE.sub(rf"\g<name>\g<separator>{REDACTED}", text)
     return _NAMED_VALUE.sub(rf"\g<name>\g<separator>{REDACTED}", text)
 
 
@@ -201,10 +226,16 @@ def clear_registered_secrets() -> None:
     _registered_secrets.clear()
 
 
-def redact_secrets(text: str) -> str:
-    """`text` with registered secret values and credential-shaped text replaced."""
+def _mask_known_values(text: str) -> str:
+    """`text` with every registered secret and every provider-shaped key replaced."""
     # Longest first, so a secret that contains another one is replaced whole.
     for secret in sorted(_registered_secrets, key=len, reverse=True):
         text = text.replace(secret, REDACTED)
+    return _PROVIDER_KEY.sub(REDACTED, text)
+
+
+def redact_secrets(text: str) -> str:
+    """`text` with registered secret values and credential-shaped text replaced."""
+    text = _mask_known_values(text)
     text = _BEARER_TOKEN.sub(rf"\g<prefix>{REDACTED}", text)
     return _CREDENTIAL_PAIR.sub(rf"\g<prefix>{REDACTED}", text)

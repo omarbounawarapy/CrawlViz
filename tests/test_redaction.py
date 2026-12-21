@@ -7,9 +7,11 @@ from yarl import URL
 
 from crawlviz.shared import (
     REDACTED,
+    clear_registered_secrets,
     is_secret_name,
     redact_bounded_text,
     redact_text,
+    register_secrets,
     safe_error_message,
     sanitize_url,
     url_carries_credentials,
@@ -171,6 +173,12 @@ LONG_SHAPE_FILLERS = [
     "auth_",
     "proxyauth",
     "tokenid",
+    "%26key",
+    "%26a",
+    "//a",
+    "key=",
+    "sk-",
+    '\\"api_key\\": \\"',
 ]
 
 
@@ -400,3 +408,50 @@ def test_redact_bounded_text_takes_linear_time_on_a_long_text() -> None:
     text = "api_key=" * LONG_WORD_CHARS
 
     assert _seconds(lambda: redact_bounded_text(text)) < LINEAR_TIME_LIMIT_SECONDS
+
+
+# ── gaps found in the security review: each shape below once leaked ──
+
+PROVIDER_SHAPED_KEYS = [
+    "sk-proj-AbCdEfGhIjKlMnOpQrStUv012345",
+    "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUv0123",
+    "sk-or-v1-0123456789abcdef0123456789abcdef",
+    "gsk_AbCdEfGhIjKlMnOpQrStUv0123456789",
+    "nvapi-AbCdEfGhIjKlMnOpQrStUv0123456789",
+    "AIzaSyAbCdEfGhIjKlMnOpQrStUv01234567",
+]
+
+
+@pytest.mark.parametrize("key", PROVIDER_SHAPED_KEYS)
+def test_redact_text_masks_a_bare_provider_shaped_key(key: str) -> None:
+    cleaned = redact_text(f"provider said: invalid key {key} (check your account)")
+
+    assert key not in cleaned
+    assert "check your account" in cleaned
+
+
+def test_redact_text_masks_a_registered_key_in_any_shape() -> None:
+    odd_key = "plainwordsecret42xyz"
+    register_secrets([odd_key])
+    try:
+        assert odd_key not in redact_text(f"the server echoed {odd_key} back")
+    finally:
+        clear_registered_secrets()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"GET https://api.example/v1?q=a%26key%3D{FAKE_KEY}",
+        f'{{\\"api_key\\": \\"{FAKE_KEY}\\"}}',
+        f'{{"key": "{FAKE_KEY}"}}',
+        f"fetching //user:{FAKE_KEY}@api.example/v1",
+        f"GET https://bucket.example/o?X-Amz-Signature={FAKE_KEY}&X-Amz-Date=1",
+        f"GET https://api.example/v1?key={FAKE_KEY},second-part-of-it",
+    ],
+)
+def test_redact_text_masks_encoded_escaped_and_scheme_less_shapes(line: str) -> None:
+    cleaned = redact_text(line)
+
+    assert FAKE_KEY not in cleaned
+    assert "second-part-of-it" not in cleaned
