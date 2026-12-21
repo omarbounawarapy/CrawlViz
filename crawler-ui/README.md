@@ -25,10 +25,9 @@ cp .env.example .env.local
 
 - `src/App.jsx`: shell, hash router, top-level WebSocket-fed state
 - `src/app/Shell.jsx`: the page shell and navigation
-- `src/features/`: one folder per feature. `crawl-session/` holds the crawl state: `model/reducer.js` (event to state, and the replay engine), `eventNormalizer.js`, `metrics.js`, and `hooks/useCrawlStream` (WebSocket client with backoff reconnect). The screens are `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/`, `data/`, `config/`, `benchmark/`, `landing/` and `loading/`. A feature that calls the backend has its own `api.ts` (`run/` so far)
+- `src/features/`: one folder per feature. `crawl-session/` holds the crawl state: `model/reducer.js` (event to state, and the replay engine), `eventNormalizer.js`, `metrics.js`, and `hooks/useCrawlStream` (WebSocket client with backoff reconnect). The screens are `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/`, `data/`, `config/`, `benchmark/`, `landing/` and `loading/`. A feature that calls the backend has its own `api.ts`, built on `shared/api`'s `request`
 - `src/shared/`: code every feature may use. `api/` (`request`, `useApiResource`, `useApiMutation`), `lib/` (`format.ts` for all number and date formatting, stage error descriptions), `ui/` (shared components with CSS Modules) and `theme/` (generated design tokens)
 - `src/hooks/`: `useDemoMode` (synthetic event generator, started by the "Load a sample replay" link on the landing page or the "Load a synthetic sample" button on the empty canvas) and `useRoute`
-- `src/api/client.js`: the older REST client; calls move to each feature's `api.ts`
 - `src/theme/`: the older JS design tokens and style factory (`components.js`) that screens not yet on CSS Modules still use
 
 ## Commands

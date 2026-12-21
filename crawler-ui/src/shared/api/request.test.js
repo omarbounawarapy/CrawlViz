@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { fetchTemplates, fetchValidationSample, runCrawl, saveConfig, isAbortError, API_STATUS_EVENT } from "./client";
+// The shared HTTP client: how a request reports an unreachable backend, server errors and the
+// session token. Feature api modules build on `request`, so they are not tested for this again.
+import { request, isAbortError, API_STATUS_EVENT } from "./http";
+
+const fetchTemplates = () => request("GET", "/templates");
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
-describe("REST client errors", () => {
+describe("request errors", () => {
   beforeEach(() => vi.stubEnv("VITE_API_TOKEN", "build-token"));
 
   it("says the backend is unreachable and announces it", async () => {
@@ -29,7 +33,7 @@ describe("REST client errors", () => {
     window.addEventListener(API_STATUS_EVENT, listener);
     const controller = new AbortController();
 
-    const error = await fetchValidationSample("pages", null, 25, 0, controller.signal).catch((e) => e);
+    const error = await request("GET", "/validation/pages/sample", { signal: controller.signal }).catch((e) => e);
     window.removeEventListener(API_STATUS_EVENT, listener);
 
     expect(fn.mock.calls[0][1].signal).toBe(controller.signal);
@@ -82,22 +86,9 @@ describe("REST client errors", () => {
         }),
       ),
     );
-    const err = await saveConfig({ fetch: { min_delay: -1 } }).catch((e) => e);
+    const err = await request("PUT", "/config", { body: { values: { fetch: { min_delay: -1 } } } }).catch((e) => e);
     expect(err.message).toBe("fetch.min_delay: Input should be >= 0");
     expect(err.errors[0].path).toBe("fetch.min_delay");
-  });
-
-  it("sends run overrides only when there are some", async () => {
-    const fn = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
-    vi.stubGlobal("fetch", fn);
-    await runCrawl("a.json");
-    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ templateName: "a.json" });
-    await runCrawl("a.json", { fetch: { min_delay: 2 } }, 7);
-    expect(JSON.parse(fn.mock.calls[1][1].body)).toEqual({
-      templateName: "a.json",
-      overrides: { fetch: { min_delay: 2 } },
-      seed: 7,
-    });
   });
 });
 
@@ -113,19 +104,24 @@ function reply(status, body) {
 // A fresh module per test: the client keeps the session token in a module-level cache.
 async function freshClient() {
   vi.resetModules();
-  return import("./client");
+  const { request: freshRequest } = await import("./http");
+  return {
+    list: () => freshRequest("GET", "/templates"),
+    remove: (name) => freshRequest("DELETE", `/templates/${name}`),
+    stop: () => freshRequest("POST", "/stop"),
+  };
 }
 
 const callsTo = (fn, path) => fn.mock.calls.filter(([url]) => url.endsWith(path));
 
-describe("REST client session token", () => {
+describe("request session token", () => {
   beforeEach(() => vi.stubEnv("VITE_API_TOKEN", ""));
 
   it("uses the token the build was given and never asks /session", async () => {
     vi.stubEnv("VITE_API_TOKEN", "build-token");
     const fn = vi.fn(() => Promise.resolve(reply(200, {})));
     vi.stubGlobal("fetch", fn);
-    const { fetchTemplates: list } = await freshClient();
+    const { list } = await freshClient();
     await list();
     expect(callsTo(fn, "/session")).toHaveLength(0);
     expect(fn.mock.calls[0][1].headers.Authorization).toBe("Bearer build-token");
@@ -136,7 +132,7 @@ describe("REST client session token", () => {
       Promise.resolve(url.endsWith("/session") ? reply(200, { token: "abc" }) : reply(200, {})),
     );
     vi.stubGlobal("fetch", fn);
-    const { fetchTemplates: list, deleteTemplate: remove, stopCrawl: stop } = await freshClient();
+    const { list, remove, stop } = await freshClient();
     await Promise.all([list(), list()]);
     await remove("a.json");
     await stop();
@@ -156,7 +152,7 @@ describe("REST client session token", () => {
       return Promise.resolve(fresh ? reply(200, { templates: [] }) : reply(401, { detail: "The API token is wrong." }));
     });
     vi.stubGlobal("fetch", fn);
-    const { fetchTemplates: list } = await freshClient();
+    const { list } = await freshClient();
     await expect(list()).resolves.toEqual({ templates: [] });
     expect(callsTo(fn, "/session")).toHaveLength(2);
     expect(callsTo(fn, "/templates")).toHaveLength(2);
@@ -171,7 +167,7 @@ describe("REST client session token", () => {
       ),
     );
     vi.stubGlobal("fetch", fn);
-    const { fetchTemplates: list } = await freshClient();
+    const { list } = await freshClient();
     await expect(list()).rejects.toThrow("The API token is missing or wrong.");
     expect(callsTo(fn, "/templates")).toHaveLength(2);
   });
@@ -190,7 +186,7 @@ describe("REST client session token", () => {
       return Promise.resolve(reply(200, {}));
     });
     vi.stubGlobal("fetch", fn);
-    const { fetchTemplates: list } = await freshClient();
+    const { list } = await freshClient();
     await expect(list()).rejects.toThrow("Token comes from the environment.");
     await expect(list()).resolves.toEqual({});
   });

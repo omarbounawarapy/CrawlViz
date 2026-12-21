@@ -8,7 +8,7 @@ import {
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
 import { useRoute } from "./hooks/useRoute";
-import { stopCrawl, API_STATUS_EVENT } from "./api/client";
+import { API_STATUS_EVENT } from "./shared/api";
 import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
@@ -18,7 +18,7 @@ import { OverviewPage } from "./features/overview";
 import { GraphView } from "./features/graph";
 import { PipelineMonitor } from "./features/pipeline";
 import { TimelinePage as TimelineDock } from "./features/timeline";
-import { RunPage } from "./features/run";
+import { RunPage, stopCrawl } from "./features/run";
 import { BlueprintManager } from "./features/blueprints";
 import { DataExplorer } from "./features/data";
 import { ConfigPage } from "./features/config";

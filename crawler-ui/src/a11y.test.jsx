@@ -189,31 +189,6 @@ vi.mock("./features/crawl-session/api", () => ({
   fetchCrawlStatus: vi.fn(() => Promise.resolve({ running: false, llm_calls: null })),
 }));
 
-vi.mock("./api/client", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
-  return {
-    API_STATUS_EVENT: "crawlviz:api-status",
-    isAbortError: (error) => error?.name === "AbortError",
-    fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
-    fetchTemplate: ok({
-      content: {
-        blueprint_id: "wiki",
-        id: "run_1",
-        target_topic: "Type 2 diabetes",
-        scoring: { strategy: "TOPICAL" },
-        stop_conditions: { max_nodes: 100 },
-        domains: {},
-        extraction: { fields: {} },
-      },
-    }),
-    createTemplate: ok({}),
-    updateTemplate: ok({}),
-    deleteTemplate: ok({}),
-    runCrawl: ok({}),
-    stopCrawl: ok({ stopped: true }),
-  };
-});
-
 import App from "./App";
 import { Landing } from "./features/landing";
 import { SpiderLoader } from "./features/loading";
