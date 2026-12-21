@@ -24,6 +24,7 @@ import aiohttp
 from crawlviz.benchmark.graph import FrozenGraph
 from crawlviz.benchmark.llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
 from crawlviz.llm import LlmContext
+from crawlviz.shared import configure_logging
 
 PROVIDER, MODEL = (
     "groq",
@@ -147,6 +148,7 @@ def agreement(graph: FrozenGraph, path: Path) -> None:
 
 
 def main() -> None:
+    configure_logging()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--graph", type=Path, required=True)
     ap.add_argument("--topic", help="what relevant means; saved into the graph")

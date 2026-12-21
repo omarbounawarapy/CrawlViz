@@ -19,6 +19,7 @@ import aiohttp
 from crawlviz.benchmark.graph import FrozenGraph, page_key
 from crawlviz.benchmark.judge import judge
 from crawlviz.benchmark.llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
+from crawlviz.shared import configure_logging
 from crawlviz.benchmark.label import BATCH, EXCERPT_CHARS, TOKENS_PER_MINUTE
 
 RUBRIC = Path(__file__).with_name("rubric.md")
@@ -142,6 +143,7 @@ def merge(graph: FrozenGraph, path: Path, labels: Path) -> None:
 
 
 def main() -> None:
+    configure_logging()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--graph", type=Path, required=True)
     ap.add_argument("--keys", type=Path, default=Path("keys.json"))

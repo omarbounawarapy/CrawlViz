@@ -18,6 +18,7 @@ from crawlviz.benchmark.policies import POLICIES
 from crawlviz.benchmark.provenance import manifest
 from crawlviz.benchmark.results import ResultSink, RunRecord
 from crawlviz.benchmark.runner import run_cascade, run_policy
+from crawlviz.shared import configure_logging
 
 
 async def main(args) -> None:
@@ -274,6 +275,7 @@ async def cascade_row(graphs, args, sink: ResultSink) -> None:
 
 
 if __name__ == "__main__":
+    configure_logging()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--graph", help="frozen graph JSON (default: synthetic)")
     parser.add_argument(
