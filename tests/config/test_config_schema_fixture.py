@@ -6,7 +6,7 @@ from pathlib import Path
 from crawlviz.config.runtime_config import RuntimeConfig
 
 FIXTURE = (
-    Path(__file__).resolve().parent.parent / "crawler-ui/src/features/config/fixtures/schema.json"
+    Path(__file__).resolve().parents[2] / "crawler-ui/src/features/config/fixtures/schema.json"
 )
 
 

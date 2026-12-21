@@ -112,8 +112,8 @@ max-complexity = 10
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/benchmark/test_benchmark.py" = ["B905", "I001", "PLC0415", "PLR0913", "PLW1510", "RUF012"]
 "tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
-"tests/test_blueprint_schema.py" = ["B017"]
-"tests/test_blueprint_translator.py" = ["PLC0415", "SIM300"]
+"tests/config/test_blueprint_schema.py" = ["B017"]
+"tests/config/test_blueprint_translator.py" = ["PLC0415", "SIM300"]
 "tests/nlp/test_document_text.py" = ["PLR0402"]
 "tests/test_event_wiring.py" = ["PLC0415", "RUF059"]
 "tests/test_live_settings.py" = ["I001", "PLC0415"]
@@ -123,8 +123,8 @@ max-complexity = 10
 "tests/test_queue_depths.py" = ["PLC0415"]
 "tests/scoring/test_results_mapper.py" = ["I001", "PLC0415"]
 "tests/test_runtime_invariants.py" = ["I001", "PLC0415"]
-"tests/test_schema_content.py" = ["PLC0415"]
-"tests/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
+"tests/config/test_schema_content.py" = ["PLC0415"]
+"tests/config/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
 "tests/shared/test_url_identity.py" = ["PLC0415"]
 "tools/gen_explainer_fixtures.py" = ["PLC0415"]
 "tools/nlp_eval.py" = ["B905", "E501", "N806", "PLC0415", "RUF100"]
@@ -243,8 +243,8 @@ module = [
     "tests.benchmark.test_benchmark",
     "tests.test_benchmark_routes",
     "tests.test_blueprint_load_validation",
-    "tests.test_blueprint_schema",
-    "tests.test_blueprint_translator",
+    "tests.config.test_blueprint_schema",
+    "tests.config.test_blueprint_translator",
     "tests.llm.test_call_budget",
     "tests.events.test_contracts",
     "tests.nlp.test_dead_knobs",
@@ -270,8 +270,8 @@ module = [
     "tests.test_run_isolation",
     "tests.test_run_status",
     "tests.test_runtime_invariants",
-    "tests.test_schema_content",
-    "tests.test_settings_wiring",
+    "tests.config.test_schema_content",
+    "tests.config.test_settings_wiring",
     "tests.extract.test_transformation_pipeline",
     "tests.telemetry.test_ui_gateway",
     "tests.shared.test_url_identity",

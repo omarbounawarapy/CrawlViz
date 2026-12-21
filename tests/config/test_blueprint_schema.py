@@ -19,7 +19,7 @@ from crawlviz.config.blueprint_schema import (
 )
 from crawlviz.config.blueprint_translator import BlueprintValidationError
 from crawlviz.crawl import BootStrapper
-from tests.test_blueprint_translator import base_user_input, translate
+from tests.config.test_blueprint_translator import base_user_input, translate
 
 
 class TestSchemaCatchesTypeErrorsHandWrittenChecksMissed:

@@ -7,7 +7,7 @@ overrides, and `GET /config/schema` serves its JSON schema to the settings page.
 
 Content rule: every field a user can see (not ``advanced``) carries an ``effect`` line,
 one plain sentence on what changes when the value is raised or changed.
-``tests/test_schema_content.py`` enforces it on the served schema.
+``tests/config/test_schema_content.py`` enforces it on the served schema.
 """
 
 from __future__ import annotations

@@ -22,7 +22,7 @@ from crawlviz.config.blueprint_schema import (
 from crawlviz.config.blueprint_translator import BlueprintValidationError, translate_blueprint
 
 BLUEPRINT_UI_SCHEMA = (
-    Path(__file__).resolve().parent.parent / "src/crawlviz/api/blueprint_ui_schema.json"
+    Path(__file__).resolve().parents[2] / "src/crawlviz/api/blueprint_ui_schema.json"
 )
 
 
