@@ -5,7 +5,7 @@ from pathlib import Path
 
 from crawlviz.shared import REDACTED, describe_error
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "crawlviz"
+SRC = Path(__file__).resolve().parents[2] / "src" / "crawlviz"
 LONG_MESSAGE_CHARS = 10_000
 
 

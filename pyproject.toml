@@ -125,7 +125,7 @@ max-complexity = 10
 "tests/test_runtime_invariants.py" = ["I001", "PLC0415"]
 "tests/test_schema_content.py" = ["PLC0415"]
 "tests/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
-"tests/test_url_identity.py" = ["PLC0415"]
+"tests/shared/test_url_identity.py" = ["PLC0415"]
 "tools/gen_explainer_fixtures.py" = ["PLC0415"]
 "tools/nlp_eval.py" = ["B905", "E501", "N806", "PLC0415", "RUF100"]
 "src/crawlviz/shared/trace_emitter.py" = ["SIM102"]
@@ -252,7 +252,7 @@ module = [
     "tests.test_event_recorder",
     "tests.test_event_wiring",
     "tests.tools.test_explainer_fixtures",
-    "tests.test_frontier_queue",
+    "tests.shared.test_frontier_queue",
     "tests.test_item_extractor",
     "tests.test_live_settings",
     "tests.test_llm_cache_order",
@@ -274,7 +274,7 @@ module = [
     "tests.test_settings_wiring",
     "tests.test_transformation_pipeline",
     "tests.test_ui_gateway",
-    "tests.test_url_identity",
+    "tests.shared.test_url_identity",
     "tests.test_wire_protocol",
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
