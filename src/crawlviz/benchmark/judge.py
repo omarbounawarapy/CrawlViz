@@ -2,11 +2,11 @@
 
 import asyncio
 from pathlib import Path
-from typing import Any, Protocol
 
 import aiohttp
 
 from crawlviz.benchmark.label import EXCERPT_CHARS, MODEL, PROVIDER, answer_labels
+from crawlviz.events import LlmSender
 from crawlviz.llm import LlmContext
 
 RUBRIC = Path(__file__).with_name("rubric.md")
@@ -28,10 +28,6 @@ with one integer 0, 1 or 2 per page number."""
 
 class NoUsableAnswerError(RuntimeError):
     """Every attempt left at least one page without a 0, 1 or 2 label."""
-
-
-class LlmSender(Protocol):
-    async def send(self, context: LlmContext) -> dict[str, Any]: ...  # Any: provider JSON
 
 
 def rubric_body() -> str:
