@@ -22,6 +22,7 @@ from crawlviz.llm import (
     GroqTranslator,
     KeyManager,
     LlmHandler,
+    LlmMissingKeyError,
     NvidiaTranslator,
     OpenAITranslator,
     OpenRouterTranslator,
@@ -338,20 +339,18 @@ class TestEndToEndThroughLlmHandler:
         )
         assert fake_client.last_params["headers"]["Authorization"] == "Bearer nvapi-test"
 
-    async def test_provider_without_keys_gets_none_key_not_a_crash(self, monkeypatch):
-        # KeyManager.next_key returns None for a provider with no configured
-        # keys; LlmHandler still constructs and sends the request (it will
-        # fail at the real HTTP layer with an auth error, which is the
-        # existing, unmodified error-handling path -- this just proves that
-        # path is unchanged by adding new providers).
+    async def test_provider_without_keys_sends_no_request(self, monkeypatch):
+        # A provider with no stored key gets no request at all: sending one would put
+        # "Bearer None" on the wire and spend a call on a certain auth failure.
         key_manager = make_key_manager(monkeypatch, {})
         fake_client = FakeNetworkClient({"choices": [{"message": {"content": "{}"}}]})
         handler = LlmHandler(key_manager, client=fake_client)
 
         ctx = ScoringContext("openai", "gpt-4o-mini", "score these links")
-        await handler.send(ctx)
+        with pytest.raises(LlmMissingKeyError):
+            await handler.send(ctx)
 
-        assert fake_client.last_params["headers"]["Authorization"] == "Bearer None"
+        assert fake_client.last_params is None
 
 
 # =====================================================================
