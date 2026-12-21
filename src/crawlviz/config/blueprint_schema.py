@@ -215,6 +215,13 @@ class StopConditions(BaseModel):
         return v
 
 
+# The stop conditions a blueprint must give; the rest have defaults (read from the model, so
+# the translator and the UI schema cannot drift from it).
+REQUIRED_STOP_CONDITIONS: tuple[str, ...] = tuple(
+    name for name, field in StopConditions.model_fields.items() if field.is_required()
+)
+
+
 # Stop conditions the crawler resolves itself, so the schema default must not be
 # filled in: the blueprint's priority strategy, else the configured default
 # (`crawlviz.crawl.stages.priority_strategy_name`). Filling it in would hide a changed

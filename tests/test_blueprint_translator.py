@@ -8,6 +8,8 @@ the general "required key missing / invalid enum value" validation path.
 """
 
 import copy
+import json
+from pathlib import Path
 
 import pytest
 
@@ -15,8 +17,13 @@ from crawlviz.config.blueprint_schema import (
     ALLOWED_EXPORT_TYPES,
     ALLOWED_PRIORITY_STRATEGIES,
     ALLOWED_STRATEGIES,
+    REQUIRED_STOP_CONDITIONS,
 )
 from crawlviz.config.blueprint_translator import BlueprintValidationError, translate_blueprint
+
+BLUEPRINT_UI_SCHEMA = (
+    Path(__file__).resolve().parent.parent / "src/crawlviz/api/blueprint_ui_schema.json"
+)
 
 
 def base_user_input():
@@ -79,11 +86,11 @@ class TestPriorityStrategy:
         result = translate(ui)
         assert result["stop_conditions"]["priority_strategy"] == "exploration"
 
-    def test_omitted_falls_back_to_default(self):
+    def test_omitted_is_left_for_the_crawler_to_resolve_from_config(self):
         ui = base_user_input()
         assert "priority_strategy" not in ui["stop_conditions"]
         result = translate(ui)
-        assert result["stop_conditions"]["priority_strategy"] == "balanced"
+        assert "priority_strategy" not in result["stop_conditions"]
 
     def test_invalid_value_rejected(self):
         ui = base_user_input()
@@ -149,15 +156,30 @@ class TestRequiredTopLevelFields:
 
 
 class TestStopConditions:
-    @pytest.mark.parametrize(
-        "missing_key",
-        ["max_nodes", "max_depth", "max_duration", "no_progress_timeout", "stop_url"],
-    )
-    def test_missing_required_stop_condition_key_rejected(self, missing_key):
+    def test_only_no_progress_timeout_is_required(self):
         ui = base_user_input()
-        del ui["stop_conditions"][missing_key]
+        del ui["stop_conditions"]["no_progress_timeout"]
         with pytest.raises(BlueprintValidationError, match="stop_conditions is missing"):
             translate(ui)
+
+    @pytest.mark.parametrize(
+        "optional_key", ["max_nodes", "max_depth", "max_duration", "stop_url", "priority_strategy"]
+    )
+    def test_an_omitted_optional_stop_condition_is_left_to_the_crawler(self, optional_key):
+        # The crawler fills schema defaults and resolves the priority strategy from config,
+        # so the translator must not write a default of its own.
+        ui = base_user_input()
+        ui["stop_conditions"].pop(optional_key, None)
+
+        result = translate(ui)
+
+        assert optional_key not in result["stop_conditions"]
+
+    def test_the_ui_schema_requires_what_the_model_requires(self):
+        ui_schema = json.loads(BLUEPRINT_UI_SCHEMA.read_text())
+        required = ui_schema["properties"]["stop_conditions"]["required"]
+
+        assert sorted(required) == sorted(REQUIRED_STOP_CONDITIONS)
 
 
 class TestManualFieldExportType:

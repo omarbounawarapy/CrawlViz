@@ -29,9 +29,12 @@ from crawlviz.config.blueprint_rules import (
     validate_strategy,
     validate_transform_pipeline,
 )
-from crawlviz.config.blueprint_schema import Blueprint
+from crawlviz.config.blueprint_schema import (
+    REQUIRED_STOP_CONDITIONS,
+    Blueprint,
+    StopConditions,
+)
 from crawlviz.config.extraction_profiles import ProfileError, resolve_profile_fields
-from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY
 
 
 class BlueprintTranslator:
@@ -124,12 +127,11 @@ class BlueprintTranslator:
 
         # Validate stop_conditions.
         sc = self._user_input["stop_conditions"]
-        for sk in ("max_nodes", "max_depth", "max_duration", "no_progress_timeout", "stop_url"):
+        for sk in REQUIRED_STOP_CONDITIONS:
             if sk not in sc:
                 raise BlueprintValidationError(f"stop_conditions is missing required key {sk!r}.")
-        # priority_strategy is optional -- falls back to
-        # DEFAULT_PRIORITY_STRATEGY when omitted -- but if the
-        # user did supply one, it must be a real src/crawlviz/priority/strategy.py entry.
+        # priority_strategy is optional (the crawler then uses the configured default), but a
+        # given one must be in the strategy registry.
         if "priority_strategy" in sc:
             validate_priority_strategy(sc["priority_strategy"])
 
@@ -201,15 +203,12 @@ class BlueprintTranslator:
                 "mode": "document",
                 "fields": extraction_fields,
             },
+            # Only what the user gave: the crawler fills the schema defaults and resolves the
+            # priority strategy from config, so a default written here would hide a config change.
             "stop_conditions": {
-                "max_nodes": ui["stop_conditions"]["max_nodes"],
-                "max_depth": ui["stop_conditions"]["max_depth"],
-                "max_duration": ui["stop_conditions"]["max_duration"],
-                "no_progress_timeout": ui["stop_conditions"]["no_progress_timeout"],
-                "stop_url": ui["stop_conditions"]["stop_url"],
-                "priority_strategy": ui["stop_conditions"].get(
-                    "priority_strategy", DEFAULT_PRIORITY_STRATEGY
-                ),
+                key: value
+                for key, value in ui["stop_conditions"].items()
+                if key in StopConditions.model_fields
             },
         }
         return blueprint

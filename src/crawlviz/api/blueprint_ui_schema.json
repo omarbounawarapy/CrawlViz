@@ -293,7 +293,7 @@
       "ui:section": "Stop Conditions",
       "ui:icon": "stop-circle",
       "type": "object",
-      "required": ["max_nodes", "max_depth", "max_duration", "no_progress_timeout", "stop_url"],
+      "required": ["no_progress_timeout"],
       "properties": {
 
         "max_nodes": {
