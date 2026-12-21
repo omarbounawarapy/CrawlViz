@@ -114,7 +114,7 @@ max-complexity = 10
 "tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
 "tests/test_blueprint_schema.py" = ["B017"]
 "tests/test_blueprint_translator.py" = ["PLC0415", "SIM300"]
-"tests/test_document_text.py" = ["PLR0402"]
+"tests/nlp/test_document_text.py" = ["PLR0402"]
 "tests/test_event_wiring.py" = ["PLC0415", "RUF059"]
 "tests/test_live_settings.py" = ["I001", "PLC0415"]
 "tests/test_llm_providers.py" = ["I001"]
@@ -247,8 +247,8 @@ module = [
     "tests.test_blueprint_translator",
     "tests.test_call_budget",
     "tests.events.test_contracts",
-    "tests.test_dead_knobs",
-    "tests.test_document_text",
+    "tests.nlp.test_dead_knobs",
+    "tests.nlp.test_document_text",
     "tests.runs.test_event_recorder",
     "tests.test_event_wiring",
     "tests.tools.test_explainer_fixtures",
@@ -258,8 +258,8 @@ module = [
     "tests.test_llm_cache_order",
     "tests.test_llm_providers",
     "tests.events.test_logging_pipeline",
-    "tests.test_nlp_service",
-    "tests.test_nlp_signals",
+    "tests.nlp.test_nlp_service",
+    "tests.nlp.test_nlp_signals",
     "tests.test_preset_text",
     "tests.priority.test_priority_strategy",
     "tests.test_queue_depths",

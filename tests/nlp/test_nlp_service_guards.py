@@ -10,7 +10,7 @@ import pytest
 
 from crawlviz.nlp import NLPService
 from crawlviz.shared import Link
-from tests.test_nlp_service import make
+from tests.nlp.test_nlp_service import make
 
 NEEDS_SPACE_MESSAGE = r"{caller}\(\) needs a semantic space; call NLPService\.start\(\) first"
 
