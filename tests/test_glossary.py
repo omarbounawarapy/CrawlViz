@@ -1,7 +1,8 @@
-"""The glossary meanings file is generated from docs/glossary.md and stays in step with it."""
+"""The app's glossary meanings come from docs/glossary.md, so the two say the same thing."""
 
 import pytest
 
+from crawlviz.config.settings_guide import DOC_HOVER_TERMS, GLOSSARY, SETTINGS_TERMS
 from tools.gen_glossary import GLOSSARY_DOC, MEANINGS_FILE, GlossaryError, read_meanings, render
 
 
@@ -14,6 +15,17 @@ def test_the_generated_meanings_match_the_glossary_doc() -> None:
         "src/crawlviz/config/glossary_meanings.json is out of date: run "
         "uv run python -m tools.gen_glossary"
     )
+
+
+def test_a_hover_term_the_doc_defines_shows_the_doc_meaning() -> None:
+    doc = _doc_meanings()
+    for term in DOC_HOVER_TERMS:
+        assert GLOSSARY[term] == doc[term]
+
+
+def test_a_settings_only_term_is_not_also_defined_in_the_doc() -> None:
+    # A term in both places would have two meanings to keep in step; take it from the doc.
+    assert sorted(set(SETTINGS_TERMS) & set(_doc_meanings())) == []
 
 
 def test_one_term_with_two_meanings_in_the_doc_is_refused() -> None:
