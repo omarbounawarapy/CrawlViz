@@ -5,7 +5,11 @@ configure({ asyncUtilTimeout: 8000 }); // the page renders ~150 controls; slow C
 import schema from "./fixtures/schema.json";
 import defaults from "./fixtures/defaults.json";
 
-vi.mock("../../api/client", () => ({
+vi.mock("../crawl-session/api", () => ({
+  fetchCrawlStatus: vi.fn(() => Promise.resolve({ running: true })),
+}));
+
+vi.mock("./api", () => ({
   fetchConfigSchema: vi.fn(() => Promise.resolve(schema)),
   fetchConfig: vi.fn(() => Promise.resolve(defaults)),
   fetchConfigDefaults: vi.fn(() => Promise.resolve(defaults)),
@@ -15,7 +19,6 @@ vi.mock("../../api/client", () => ({
   fetchProviders: vi.fn(() => Promise.resolve({ groq: { models: ["m1"], keys: 1 }, openai: { models: [], keys: 0 } })),
   addKey: vi.fn(() => Promise.resolve({ id: "new" })),
   removeKey: vi.fn(() => Promise.resolve({ removed: "abc" })),
-  crawlStatus: vi.fn(() => Promise.resolve({ running: true })),
   patchLiveConfig: vi.fn(() => Promise.resolve({})),
   fetchPresets: vi.fn(() =>
     Promise.resolve({
@@ -39,7 +42,7 @@ vi.mock("../../api/client", () => ({
   previewPrompt: vi.fn(() => Promise.resolve({ blocks: [], prompt: "" })),
 }));
 
-import * as api from "../../api/client";
+import * as api from "./api";
 import ConfigPage from "./ConfigPage";
 
 beforeEach(() => {

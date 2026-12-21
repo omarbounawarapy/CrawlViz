@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTheme } from "../../theme";
 import { Page, Button, Chip, ConfirmButton, TextInput } from "../common";
-import {
-  fetchConfigSchema,
-  fetchConfig,
-  fetchConfigDefaults,
-  saveConfig,
-  resetConfig,
-  crawlStatus,
-  patchLiveConfig,
-} from "../../api/client";
+import { fetchConfigSchema, fetchConfig, fetchConfigDefaults, saveConfig, resetConfig, patchLiveConfig } from "./api";
+import { fetchCrawlStatus } from "../crawl-session";
 import PresetsPanel from "./PresetsPanel";
 import CascadeFunnel from "./explainers/CascadeFunnel";
 import HeaderPresets from "./HeaderPresets";
@@ -85,7 +78,7 @@ function ConfigPageContent() {
   useEffect(() => {
     let cancelled = false;
     const poll = () =>
-      crawlStatus()
+      fetchCrawlStatus()
         .then((s) => {
           if (cancelled) return;
           setRunning(Boolean(s.running));

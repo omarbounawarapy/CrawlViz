@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTheme } from "../../theme";
-import { fetchProviders } from "../../api/client";
+import { fetchProviders } from "./api";
 import { ScrollRegion } from "../common";
 
 const theme = getTheme();

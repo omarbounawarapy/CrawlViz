@@ -1,7 +1,7 @@
 // The LLM calls a whole crawl may make, for pages that call the LLM the way the
 // example page does. Used where a crawl is about to start (Run, Blueprints review).
 import { useEffect, useState } from "react";
-import { fetchConfig } from "../../api/client";
+import { fetchConfig } from "./api";
 import { llmCost } from "./costModel";
 import sample from "./explainers/sampleData.json";
 

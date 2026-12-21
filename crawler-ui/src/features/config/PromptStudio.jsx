@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getTheme } from "../../theme";
 import { Button, nextChoice } from "../common";
-import { previewPrompt } from "../../api/client";
+import { previewPrompt } from "./api";
 import { STRATEGY_HELP, estimateTokens, lineDiff } from "./promptModel";
 
 const theme = getTheme();

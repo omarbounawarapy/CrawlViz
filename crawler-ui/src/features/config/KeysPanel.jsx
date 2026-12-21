@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getTheme } from "../../theme";
 import { Button, ConfirmButton, Field, Select, TextInput, SectionTitle } from "../common";
-import { addKey, fetchKeys, fetchProviders, removeKey } from "../../api/client";
+import { addKey, fetchKeys, fetchProviders, removeKey } from "./api";
 
 const theme = getTheme();
 

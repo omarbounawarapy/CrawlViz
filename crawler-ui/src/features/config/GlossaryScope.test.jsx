@@ -5,7 +5,7 @@ import GlossaryScope from "./GlossaryScope";
 import { primeGlossary, resetGlossaryForTests } from "./glossary";
 
 const { fetchConfigSchema } = vi.hoisted(() => ({ fetchConfigSchema: vi.fn() }));
-vi.mock("../../api/client", () => ({ fetchConfigSchema }));
+vi.mock("./api", () => ({ fetchConfigSchema }));
 
 const GLOSSARY = { backoff: "The pause after too many requests.", "seed page": "A page a crawl starts from." };
 

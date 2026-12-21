@@ -17,13 +17,13 @@ const goals = {
   },
 };
 
-vi.mock("../../api/client", () => ({
+vi.mock("./api", () => ({
   fetchPresets: vi.fn(() => Promise.resolve({ builtin: {}, user: {}, goals })),
   saveConfig: vi.fn(),
   fetchConfigSchema: vi.fn(() => Promise.resolve({ ui_glossary: {} })),
 }));
 
-import * as api from "../../api/client";
+import * as api from "./api";
 
 afterEach(() => {
   cleanup();

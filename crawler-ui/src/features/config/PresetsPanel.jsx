@@ -11,7 +11,7 @@ import {
   replaceConfig,
   savePreset,
   validateConfig,
-} from "../../api/client";
+} from "./api";
 import { changesMarkdown, presetChanges } from "./presetModel";
 
 const theme = getTheme();

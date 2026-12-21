@@ -1,7 +1,7 @@
 // The glossary comes from the backend schema (`ui_glossary`). Pages that already
 // fetched the schema prime it; otherwise the first Term that renders fetches it.
 import { useEffect, useSyncExternalStore } from "react";
-import { fetchConfigSchema } from "../../api/client";
+import { fetchConfigSchema } from "./api";
 
 let value = null;
 let pending = null;

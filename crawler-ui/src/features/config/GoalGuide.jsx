@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTheme } from "../../theme";
 import { Button, SectionTitle } from "../common";
-import { fetchPresets } from "../../api/client";
+import { fetchPresets } from "./api";
 import { presetChanges } from "./presetModel";
 import { Explain } from "../../shared/ui";
 

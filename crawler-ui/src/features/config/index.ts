@@ -12,3 +12,4 @@ export { default as SettingsEditor } from "./SettingsEditor";
 export { useCrawlCost } from "./crawlCost";
 export { buildFields, buildPatch, buildSections, sectionSlug, setIn } from "./configModel";
 export { presetChanges, shown } from "./presetModel";
+export { fetchConfig, fetchConfigDefaults, fetchConfigSchema } from "./api";

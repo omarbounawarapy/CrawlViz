@@ -3,9 +3,9 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import PipelineFlow from "./PipelineFlow";
 import BackoffChart from "./explainers/BackoffChart";
 import ProviderTable from "./ProviderTable";
-import { fetchProviders } from "../../api/client";
+import { fetchProviders } from "./api";
 
-vi.mock("../../api/client", () => ({
+vi.mock("./api", () => ({
   fetchProviders: vi.fn(() =>
     Promise.resolve({
       groq: { models: ["openai/gpt-oss-120b"], keys: 2 },
