@@ -152,6 +152,26 @@ async def test_a_cancelled_fetch_gives_its_page_back() -> None:
     assert stage.pages_unclaimed == 1
 
 
+async def test_a_worker_cancelled_again_while_settling_still_ends_its_item() -> None:
+    stage = _stage(HangingFetcher(), page_budget=1)
+    await stage.queue.put(_node("p0", 0))
+    worker = asyncio.create_task(stage.worker(0))
+    await asyncio.sleep(SETTLE_SECONDS)
+
+    # Hold the settle lock, so the first cancellation leaves the worker waiting in the
+    # shielded settle, where the second one lands.
+    async with stage._page_settled:
+        worker.cancel()
+        await asyncio.sleep(0)
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+    await asyncio.sleep(0)
+
+    assert not stage.has_pending_work
+    await asyncio.wait_for(stage.queue.join(), SETTLE_SECONDS)
+    assert stage.pages_unclaimed == 1
+
+
 STOP_AFTER_SECONDS = 1.0
 LONG_BUDGET = 3000
 # One fetch in flight per worker may finish after the stop, and a few more already claimed.

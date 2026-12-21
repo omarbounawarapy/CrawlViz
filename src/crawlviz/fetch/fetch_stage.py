@@ -256,6 +256,18 @@ class FetchStage:
             if self.budget_spent:
                 self._page_settled.notify_all()
 
+    async def _end_item(self, holds_page: bool, page_fetched: bool) -> None:
+        """Settle the page claim, if any, then mark the queue item done."""
+        try:
+            if holds_page:
+                # Shielded so a cancelled worker still gives its claim back.
+                await asyncio.shield(self._settle_page(page_fetched))
+        finally:
+            # A second cancellation during the settle must not leave the node counted or
+            # the queue waiting for it; the shielded settle finishes on its own.
+            self._nodes_in_process -= 1
+            self.queue.task_done()
+
     async def _wait_for_slot(self, url: str) -> None:
         """Rate limit, per host: the slot is claimed before sleeping, so
         concurrent workers queue behind each other instead of all seeing the
@@ -373,8 +385,4 @@ class FetchStage:
                 )
 
             finally:
-                if holds_page:
-                    # Shielded so a cancelled worker still gives its claim back.
-                    await asyncio.shield(self._settle_page(page_fetched))
-                self._nodes_in_process -= 1
-                self.queue.task_done()
+                await self._end_item(holds_page, page_fetched)
