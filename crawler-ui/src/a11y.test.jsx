@@ -8,9 +8,9 @@ import defaults from "./features/config/fixtures/defaults.json";
 
 configure({ asyncUtilTimeout: 8000 });
 
-// The run feature calls the API through its own module.
-vi.mock("./features/run/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+// Each feature calls the API through its own module; the template reads are shared.
+const templateApi = vi.hoisted(() => {
+  const ok = (v) => () => Promise.resolve(v);
   return {
     fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
     fetchTemplate: ok({
@@ -24,9 +24,28 @@ vi.mock("./features/run/api", () => {
         extraction: { fields: {} },
       },
     }),
+  };
+});
+
+vi.mock("./features/run/api", () => {
+  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  return {
+    fetchTemplates: vi.fn(templateApi.fetchTemplates),
+    fetchTemplate: vi.fn(templateApi.fetchTemplate),
     fetchCrawlStatus: ok({ running: false, llm_calls: null }),
     startCrawl: ok({}),
     stopCrawl: ok({ stopped: true }),
+  };
+});
+
+vi.mock("./features/blueprints/api", () => {
+  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  return {
+    fetchTemplates: vi.fn(templateApi.fetchTemplates),
+    fetchTemplate: vi.fn(templateApi.fetchTemplate),
+    createTemplate: ok({}),
+    updateTemplate: ok({}),
+    deleteTemplate: ok({}),
   };
 });
 

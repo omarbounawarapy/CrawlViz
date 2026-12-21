@@ -4,9 +4,7 @@
  */
 import { request } from "../../shared/api";
 
-export interface TemplateList {
-  templates: string[];
-}
+export { fetchTemplate, fetchTemplates, type TemplateList, type TemplateReply } from "../blueprints";
 
 export interface LlmCallCount {
   used: number;
@@ -22,14 +20,6 @@ export interface CrawlStatus {
 export interface StopReply {
   stopped: boolean;
 }
-
-/** A stored blueprint: the backend sends it wrapped in `content` or bare. */
-export type TemplateReply = { content?: Record<string, unknown> } & Record<string, unknown>;
-
-export const fetchTemplates = (signal?: AbortSignal) => request<TemplateList>("GET", "/templates", { signal });
-
-export const fetchTemplate = (name: string, signal?: AbortSignal) =>
-  request<TemplateReply>("GET", `/templates/${encodeURIComponent(name)}`, { signal });
 
 export const fetchCrawlStatus = (signal?: AbortSignal) => request<CrawlStatus>("GET", "/status", { signal });
 

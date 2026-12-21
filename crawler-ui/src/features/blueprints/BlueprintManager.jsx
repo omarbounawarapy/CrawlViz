@@ -7,7 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { fetchTemplates, fetchTemplate, createTemplate, updateTemplate, deleteTemplate } from "../../api/client";
+import { fetchTemplates, fetchTemplate, createTemplate, updateTemplate, deleteTemplate } from "./api";
 import { getTheme } from "../../theme";
 import {
   Page,
