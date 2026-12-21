@@ -4,7 +4,7 @@ import { createComponentStyles } from "../../theme/components";
 import { EmptyState } from "../common";
 import { StageFailure } from "../../shared/ui";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS } from "../crawl-session";
-import { formatDuration } from "../../utils/formatters";
+import { formatDuration } from "../../shared/lib";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);

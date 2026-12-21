@@ -54,13 +54,12 @@ export default defineConfig([
     },
   },
   {
-    // Numbers, times and scores are formatted only in shared/lib/format.ts (I18N-1). A warning
-    // until every caller has moved, then an error.
+    // Numbers, times and scores are formatted only in shared/lib/format.ts (I18N-1).
     files: ["src/**/*.{js,jsx,ts,tsx}"],
     ignores: ["src/shared/lib/format.ts", "src/**/*.test.{js,jsx,ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           selector: "CallExpression[callee.property.name=/^(toFixed|toLocaleString)$/]",
           message: "Format numbers and dates through shared/lib/format.ts.",

@@ -1,10 +1,6 @@
-// Number, time and duration formats live in shared/lib/format.ts; these names stay until
-// each caller imports from there.
-import { MISSING, formatDecimal, formatTimestamp } from "../shared/lib";
-
-export { formatDuration, formatPercent } from "../shared/lib";
-
-export const formatTs = formatTimestamp;
+// Event summaries and URL helpers for the pages. Numbers, times and durations are formatted
+// in shared/lib/format.ts.
+import { MISSING, formatDecimal } from "../shared/lib";
 
 const STATE_WORD = {
   CREATED: "found",
