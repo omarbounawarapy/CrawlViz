@@ -103,7 +103,7 @@ The scoring pipeline never touches an embedding model, a vector index, or an HTT
 - `NLPService` wraps `EmbeddingEngine` (a `sentence-transformers` model wrapper; `encode()` is not cached), `FeatureExtractor` (turns a `Link` into ~7 named scalar signals), and `VectorSpace` (the semantic basis vectors + `numpy`-backed cosine similarity, with a `DBSCAN`-based coverage/novelty measure; see [`04-deep-dive-semantic-scoring.md`](04-deep-dive-semantic-scoring.md)).
 - `LlmHandler` wraps `KeyManager` (cooldown-based multi-key rotation), a per-provider `Translator` (`OpenRouterTranslator`, `OpenAITranslator`, `AnthropicTranslator`, `GeminiTranslator`, or `NvidiaTranslator`, selected by the blueprint's `scoring_type`/`llm_type` string), and `NetworkClient` (the actual `aiohttp` request/retry loop).
 
-Both are constructed once by `BootStrapper` and handed to the pipelines that need them. This is plain dependency injection, not a framework. It makes it possible to unit-test, say, `PrioritizeStage`'s strategy functions (see `tests/test_priority_strategy.py`) without spinning up a real embedding model or a network client.
+Both are constructed once by `BootStrapper` and handed to the pipelines that need them. This is plain dependency injection, not a framework. It makes it possible to unit-test, say, `PrioritizeStage`'s strategy functions (see `tests/priority/test_priority_strategy.py`) without spinning up a real embedding model or a network client.
 
 ## Extensibility
 

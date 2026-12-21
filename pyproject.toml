@@ -119,7 +119,7 @@ max-complexity = 10
 "tests/test_live_settings.py" = ["I001", "PLC0415"]
 "tests/test_llm_providers.py" = ["I001"]
 "tests/test_preset_text.py" = ["PLC0415"]
-"tests/test_priority_strategy.py" = ["E501", "PLC0415"]
+"tests/priority/test_priority_strategy.py" = ["E501", "PLC0415"]
 "tests/test_queue_depths.py" = ["PLC0415"]
 "tests/test_results_mapper.py" = ["I001", "PLC0415"]
 "tests/test_runtime_invariants.py" = ["I001", "PLC0415"]
@@ -261,7 +261,7 @@ module = [
     "tests.test_nlp_service",
     "tests.test_nlp_signals",
     "tests.test_preset_text",
-    "tests.test_priority_strategy",
+    "tests.priority.test_priority_strategy",
     "tests.test_queue_depths",
     "tests.test_rate_limit_detection",
     "tests.test_results_mapper",
