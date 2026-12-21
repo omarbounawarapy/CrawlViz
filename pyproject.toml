@@ -273,7 +273,7 @@ module = [
     "tests.test_schema_content",
     "tests.test_settings_wiring",
     "tests.extract.test_transformation_pipeline",
-    "tests.test_ui_gateway",
+    "tests.telemetry.test_ui_gateway",
     "tests.shared.test_url_identity",
     "tests.test_wire_protocol",
     "tools.gen_explainer_fixtures",
