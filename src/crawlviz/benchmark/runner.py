@@ -14,9 +14,9 @@ import logging
 import random
 import re
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import Any, ClassVar, Protocol
 
 from crawlviz.benchmark.graph import BASE_URL, FrozenGraph
 from crawlviz.benchmark.policies import POLICIES
@@ -355,6 +355,19 @@ def assess(budget, fetched, monitor, retry, errors, frontier_empty: bool = False
     return h
 
 
+class ExtraComponent(Protocol):
+    """A component a run subscribes like a pipeline (an observer, a test listener): it is
+    started with the stages and hears the events its ``handlers`` name."""
+
+    # Any: each component handles its own event types.
+    @property
+    def handlers(self) -> Mapping[type, Callable[[Any], Awaitable[None]]]: ...
+
+    async def start(self) -> None: ...
+
+    async def put(self, event: Any) -> None: ...
+
+
 @dataclass
 class RunResult:
     policy: str
@@ -426,7 +439,7 @@ async def run_policy(
     budget: int,
     seed: int = 0,
     lockstep: bool = True,
-    extra_components: Sequence[object] = (),
+    extra_components: Sequence[ExtraComponent] = (),
 ) -> RunResult:
     """Fetch up to `budget` pages (the seed counts) starting from graph.seed.
 
@@ -621,7 +634,7 @@ async def run_cascade(
     high: float | None = None,
     low_pct: float | None = None,
     high_pct: float | None = None,
-    extra_components: Sequence[object] = (),
+    extra_components: Sequence[ExtraComponent] = (),
     allow_empty_topic: bool = True,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
