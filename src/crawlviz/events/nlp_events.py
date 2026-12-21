@@ -10,8 +10,6 @@ class NLP_InputReceived:
     trace_id: str
     node_id: str
     link_url: str
-    anchor_preview: str  # first 80 chars
-    context_preview: str  # first 120 chars
     parent_content_len: int
     space_size: int
 

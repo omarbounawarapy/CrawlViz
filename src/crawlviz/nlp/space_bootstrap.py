@@ -32,11 +32,10 @@ from crawlviz.shared import get_trace, new_trace_id
 
 logger = logging.getLogger(__name__)
 
-# Seed and prompt previews in trace events are cut to these lengths.
+# Seed previews in trace events and logs are cut to this length.
 SEED_PREVIEW_CHARS = 80
 # Hex characters of a description's sha256 kept in its seed key: unique enough for one space.
 SEED_KEY_DIGEST_CHARS = 16
-PROMPT_PREVIEW_CHARS = 300
 
 SeedVector = tuple[str, np.ndarray, dict[str, str]]
 
@@ -134,7 +133,6 @@ class SpaceBootstrapper:
                 node_id=node_id,
                 blueprint_id=self.blueprint_id,
                 seed_count=len(seeds),
-                seed_previews=[s[:SEED_PREVIEW_CHARS] for s in seeds],
                 source="llm_expansion",
             )
         )
@@ -191,7 +189,6 @@ class SpaceBootstrapper:
                 style=expansion_config.get("style", "balanced"),
                 num_descriptions=expansion_config.get("num_descriptions", 6),
                 prompt_len=len(prompt),
-                prompt_preview=prompt[:PROMPT_PREVIEW_CHARS],
             )
         )
 

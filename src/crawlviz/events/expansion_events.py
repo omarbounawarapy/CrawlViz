@@ -23,7 +23,6 @@ class EXP_PromptBuilt:
     style: Literal["concise", "balanced", "rich"]
     num_descriptions: int
     prompt_len: int
-    prompt_preview: str  # first 300 chars
 
 
 @dataclass
@@ -32,7 +31,6 @@ class EXP_SeedsGenerated:
     node_id: str
     blueprint_id: str
     seed_count: int
-    seed_previews: list[str]  # first 80 chars of each description
     source: Literal["llm_expansion"]
 
 

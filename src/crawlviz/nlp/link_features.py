@@ -56,9 +56,6 @@ MIN_VOCAB_WORD_CHARS = 4
 MIN_VECTORS_FOR_CLUSTERS = 3
 # DBSCAN's label for points outside every cluster.
 NOISE_CLUSTER = -1
-# Anchor and context previews in trace events are cut to these lengths.
-ANCHOR_PREVIEW_CHARS = 80
-CONTEXT_PREVIEW_CHARS = 120
 
 
 def _floored_similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -184,8 +181,6 @@ class LinkFeatureScorer:
                 trace_id=parent.trace_id,
                 node_id=parent.node_id,
                 link_url=link.url,
-                anchor_preview=(link.anchor or "")[:ANCHOR_PREVIEW_CHARS],
-                context_preview=(link.context or "")[:CONTEXT_PREVIEW_CHARS],
                 parent_content_len=len(parent.content),
                 space_size=len(parent.space),
             )
