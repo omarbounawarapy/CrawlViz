@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from crawlviz.api import benchmark as bm
 from crawlviz.api import benchmark_jobs as jobs
+from crawlviz.benchmark import experiment_files
 
 
 @pytest.fixture
@@ -18,7 +19,7 @@ def client(tmp_path, monkeypatch):
     results.mkdir()
     monkeypatch.setattr(bm, "DATA_DIR", data)
     monkeypatch.setattr(bm, "RESULTS_DIR", results)
-    bm._graph_cache.clear()
+    experiment_files._graph_cache.clear()
     (data / "g.json").write_text(
         json.dumps(
             {
