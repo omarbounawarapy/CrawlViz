@@ -1,6 +1,7 @@
 """SpaceBootstrapper builds a blueprint's first space: seeds, target, trace order."""
 
 import asyncio
+import hashlib
 from typing import Any
 
 import numpy as np
@@ -56,3 +57,21 @@ def test_seeds_and_target_reach_the_space_before_bootstrap_is_reported() -> None
     assert space.entries[-1].key == "__target__bp"
     assert np.allclose(adopted["target"], HashingEmbeddingEngine().encode(TOPIC))
     assert bootstrapper.outcomes["ok"] == 1
+
+
+def test_seed_keys_are_the_same_in_every_process() -> None:
+    # Python's hash() is salted per process, so a seed key built from it changed between
+    # runs and saved spaces could not be compared. A content digest does not.
+    adopted: dict[str, Any] = {}
+    bootstrapper = SpaceBootstrapper(
+        "bp",
+        HashingEmbeddingEngine(),
+        SeedLlm(),  # type: ignore[arg-type]
+        EXPANSION,
+    )
+    asyncio.run(bootstrapper.build(TOPIC, lambda space, _target: adopted.update(space=space)))
+
+    seed_keys = [e.key for e in adopted["space"].entries if e.metadata["type"] == "seed"]
+    assert seed_keys == [
+        f"seed::bp::{hashlib.sha256(seed.encode()).hexdigest()[:16]}" for seed in SEEDS
+    ]

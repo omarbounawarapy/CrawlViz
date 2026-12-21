@@ -6,6 +6,7 @@ once per blueprint: later runs load the stored space (``NLPService.start``).
 See docs/adr/0003-nlp-service-split.md.
 """
 
+import hashlib
 import logging
 import time
 from collections.abc import Callable
@@ -32,9 +33,16 @@ logger = logging.getLogger(__name__)
 
 # Seed and prompt previews in trace events are cut to these lengths.
 SEED_PREVIEW_CHARS = 80
+# Hex characters of a description's sha256 kept in its seed key: unique enough for one space.
+SEED_KEY_DIGEST_CHARS = 16
 PROMPT_PREVIEW_CHARS = 300
 
 SeedVector = tuple[str, np.ndarray, dict[str, str]]
+
+
+def seed_digest(description: str) -> str:
+    """A key part that is the same for a description in every process (hash() is salted)."""
+    return hashlib.sha256(description.encode()).hexdigest()[:SEED_KEY_DIGEST_CHARS]
 
 
 class SpaceBootstrapper:
@@ -147,7 +155,7 @@ class SpaceBootstrapper:
         for description in seeds:
             try:
                 vec = self.engine.encode(description)
-                key = f"seed::{self.blueprint_id}::{hash(description)}"
+                key = f"seed::{self.blueprint_id}::{seed_digest(description)}"
                 seed_vectors.append((key, vec, {"type": "seed"}))
             except Exception:
                 logger.exception(
