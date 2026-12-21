@@ -3,6 +3,7 @@ import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { formatDuration, hasScore, hostnameOf, pathOf, shortId } from "../../utils/formatters";
 import { Tabs, TabPanel } from "../common";
+import { StageFailure } from "../../shared/ui";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
@@ -275,12 +276,7 @@ function ActivityTab({ history, errors }) {
                   padding: 8,
                 }}
               >
-                <div style={{ fontSize: theme.typography.size.xxs, color: theme.colors.accent.red }}>
-                  {e.stage}: {e.error_type}
-                </div>
-                <div style={{ fontSize: theme.typography.size.xxs, color: theme.colors.text.secondary, marginTop: 2 }}>
-                  {e.error_message}
-                </div>
+                <StageFailure failure={e} />
               </div>
             ))}
           </div>

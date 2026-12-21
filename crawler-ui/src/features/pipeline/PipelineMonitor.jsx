@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { EmptyState } from "../common";
+import { StageFailure } from "../../shared/ui";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS } from "../crawl-session";
 import { formatDuration } from "../../utils/formatters";
 
@@ -194,14 +195,7 @@ export default function PipelineMonitor({ pipelineStats, eventLog, errors }) {
               <div style={{ maxHeight: 320, overflowY: "auto" }}>
                 {recentErrors.map((e, i) => (
                   <div key={i} style={{ padding: "6px 0", borderBottom: `1px solid ${theme.colors.rowBorder}` }}>
-                    <div style={{ fontSize: theme.typography.size.xxs, color: theme.colors.accent.red }}>
-                      {e.stage}: {e.error_type}
-                    </div>
-                    <div
-                      style={{ fontSize: theme.typography.size.xxs, color: theme.colors.text.secondary, marginTop: 1 }}
-                    >
-                      {e.error_message}
-                    </div>
+                    <StageFailure failure={e} />
                   </div>
                 ))}
               </div>
