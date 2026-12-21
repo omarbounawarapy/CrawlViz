@@ -12,10 +12,9 @@ from pydantic import BaseModel
 from crawlviz import contracts
 
 ROOT = Path(__file__).resolve().parent.parent
-EMITTERS = [
-    "src/crawlviz/telemetry/telemetry_bridge.py",
-    "src/crawlviz/telemetry/crawl_state_snapshot.py",
-]
+# Every module of the telemetry package can build a wire message: the bridge, the snapshot
+# and the per-stage translators it delegates to.
+EMITTERS = sorted((ROOT / "src/crawlviz/telemetry").glob("*.py"))
 CONTRACT = ROOT / "docs/crawl_messages.ts"
 
 _EMITTED = re.compile(r'"type":\s*"([A-Z_]+)"')
@@ -56,7 +55,7 @@ MODELLED_UNIONS: dict[str, object] = {
 
 
 def _emitted():
-    return {t for f in EMITTERS for t in _EMITTED.findall((ROOT / f).read_text())}
+    return {t for path in EMITTERS for t in _EMITTED.findall(path.read_text())}
 
 
 def _documented():
