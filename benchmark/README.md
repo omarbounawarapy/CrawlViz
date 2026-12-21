@@ -147,7 +147,7 @@ redirect crawled twice); `FrozenGraph.merge(keep, drop)` folds one into the othe
   annotator), and its bucketing drops low-scored links, which the baselines
   skip on purpose.
 - A real graph. Only the synthetic generator exists; `FrozenGraph.load` takes
-  the JSON format in `benchmark/graph.py`, but nothing records one from a
+  the JSON format in `src/crawlviz/benchmark/graph.py`, but nothing records one from a
   live crawl yet. Synthetic results show the harness works, not how the
   cascade performs on the web.
 - Results hold for concurrency 1 and lockstep only.
