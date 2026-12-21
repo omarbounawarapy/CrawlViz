@@ -32,6 +32,9 @@ PROVIDER, MODEL = (
 BATCH = 8
 EXCERPT_CHARS = 450
 TOKENS_PER_MINUTE = 5500  # Groq's cap on this key is 8000
+SECONDS_PER_MINUTE = 60
+# Tokens the judge's answer adds to a batch: one short JSON object of page labels.
+LABEL_ANSWER_TOKENS = 120
 SPOT_CHECK = 60
 MAX_ATTEMPTS = 6
 BACKOFF_SECONDS = 20  # times the attempt number, between answers that miss a page
@@ -110,8 +113,10 @@ async def label_graph(graph: FrozenGraph, cache: Path, keys: Path, limit: int | 
         for name, label in (await judge(llm, graph.topic, batch)).items():
             graph.pages[name]["relevant"] = label
         if llm.misses > before:  # a real call: stay under the token cap
-            prompt_tokens = len(make_prompt(graph.topic, batch)) / CHARS_PER_TOKEN + 120
-            await asyncio.sleep(60 * prompt_tokens / TOKENS_PER_MINUTE)
+            batch_tokens = (
+                len(make_prompt(graph.topic, batch)) / CHARS_PER_TOKEN + LABEL_ANSWER_TOKENS
+            )
+            await asyncio.sleep(SECONDS_PER_MINUTE * batch_tokens / TOKENS_PER_MINUTE)
         print(f"\r{min(start + BATCH, len(items))}/{len(items)}", end="", flush=True)
     print()
     await llm.inner.client.close()

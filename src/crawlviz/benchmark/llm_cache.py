@@ -43,6 +43,8 @@ def retry_free_handler(keys_file: Path) -> LlmHandler:
 
 # Rough characters per token for the benchmark's prompts; pacing estimates use it.
 CHARS_PER_TOKEN = 3.5
+# Tokens reserved for a scoring answer, reasoning tokens included, when pacing a call.
+ANSWER_TOKEN_ALLOWANCE = 600
 
 
 class ReplayMiss(RuntimeError):
@@ -167,7 +169,7 @@ class PacedLlm:
     @staticmethod
     def estimate(context) -> float:
         # Prompt tokens plus room for the answer (reasoning tokens count too).
-        return len(context.get_prompt()) / CHARS_PER_TOKEN + 600
+        return len(context.get_prompt()) / CHARS_PER_TOKEN + ANSWER_TOKEN_ALLOWANCE
 
     @property
     def waiting(self) -> bool:
