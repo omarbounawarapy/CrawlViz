@@ -21,7 +21,7 @@ from crawlviz.crawl import CrawlController, Crawler
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.telemetry import CrawlStateSnapshot, UIWebSocketGateway, allowed_origins_for
-from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
+from tests.crawl.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 STARTUP_WAIT_SECONDS = 10
 FINISH_WAIT_SECONDS = 15

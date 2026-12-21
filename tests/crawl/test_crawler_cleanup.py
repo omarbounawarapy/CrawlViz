@@ -16,7 +16,7 @@ from crawlviz.llm import KeyManager
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.shared import NetworkClient
-from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
+from tests.crawl.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 FLUSH_INTERVAL_SECONDS = 3600
 LLM_URL = "http://llm.invalid/v1"

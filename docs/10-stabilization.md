@@ -16,7 +16,7 @@ Work was grouped in three tiers. Each item fixed a defect or made an implicit co
 
 | Item | Change | Commit |
 |---|---|---|
-| P0.0 | Runtime invariant harness in `tests/test_runtime_invariants.py`, first with strict `xfail` markers | `c9c2bf0` |
+| P0.0 | Runtime invariant harness in `tests/crawl/test_runtime_invariants.py`, first with strict `xfail` markers | `c9c2bf0` |
 | P0.1 | Higher-priority nodes are fetched and scored first | `70a674c` |
 | P0.2 | One priority scale; an LLM score of 0 is a score | `1eaec10` |
 | P0.3 | `node.ready` resolves on every terminal failure | `70ce943` |
@@ -70,7 +70,7 @@ Two fixes landed alongside the tiers: a `ScoreStage` worker stops waiting on `no
 
 Four checks decided that the runtime was stable enough for experiments. Each one was checked against the repository.
 
-1. **All four P0.0 harness assertions pass without `xfail`.** Confirmed. `tests/test_runtime_invariants.py` has no remaining xfail markers, and the full backend run reports no xfailed tests.
+1. **All four P0.0 harness assertions pass without `xfail`.** Confirmed. `tests/crawl/test_runtime_invariants.py` has no remaining xfail markers, and the full backend run reports no xfailed tests.
 2. **P1.2 (budget), P1.3 (isolation), P1.5 (value records) and P3.2 (determinism) are in.** Confirmed by commits `435013e`, `ebd35d5`, `5ebb1bd` and `72dc433`.
 3. **A `wikiMD` run reaches its stop condition, `Crawler.start()` returns, and `/status` reports not running, with no manual `/stop`.** Confirmed by live runs on 2026-10-01 with capped page counts. `wikiMD` stopped on `MAX_NODES_REACHED`, and `isi` stopped by itself. Both returned from `start()`. The `/status` response was not called through the API during those runs, so this criterion is checked by reading the code (`/status` returns `running = not task.done()`), not by a live call.
 4. **Two seeded harness runs produce byte-identical decision records.** Confirmed by the test added in `6e360a6`.

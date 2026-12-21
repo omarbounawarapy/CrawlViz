@@ -34,7 +34,7 @@ from crawlviz.crawl import (
 from crawlviz.crawl import StopConditions as StageStopConditions
 from crawlviz.events import NodeAddedEvent, StopCrawlEvent
 from crawlviz.offline import build_offline_session
-from tests.test_stages import BLUEPRINT, inputs
+from tests.crawl.test_stages import BLUEPRINT, inputs
 
 BLUEPRINT_NAME = "offline_demo.json"
 CRAWL_TIMEOUT_SECONDS = 60

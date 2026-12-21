@@ -20,7 +20,7 @@ from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import Crawler, build_page_fetcher
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
-from tests.test_event_wiring import FAKE_BLUEPRINT, Fake
+from tests.crawl.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 # The API refuses any Host but a local one, and TestClient's default is "testserver".
 LOCAL_API_URL = "http://localhost:8000"
