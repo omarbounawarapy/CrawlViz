@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { formatDuration, hasScore, hostnameOf, pathOf, shortId } from "../../utils/formatters";
+import { hasScore, hostnameOf, pathOf, shortId } from "../../utils/formatters";
+import { MISSING, formatDecimal, formatDuration } from "../../shared/lib";
 import { Tabs, TabPanel } from "../common";
 import { StageFailure } from "../../shared/ui";
 
@@ -113,7 +114,10 @@ function OverviewTab({ node, children, onSelectNode }) {
         </div>
         <Row label="State" value={<StateBadge state={node.state} />} />
         <Row label="Depth" value={node.depth} />
-        <Row label="Queue priority" value={typeof node.priority === "number" ? node.priority.toFixed(3) : "—"} />
+        <Row
+          label="Queue priority"
+          value={typeof node.priority === "number" ? formatDecimal(node.priority, 3) : MISSING}
+        />
         <Row label="LLM score (0–100)" value={hasScore(node.llm_score) ? node.llm_score : "—"} />
         <Row
           label="Parent"
@@ -232,7 +236,7 @@ function ScoringTab({ detail }) {
                   )}
                 />
               </div>
-              <div style={S.breakdownValue}>{value.toFixed(2)}</div>
+              <div style={S.breakdownValue}>{formatDecimal(value, 2)}</div>
             </div>
           );
         })
@@ -241,7 +245,10 @@ function ScoringTab({ detail }) {
       <div style={{ height: 1, background: theme.colors.background.border, margin: "14px 0" }} />
 
       <dl style={{ margin: 0 }}>
-        <Row label="NLP score" value={typeof detail.nlp_score === "number" ? detail.nlp_score.toFixed(3) : "—"} />
+        <Row
+          label="NLP score"
+          value={typeof detail.nlp_score === "number" ? formatDecimal(detail.nlp_score, 3) : MISSING}
+        />
         <Row
           label="LLM score"
           value={
@@ -252,7 +259,10 @@ function ScoringTab({ detail }) {
             )
           }
         />
-        <Row label="Final priority" value={typeof detail.priority === "number" ? detail.priority.toFixed(3) : "—"} />
+        <Row
+          label="Final priority"
+          value={typeof detail.priority === "number" ? formatDecimal(detail.priority, 3) : MISSING}
+        />
         <Row label="Strategy" value={detail.priority_strategy} />
       </dl>
     </div>
@@ -325,7 +335,7 @@ function ActivityTab({ history, errors }) {
 function whySentence(node, detail) {
   if (!node.parent_id) return "Seed page: the crawl starts here, without scoring.";
   if (!detail) return "No scoring was recorded for this page.";
-  const nlp = typeof detail.nlp_score === "number" ? `NLP similarity ${detail.nlp_score.toFixed(2)}` : null;
+  const nlp = typeof detail.nlp_score === "number" ? `NLP similarity ${formatDecimal(detail.nlp_score, 2)}` : null;
   if (detail.llm_score == null) {
     return `Followed on NLP alone${nlp ? ` (${nlp})` : ""}; the LLM was not asked.`;
   }

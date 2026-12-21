@@ -1,4 +1,5 @@
 import { useRef, useEffect, useMemo, useState, useDeferredValue } from "react";
+import { formatCount, formatDecimal } from "../../shared/lib";
 import * as d3 from "d3";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
@@ -144,11 +145,11 @@ function GraphControls({
         >
           {fold.folded ? (
             <>
-              Showing the {fold.shown.toLocaleString()} most important of {fold.total.toLocaleString()} pages, so each
-              stays legible.
+              Showing the {formatCount(fold.shown)} most important of {formatCount(fold.total)} pages, so each stays
+              legible.
             </>
           ) : (
-            <>Showing all {fold.total.toLocaleString()} pages.</>
+            <>Showing all {formatCount(fold.total)} pages.</>
           )}
           <button
             type="button"
@@ -1054,7 +1055,7 @@ export default function GraphView({
       .append("title")
       .text(
         (d) =>
-          `${d.decision === "dropped" ? "Skipped: judged off-topic" : "Followed on NLP alone, no LLM call"} (NLP score ${(d.nlp_score ?? 0).toFixed(2)})\n${d.url}`,
+          `${d.decision === "dropped" ? "Skipped: judged off-topic" : "Followed on NLP alone, no LLM call"} (NLP score ${formatDecimal(d.nlp_score ?? 0, 2)})\n${d.url}`,
       );
 
     ghostSel.exit().select("path").transition().duration(200).attr("opacity", 0);
@@ -1377,7 +1378,7 @@ export default function GraphView({
         style={{ ...styles.graphSvg, position: "relative" }}
         role="group"
         aria-roledescription="crawl graph"
-        aria-label={`${nodes.size.toLocaleString()} ${nodes.size === 1 ? "page" : "pages"}. Arrow keys move between linked pages, Enter selects, plus and minus zoom.`}
+        aria-label={`${formatCount(nodes.size)} ${nodes.size === 1 ? "page" : "pages"}. Arrow keys move between linked pages, Enter selects, plus and minus zoom.`}
       />
       {nodes.size > 0 && <Legend />}
       {nodes.size > 0 && (

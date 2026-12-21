@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS, crawlStatusWords } from "../crawl-session";
-import { formatDuration } from "../../utils/formatters";
+import { formatDecimal, formatDuration, formatPercent } from "../../shared/lib";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
@@ -110,7 +110,7 @@ export default function OverviewPage({ state, metrics }) {
         <dl style={{ margin: 0 }}>
           {[
             ["Pages discovered", state.nodes.size, `${state.edges.size} links followed`],
-            ["Throughput", `${pagesPerSec.toFixed(2)} pages/s`, null],
+            ["Throughput", `${formatDecimal(pagesPerSec, 2)} pages/s`, null],
             [
               "Elapsed",
               formatDuration(elapsed * 1000),
@@ -119,7 +119,7 @@ export default function OverviewPage({ state, metrics }) {
             [
               "Links skipped",
               metrics.candidatesDropped,
-              `${totalCandidates} evaluated, ${(dropRate * 100).toFixed(0)}% skipped`,
+              `${totalCandidates} evaluated, ${formatPercent(dropRate)} skipped`,
             ],
             ["Errors", state.errors.length, "across all pipeline stages"],
             [

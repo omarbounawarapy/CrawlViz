@@ -1,6 +1,7 @@
 import { useRef, useEffect, useMemo, useState, useCallback } from "react";
 import { TYPE_BADGE } from "../crawl-session";
-import { formatTs, eventSummary } from "../../utils/formatters";
+import { eventSummary } from "../../utils/formatters";
+import { formatCount, formatTimestamp } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import Scrubber from "./Scrubber";
@@ -132,11 +133,11 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
   const describe = useCallback(
     (i) => {
       const ev = eventLog[i];
-      const clock = ev?._receivedAt ? formatTs(ev._receivedAt).slice(0, 8) : "";
+      const clock = ev?._receivedAt ? formatTimestamp(ev._receivedAt).slice(0, 8) : "";
       const pages = pagesAt[i] ?? 0;
       return {
-        title: `Event ${(i + 1).toLocaleString()} of ${eventLog.length.toLocaleString()}`,
-        detail: `${clock}${clock ? " · " : ""}${pages.toLocaleString()} ${pages === 1 ? "page" : "pages"}`,
+        title: `Event ${formatCount(i + 1)} of ${formatCount(eventLog.length)}`,
+        detail: `${clock}${clock ? " · " : ""}${formatCount(pages)} ${pages === 1 ? "page" : "pages"}`,
         spoken: `Event ${i + 1} of ${eventLog.length}, ${pages} pages found${clock ? `, at ${clock}` : ""}`,
       };
     },
@@ -388,7 +389,7 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
                         color: "inherit",
                       }}
                     >
-                      <span style={styles.timelineTs}>{formatTs(ev._receivedAt)}</span>
+                      <span style={styles.timelineTs}>{formatTimestamp(ev._receivedAt)}</span>
                       <span style={styles.timelineBadge(badge)}>{badge.label}</span>
                       <span style={styles.timelineSummary(isPast, isReplaying)}>{eventSummary(ev)}</span>
                     </button>

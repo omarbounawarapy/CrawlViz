@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { startCrawl, stopCrawl } from "./api";
 import useRunPageData from "./useRunPageData";
 import { getTheme } from "../../theme";
-import { formatDuration } from "../../utils/formatters";
+import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
 import RunOverrides from "./RunOverrides";
@@ -19,7 +19,7 @@ function CostRow({ pages }) {
       label="LLM calls (estimate)"
       note={estimate.capped ? "Capped by the per-crawl call limit." : "From the example page, at the saved settings."}
     >
-      up to {Math.round(estimate.calls).toLocaleString("en-US")}
+      up to {formatCount(estimate.calls)}
     </Row>
   );
 }
@@ -49,9 +49,9 @@ function BlueprintPreview({ blueprint }) {
       </p>
       {scoring.strategy && <Row label="Scoring strategy">{scoring.strategy}</Row>}
       {stop.priority_strategy && <Row label={<Explain text="Priority strategy" />}>{stop.priority_strategy}</Row>}
-      {stop.max_nodes && <Row label="Stops after">{stop.max_nodes.toLocaleString()} pages</Row>}
+      {stop.max_nodes && <Row label="Stops after">{formatCount(stop.max_nodes)} pages</Row>}
       {stop.max_nodes && <CostRow pages={stop.max_nodes} />}
-      {stop.max_depth != null && <Row label="Maximum depth">{stop.max_depth.toLocaleString()} links from a seed</Row>}
+      {stop.max_depth != null && <Row label="Maximum depth">{formatCount(stop.max_depth)} links from a seed</Row>}
       <Row label="Seed domains">{seeds}</Row>
       <Row label="Extraction fields">{fields}</Row>
     </section>

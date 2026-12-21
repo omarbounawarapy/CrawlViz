@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { fetchTemplates, fetchTemplate, createTemplate, updateTemplate, deleteTemplate } from "./api";
+import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import {
   Page,
@@ -632,7 +633,7 @@ function ReviewCost({ pages }) {
       label="LLM calls (estimate)"
       note={estimate.capped ? "Capped by the per-crawl call limit." : "From the example page, at the saved settings."}
     >
-      up to {Math.round(estimate.calls).toLocaleString("en-US")}
+      up to {formatCount(estimate.calls)}
     </Row>
   );
 }
@@ -894,11 +895,9 @@ export default function BlueprintManager({ onNavigate }) {
       <Row label="Scoring strategy">{reviewBp.scoring.strategy}</Row>
       <Row label="Scored by">{reviewBp.scoring.params.scoring_type || "—"}</Row>
       <Row label="Extraction fields">{count(reviewBp.extraction.fields)}</Row>
-      <Row label="Stops after">{Number(reviewBp.stop_conditions.max_nodes).toLocaleString()} pages</Row>
+      <Row label="Stops after">{formatCount(Number(reviewBp.stop_conditions.max_nodes))} pages</Row>
       <ReviewCost pages={reviewBp.stop_conditions.max_nodes} />
-      <Row label="Maximum depth">
-        {Number(reviewBp.stop_conditions.max_depth).toLocaleString()} links from a start page
-      </Row>
+      <Row label="Maximum depth">{formatCount(Number(reviewBp.stop_conditions.max_depth))} links from a start page</Row>
       {mode === "edit" && (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
           <Button onClick={runThis} disabled={dirty} title={dirty ? "Save first to run the saved version" : undefined}>

@@ -11,6 +11,7 @@ import { isAbortError } from "../../shared/api";
 import { fetchValidationTables, fetchValidationCrawls, fetchValidationSample } from "./api";
 import { getTheme } from "../../theme";
 import { hasScore } from "../../utils/formatters";
+import { MISSING, formatCount, formatDateTime } from "../../shared/lib";
 import { Page, Field, Select, Button } from "../common";
 
 const theme = getTheme();
@@ -19,12 +20,11 @@ const { text, background, accent, relevance } = theme.colors;
 const CORE = new Set(["id", "crawl_id", "url", "created_at", "title"]);
 const LIMITS = [10, 25, 50];
 
-const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
+// A value that is not a date is shown as it came, so the reader still sees it.
 const when = (iso) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso || ""
-    : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const shown = formatDateTime(iso);
+  return shown === MISSING ? iso || "" : shown;
 };
 
 function tryParse(raw) {
@@ -59,7 +59,7 @@ function censusOf(row, fields) {
     .map(([f, arr]) => {
       const name = f.replace(/_/g, " ");
       const one = name === "categories" ? "category" : name.replace(/s$/, "");
-      return `${arr.length.toLocaleString()} ${arr.length === 1 ? one : name}`;
+      return `${formatCount(arr.length)} ${arr.length === 1 ? one : name}`;
     })
     .join(" · ");
 }
