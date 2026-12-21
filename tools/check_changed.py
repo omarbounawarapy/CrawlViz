@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 UI_DIR = ROOT / "crawler-ui"
 UI_SOURCE_DIR = "src"
 BASE_BRANCH = "main"
+# The folder the installed package is imported from (pyproject puts it on the path).
+SOURCE_ROOT = "src"
 PYTHON_SUFFIXES = {".py"}
 # Linters and tests run with the interpreter that runs this tool (`make` starts it with
 # `uv run`), so a worktree never falls back to the system Python through a second `uv run`.
@@ -98,15 +100,22 @@ def changed_files(base: str) -> list[Path]:
     return sorted(ROOT / name for name in kept)
 
 
+def import_parts(relative: Path) -> tuple[str, ...]:
+    """The folders of `relative` as an import sees them: `src/` is on the path, so it drops."""
+    parts = relative.parts
+    return parts[1:] if parts[:1] == (SOURCE_ROOT,) else parts
+
+
+def dotted_name(path: Path) -> str:
+    """The name `path` is imported by, packages by their `__init__`."""
+    parts = import_parts(path.relative_to(ROOT).with_suffix(""))
+    return ".".join(parts).removesuffix(".__init__")
+
+
 def python_modules() -> dict[str, Path]:
     """Dotted module name to file for every tracked or new Python file, packages by `__init__`."""
     names = _git_paths("ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.py")
-    modules: dict[str, Path] = {}
-    for name in names:
-        if (ROOT / name).is_file():
-            dotted = name.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
-            modules[dotted] = ROOT / name
-    return modules
+    return {dotted_name(ROOT / name): ROOT / name for name in names if (ROOT / name).is_file()}
 
 
 def _import_candidates(node: ast.AST, directory: tuple[str, ...]) -> set[str]:
@@ -133,7 +142,7 @@ def import_names_of(path: Path) -> set[str]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError):
         return set()
-    directory = path.relative_to(ROOT).parent.parts
+    directory = import_parts(path.relative_to(ROOT).parent)
     names: set[str] = set()
     for node in ast.walk(tree):
         for dotted in _import_candidates(node, directory):
@@ -152,16 +161,6 @@ def repo_files_named(path: Path, names: set[str], modules: dict[str, Path]) -> s
 def imports_of(path: Path, modules: dict[str, Path]) -> set[Path]:
     """Repo files that `path` imports."""
     return repo_files_named(path, import_names_of(path), modules)
-
-
-def dotted_name(path: Path) -> str:
-    return (
-        path.relative_to(ROOT)
-        .with_suffix("")
-        .as_posix()
-        .replace("/", ".")
-        .removesuffix(".__init__")
-    )
 
 
 def python_tests_for(sources: list[Path]) -> list[Path]:

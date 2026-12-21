@@ -150,6 +150,23 @@ class TestPythonTestsFor:
 
         assert selected_tests(repo, "pkg/mod.py") == ["tests/test_mod.py"]
 
+    def test_a_module_under_src_is_named_without_the_src_folder(self, repo: Path) -> None:
+        write(repo, "src/app/__init__.py", "from .mod import thing\n")
+        write(repo, "src/app/mod.py", "thing = 1\n")
+        write(repo, "tests/test_app.py", "from app import thing\n")
+
+        assert selected_tests(repo, "src/app/mod.py") == ["tests/test_app.py"]
+
+    def test_a_relative_import_under_src_resolves_without_the_src_folder(
+        self, repo: Path
+    ) -> None:
+        write(repo, "src/app/__init__.py")
+        write(repo, "src/app/low.py")
+        write(repo, "src/app/high.py", "from . import low\n")
+        write(repo, "tests/test_high.py", "import app.high\n")
+
+        assert selected_tests(repo, "src/app/low.py") == ["tests/test_high.py"]
+
     def test_selects_a_test_that_reaches_the_change_through_another_module(
         self, repo: Path
     ) -> None:
