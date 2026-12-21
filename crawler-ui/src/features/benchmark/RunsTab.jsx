@@ -4,9 +4,9 @@ import {
   fetchBenchmarkRun,
   fetchBenchmarkEstimate,
   startBenchmarkJob,
-  benchmarkJob,
+  fetchBenchmarkJob,
   stopBenchmarkJob,
-} from "../../api/client";
+} from "./api";
 import { getTheme } from "../../theme";
 import {
   SectionTitle,
@@ -54,7 +54,7 @@ function JobPanel() {
   useEffect(() => {
     let live = true;
     const tick = () =>
-      benchmarkJob().then(
+      fetchBenchmarkJob().then(
         (j) => live && setJob(j),
         () => {},
       );

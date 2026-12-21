@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchAudit, putAuditLabel, fetchAuditScore } from "../../api/client";
+import { fetchAudit, putAuditLabel, fetchAuditScore } from "./api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Button, Chip, Tabs, TabPanel, Status, nextChoice } from "../common";
 import Loading from "./Loading";

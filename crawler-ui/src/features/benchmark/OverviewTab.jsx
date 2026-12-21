@@ -1,4 +1,4 @@
-import { fetchBenchmarkOverview } from "../../api/client";
+import { fetchBenchmarkOverview } from "./api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Row } from "../common";
 import Loading from "./Loading";

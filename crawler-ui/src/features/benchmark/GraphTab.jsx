@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import { fetchBenchmarkGraph, fetchBenchmarkPage } from "../../api/client";
+import { fetchBenchmarkGraph, fetchBenchmarkPage } from "./api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Field, Select } from "../common";
 import { GraphView } from "../graph";

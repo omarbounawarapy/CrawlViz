@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchBenchmarkCurves } from "../../api/client";
+import { fetchBenchmarkCurves } from "./api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Tabs, TabPanel, ScrollRegion } from "../common";
 import { Explain } from "../../shared/ui";

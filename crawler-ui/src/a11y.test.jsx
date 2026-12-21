@@ -61,53 +61,9 @@ vi.mock("./features/data/api", () => {
   };
 });
 
-vi.mock("./api/client", () => {
+vi.mock("./features/benchmark/api", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {
-    API_STATUS_EVENT: "crawlviz:api-status",
-    isAbortError: (error) => error?.name === "AbortError",
-    fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
-    fetchTemplate: ok({
-      content: {
-        blueprint_id: "wiki",
-        id: "run_1",
-        target_topic: "Type 2 diabetes",
-        scoring: { strategy: "TOPICAL" },
-        stop_conditions: { max_nodes: 100 },
-        domains: {},
-        extraction: { fields: {} },
-      },
-    }),
-    createTemplate: ok({}),
-    updateTemplate: ok({}),
-    deleteTemplate: ok({}),
-    runCrawl: ok({}),
-    stopCrawl: ok({ stopped: true }),
-    crawlStatus: ok({ running: false, llm_calls: null }),
-    fetchConfigSchema: ok(schema),
-    fetchConfig: ok(defaults),
-    fetchConfigDefaults: ok(defaults),
-    saveConfig: ok(defaults),
-    replaceConfig: ok(defaults),
-    validateConfig: ok({ valid: true, errors: [] }),
-    exportConfig: ok({}),
-    resetConfig: ok(defaults),
-    patchLiveConfig: ok({}),
-    fetchPresets: ok({
-      builtin: { polite: {} },
-      user: { mine: {} },
-      descriptions: { polite: "Slow." },
-      goals: {
-        gentler: { label: "Gentler on a site", description: "Waits longer.", values: { fetch: { min_delay: 2 } } },
-      },
-    }),
-    savePreset: ok({}),
-    deletePreset: ok({}),
-    applyPreset: ok(defaults),
-    fetchProviders: ok({ groq: { models: ["m1"], keys: 1 } }),
-    fetchKeys: ok({ groq: [{ id: "k1", last4: "1234" }] }),
-    addKey: ok({}),
-    removeKey: ok({}),
     fetchBenchmarkOverview: ok({
       protocol: {
         hypotheses: [{ id: "H1", text: "Cascade beats bfs.", comparison: "x" }],
@@ -190,8 +146,58 @@ vi.mock("./api/client", () => {
     fetchAuditScore: vi.fn(() => Promise.reject(new Error("no annotated items yet"))),
     fetchBenchmarkEstimate: ok({ arms: {} }),
     startBenchmarkJob: ok({ state: "idle", log: [] }),
-    benchmarkJob: ok({ state: "idle", log: [] }),
+    fetchBenchmarkJob: ok({ state: "idle", log: [] }),
     stopBenchmarkJob: ok({ state: "idle", log: [] }),
+  };
+});
+
+vi.mock("./api/client", () => {
+  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  return {
+    API_STATUS_EVENT: "crawlviz:api-status",
+    isAbortError: (error) => error?.name === "AbortError",
+    fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
+    fetchTemplate: ok({
+      content: {
+        blueprint_id: "wiki",
+        id: "run_1",
+        target_topic: "Type 2 diabetes",
+        scoring: { strategy: "TOPICAL" },
+        stop_conditions: { max_nodes: 100 },
+        domains: {},
+        extraction: { fields: {} },
+      },
+    }),
+    createTemplate: ok({}),
+    updateTemplate: ok({}),
+    deleteTemplate: ok({}),
+    runCrawl: ok({}),
+    stopCrawl: ok({ stopped: true }),
+    crawlStatus: ok({ running: false, llm_calls: null }),
+    fetchConfigSchema: ok(schema),
+    fetchConfig: ok(defaults),
+    fetchConfigDefaults: ok(defaults),
+    saveConfig: ok(defaults),
+    replaceConfig: ok(defaults),
+    validateConfig: ok({ valid: true, errors: [] }),
+    exportConfig: ok({}),
+    resetConfig: ok(defaults),
+    patchLiveConfig: ok({}),
+    fetchPresets: ok({
+      builtin: { polite: {} },
+      user: { mine: {} },
+      descriptions: { polite: "Slow." },
+      goals: {
+        gentler: { label: "Gentler on a site", description: "Waits longer.", values: { fetch: { min_delay: 2 } } },
+      },
+    }),
+    savePreset: ok({}),
+    deletePreset: ok({}),
+    applyPreset: ok(defaults),
+    fetchProviders: ok({ groq: { models: ["m1"], keys: 1 } }),
+    fetchKeys: ok({ groq: [{ id: "k1", last4: "1234" }] }),
+    addKey: ok({}),
+    removeKey: ok({}),
     previewPrompt: ok({
       blocks: [{ id: "sys", title: "System", kind: "locked", note: "Fixed.", text: "You score links." }],
       prompt: "You score links.",

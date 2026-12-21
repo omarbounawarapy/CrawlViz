@@ -12,7 +12,7 @@ const EMPTY_PROTOCOL = {
 };
 let overviewProtocol = null;
 
-vi.mock("../../api/client", () => ({
+vi.mock("./api", () => ({
   fetchBenchmarkOverview: () =>
     Promise.resolve({
       protocol: overviewProtocol ?? {
@@ -34,7 +34,7 @@ vi.mock("../../api/client", () => ({
   fetchBenchmarkRuns: () => Promise.resolve([]),
   fetchBenchmarkRun: () => Promise.resolve(null),
   fetchBenchmarkEstimate: () => Promise.resolve({ arms: {} }),
-  benchmarkJob: () => Promise.resolve({ state: "idle", log: [] }),
+  fetchBenchmarkJob: () => Promise.resolve({ state: "idle", log: [] }),
   startBenchmarkJob: vi.fn(() => Promise.resolve({ state: "running", log: [] })),
   stopBenchmarkJob: vi.fn(() => Promise.resolve({ state: "idle", log: [] })),
 }));
@@ -58,7 +58,7 @@ describe("BenchmarkPage", () => {
   });
 
   it("saves an audit answer without showing the judge label", async () => {
-    const { putAuditLabel } = await import("../../api/client");
+    const { putAuditLabel } = await import("./api");
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
     expect(await screen.findByText("Page one")).toBeTruthy();
@@ -68,7 +68,7 @@ describe("BenchmarkPage", () => {
   });
 
   it("answers the focused audit item from the keyboard and clears it with Backspace", async () => {
-    const { putAuditLabel } = await import("../../api/client");
+    const { putAuditLabel } = await import("./api");
     vi.mocked(putAuditLabel).mockClear();
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
@@ -82,7 +82,7 @@ describe("BenchmarkPage", () => {
   });
 
   it("starts a run with the repeats typed into the number box", async () => {
-    const { startBenchmarkJob } = await import("../../api/client");
+    const { startBenchmarkJob } = await import("./api");
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
     const repeats = await screen.findByRole("textbox", { name: "Repeats" });
