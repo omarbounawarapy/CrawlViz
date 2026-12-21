@@ -173,7 +173,7 @@ Two probe routes report on the process:
 | `GET /health` | `{"status": "ok"}` whenever the process runs. It reads and writes nothing. |
 | `GET /ready` | 200 with `{"ready": true, "checks": [...]}` when the stored settings load and every folder a crawl writes to exists or can be created and is writable. Otherwise 503 with the same shape, and each failed check has `ok: false` and a `detail` saying what to fix. |
 
-The checks are named `settings`, `settings_dir`, `items_db_dir`, `export_dir`, `log_dir`, `debug_dir`, `space_store_dir` and `presets_dir`. `/ready` never creates a folder. Both routes need the session token (`Authorization: Bearer <token>`) and pass the Host and Origin checks like every other route. The behaviour is covered by `tests/test_logging_pipeline.py`, `tests/test_logging_wiring.py`, `tests/shared/test_traceability_logging_setup.py` and `tests/test_health_routes.py`.
+The checks are named `settings`, `settings_dir`, `items_db_dir`, `export_dir`, `log_dir`, `debug_dir`, `space_store_dir` and `presets_dir`. `/ready` never creates a folder. Both routes need the session token (`Authorization: Bearer <token>`) and pass the Host and Origin checks like every other route. The behaviour is covered by `tests/events/test_logging_pipeline.py`, `tests/test_logging_wiring.py`, `tests/shared/test_traceability_logging_setup.py` and `tests/test_health_routes.py`.
 
 ### Subsystem status
 
