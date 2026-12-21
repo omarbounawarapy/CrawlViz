@@ -1,3 +1,4 @@
+import json
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -15,6 +16,7 @@ from .url_guard import PublicAddressResolver, ensure_public_url
 MAX_REDIRECTS = 5
 DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 READ_CHUNK_BYTES = 64 * 1024
+JSON_CONTENT_TYPE = "application/json"
 DEFAULT_TEXT_ENCODING = "utf-8"
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 
@@ -36,6 +38,25 @@ class RequestStrategy(ABC):
     @abstractmethod
     async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
         pass
+
+    async def _read_body(self, response: aiohttp.ClientResponse) -> bytearray:
+        """The body, abandoned once it passes `max_response_bytes`. The count is of
+        decompressed bytes, read chunk by chunk, so a small compressed bomb stops at the
+        limit too."""
+        if (response.content_length or 0) > self.max_response_bytes:
+            raise ResponseTooLargeError(
+                f"{response.url} announces {response.content_length} bytes, over the "
+                f"limit of {self.max_response_bytes}; it was not read."
+            )
+        body = bytearray()
+        async for chunk in response.content.iter_chunked(READ_CHUNK_BYTES):
+            body += chunk
+            if len(body) > self.max_response_bytes:
+                raise ResponseTooLargeError(
+                    f"{response.url} is over the limit of {self.max_response_bytes} bytes; "
+                    "reading stopped."
+                )
+        return body
 
 
 class GetRequestStrategy(RequestStrategy):
@@ -65,28 +86,13 @@ class GetRequestStrategy(RequestStrategy):
         self, response: aiohttp.ClientResponse, content_types: tuple[str, ...] | None
     ) -> str:
         """The body as text, refused unread when its type is not in
-        `content_types` (None accepts any) and abandoned once it passes
-        `max_response_bytes`. The count is of decompressed bytes, read chunk
-        by chunk, so a small compressed bomb stops at the limit too.
-        """
+        `content_types` (None accepts any), read within `max_response_bytes`."""
         if content_types is not None and response.content_type not in content_types:
             raise UnsupportedContentTypeError(
                 f"{response.url} is {response.content_type!r}, not one of "
                 f"{', '.join(content_types)}; it was not read."
             )
-        if (response.content_length or 0) > self.max_response_bytes:
-            raise ResponseTooLargeError(
-                f"{response.url} announces {response.content_length} bytes, over the "
-                f"limit of {self.max_response_bytes}; it was not read."
-            )
-        body = bytearray()
-        async for chunk in response.content.iter_chunked(READ_CHUNK_BYTES):
-            body += chunk
-            if len(body) > self.max_response_bytes:
-                raise ResponseTooLargeError(
-                    f"{response.url} is over the limit of {self.max_response_bytes} bytes; "
-                    "reading stopped."
-                )
+        body = await self._read_body(response)
         try:
             return body.decode(response.charset or DEFAULT_TEXT_ENCODING, errors="replace")
         except LookupError:  # a charset name Python does not know
@@ -105,7 +111,22 @@ class PostRequestStrategy(RequestStrategy):
             allow_redirects=not self.check_addresses,
         ) as response:
             response.raise_for_status()
-            return await response.json()
+            return await self._read_json(response)
+
+    # Any: the parsed JSON answer (a JSON boundary).
+    async def _read_json(self, response: aiohttp.ClientResponse) -> Any:
+        """The body parsed as JSON, read within `max_response_bytes`. A body that is not
+        JSON is refused with aiohttp's own error, as ``response.json()`` would."""
+        if response.content_type != JSON_CONTENT_TYPE:
+            raise aiohttp.ContentTypeError(
+                response.request_info,
+                response.history,
+                status=response.status,
+                message=f"Expected {JSON_CONTENT_TYPE}, got {response.content_type!r}.",
+                headers=response.headers,
+            )
+        body = await self._read_body(response)
+        return json.loads(body.decode(response.charset or DEFAULT_TEXT_ENCODING))
 
 
 class NetworkClient:
@@ -119,8 +140,8 @@ class NetworkClient:
     must not reach loopback, the local network or a cloud metadata service.
     Operator-chosen servers, such as a local LLM endpoint, need the flag.
 
-    A GET reads at most `max_response_bytes` of body (after decompression),
-    and with `params["content_types"]` only accepts those content types.
+    A GET or POST reads at most `max_response_bytes` of body (after decompression). A GET
+    with `params["content_types"]` only accepts those content types; a POST expects JSON.
     """
 
     def __init__(
@@ -137,7 +158,7 @@ class NetworkClient:
         check_addresses = not allow_private_addresses
         self._strategies = {
             "GET": GetRequestStrategy(check_addresses, max_response_bytes),
-            "POST": PostRequestStrategy(check_addresses),
+            "POST": PostRequestStrategy(check_addresses, max_response_bytes),
         }
 
     async def emit_request(self, params: dict) -> Any:

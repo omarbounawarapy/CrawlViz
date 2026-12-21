@@ -15,13 +15,14 @@ LIMIT = 1000
 
 @asynccontextmanager
 async def serve(response_factory: Callable[[], web.Response]) -> AsyncIterator[str]:
-    """A real HTTP server on 127.0.0.1 answering every GET with `response_factory()`."""
+    """A real HTTP server on 127.0.0.1 answering every GET and POST with `response_factory()`."""
 
     async def handler(request: web.Request) -> web.Response:
         return response_factory()
 
     app = web.Application()
     app.router.add_get("/{tail:.*}", handler)
+    app.router.add_post("/{tail:.*}", handler)
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", 0).start()
@@ -89,3 +90,24 @@ async def test_any_type_is_read_when_the_caller_names_none() -> None:
     # robots.txt is plain text: its fetch names no content types.
     async with serve(lambda: web.Response(text="User-agent: *", content_type="text/plain")) as url:
         assert await fetch(url, content_types=None) == "User-agent: *"
+
+
+async def post(url: str, limit: int = LIMIT) -> object:
+    client = NetworkClient(allow_private_addresses=True, max_response_bytes=limit)
+    try:
+        return await client.emit_request({"method": "POST", "url": url, "data": {"q": 1}})
+    finally:
+        await client.close()
+
+
+async def test_a_small_json_answer_to_a_post_is_parsed() -> None:
+    async with serve(lambda: web.json_response({"ok": True})) as url:
+        assert await post(url) == {"ok": True}
+
+
+async def test_an_oversized_answer_to_a_post_is_refused() -> None:
+    # An LLM endpoint is chosen by the operator, but a broken or hostile one must not be able
+    # to make the crawler hold an unbounded body in memory.
+    async with serve(lambda: web.json_response({"text": "x" * (LIMIT * 3)})) as url:
+        with pytest.raises(ResponseTooLargeError):
+            await post(url)
