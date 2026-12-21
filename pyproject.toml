@@ -111,14 +111,14 @@ max-complexity = 10
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/benchmark/test_benchmark.py" = ["B905", "I001", "PLC0415", "PLR0913", "PLW1510", "RUF012"]
-"tests/test_benchmark_routes.py" = ["E501", "PLC0415"]
+"tests/api/test_benchmark_routes.py" = ["E501", "PLC0415"]
 "tests/config/test_blueprint_schema.py" = ["B017"]
 "tests/config/test_blueprint_translator.py" = ["PLC0415", "SIM300"]
 "tests/nlp/test_document_text.py" = ["PLR0402"]
 "tests/crawl/test_event_wiring.py" = ["PLC0415", "RUF059"]
 "tests/crawl/test_live_settings.py" = ["I001", "PLC0415"]
 "tests/llm/test_llm_providers.py" = ["I001"]
-"tests/test_preset_text.py" = ["PLC0415"]
+"tests/api/test_preset_text.py" = ["PLC0415"]
 "tests/priority/test_priority_strategy.py" = ["E501", "PLC0415"]
 "tests/crawl/test_queue_depths.py" = ["PLC0415"]
 "tests/scoring/test_results_mapper.py" = ["I001", "PLC0415"]
@@ -241,8 +241,8 @@ module = [
     "crawlviz.scoring.scoring_service",
     "tests.events.test_base_pipeline",
     "tests.benchmark.test_benchmark",
-    "tests.test_benchmark_routes",
-    "tests.test_blueprint_load_validation",
+    "tests.api.test_benchmark_routes",
+    "tests.api.test_blueprint_load_validation",
     "tests.config.test_blueprint_schema",
     "tests.config.test_blueprint_translator",
     "tests.llm.test_call_budget",
@@ -260,7 +260,7 @@ module = [
     "tests.events.test_logging_pipeline",
     "tests.nlp.test_nlp_service",
     "tests.nlp.test_nlp_signals",
-    "tests.test_preset_text",
+    "tests.api.test_preset_text",
     "tests.priority.test_priority_strategy",
     "tests.crawl.test_queue_depths",
     "tests.fetch.test_rate_limit_detection",
@@ -268,7 +268,7 @@ module = [
     "tests.fetch.test_retry_processor",
     "tests.fetch.test_robots",
     "tests.crawl.test_run_isolation",
-    "tests.test_run_status",
+    "tests.api.test_run_status",
     "tests.crawl.test_runtime_invariants",
     "tests.config.test_schema_content",
     "tests.config.test_settings_wiring",

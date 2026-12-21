@@ -1,7 +1,7 @@
 """Reply of ``GET /status``: the crawl's lifecycle, its status board and its LLM budget.
 
 The first five fields are the reply the Run page reads today, unchanged: ``llm_calls`` is
-``CallBudget.snapshot()`` (``tests/test_run_status.py`` pins it). The rest are added by
+``CallBudget.snapshot()`` (``tests/api/test_run_status.py`` pins it). The rest are added by
 ADR 8 and default to null until the crawl controller fills them, so a client that reads
 only the first five keeps working.
 """

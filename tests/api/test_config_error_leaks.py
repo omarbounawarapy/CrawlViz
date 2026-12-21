@@ -75,7 +75,7 @@ def test_the_real_error_list_carries_no_input() -> None:
     assert FAKE_KEY not in str(config_support.validation_errors(caught.value))
 
 
-SRC = Path(__file__).resolve().parent.parent / "src"
+SRC = Path(__file__).resolve().parents[2] / "src"
 
 
 def _errors_calls_that_keep_the_input() -> list[str]:
