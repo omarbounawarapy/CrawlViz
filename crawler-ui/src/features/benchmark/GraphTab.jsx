@@ -5,6 +5,7 @@ import { SectionTitle, Field, Select } from "../common";
 import { GraphView } from "../graph";
 import Loading from "./Loading";
 import { LABEL, useLoad } from "./shared";
+import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
 
@@ -73,10 +74,10 @@ function Plot({ g, graphName }) {
   return (
     <>
       <p style={{ fontSize: 13, color: text.muted, margin: "0 0 8px", maxWidth: "70ch" }}>
-        {g.shown} of {g.total.toLocaleString()} pages, drawn as a spanning tree from the seed (
-        {g.cross_links.toLocaleString()} other links not drawn). Topic: {g.topic || "n/a"}. Ring and number show the
-        judge's label on a 0 to 100 scale: label 1 ({LABEL[1].name}) prints 50, label 2 ({LABEL[2].name}) prints 100,
-        label 0 is unmarked. The legend's "how far it got" does not apply here; every page is shown as scored.
+        {g.shown} of {formatCount(g.total)} pages, drawn as a spanning tree from the seed ({formatCount(g.cross_links)}{" "}
+        other links not drawn). Topic: {g.topic || "n/a"}. Ring and number show the judge's label on a 0 to 100 scale:
+        label 1 ({LABEL[1].name}) prints 50, label 2 ({LABEL[2].name}) prints 100, label 0 is unmarked. The legend's
+        "how far it got" does not apply here; every page is shown as scored.
       </p>
       <div style={{ position: "relative", height: 520, border: `1px solid ${getTheme().colors.background.border}` }}>
         <GraphView

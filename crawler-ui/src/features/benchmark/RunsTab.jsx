@@ -23,6 +23,7 @@ import {
 import { NumberField } from "../../shared/ui";
 import Loading from "./Loading";
 import { LABEL, useLoad, num } from "./shared";
+import { formatCount } from "../../shared/lib";
 
 const { text, background } = getTheme().colors;
 
@@ -166,7 +167,7 @@ function JobPanel() {
             `No recorded ${armDef[3]} run to estimate tokens from (Groq's daily cap is 200k).`
           ) : (
             <>
-              About {Math.round(estimate).toLocaleString()} tokens, from {recorded.runs} recorded {armDef[3]} run(s) at{" "}
+              About {formatCount(estimate)} tokens, from {recorded.runs} recorded {armDef[3]} run(s) at{" "}
               {Math.round(recorded.tokens_per_page)} per page: {Math.round((estimate / DAILY_CAP) * 100)}% of Groq's
               200k daily cap.
               {estimate > DAILY_CAP * 0.5 && " Run in smaller pieces."}
@@ -420,7 +421,7 @@ export default function RunsTab() {
                         {num(r.harvest30, 2)}
                       </td>
                       <td className="num" style={{ padding: "5px 8px", textAlign: "right" }}>
-                        {(r.input_tokens + r.output_tokens).toLocaleString()}
+                        {formatCount(r.input_tokens + r.output_tokens)}
                       </td>
                       <td style={{ padding: "5px 8px", textAlign: "right" }}>
                         <Status live={false} ok={r.valid && !r.short}>

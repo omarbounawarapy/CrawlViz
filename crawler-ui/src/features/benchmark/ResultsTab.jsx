@@ -5,6 +5,7 @@ import { SectionTitle, Tabs, TabPanel, ScrollRegion } from "../common";
 import { Explain } from "../../shared/ui";
 import Loading from "./Loading";
 import { useLoad, POLICY_ORDER, num } from "./shared";
+import { formatDecimal } from "../../shared/lib";
 
 const { text, background } = getTheme().colors;
 const W = 640,
@@ -61,7 +62,7 @@ function Chart({ series }) {
     .map((p) => [p, series[p].points[kEnd - 1]?.mean])
     .filter(([, v]) => v != null)
     .sort((a, b) => b[1] - a[1])
-    .map(([p, v]) => `${p} ${v.toFixed(2)}`)
+    .map(([p, v]) => `${p} ${formatDecimal(v, 2)}`)
     .join(", ");
   return (
     <svg
@@ -162,7 +163,7 @@ function Chart({ series }) {
               </text>
               {rows.map(([p, v], i) => (
                 <text key={p} x={bx + 8} y={M.t + 29 + i * 15} fontSize="11" fill={text.primary}>
-                  {p}: {v.toFixed(2)}
+                  {p}: {formatDecimal(v, 2)}
                 </text>
               ))}
             </g>

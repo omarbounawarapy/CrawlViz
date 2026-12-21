@@ -3,6 +3,7 @@ import { getTheme } from "../../theme";
 import { SectionTitle, Row } from "../common";
 import Loading from "./Loading";
 import { useLoad, num } from "./shared";
+import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
 
@@ -79,7 +80,7 @@ export default function OverviewTab() {
             <section key={name} aria-labelledby={`bench-graph-${name}`}>
               <SectionTitle id={`bench-graph-${name}`}>Graph: {name}</SectionTitle>
               <Row label="Pages / edges">
-                {g.pages.toLocaleString()} / {g.edges.toLocaleString()}
+                {formatCount(g.pages)} / {formatCount(g.edges)}
               </Row>
               <Row label="Labels 0 / 1 / 2">
                 {g.labels[0]} / {g.labels[1]} / {g.labels[2]}

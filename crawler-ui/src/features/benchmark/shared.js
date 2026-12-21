@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getTheme } from "../../theme";
+import { formatDecimal, formatPercent } from "../../shared/lib";
 
 const { text, relevance } = getTheme().colors;
 
@@ -14,8 +15,10 @@ export const LABEL = {
 
 export const POLICY_ORDER = ["cascade", "no_llm", "llm_all", "anchor_lexical", "bfs", "random", "oracle"];
 
-export const pct = (v, d = 0) => (v == null ? "n/a" : `${(v * 100).toFixed(d)}%`);
-export const num = (v, d = 3) => (v == null ? "n/a" : Number(v).toFixed(d));
+// The benchmark tables say "n/a" for a figure a run did not record.
+const NOT_AVAILABLE = "n/a";
+export const pct = (v, d = 0) => (v == null ? NOT_AVAILABLE : formatPercent(v, d));
+export const num = (v, d = 3) => (v == null ? NOT_AVAILABLE : formatDecimal(Number(v), d));
 
 /** Load once, reload on demand. Returns {data, error, loading, reload}. */
 export function useLoad(fn, deps = []) {
