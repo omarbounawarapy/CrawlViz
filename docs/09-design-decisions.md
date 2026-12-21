@@ -58,7 +58,7 @@ Each rationale is cited where the repository or the report gives direct evidence
 
 **Decision:** Two separate stores: in-memory `Storage`, owned exclusively by `StorageSink`, holding the live graph; SQLite `items.db`, written exclusively by `ExportSink`, holding only extracted items (not links, not graph structure).
 
-**Consequences:** `routes/validation.py` reads `items.db` as a read-only SQL source, whether or not a crawl is running. The validation API (`routes/validation_db.py`) therefore needs no live-state concurrency handling. The cost is that the live graph is not durable: closing the process drops the in-memory nodes and links, while extracted items survive in SQLite. See the next document for the details.
+**Consequences:** `src/crawlviz/api/validation.py` reads `items.db` as a read-only SQL source, whether or not a crawl is running. The validation API (`src/crawlviz/api/validation_db.py`) therefore needs no live-state concurrency handling. The cost is that the live graph is not durable: closing the process drops the in-memory nodes and links, while extracted items survive in SQLite. See the next document for the details.
 
 ---
 

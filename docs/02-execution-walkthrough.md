@@ -7,8 +7,8 @@ This traces one concrete path through CrawlViz: from `POST /run` to a single dis
 ```mermaid
 sequenceDiagram
     participant User
-    participant RunAPI as routes/run.py
-    participant Crawler as core.Crawler
+    participant RunAPI as api/run.py
+    participant Crawler as crawl.Crawler
     participant Boot as BootStrapper
     participant Broker as EventBroker
     participant GW as UIWebSocketGateway
@@ -67,7 +67,7 @@ sequenceDiagram
 
 Two details are easy to miss when reading the report's five-state node lifecycle ([§2.7.2: States in a Node's Lifecycle](../report/rapport-english.pdf#page=19), `CREATED → FETCHED → FILTERED → SCORED → EXPANDED`):
 
-- **There's an unlabeled sixth stage.** The `CrawlLogSink` emits a `TRANSFORMED` log line between `FILTERED` and `SCORED` (`pipelines/crawl_log_sink.py`), corresponding to `TransformationCompletedEvent`. It is not one of the report's five named states, but it is a separate, logged step in the pipeline.
+- **There's an unlabeled sixth stage.** The `CrawlLogSink` emits a `TRANSFORMED` log line between `FILTERED` and `SCORED` (`src/crawlviz/telemetry/crawl_log_sink.py`), corresponding to `TransformationCompletedEvent`. It is not one of the report's five named states, but it is a separate, logged step in the pipeline.
 - **The scoring gate is transformation-complete, not filtering-complete.** `node.ready` is resolved by `StorageSink._on_transformation_completed`, which fires only after *both* the filtered links are known *and* the item transformation chain has finished. A node whose extracted items are slow to transform (e.g., a long transform chain) delays scoring for that node's links too, even though link scoring conceptually has nothing to do with item transformation. This coupling exists in the current implementation.
 
 ## 3. Scoring: the cascade

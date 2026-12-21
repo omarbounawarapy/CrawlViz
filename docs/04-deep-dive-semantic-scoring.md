@@ -8,7 +8,7 @@ Every candidate is scored locally first. Only the ambiguous middle band, plus sm
 
 ## Stage 1: representing a link before visiting it
 
-Before any relevance judgment happens, a candidate link has to become something a similarity function can compare. `models/links_extractor.py` pulls three sources out of the HTML around each `<a>` tag:
+Before any relevance judgment happens, a candidate link has to become something a similarity function can compare. `src/crawlviz/extract/links_extractor.py` pulls three sources out of the HTML around each `<a>` tag:
 
 - the anchor text (what's inside the `<a>` tag),
 - the target URL,
@@ -28,7 +28,7 @@ At the start of a crawl, this basis is thin. Only the seed pages and a short con
 
 ## Stage 3: the composite NLP score and bucketing
 
-`LinkFeatureScorer.composite_score()` (`services/link_features.py`) combines several scalar signals, target similarity (dominant weight), coverage of under-explored regions, novelty versus visited content, contextual coherence with the parent page, and lexical keyword overlap, into a single number per link, `link._nlp_score`. This single score exists for one purpose: **deciding which bucket a link falls into**, not ranking the frontier (that's a separate, later computation, see below).
+`LinkFeatureScorer.composite_score()` (`src/crawlviz/nlp/link_features.py`) combines several scalar signals, target similarity (dominant weight), coverage of under-explored regions, novelty versus visited content, contextual coherence with the parent page, and lexical keyword overlap, into a single number per link, `link._nlp_score`. This single score exists for one purpose: **deciding which bucket a link falls into**, not ranking the frontier (that's a separate, later computation, see below).
 
 `ScoreStage.bucket_links()` sorts every link in a node against two configurable thresholds (`LOW`, `HIGH`):
 
@@ -42,11 +42,11 @@ This is the report's cascade architecture ([§2.3.2: Cascade Architecture](../re
 
 ## Stage 4: the LLM pass
 
-Sampled links are batched, not sent one per request, into a single prompt built by a strategy-specific `PromptBuilder` (`models/prompts.py`; strategies include `TOPICAL`, `PATHFINDING`, `EXPLORATION`, `GOAL_ORIENTED`, `DENSITY_FOCUSED`, `UNCERTAINTY_BIASED`, each a different weighting of what the LLM is asked to prioritize when judging a link, e.g. staying tightly on-topic versus rewarding links that would extend coverage into new territory). The LLM returns, per link, a relevance score, a relevance category, and, the same conceptual-expansion mechanism as bootstrap, additional topic descriptions that feed back into the vector space.
+Sampled links are batched, not sent one per request, into a single prompt built by a strategy-specific `PromptBuilder` (`src/crawlviz/llm/prompts.py`; strategies include `TOPICAL`, `PATHFINDING`, `EXPLORATION`, `GOAL_ORIENTED`, `DENSITY_FOCUSED`, `UNCERTAINTY_BIASED`, each a different weighting of what the LLM is asked to prioritize when judging a link, e.g. staying tightly on-topic versus rewarding links that would extend coverage into new territory). The LLM returns, per link, a relevance score, a relevance category, and, the same conceptual-expansion mechanism as bootstrap, additional topic descriptions that feed back into the vector space.
 
 **Do not confuse this with the priority strategy.** CrawlViz has two separately named, separately configured strategy concepts that share vocabulary:
 
-- **LLM scoring strategy** (`TOPICAL`, `PATHFINDING`, `EXPLORATION`, ...): defined in `models/prompts.py`, controls what the LLM is asked to optimize for when judging a link's relevance.
+- **LLM scoring strategy** (`TOPICAL`, `PATHFINDING`, `EXPLORATION`, ...): defined in `src/crawlviz/llm/prompts.py`, controls what the LLM is asked to optimize for when judging a link's relevance.
 - **Priority strategy** (`aggressive`, `balanced`, `exploration`): defined in `src/crawlviz/priority/strategy.py`, controls how a link's NLP signals and LLM score are weighted into the final number that ranks the crawl frontier.
 
 Both use the name `exploration` for different concepts. `src/crawlviz/priority/strategy.py`'s module docstring flags the overlap.

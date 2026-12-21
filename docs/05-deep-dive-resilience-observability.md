@@ -2,7 +2,7 @@
 
 ## Resilience: surviving a network that doesn't cooperate
 
-A crawler's dominant source of uncertainty is the network: response times ranging from milliseconds to multi-second stalls, servers that don't respond at all, and rate-limit blocks (`429 Too Many Requests`) from sites that don't want to be hit at whatever pace the crawler defaults to. CrawlViz's answer, implemented in `pipelines/fetch_stage.py` and `pipelines/retry_stage.py`, has three parts working together rather than one:
+A crawler's dominant source of uncertainty is the network: response times ranging from milliseconds to multi-second stalls, servers that don't respond at all, and rate-limit blocks (`429 Too Many Requests`) from sites that don't want to be hit at whatever pace the crawler defaults to. CrawlViz's answer, implemented in `src/crawlviz/fetch/fetch_stage.py` and `src/crawlviz/fetch/retry_stage.py`, has three parts working together rather than one:
 
 **Rate limiting is a hard floor, not a target.** `FetchStage` enforces a fixed minimum delay between requests *per worker* (the report's reference run used 1 req/s across 2 workers). This is enforced before a request is even attempted, not reactively after a `429`.
 
@@ -22,7 +22,7 @@ Both `CrawlLogSink` and `DebugLogSink` are ordinary broker subscribers. They don
 
 ## Traceability: causal, not just chronological
 
-`traceability/emitter.py` and `src/crawlviz/shared/trace_context.py` implement something distinct from ordinary logging: every significant event carries a `correlation_id` threaded through the pipelines that touch it, so a single node's entire journey (fetch, extraction, filtering, scoring, priority) can be reconstructed as one causal chain after the fact, instead of timestamp-ordered log lines that share a node ID. Trace events (`NLP_*`, `LLM_*`, `NET_*`) are stamped with a `trace_id` that the requests, processing and scoring workers bind to the node they are handling (`bind_node`), so one node has the same `trace_id` in every stage; events raised outside a node, such as the space bootstrap, get their own. `TRACE_MODE` and `TRACE_SAMPLE_RATE` (backend env vars, `full` / `0.1` by default, see `08-developer-guide.md`) control how much of this is captured, trading completeness against overhead.
+`src/crawlviz/shared/trace_emitter.py` and `src/crawlviz/shared/trace_context.py` implement something distinct from ordinary logging: every significant event carries a `correlation_id` threaded through the pipelines that touch it, so a single node's entire journey (fetch, extraction, filtering, scoring, priority) can be reconstructed as one causal chain after the fact, instead of timestamp-ordered log lines that share a node ID. Trace events (`NLP_*`, `LLM_*`, `NET_*`) are stamped with a `trace_id` that the requests, processing and scoring workers bind to the node they are handling (`bind_node`), so one node has the same `trace_id` in every stage; events raised outside a node, such as the space bootstrap, get their own. `TRACE_MODE` and `TRACE_SAMPLE_RATE` (backend env vars, `full` / `0.1` by default, see `08-developer-guide.md`) control how much of this is captured, trading completeness against overhead.
 
 The frontend implements the report's "replayability" claim ([§2.7.1: The Log as a Causal Record](../report/rapport-english.pdf#page=17)). Graph state at time *t* is a deterministic projection of the ordered event prefix up to *t*, rebuilt from an empty initial state.
 
@@ -30,7 +30,7 @@ An actual `DebugLogSink` trace looks like: LLM prompt construction, dispatch, ne
 
 ## Replay: an event-sourced frontend, with checkpoints
 
-The React frontend does not maintain crawl state as a value that gets mutated as WebSocket messages arrive. It maintains an **append-only event log** (`state.eventLog`) and derives all rendered state by feeding that log through a pure reducer (`crawler-ui/src/state/reducer.js`, `applyEvent()`). This is the same principle [§2.7.1](../report/rapport-english.pdf#page=17) describes for the backend's causal log, implemented independently on the frontend for the UI's own replay feature.
+The React frontend does not maintain crawl state as a value that gets mutated as WebSocket messages arrive. It maintains an **append-only event log** (`state.eventLog`) and derives all rendered state by feeding that log through a pure reducer (`crawler-ui/src/features/crawl-session/model/reducer.js`, `applyEvent()`). This is the same principle [§2.7.1](../report/rapport-english.pdf#page=17) describes for the backend's causal log, implemented independently on the frontend for the UI's own replay feature.
 
 The naive version of this, replaying the *entire* log from scratch every time the user scrubs the timeline, is what the codebase calls out as the V1 approach and explicitly moved away from, because it degrades as the event log grows (scrubbing near the end of a long crawl means replaying thousands of events on every drag of the slider). The current reducer instead **checkpoints a full state snapshot every `SNAPSHOT_INTERVAL` (200) events**, and `replayTo(index)` finds the nearest checkpoint at or before the target index and replays only the remainder:
 

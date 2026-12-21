@@ -24,12 +24,12 @@ cp .env.example .env.local
 ## Structure
 
 - `src/App.jsx`: shell, hash router, top-level WebSocket-fed state
-- `src/state/`: `reducer.js` (event to state, and the replay engine), `eventNormalizer.js`, `metrics.js`, `constants.js`
-- `src/hooks/`: `useCrawlStream` (WebSocket client with backoff reconnect) and `useDemoMode` (synthetic event generator, started by the "Load a sample replay" link on the landing page or the "Load a synthetic sample" button on the empty canvas)
 - `src/app/Shell.jsx`: the page shell and navigation
-- `src/features/`: one folder per screen: `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/` (`BlueprintManager`), `data/`, `config/`, `landing/`, `loading/`
-- `src/api/client.js`: REST client for the backend
-- `src/theme/`: design tokens (`tokens.js`, `themes/dark.js`, `themes/light.js`; dark is active) and a shared component style factory (`components.js`) used by the feature screens. `App.jsx`'s shell chrome uses the factory. The feature screens still use local inline styles.
+- `src/features/`: one folder per feature. `crawl-session/` holds the crawl state: `model/reducer.js` (event to state, and the replay engine), `eventNormalizer.js`, `metrics.js`, and `hooks/useCrawlStream` (WebSocket client with backoff reconnect). The screens are `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/`, `data/`, `config/`, `benchmark/`, `landing/` and `loading/`. A feature that calls the backend has its own `api.ts` (`run/` so far)
+- `src/shared/`: code every feature may use. `api/` (`request`, `useApiResource`, `useApiMutation`), `lib/` (`format.ts` for all number and date formatting, stage error descriptions), `ui/` (shared components with CSS Modules) and `theme/` (generated design tokens)
+- `src/hooks/`: `useDemoMode` (synthetic event generator, started by the "Load a sample replay" link on the landing page or the "Load a synthetic sample" button on the empty canvas) and `useRoute`
+- `src/api/client.js`: the older REST client; calls move to each feature's `api.ts`
+- `src/theme/`: the older JS design tokens and style factory (`components.js`) that screens not yet on CSS Modules still use
 
 ## Commands
 

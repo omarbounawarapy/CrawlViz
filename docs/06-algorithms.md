@@ -37,7 +37,7 @@ The basis can then continue to grow during the crawl as the LLM produces further
 
 ## 2. Composite NLP Score
 
-`LinkFeatureScorer.composite_score()` (`services/link_features.py`) combines several named scalar signals into a single value:
+`LinkFeatureScorer.composite_score()` (`src/crawlviz/nlp/link_features.py`) combines several named scalar signals into a single value:
 
 ```math
 \mathrm{nlp\_score}(c)
@@ -366,10 +366,10 @@ The ratio between these quantities illustrates why evaluating every discovered l
 The cascade limits LLM evaluation through thresholding, selective sampling, top-$`K`$ confirmation, and `trusted_no_llm` bypasses. Consequently, LLM cost is intended to remain approximately proportional to the number of nodes actually explored rather than to the number of links discovered.
 ## 7. Budget and Depth Semantics
 
-- **`max_nodes`** is a hard cap on fetched pages, and `FetchStage` holds it (`pipelines/fetch_stage.py`). A worker claims one page of the budget before it sends a request and gives the page back if the fetch fails or `robots.txt` refuses the URL. A run stopped by `MAX_NODES_REACHED` therefore fetches exactly `max_nodes` pages, whatever the worker count. Failed requests do not count against the cap, so the number of requests sent can be higher than `max_nodes`. `StopController` counts `PageFetchedEvent` and emits `StopCrawlEvent("MAX_NODES_REACHED")` when the count reaches `max_nodes`. Once the budget is spent, `FetchStage` drops any node that still arrives, without a request.
+- **`max_nodes`** is a hard cap on fetched pages, and `FetchStage` holds it (`src/crawlviz/fetch/fetch_stage.py`). A worker claims one page of the budget before it sends a request and gives the page back if the fetch fails or `robots.txt` refuses the URL. A run stopped by `MAX_NODES_REACHED` therefore fetches exactly `max_nodes` pages, whatever the worker count. Failed requests do not count against the cap, so the number of requests sent can be higher than `max_nodes`. `StopController` counts `PageFetchedEvent` and emits `StopCrawlEvent("MAX_NODES_REACHED")` when the count reaches `max_nodes`. Once the budget is spent, `FetchStage` drops any node that still arrives, without a request.
 - **`max_depth`** is an **admission limit**, not a stop condition. Seeds are depth 0; `StorageSink` does not create nodes deeper than `max_depth`. When the frontier drains, the crawl stops with the reason `FRONTIER_EXHAUSTED`. `MAX_DEPTH_REACHED` is no longer emitted.
 
-Every `StopCrawlEvent` carries one of these reasons, all raised in `pipelines/stop_controller.py`:
+Every `StopCrawlEvent` carries one of these reasons, all raised in `src/crawlviz/crawl/stop_controller.py`:
 
 | Reason | Raised when |
 |---|---|

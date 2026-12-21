@@ -13,11 +13,11 @@ Include:
 
 ## What's in scope
 
-- The FastAPI control API (`routes/`), including the read-only SQL layer in `routes/validation_db.py`.
+- The FastAPI control API (`src/crawlviz/api/`, `src/crawlviz/app/`), including the read-only SQL layer in `src/crawlviz/api/validation_db.py`.
 - Handling of LLM provider API keys (`src/crawlviz/llm/key_manager.py`, `keys.json`).
-- The WebSocket data plane (`ui_bridge/ui_websocket_gateway.py`).
-- Page fetching and robots.txt handling (`pipelines/fetch_stage.py`, `pipelines/robots.py`, `src/crawlviz/shared/network_client.py`).
-- Blueprints, settings and presets written through the API (`routes/templates.py`, `routes/config*.py`).
+- The WebSocket data plane (`src/crawlviz/telemetry/ui_websocket_gateway.py`).
+- Page fetching and robots.txt handling (`src/crawlviz/fetch/`, `src/crawlviz/shared/network_client.py`).
+- Blueprints, settings and presets written through the API (`src/crawlviz/api/templates.py`, `src/crawlviz/api/config*.py`).
 
 ## What's out of scope
 
@@ -35,9 +35,10 @@ This section covers SEC-1, SEC-2, SEC-3 and ETH-1 for CrawlViz as it stands on `
 commit `0d21314`. It sets the order of the Phase C security and politeness fixes.
 
 Each threat names its evidence as `file:line`. Paths and line numbers describe commit
-`0d21314`, before the fixes and the package moves. Modules have since been renamed or moved
-(`pipelines/requests_pipeline.py` is now `pipelines/fetch_stage.py`; the LLM, NLP and shared
-code is under `src/crawlviz/`), so open a citation at that commit to read it. Where a
+`0d21314`, before the fixes and the package moves. Modules have since been renamed and moved
+into domain packages under `src/crawlviz/` (for example `pipelines/requests_pipeline.py` is now
+`src/crawlviz/fetch/fetch_stage.py` and `routes/` is `src/crawlviz/api/`), so open a citation at
+that commit to read it. Where a
 finding is marked fixed, its evidence is historical. A threat marked **Unverified** was worked out
 from the code but not shown by a test or a run. The section "What this model did not verify"
 lists those threats.

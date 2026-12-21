@@ -40,7 +40,7 @@ uv run python -c "from sentence_transformers import SentenceTransformer; Sentenc
 make dev
 ```
 
-Starts the FastAPI backend on `:8000` and the Vite dev server on `:5173`. The WebSocket gateway (`:8765`) is *not* started by this. It's started per-crawl, inside `core.Crawler.start()`, and only exists while a crawl is running. Open `http://localhost:5173`.
+Starts the FastAPI backend on `:8000` and the Vite dev server on `:5173`. The WebSocket gateway (`:8765`) is *not* started by this. It's started per-crawl, inside `crawlviz.crawl.Crawler.start()`, and only exists while a crawl is running. Open `http://localhost:5173`.
 
 Or separately:
 
@@ -123,7 +123,7 @@ cd crawler-ui && npm test
 | `CRAWLVIZ_CORS_ORIGIN_REGEX` | backend env | any `localhost` or `127.0.0.1` port, so Vite's fallback ports work. Set to an empty string for a deployment that should allow only `CRAWLVIZ_CORS_ORIGINS` |
 | `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000` |
 | `VITE_WS_URL` | `crawler-ui/.env.local` | `ws://localhost:8765` |
-| `TRACE_MODE` / `TRACE_SAMPLE_RATE` | backend env | `full` / `0.1`, see `traceability/emitter.py` |
+| `TRACE_MODE` / `TRACE_SAMPLE_RATE` | backend env | `full` / `0.1`, see `src/crawlviz/shared/trace_emitter.py` |
 
 Scoring thresholds (`LOW`/`HIGH` bucket cutoffs), the embedding model name, and export batching are the defaults in `config/config.py`; the Config page overrides them without editing the file.
 
@@ -150,7 +150,7 @@ Settings models reject keys they do not define. The error names the path, for ex
 
 ## Logging and health checks
 
-Logs go to stderr, configured once by `traceability/logging_setup.py` when the API or a crawl starts. Two environment variables control them:
+Logs go to stderr, configured once by `src/crawlviz/shared/logging_setup.py` when the API or a crawl starts. Two environment variables control them:
 
 | Variable | Values | Default |
 |---|---|---|
@@ -225,24 +225,25 @@ Dependency audits run in `.github/workflows/audit.yml`, daily and on pull reques
 
 | Path | Contents |
 |---|---|
-| `main.py` | FastAPI entrypoint, mounts the three router groups |
-| `routes/` | REST endpoints: templates, run control, validation, config |
-| `core/` | Crawler orchestration, event broker/registry, bootstrap |
-| `models/` | `Storage`, extractors, prompt/context builders |
-| `pipelines/` | The ~13 event-driven stages and sinks (they subclass `BasePipeline` from `crawlviz.events`) |
-| `src/crawlviz/nlp/` | Embedding engine, vector space, feature extraction, expansion buffering |
-| `src/crawlviz/shared/` | `Link`, `Node`, `Domain`, guarded network client, URL guard, fetch errors, trace context, log redaction, atomic writes, hashing and HTML helpers |
-| `infrastructure/` | Async file handler and log writer |
-| `src/crawlviz/priority/` | The three named priority strategies |
-| `src/crawlviz/llm/` | LLM handler, six provider translators, key manager, endpoints, call budget, token usage, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
-| `src/crawlviz/contracts/` | Stored-format versions and the pipeline settings migration |
-| `ui_bridge/` | WebSocket gateway, telemetry bridge, server-side state snapshot |
-| `traceability/` | Correlation-ID-based causal tracing, two-tier logging |
-| `config/` | Tuning constants, runtime config schema, persisted settings |
-| `services/` | `NLPService`, `ScoringService`, `ResultMapper`, the stable interfaces pipelines call into |
-| `templates/` | JSON blueprint examples (`wikiMD.json`, `isi.json`) |
-| `src/crawlviz/events/` | Event types, one module per stage, plus `BasePipeline` and the stage contracts (`base_pipeline.py`, `contracts.py`) |
+| `src/crawlviz/app/` | FastAPI app (`crawlviz.app:app`) and the console script that serves it |
+| `src/crawlviz/api/` | REST routers: templates, run control, validation, config, keys, benchmark jobs |
+| `src/crawlviz/crawl/` | Crawl controller, composition root, stage registry (`STAGES`), event broker and registry, bootstrap, stop controller |
+| `src/crawlviz/fetch/` | Fetch and retry stages, robots.txt, per-host pacing |
+| `src/crawlviz/extract/` | Link and item extraction, canonicalisation, filtering, transforms |
+| `src/crawlviz/scoring/` | Score stage, `ScoringService`, `ResultMapper` |
+| `src/crawlviz/priority/` | Prioritize stage and the three named priority strategies |
+| `src/crawlviz/storage/` | `Storage`, the storage and export sinks, export tables |
+| `src/crawlviz/nlp/` | `NLPService`, embedding engine, vector space, link features, space bootstrap |
+| `src/crawlviz/llm/` | LLM handler, six provider translators, key manager, endpoints, call budget, token usage, prompts, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
+| `src/crawlviz/events/` | Event types, one module per stage, plus `BasePipeline` and the stage contracts (`base_pipeline.py`, `stage_contracts.py`) |
+| `src/crawlviz/telemetry/` | WebSocket gateway, telemetry bridge, server-side state snapshot, status board, crawl and debug log sinks |
+| `src/crawlviz/runs/` | Event recorder, run manifest and its redaction |
+| `src/crawlviz/contracts/` | Stored-format versions, wire messages, the settings migration, subsystem status |
+| `src/crawlviz/config/` | Runtime config schema, persisted settings, paths, blueprint schema and translator |
+| `src/crawlviz/shared/` | `Link`, `Node`, `Domain`, guarded network client, URL guard, fetch errors, trace context and emitter, logging setup, log redaction, atomic writes, hashing and HTML helpers |
 | `src/crawlviz/offline/` | Offline doubles: scripted LLM, demo session, site script |
+| `src/crawlviz/benchmark/` | Frozen-graph benchmark, judges, audit, analysis |
+| `templates/` | JSON blueprint examples (`wikiMD.json`, `isi.json`, the offline demos) |
 | `tests/` | pytest suite |
 | `docs/` | These guides and `crawl_messages.ts` (WS wire protocol) |
 | `crawler-ui/` | React/Vite frontend |
