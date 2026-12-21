@@ -473,7 +473,7 @@ class TestLoosenedSettings:
             '[tool.mypy]\nfiles = ["tools", "tests"]\n', '[tool.mypy]\nfiles = ["tools"]\n'
         )
 
-        assert problems == ["mypy files dropped tests, which still exists"]
+        assert problems == ["mypy files dropped tests, which still holds Python files"]
 
     def test_dropping_a_mypy_files_entry_whose_folder_moved_is_fine(self) -> None:
         problems = _loosening(
