@@ -30,6 +30,7 @@ from .stages import (
     build_page_fetcher,
     build_stages,
     priority_strategy_name,
+    resolved_stop_conditions,
 )
 from .stop_controller import IDLE_CONFIRMATION_CHECKS, StopConditions, StopController
 from .ui_layer import crawl_stream_url
@@ -67,4 +68,5 @@ __all__ = [
     "new_crawl_id",
     "priority_strategy_name",
     "resolve_run_mode",
+    "resolved_stop_conditions",
 ]

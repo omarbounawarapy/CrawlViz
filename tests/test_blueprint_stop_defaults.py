@@ -24,7 +24,13 @@ from crawlviz.config.blueprint_schema import (
     validate_blueprint,
 )
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import Crawler, StageInputs, StopController, priority_strategy_name
+from crawlviz.crawl import (
+    Crawler,
+    StageInputs,
+    StopController,
+    priority_strategy_name,
+    resolved_stop_conditions,
+)
 from crawlviz.crawl import StopConditions as StageStopConditions
 from crawlviz.events import NodeAddedEvent, StopCrawlEvent
 from crawlviz.offline import build_offline_session
@@ -116,10 +122,13 @@ def test_stop_conditions_the_blueprint_sets_win_over_the_defaults(tmp_path: Path
     assert conditions["stop_url"] == "https://example.org/end"
 
 
-def test_priority_strategy_is_not_filled_in_from_the_schema(tmp_path: Path) -> None:
+def test_priority_strategy_comes_from_config_not_the_schema(tmp_path: Path) -> None:
     stage_inputs = _stage_inputs(tmp_path, dict(BLUEPRINT["stop_conditions"]))
+    configured = _config_with_strategy(stage_inputs.config, NON_DEFAULT_STRATEGY)
 
-    assert "priority_strategy" not in stage_inputs.stop_conditions
+    conditions = replace(stage_inputs, config=configured).stop_conditions
+
+    assert conditions["priority_strategy"] == NON_DEFAULT_STRATEGY
 
 
 def test_blueprint_without_priority_strategy_gets_the_configured_default() -> None:
@@ -212,3 +221,14 @@ async def test_a_node_at_the_target_url_stops_the_crawl() -> None:
     await stopping._on_node_added(_node_added("https://example.org/end"))
 
     assert [event.reason for event in broker.emitted] == ["TARGET_REACHED"]
+
+
+def test_resolved_stop_conditions_fill_defaults_and_the_configured_strategy() -> None:
+    config = default_runtime_config()
+    blueprint = {"stop_conditions": {"no_progress_timeout": 30}}
+
+    conditions = resolved_stop_conditions(blueprint, config)
+
+    assert conditions["no_progress_timeout"] == 30
+    assert conditions["stop_url"] == StopConditions.model_fields["stop_url"].default
+    assert conditions["priority_strategy"] == config.scoring_cascade.default_priority_strategy

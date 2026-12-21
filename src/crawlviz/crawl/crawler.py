@@ -30,6 +30,7 @@ from crawlviz.crawl.stages import (
     build_page_fetcher,
     build_stages,
     priority_strategy_name,
+    resolved_stop_conditions,
 )
 from crawlviz.crawl.ui_layer import RunRecord, build_ui_layer
 from crawlviz.events import Fetcher, LlmSender, StatusReporter
@@ -392,6 +393,7 @@ class Crawler:
             seed=self.seed,
             fetch_concurrency=self.fetch_concurrency,
             scoring_concurrency=self.scoring_concurrency,
+            stop_conditions=resolved_stop_conditions(self.blueprint, self.config),
         ).build()
 
     def _watch_status(self) -> None:

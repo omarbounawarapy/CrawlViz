@@ -51,12 +51,7 @@ class StageInputs:
 
     @property
     def stop_conditions(self) -> dict[str, Any]:
-        # A blueprint may omit the optional conditions; the schema's defaults fill them in.
-        conditions: dict[str, Any] = {
-            **stop_condition_defaults(),
-            **self.blueprint["stop_conditions"],
-        }
-        return conditions
+        return resolved_stop_conditions(self.blueprint, self.config)
 
     @property
     def extraction(self) -> dict[str, Any] | None:
@@ -79,6 +74,17 @@ def priority_strategy_name(blueprint: dict[str, Any], config: RuntimeConfig) -> 
         "priority_strategy", config.scoring_cascade.default_priority_strategy
     )
     return name
+
+
+# Any: the conditions are JSON values from the blueprint (a JSON boundary).
+def resolved_stop_conditions(blueprint: dict[str, Any], config: RuntimeConfig) -> dict[str, Any]:
+    """The stop conditions a crawl runs with: the blueprint's, the schema defaults for what
+    it omits, and the priority strategy it resolves to. The run manifest records these."""
+    return {
+        **stop_condition_defaults(),
+        **blueprint["stop_conditions"],
+        "priority_strategy": priority_strategy_name(blueprint, config),
+    }
 
 
 def _queue_size(bound: int | None) -> int:

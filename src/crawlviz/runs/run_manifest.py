@@ -40,6 +40,9 @@ class RunManifestWriter:
     seed: int | None
     fetch_concurrency: int
     scoring_concurrency: int
+    # What the crawl stops on, defaults and the priority strategy filled in, so a reader
+    # does not have to know the defaults of the code revision that ran it.
+    stop_conditions: dict[str, Any]
 
     def build(self) -> dict[str, Any]:
         return {
@@ -52,6 +55,7 @@ class RunManifestWriter:
             "seed": self.seed,
             "fetch_concurrency": self.fetch_concurrency,
             "scoring_concurrency": self.scoring_concurrency,
+            "stop_conditions": self.stop_conditions,
         }
 
     def write(self, recorder: EventRecorder) -> None:

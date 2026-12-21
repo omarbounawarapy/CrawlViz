@@ -19,6 +19,7 @@ def _write_manifest(run_dir: Path) -> dict[str, Any]:
         seed=7,
         fetch_concurrency=2,
         scoring_concurrency=3,
+        stop_conditions={"max_nodes": 50, "stop_url": "", "priority_strategy": "balanced"},
     )
     recorder = EventRecorder(run_dir)
     writer.write(recorder)
@@ -43,3 +44,12 @@ def test_the_manifest_keeps_every_field_it_had(tmp_path: Path) -> None:
 def test_a_written_manifest_loads_back_unchanged(tmp_path: Path) -> None:
     manifest = _write_manifest(tmp_path / "run")
     assert load_run_manifest(manifest) == manifest
+
+
+def test_the_manifest_records_the_stop_conditions_the_crawl_ran_with(tmp_path: Path) -> None:
+    manifest = _write_manifest(tmp_path / "run")
+    assert manifest["stop_conditions"] == {
+        "max_nodes": 50,
+        "stop_url": "",
+        "priority_strategy": "balanced",
+    }
