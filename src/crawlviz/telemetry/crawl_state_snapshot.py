@@ -99,6 +99,7 @@ PIPELINE_STAGES: tuple = (
     "export",
 )
 
+
 @dataclass
 class StageStats:
     """Running counters for one pipeline stage. Updated incrementally as

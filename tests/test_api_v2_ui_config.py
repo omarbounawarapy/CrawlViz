@@ -65,4 +65,3 @@ def test_the_reply_holds_no_path_or_key(
     text = _get(True, monkeypatch).get("/api/v2/ui-config").text
     assert str(paths.settings_file.parent) not in text
     assert "key" not in text.lower()
-
