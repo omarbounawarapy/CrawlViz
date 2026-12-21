@@ -15,25 +15,28 @@ from pydantic import BaseModel
 
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.config.settings_store import deep_merge, with_current_names
+from crawlviz.crawl.stages import STAGES
 
 RESIZE = "@resize"
 
-# dotted config path -> (pipeline key in Crawler._pipelines, attribute | RESIZE)
-LIVE_BINDINGS: dict[str, tuple[str, str]] = {
+# dotted config path -> (stage key in STAGES, attribute the stage reads per iteration)
+_ATTRIBUTE_BINDINGS: dict[str, tuple[str, str]] = {
     "fetch.min_delay": ("requests", "min_delay"),
     "fetch.jitter_max": ("requests", "jitter_max"),
     "fetch.backoff_max": ("requests", "max_backoff"),
     "retries.max_request_retries": ("retry", "max_request_retries"),
     "retries.max_scoring_retries": ("retry", "max_scoring_retries"),
-    "pipelines.extract.workers": ("processing", RESIZE),
-    "pipelines.fetch.workers": ("requests", RESIZE),
-    "pipelines.score.workers": ("scoring", RESIZE),
-    "pipelines.storage.workers": ("storage", RESIZE),
-    "pipelines.filter.workers": ("filtering", RESIZE),
-    "pipelines.prioritize.workers": ("priority", RESIZE),
-    "pipelines.transform.workers": ("transformation", RESIZE),
-    "pipelines.debug_log.workers": ("debug", RESIZE),
-    "pipelines.retry.workers": ("retry", RESIZE),
+}
+
+# Every stage with a `pipelines.<setting>` section can be resized while it runs, so the
+# worker bindings come from STAGES instead of repeating its key and setting pairs.
+LIVE_BINDINGS: dict[str, tuple[str, str]] = {
+    **_ATTRIBUTE_BINDINGS,
+    **{
+        f"pipelines.{spec.setting}.workers": (spec.key, RESIZE)
+        for spec in STAGES
+        if spec.setting is not None
+    },
 }
 
 
@@ -91,13 +94,17 @@ def apply_live(config: RuntimeConfig, pipelines: dict, patch: dict) -> RuntimeCo
     for path in wanted:
         if path not in LIVE_BINDINGS:
             raise LiveSettingsError(f"{path} cannot change during a run (applies next run)")
+        stage_key = LIVE_BINDINGS[path][0]
+        if stage_key not in pipelines:
+            # Checked before anything is applied, so a refused patch changes nothing.
+            raise LiveSettingsError(
+                f"{path} cannot change now: its stage ({stage_key}) is not part of this run"
+            )
 
     new = RuntimeConfig.model_validate(deep_merge(config.model_dump(), patch))
     for path in wanted:
         pkey, attr = LIVE_BINDINGS[path]
-        pipeline = pipelines.get(pkey)
-        if pipeline is None:
-            continue
+        pipeline = pipelines[pkey]
         value = _lookup(new, path)
         if attr == RESIZE:
             pipeline.resize(value)

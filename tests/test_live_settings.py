@@ -112,3 +112,22 @@ def test_worker_fields_are_live_via_resize():
     pipes["requests"].resize = lambda n: setattr(pipes["requests"], "resized", n)
     cfg = apply_live(default_runtime_config(), pipes, {"pipelines": {"fetch": {"workers": 7}}})
     assert pipes["requests"].resized == 7 and cfg.pipelines.fetch.workers == 7
+
+
+def test_every_stage_with_settings_has_a_live_worker_binding():
+    from crawlviz.crawl.stages import STAGES
+
+    for spec in STAGES:
+        if spec.setting is not None:
+            assert LIVE_BINDINGS[f"pipelines.{spec.setting}.workers"] == (spec.key, "@resize")
+
+
+def test_a_binding_whose_stage_is_not_running_refuses_the_whole_patch():
+    pipes = _pipes()
+    with pytest.raises(LiveSettingsError, match="score"):
+        apply_live(
+            default_runtime_config(),
+            pipes,
+            {"fetch": {"min_delay": 0.5}, "pipelines": {"score": {"workers": 2}}},
+        )
+    assert pipes["requests"].min_delay == 1
