@@ -7,7 +7,8 @@
  * vermilion means "promising") and an "Open in graph" link appear beside it.
  */
 import { useState, useEffect, useMemo, useRef } from "react";
-import { fetchValidationTables, fetchValidationCrawls, fetchValidationSample, isAbortError } from "../../api/client";
+import { isAbortError } from "../../shared/api";
+import { fetchValidationTables, fetchValidationCrawls, fetchValidationSample } from "./api";
 import { getTheme } from "../../theme";
 import { hasScore } from "../../utils/formatters";
 import { Page, Field, Select, Button } from "../common";

@@ -49,6 +49,18 @@ vi.mock("./features/blueprints/api", () => {
   };
 });
 
+vi.mock("./features/data/api", () => {
+  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  return {
+    fetchValidationTables: ok({ tables: ["pages"] }),
+    fetchValidationCrawls: ok({ crawls: [{ crawl_id: "c1", last_seen: "2026-10-01T10:00:00Z", count: 1 }] }),
+    fetchValidationSample: ok({
+      rows: [{ id: 1, url: "https://example.org/a", title: "Page A", body: "Some text." }],
+      count: 1,
+    }),
+  };
+});
+
 vi.mock("./api/client", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {
@@ -72,12 +84,6 @@ vi.mock("./api/client", () => {
     runCrawl: ok({}),
     stopCrawl: ok({ stopped: true }),
     crawlStatus: ok({ running: false, llm_calls: null }),
-    fetchValidationTables: ok({ tables: ["pages"] }),
-    fetchValidationCrawls: ok({ crawls: [{ crawl_id: "c1", last_seen: "2026-10-01T10:00:00Z", count: 1 }] }),
-    fetchValidationSample: ok({
-      rows: [{ id: 1, url: "https://example.org/a", title: "Page A", body: "Some text." }],
-      count: 1,
-    }),
     fetchConfigSchema: ok(schema),
     fetchConfig: ok(defaults),
     fetchConfigDefaults: ok(defaults),
