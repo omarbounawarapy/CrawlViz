@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from crawlviz import contracts
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 # Every module of the telemetry package can build a wire message: the bridge, the snapshot
 # and the per-stage translators it delegates to.
 EMITTERS = sorted((ROOT / "src/crawlviz/telemetry").glob("*.py"))

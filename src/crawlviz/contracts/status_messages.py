@@ -6,7 +6,7 @@ reached) or ``failed``. ``GET /status`` and ``CRAWL_STOPPED`` carry the same val
 
 ``SubsystemStatusMessage`` is what the telemetry observer sends when one subsystem's entry
 changes. It carries the whole entry, so the UI replaces that subsystem's entry and never
-merges fields. ``docs/crawl_messages.ts`` documents it; ``tests/test_wire_protocol.py``
+merges fields. ``docs/crawl_messages.ts`` documents it; ``tests/contracts/test_wire_protocol.py``
 checks the two agree.
 """
 

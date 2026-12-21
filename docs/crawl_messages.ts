@@ -233,7 +233,7 @@ export interface NodeErrorMsg {
 // ─── Subsystem status (ADR 8) ─────────────────────────────────────────────────
 //
 // Source of truth: src/crawlviz/contracts/subsystem_status.py and
-// status_messages.py. tests/test_wire_protocol.py fails when these
+// status_messages.py. tests/contracts/test_wire_protocol.py fails when these
 // declarations and the pydantic models disagree.
 //
 // Reasons are codes, never sentences: the UI catalog turns them into words.

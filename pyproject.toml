@@ -275,7 +275,7 @@ module = [
     "tests.extract.test_transformation_pipeline",
     "tests.telemetry.test_ui_gateway",
     "tests.shared.test_url_identity",
-    "tests.test_wire_protocol",
+    "tests.contracts.test_wire_protocol",
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
     "crawlviz.shared.trace_emitter",
