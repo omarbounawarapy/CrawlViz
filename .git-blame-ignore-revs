@@ -1,7 +1,7 @@
 # Formatting-only commits. Use with: git config blame.ignoreRevsFile .git-blame-ignore-revs
 # UI: every source file is formatted with Prettier
-333247e472ea14117320235be667c0f6191ad311
+13f15ec1e59620bf7998f846813f4dff95ed25ba
 # UI styles: stylesheets pass Stylelint
-05136056367cfde9d291b6b0c1c3bfb50ab7eb8b
+f350e89ef55a771d29e14b339c6d568415abbe93
 # Python: ruff format formats every file
-434ba4fdaadf35da8081165386daab091e680c42
+278985911a38de7774e89589e8234f505de57d3d
