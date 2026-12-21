@@ -64,3 +64,30 @@ async def test_llm_failure_records_class_and_status_not_the_exception_text() -> 
     assert failed.error_message == "ClientResponseError (HTTP 401)"
     assert FAKE_KEY not in tracer.dumped()
     assert "hunter2" not in tracer.dumped()
+
+
+class _EchoLlm:
+    async def send(self, context: Any) -> dict[str, Any]:
+        return {"links": [{"note": f"echo {FAKE_KEY}"}]}
+
+
+class _ContextWithSecret(_Context):
+    def get_prompt(self) -> str:
+        return f"score these links; the user pasted {FAKE_KEY} into the topic"
+
+
+@pytest.mark.asyncio
+async def test_a_successful_call_traces_no_prompt_or_answer_text() -> None:
+    tracer = _RecordingTracer()
+    handler = TracedLlmHandler(_EchoLlm(), tracer)  # type: ignore[arg-type]
+
+    await handler.send(_ContextWithSecret())
+
+    assert [type(event).__name__ for event in tracer.events] == [
+        "LLM_PromptBuilt",
+        "LLM_RequestDispatched",
+        "LLM_ResponseReceived",
+        "LLM_ResponseParsed",
+    ]
+    assert FAKE_KEY not in tracer.dumped()
+    assert "score these links" not in tracer.dumped()

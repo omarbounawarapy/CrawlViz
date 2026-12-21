@@ -3,6 +3,8 @@ from typing import Literal
 
 # =========================================================
 # LLM HANDLER TRACE EVENTS
+# They carry sizes, keys and timings, never prompt or answer text: traces reach the debug
+# log and the UI, and a prompt can hold page text or a pasted key.
 # =========================================================
 
 
@@ -15,7 +17,6 @@ class LLM_PromptBuilt:
     model: str
     strategy: str  # context class name
     prompt_len: int
-    prompt_preview: str  # first 400 chars
 
 
 @dataclass
@@ -34,7 +35,6 @@ class LLM_ResponseReceived:
     request_id: str
     latency_ms: float
     status_ok: bool
-    raw_preview: str  # first 300 chars of raw response
 
 
 @dataclass
@@ -44,7 +44,6 @@ class LLM_ResponseParsed:
     request_id: str
     output_keys: list[str]
     token_usage: dict[str, int] | None
-    output_preview: str  # first 300 chars of normalized result
 
 
 @dataclass

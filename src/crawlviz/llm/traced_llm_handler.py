@@ -53,7 +53,6 @@ class TracedLlmHandler:
                 model=model,
                 strategy=type(context).__name__,
                 prompt_len=len(prompt_str),
-                prompt_preview=prompt_str[:400],
             )
         )
 
@@ -78,7 +77,6 @@ class TracedLlmHandler:
                     request_id=request_id,
                     latency_ms=latency_ms,
                     status_ok=True,
-                    raw_preview=str(result)[:300],
                 )
             )
 
@@ -95,7 +93,6 @@ class TracedLlmHandler:
                     request_id=request_id,
                     output_keys=output_keys,
                     token_usage=token_usage,
-                    output_preview=str(result)[:300],
                 )
             )
 
