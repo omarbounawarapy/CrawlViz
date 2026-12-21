@@ -249,7 +249,7 @@ module = [
     "tests.events.test_contracts",
     "tests.test_dead_knobs",
     "tests.test_document_text",
-    "tests.test_event_recorder",
+    "tests.runs.test_event_recorder",
     "tests.test_event_wiring",
     "tests.tools.test_explainer_fixtures",
     "tests.shared.test_frontier_queue",
