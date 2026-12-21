@@ -86,7 +86,10 @@ function httpFailure(message: string): StageFailureText | null {
   if (status >= HTTP_SERVER_ERROR_FROM) {
     return { summary: `The server had an error (HTTP ${String(status)}).`, advice: RETRY_ADVICE };
   }
-  return { summary: `The server refused the request (HTTP ${String(status)}).`, advice: "It is skipped; nothing to do." };
+  return {
+    summary: `The server refused the request (HTTP ${String(status)}).`,
+    advice: "It is skipped; nothing to do.",
+  };
 }
 
 export function describeStageFailure(failure: StageFailure): StageFailureText {
