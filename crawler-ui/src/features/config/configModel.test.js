@@ -1,7 +1,16 @@
 import { describe, it, expect } from "vitest";
 import schema from "./fixtures/schema.json";
 import defaults from "./fixtures/defaults.json";
-import { buildFields, buildPatch, getIn, groupBySection, matches, setIn, validateField } from "./configModel";
+import {
+  buildFields,
+  buildPatch,
+  errorsByField,
+  getIn,
+  groupBySection,
+  matches,
+  setIn,
+  validateField,
+} from "./configModel";
 
 const fields = buildFields(schema);
 const byPath = Object.fromEntries(fields.map((f) => [f.path, f]));
@@ -118,5 +127,26 @@ describe("schemaGaps", () => {
     const withoutGlossary = { ...schema, ui_glossary: undefined };
     const withoutAnnotations = fields.map((f) => ({ ...f, pair: undefined, effect: undefined }));
     expect(schemaGaps(withoutGlossary, withoutAnnotations)).toEqual(["the glossary", "range pairs", "effect lines"]);
+  });
+});
+
+describe("errorsByField", () => {
+  it("puts a server error on the field whose path it names", () => {
+    expect(errorsByField(fields, [{ path: "pipelines.filter.workers", message: "Too many." }])).toEqual({
+      "pipelines.filter.workers": "Too many.",
+    });
+  });
+
+  it("puts an error about one entry of a map on the map's field, naming the entry", () => {
+    const problems = [{ path: "providers.endpoints.openai", message: "Must start with https://." }];
+    expect(errorsByField(fields, problems)).toEqual({
+      "providers.endpoints": "openai: Must start with https://.",
+    });
+  });
+
+  it("keeps an error that matches no field under its own path", () => {
+    expect(errorsByField(fields, [{ path: "bogus", message: "Unknown setting." }])).toEqual({
+      bogus: "Unknown setting.",
+    });
   });
 });

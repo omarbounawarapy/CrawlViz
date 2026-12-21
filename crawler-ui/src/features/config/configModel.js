@@ -186,6 +186,22 @@ export function changedSections(fields, patch, order = []) {
   return [...names].sort((a, b) => rank(a) - rank(b));
 }
 
+/**
+ * Server validation problems keyed by the field they belong to. A problem about one entry of a
+ * map (`providers.endpoints.openai`) lands on the map's field and names the entry, so the
+ * form can show it next to the control.
+ */
+export function errorsByField(fields, problems = []) {
+  const out = {};
+  for (const { path, message } of problems) {
+    const field = fields.find((f) => path === f.path || path.startsWith(`${f.path}.`));
+    const key = field?.path ?? path;
+    const detail = field && path !== field.path ? `${path.slice(field.path.length + 1)}: ${message}` : message;
+    out[key] = out[key] ? `${out[key]} ${detail}` : detail;
+  }
+  return out;
+}
+
 /** Client-side bounds check mirroring the schema; the server stays authoritative. */
 export function validateField(field, value) {
   if (["number", "slider", "stepper", "limit", "range"].includes(field.widget)) {

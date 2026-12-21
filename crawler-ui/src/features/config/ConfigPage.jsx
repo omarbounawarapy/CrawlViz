@@ -33,6 +33,7 @@ import {
   buildPatch,
   buildSections,
   changedSections,
+  errorsByField,
   getIn,
   groupBySection,
   isEmptyPatch,
@@ -164,11 +165,7 @@ function ConfigPageContent() {
       setErrors({});
       setStatus({ ok: true, text: "Saved. New values apply from the next crawl." });
     } catch (e) {
-      const byPath = {};
-      (e.errors ?? []).forEach((x) => {
-        byPath[x.path] = x.message;
-      });
-      setErrors(byPath);
+      setErrors(errorsByField(fields, e.errors));
       setStatus({ ok: false, text: e.message });
     } finally {
       setSaving(false);
@@ -184,11 +181,7 @@ function ConfigPageContent() {
       await save();
       setStatus({ ok: true, text: "Saved and applied to the running crawl." });
     } catch (e) {
-      const byPath = {};
-      (e.errors ?? []).forEach((x) => {
-        byPath[x.path] = x.message;
-      });
-      setErrors(byPath);
+      setErrors(errorsByField(fields, e.errors));
       setStatus({ ok: false, text: e.message });
     }
   };
