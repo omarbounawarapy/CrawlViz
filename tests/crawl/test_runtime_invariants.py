@@ -5,10 +5,6 @@ own ``event_types`` (as src/crawlviz/crawl/crawler.py does) around a fake fetche
 small synthetic site and a heuristic stand-in for NLPService/ScoringService.
 No API keys, embedding model, network, items.db, logs/ or export/ are
 involved, so these run anywhere in a few seconds.
-
-Every test here currently fails against the code it describes and is marked
-``xfail(strict=True)``: the marker documents a known defect, and the strict
-flag turns the fix into a visible XPASS that forces the marker's removal.
 """
 
 import asyncio
@@ -562,13 +558,12 @@ async def _run_seeded(seed: int) -> tuple[list[str], str]:
     return site.fetched[:20], json.dumps(decisions, sort_keys=True)
 
 
-async def test_same_seed_gives_identical_visit_order():
-    first, second = await _run_seeded(3), await _run_seeded(3)
-    assert len(first[0]) == 20
-    assert first[0] == second[0]
-
-
-async def test_same_seed_gives_byte_identical_decision_records():
-    (_, first), (_, second) = await _run_seeded(3), await _run_seeded(3)
-    assert len(json.loads(first)) == 10
-    assert first == second
+async def test_same_seed_gives_identical_visits_and_decision_records():
+    (visits, decisions), (visits_again, decisions_again) = (
+        await _run_seeded(3),
+        await _run_seeded(3),
+    )
+    assert len(visits) == 20
+    assert visits == visits_again
+    assert len(json.loads(decisions)) == 10
+    assert decisions == decisions_again
