@@ -1,8 +1,6 @@
 import { Spider } from "../features/loading";
-import { useState } from "react";
 import { getTheme } from "../theme";
-import { Hint } from "../features/common";
-import { crawlStatusWords } from "../features/crawl-session";
+import CrawlStatusBar from "./CrawlStatusBar";
 
 const theme = getTheme();
 const { shell, typography: type } = theme;
@@ -18,30 +16,6 @@ const SECTIONS = [
   { id: "config", label: "Config", question: "What assumptions is this crawl operating under?" },
   { id: "benchmark", label: "Benchmark", question: "Does the cascade beat the baselines, and at what cost?" },
 ];
-
-function StatusMark({ status }) {
-  // State is carried by shape and word, not colour alone.
-  const size = 10;
-  if (status === "RUNNING") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" className="breathe">
-        <circle cx="5" cy="5" r="4" fill={theme.colors.text.primary} />
-      </svg>
-    );
-  }
-  if (status === "STOPPED") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
-        <rect x="1" y="1" width="8" height="8" fill={theme.colors.text.secondary} />
-      </svg>
-    );
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
-      <circle cx="5" cy="5" r="3.5" fill="none" stroke={theme.colors.text.muted} strokeWidth="1.5" />
-    </svg>
-  );
-}
 
 // The wordmark is also the way back to the landing page.
 function Wordmark() {
@@ -140,21 +114,6 @@ export default function Shell({
   // Crawl status and the WebSocket only mean something on the live pages; the
   // others talk to the REST API, which this indicator says nothing about.
   const live = activeSection === "graph" || activeSection === "run";
-  const sample = connectionStatus === "SAMPLE";
-  const connected = connectionStatus === "CONNECTED";
-  const statusWords = crawlStatusWords({ status, stop_reason: stopReason, stopped_by_user: stoppedByUser });
-  // Stopping a crawl is not undoable: the first click arms it, the second confirms. It stays
-  // armed until pressed, blurred or cancelled with Escape: no timer to race (WCAG 2.2.1).
-  const [armed, setArmed] = useState(false);
-  const handleStop = () => {
-    if (!armed) {
-      setArmed(true);
-      return;
-    }
-    setArmed(false);
-    onStop();
-  };
-
   return (
     <div
       style={{
@@ -205,111 +164,19 @@ export default function Shell({
 
         <div className="shell-spacer" style={{ flex: 1 }} />
 
-        <div
-          className="shell-status"
-          style={{ display: live ? "flex" : "none", alignItems: "center", gap: 18, minWidth: 0 }}
-        >
-          {summary && (
-            <span className="num shell-detail" style={{ fontSize: 13, color: shell.textPrimary, whiteSpace: "nowrap" }}>
-              {summary}
-            </span>
-          )}
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: 13,
-              color: shell.textBright,
-              fontWeight: 500,
-            }}
-          >
-            <StatusMark status={status} />
-            {sample ? "Sample playback" : statusWords.word}
-            {status === "IDLE" && !sample && (
-              <span style={{ color: shell.textMuted, fontWeight: 400 }}>· waiting for a crawl</span>
-            )}
-            {statusWords.reason && (
-              <span style={{ color: shell.textMuted, fontWeight: 400 }}>· {statusWords.reason}</span>
-            )}
-          </span>
-          <span className="shell-detail" style={{ fontSize: 12, color: shell.textMuted }}>
-            <Hint
-              text={
-                connected || sample
-                  ? "The live feed of crawl updates (WebSocket) is open."
-                  : "No live feed of crawl updates. The graph and the run status stop updating. Settings pages still work."
-              }
-            >
-              {sample
-                ? "Live feed: simulated"
-                : connected
-                  ? "Live feed: connected"
-                  : connectionStatus === "CONNECTING"
-                    ? "Live feed: connecting…"
-                    : "Live feed: disconnected"}
-            </Hint>
-          </span>
-          {errorCount > 0 && onShowErrors && (
-            <button
-              onClick={onShowErrors}
-              style={{
-                background: "none",
-                border: "none",
-                padding: 0,
-                fontSize: 13,
-                fontWeight: 600,
-                color: theme.colors.accent.red,
-                textDecoration: "underline",
-              }}
-            >
-              {errorCount} {errorCount === 1 ? "error" : "errors"}
-            </button>
-          )}
-          {status === "RUNNING" && onStop && (
-            <button
-              onClick={handleStop}
-              onBlur={() => setArmed(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && armed) {
-                  e.preventDefault();
-                  setArmed(false);
-                }
-              }}
-              aria-label={armed ? "Confirm stop. Press again to stop the crawl, Escape to cancel" : undefined}
-              style={{
-                minHeight: 30,
-                padding: "0 12px",
-                borderRadius: theme.radii.md,
-                fontSize: 13,
-                fontWeight: 600,
-                background: armed ? theme.colors.accent.red : "transparent",
-                color: armed ? "#fff" : theme.colors.text.secondary,
-                border: `1px solid ${armed ? theme.colors.accent.red : theme.colors.text.muted}`,
-              }}
-            >
-              {armed ? "Confirm stop" : "Stop crawl"}
-            </button>
-          )}
-          {onToggleMeasures && (
-            <button
-              onClick={onToggleMeasures}
-              aria-pressed={measuresOpen}
-              style={{
-                minHeight: 30,
-                padding: "0 12px",
-                borderRadius: theme.radii.md,
-                fontSize: 13,
-                fontWeight: 500,
-                background: measuresOpen ? shell.textBright : "transparent",
-                color: measuresOpen ? shell.surface : shell.textBright,
-                border: `1px solid ${shell.textBright}`,
-              }}
-            >
-              Measurements
-            </button>
-          )}
-        </div>
+        <CrawlStatusBar
+          live={live}
+          status={status}
+          connectionStatus={connectionStatus}
+          stopReason={stopReason}
+          stoppedByUser={stoppedByUser}
+          summary={summary}
+          errorCount={errorCount}
+          measuresOpen={measuresOpen}
+          onToggleMeasures={onToggleMeasures}
+          onShowErrors={onShowErrors}
+          onStop={onStop}
+        />
       </header>
 
       {banner}
