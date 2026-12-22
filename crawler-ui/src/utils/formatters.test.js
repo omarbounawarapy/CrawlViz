@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventSummary, hasScore, stopReasonWords } from "./formatters";
+import { eventSummary, hasScore, stateLabel, stateWord, stopReasonWords } from "./formatters";
 
 describe("hasScore", () => {
   it("counts a score of 0 as a score", () => {
@@ -28,5 +28,17 @@ describe("why a crawl ended", () => {
 
   it("adds nothing when an old recording has no reason", () => {
     expect(eventSummary({ type: "CRAWL_STOPPED" })).toBe("");
+  });
+});
+
+describe("a page's state", () => {
+  it("reads the same mid-sentence and as a label", () => {
+    expect(stateWord("CREATED")).toBe("found");
+    expect(stateLabel("CREATED")).toBe("Found");
+  });
+
+  it("shows a state it does not know as it came", () => {
+    expect(stateWord("NEW_STATE")).toBeUndefined();
+    expect(stateLabel("NEW_STATE")).toBe("NEW_STATE");
   });
 });

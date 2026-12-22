@@ -1,14 +1,7 @@
 import { getTheme } from "../../theme";
+import { stateLabel } from "../../utils/formatters";
 
 const theme = getTheme();
-
-const STATE_WORD = {
-  CREATED: "Found",
-  FETCHED: "Fetched",
-  FILTERED: "Filtered",
-  SCORED: "Scored",
-  EXPANDED: "Expanded",
-};
 
 export default function StateBadge({ state }) {
   // Light chip with ink text, and a swatch of the state's own fill: the text
@@ -41,7 +34,7 @@ export default function StateBadge({ state }) {
           border: `1px solid ${theme.colors.state.label[state] || theme.colors.text.muted}`,
         }}
       />
-      {STATE_WORD[state] ?? state}
+      {stateLabel(state)}
     </span>
   );
 }

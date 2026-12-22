@@ -59,14 +59,6 @@ export function textWidth(str, bold) {
   return w;
 }
 
-export const STATE_WORD = {
-  CREATED: "found",
-  FETCHED: "fetched",
-  FILTERED: "filtered",
-  SCORED: "scored",
-  EXPANDED: "expanded",
-};
-
 export function ghostKey(c) {
   return `${c.parent_id}::${c.url}`;
 }

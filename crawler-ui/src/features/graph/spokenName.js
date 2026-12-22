@@ -1,4 +1,5 @@
-import { STATE_WORD, safeDecode } from "./pageText";
+import { stateWord } from "../../utils/formatters";
+import { safeDecode } from "./pageText";
 
 /** What a page says when focused: where it points, how far it got, how promising it looked. */
 export function spokenName(d, { relevance: rel, childCount: kids, ghosts: g, missesSearch }) {
@@ -6,7 +7,7 @@ export function spokenName(d, { relevance: rel, childCount: kids, ghosts: g, mis
   const url = d.url || d.node_id || d.id;
   const parts = [safeDecode(url)];
   parts.push(d.depth === 0 || !d.parent_id ? "seed page" : `depth ${d.depth ?? "unknown"}`);
-  if (STATE_WORD[d.state]) parts.push(STATE_WORD[d.state]);
+  if (stateWord(d.state)) parts.push(stateWord(d.state));
   if (rel != null) parts.push(`relevance ${Math.round(rel * 100)} of 100`);
   if (kids) parts.push(`${kids} ${kids === 1 ? "child page" : "child pages"}`);
   if (g?.dropped) parts.push(`${g.dropped} ${g.dropped === 1 ? "link" : "links"} skipped`);

@@ -3,18 +3,12 @@ import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS, crawlStatusWords } from "../crawl-session";
 import { formatDecimal, formatDuration, formatPercent } from "../../shared/lib";
+import { stateLabel } from "../../utils/formatters";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
 
 const FUNNEL_STAGES = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
-const FUNNEL_LABEL = {
-  CREATED: "Found",
-  FETCHED: "Fetched",
-  FILTERED: "Filtered",
-  SCORED: "Scored",
-  EXPANDED: "Expanded",
-};
 
 function FunnelBar({ label, count, max, color }) {
   const pct = max > 0 ? Math.max(2, (count / max) * 100) : 0;
@@ -170,7 +164,7 @@ export default function OverviewPage({ state, metrics }) {
           {FUNNEL_STAGES.map((stage, i) => (
             <FunnelBar
               key={stage}
-              label={FUNNEL_LABEL[stage]}
+              label={stateLabel(stage)}
               count={cumulative[i]}
               max={maxFunnel}
               color={theme.colors.state[stage]}

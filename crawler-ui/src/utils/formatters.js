@@ -2,7 +2,8 @@
 // in shared/lib/format.ts.
 import { MISSING, formatDecimal } from "../shared/lib";
 
-const STATE_WORD = {
+// How far a page got, in words.
+const STATE_WORDS = {
   CREATED: "found",
   FETCHED: "fetched",
   FILTERED: "filtered",
@@ -11,6 +12,17 @@ const STATE_WORD = {
   ERROR: "failed",
   FAILED: "failed",
 };
+
+/** The word for a page's state, as it reads mid-sentence; undefined for a state this build does not know. */
+export function stateWord(state) {
+  return STATE_WORDS[state];
+}
+
+/** The same word standing alone, as a label. */
+export function stateLabel(state) {
+  const word = stateWord(state) ?? String(state);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
 
 // Why a crawl ended, by the reason StopCrawlEvent carries (src/crawlviz/events/stop_crawl_event.py).
 const STOP_REASON_WORDS = {
@@ -33,7 +45,7 @@ export function eventSummary(ev) {
     case "NODE_ADDED":
       return ev.node?.url?.split("/").pop() || ev.node?.node_id;
     case "NODE_STATE_CHANGED":
-      return `${ev.node_id?.slice(0, 6)}… is now ${STATE_WORD[ev.state] ?? String(ev.state).toLowerCase()}`;
+      return `${ev.node_id?.slice(0, 6)}… is now ${stateWord(ev.state) ?? String(ev.state).toLowerCase()}`;
     case "NODE_EXPANDED":
       return `${ev.parent_id?.slice(0, 6)}… opened ${ev.children_count} ${ev.children_count === 1 ? "link" : "links"}`;
     case "SNAPSHOT_FULL":
