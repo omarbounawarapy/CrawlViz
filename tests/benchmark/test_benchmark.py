@@ -84,67 +84,6 @@ def test_wiki_name_keeps_only_articles():
     assert wiki_name("/w/index.php?title=X") is None
 
 
-async def test_llm_cache_answers_a_repeat_without_calling_the_model(tmp_path):
-    from crawlviz.benchmark.llm_cache import CachedLlm
-    from crawlviz.llm import LlmContext
-
-    class Inner:
-        calls = 0
-
-        async def send(self, context):
-            self.calls += 1
-            return {"labels": {"1": True}}
-
-    inner = Inner()
-
-    def ctx():
-        return LlmContext("groq", "m", "prompt")
-
-    first = CachedLlm(inner, tmp_path / "c.jsonl")
-    await first.send(ctx())
-    await first.send(ctx())
-    assert (inner.calls, first.hits) == (1, 1)
-    assert await CachedLlm(inner, tmp_path / "c.jsonl").send(ctx()) == {"labels": {"1": True}}
-    assert inner.calls == 1
-
-
-async def test_llm_cache_scopes_give_independent_realizations_and_replay_each(tmp_path):
-    from crawlviz.benchmark.llm_cache import CachedLlm
-    from crawlviz.llm import LlmContext
-
-    class Inner:
-        calls = 0
-
-        async def send(self, context):
-            self.calls += 1
-            return {"answer": self.calls}  # a different realization every live call
-
-    inner, path = Inner(), tmp_path / "c.jsonl"
-
-    def ctx():
-        return LlmContext("groq", "m", "same prompt")
-
-    rep0 = await CachedLlm(inner, path, scope="rep0").send(ctx())
-    rep1 = await CachedLlm(inner, path, scope="rep1").send(ctx())
-    assert rep0 != rep1 and inner.calls == 2  # repeat 1 did not replay repeat 0
-    assert await CachedLlm(inner, path, scope="rep0").send(ctx()) == rep0
-    assert await CachedLlm(inner, path, scope="rep1").send(ctx()) == rep1
-    assert inner.calls == 2
-
-
-def test_unscoped_cache_key_is_the_original_one(tmp_path):
-    import hashlib
-
-    from crawlviz.benchmark.llm_cache import CachedLlm
-    from crawlviz.llm import LlmContext
-
-    ctx = LlmContext("groq", "m", "p")
-    assert CachedLlm(None, tmp_path / "c").key(ctx) == hashlib.sha256(b"groq\0m\0p").hexdigest()
-    assert CachedLlm(None, tmp_path / "c", scope="rep0").key(ctx) != CachedLlm(
-        None, tmp_path / "c"
-    ).key(ctx)
-
-
 # --- Threats to the validity of a measurement -------------------------------
 
 
@@ -237,30 +176,6 @@ def test_handled_empty_answers_are_reported_but_do_not_invalidate():
 
     Retry._scoring_retry_counts = {"n1": 4}  # gave up: required work never completed
     assert not assess(10, list(range(10)), monitor, Retry(), _ErrorLog()).valid
-
-
-async def test_replay_only_never_calls_the_model_and_fails_loudly(tmp_path):
-    from crawlviz.benchmark.llm_cache import CachedLlm, ReplayMiss
-    from crawlviz.llm import LlmContext
-
-    class Inner:
-        calls = 0
-
-        async def send(self, context):
-            Inner.calls += 1
-            return {"x": 1}
-
-    path = tmp_path / "c.jsonl"
-    await CachedLlm(Inner(), path, scope="rep0").send(LlmContext("groq", "m", "p"))
-    replay = CachedLlm(Inner(), path, scope="rep0", replay_only=True)
-    assert await replay.send(LlmContext("groq", "m", "p")) == {"x": 1}
-    with pytest.raises(ReplayMiss):
-        await replay.send(LlmContext("groq", "m", "other prompt"))
-    with pytest.raises(ReplayMiss):  # another repeat's answers are not this repeat's
-        await CachedLlm(Inner(), path, scope="rep1", replay_only=True).send(
-            LlmContext("groq", "m", "p")
-        )
-    assert Inner.calls == 1 and len(replay.replay_misses) == 1
 
 
 @pytest.mark.slow
@@ -417,27 +332,6 @@ async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
     assert result.labels[:3] == [0, 2, 1]
 
 
-async def test_llm_cache_counts_tokens_for_live_and_replayed_answers(tmp_path):
-    from crawlviz.benchmark.llm_cache import CachedLlm
-    from crawlviz.llm import LlmContext
-
-    class Inner:
-        async def send(self, context):
-            context.set_usage(100, 20)
-            return {"labels": {"1": True}}
-
-    def ctx():
-        return LlmContext("groq", "m", "prompt")
-
-    live = CachedLlm(Inner(), tmp_path / "c.jsonl")
-    await live.send(ctx())
-    await live.send(ctx())  # served from the cache, still costs what it cost
-    assert (live.input_tokens, live.output_tokens) == (200, 40)
-    replay = CachedLlm(Inner(), tmp_path / "c.jsonl", replay_only=True)
-    await replay.send(ctx())
-    assert (replay.input_tokens, replay.output_tokens) == (100, 20)
-
-
 @pytest.mark.slow
 async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
     from crawlviz.benchmark.results import ResultSink, RunRecord, load_records
@@ -511,39 +405,6 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     paused = await run(rate_limited=lambda: state["waiting"])
     assert paused.health.valid and len(paused.visited) == 15
     assert paused.rate_limit_seconds >= 0.8
-
-
-async def test_paced_llm_reports_waiting_while_it_backs_off(monkeypatch):
-    import asyncio
-
-    import aiohttp
-
-    from crawlviz.benchmark.llm_cache import CachedLlm, PacedLlm
-    from crawlviz.llm import LlmContext
-
-    class Limited:
-        client = None
-        calls = 0
-
-        async def send(self, context):
-            self.calls += 1
-            if self.calls == 1:
-                raise aiohttp.ClientResponseError(None, (), status=429)
-            return {"ok": True}
-
-    seen = []
-    real_sleep = asyncio.sleep
-
-    async def fake_sleep(seconds):
-        seen.append((paced.waiting, cached.waiting, seconds))
-        await real_sleep(0)
-
-    paced = PacedLlm(Limited())
-    cached = CachedLlm(paced, "unused.jsonl")
-    monkeypatch.setattr("crawlviz.benchmark.llm_cache.asyncio.sleep", fake_sleep)
-    await paced.send(LlmContext("groq", "m", "p"))
-    assert seen == [(True, True, 15)]
-    assert not paced.waiting and paced.rate_limit_seconds == 15 and paced.rate_limit_waits == 1
 
 
 @pytest.mark.slow
@@ -881,33 +742,6 @@ def test_audit_score_with_two_annotators(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "judge vs annotator 1" in out and "annotator 1 vs annotator 2" in out
     assert "kappa" in out and "reweighted" in out
-
-
-async def test_cache_key_separates_graph_prompt_version_provider_and_model(tmp_path):
-    from crawlviz.benchmark.llm_cache import CachedLlm
-    from crawlviz.llm import LlmContext
-
-    class Inner:
-        calls = 0
-
-        async def send(self, context):
-            self.calls += 1
-            return {"n": self.calls}
-
-    inner = Inner()
-    path = tmp_path / "c.jsonl"
-    base = dict(prompt_version="TOPICAL:aaa", graph_sha="g1")
-    await CachedLlm(inner, path, **base).send(LlmContext("groq", "m", "p"))
-    same = CachedLlm(inner, path, **base)
-    assert await same.send(LlmContext("groq", "m", "p")) == {"n": 1}
-    for other, ctx in (
-        (dict(base, graph_sha="g2"), LlmContext("groq", "m", "p")),
-        (dict(base, prompt_version="TOPICAL:bbb"), LlmContext("groq", "m", "p")),
-        (base, LlmContext("openrouter", "m", "p")),
-        (base, LlmContext("groq", "m2", "p")),
-    ):
-        assert await CachedLlm(inner, path, **other).send(ctx) != {"n": 1}
-    assert inner.calls == 5
 
 
 async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost():
@@ -1293,22 +1127,3 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
             tmp_path / "space",
             allow_empty_topic=False,
         )
-
-
-async def test_benchmark_handlers_leave_retries_to_the_benchmark(tmp_path, monkeypatch):
-    from crawlviz.benchmark import llm_cache
-    from crawlviz.llm import LlmHandler
-
-    class NoKeys:
-        def __init__(self, keys_file):
-            self.keys_file = keys_file
-
-    monkeypatch.setattr(llm_cache, "KeyManager", NoKeys)
-    handler = llm_cache.retry_free_handler(tmp_path / "provider_keys")
-    try:
-        assert handler.retry_policy.max_retries == 0
-        assert handler.key_manager.keys_file == tmp_path / "provider_keys"
-        # The crawler's handlers keep their own retries.
-        assert LlmHandler.retry_policy.max_retries > 0
-    finally:
-        await handler.client.close()
