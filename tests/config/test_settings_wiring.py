@@ -17,7 +17,7 @@ from crawlviz.config import settings_store as store
 from crawlviz.config import RuntimePaths
 from crawlviz.priority.strategy import DEFAULT_WEIGHTS
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import Crawler, build_page_fetcher
+from crawlviz.crawl import STAGES, Crawler, build_page_fetcher
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
 from crawlviz.nlp import NLPService
@@ -131,6 +131,33 @@ def test_worker_counts_reach_every_pipeline(tmp_path):
     assert crawler.fetch_concurrency == 6 and crawler.ui_port == 9001 and crawler.seed == 5
 
 
+@pytest.mark.parametrize("spec", [s for s in STAGES if s.setting], ids=lambda s: s.setting)
+def test_each_stage_reads_its_own_workers_and_queue_bound(tmp_path, spec):
+    _, p = build(tmp_path, {"pipelines": {spec.setting: {"workers": 7, "max_queue_size": 13}}})
+    assert (p[spec.key].max_concurrency, p[spec.key].queue.maxsize) == (7, 13)
+    others = [p[s.key].queue.maxsize for s in STAGES if s.setting and s is not spec]
+    assert set(others) == {0}
+
+
+def test_cascade_fractions_export_and_run_settings(tmp_path):
+    fractions = {
+        "low_threshold": 0.11,
+        "high_threshold": 0.88,
+        "high_score_llm_fraction": 0.21,
+        "low_score_sample_fraction": 0.31,
+        "high_score_random_fraction": 0.41,
+    }
+    overrides = {
+        "scoring_cascade": fractions,
+        "export": {"batch_size": 7},
+        "llm": {"max_calls_per_crawl": 19},
+    }
+    crawler, p = build(tmp_path, overrides)
+    assert {name: getattr(p["scoring"], name) for name in fractions} == fractions
+    assert p["exporting"].batch_size == 7
+    assert p["scoring"].call_budget.limit == 19
+
+
 def test_retry_cascade_priority_settings(tmp_path):
     _, p = build(tmp_path)
     rt = p["retry"]
@@ -140,6 +167,13 @@ def test_retry_cascade_priority_settings(tmp_path):
     assert s.percentile_bucketing is False and (s.low_percentile, s.high_percentile) == (10.0, 90.0)
     assert (s.percentile_min_links, s.max_llm_links, s.llm_batch_size) == (3, 11, 4)
     assert (p["priority"]._nlp_weight, p["priority"]._llm_weight) == (0.3, 0.7)
+
+
+def test_live_view_limits_reach_the_snapshot(tmp_path):
+    crawler, _ = build(tmp_path, NEW_KNOBS)
+    crawler._build_ui_layer()
+    snapshot = crawler._telemetry.snapshot
+    assert (snapshot._candidates.maxlen, snapshot._errors.maxlen) == (7, 3)
 
 
 def test_defaults_keep_the_previous_behaviour(tmp_path):
