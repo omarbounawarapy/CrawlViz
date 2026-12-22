@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Button, ConfirmButton, Field, TextInput, SectionTitle } from "../common";
 import {
@@ -15,57 +16,48 @@ import {
 import { changesMarkdown, presetChanges } from "./presetModel";
 
 const theme = getTheme();
+const NO_PRESETS = { builtin: {}, descriptions: {}, user: {} };
 
 /** Named presets plus JSON import/export of the stored settings. Applying a
  *  preset or an import replaces the stored settings; `onChanged` hands the
  *  new effective config back to the page. */
 export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
-  const [presets, setPresets] = useState({ builtin: {}, descriptions: {}, user: {} });
-  const [current, setCurrent] = useState(null);
+  const {
+    data: presets = NO_PRESETS,
+    error: presetsError,
+    refetch: reloadPresets,
+  } = useApiResource("presets", fetchPresets);
+  const { data: current = null, error: currentError, refetch: reloadCurrent } = useApiResource("settings", fetchConfig);
   const [open, setOpen] = useState(null);
   const [name, setName] = useState("");
-  const [msg, setMsg] = useState(null);
+  const [outcome, setOutcome] = useState(null);
   const fileRef = useRef(null);
 
-  const load = useCallback(async () => {
-    try {
-      setPresets(await fetchPresets());
-    } catch (e) {
-      setMsg({ ok: false, text: e.message });
-    }
-  }, []);
-  useEffect(() => {
-    let cancelled = false;
-    fetchPresets()
-      .then((p) => !cancelled && setPresets(p))
-      .catch((e) => !cancelled && setMsg({ ok: false, text: e.message }));
-    fetchConfig()
-      .then((c) => !cancelled && setCurrent(c))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const loadError = presetsError ?? currentError;
+  const msg = loadError ? { ok: false, text: loadError.message } : outcome;
 
   const guard = async (fn, okText) => {
     try {
       const out = await fn();
-      setMsg({ ok: true, text: okText });
+      setOutcome({ ok: true, text: okText });
       return out;
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setOutcome({ ok: false, text: e.message });
       return undefined;
     }
+  };
+
+  // The stored settings were replaced: the page and the "What changes" lists follow.
+  const replaced = (cfg) => {
+    onChanged(cfg);
+    reloadCurrent();
   };
 
   const apply = async (n) => {
     if (dirty && !window.confirm("Applying a preset replaces your stored settings and drops unsaved edits. Continue?"))
       return;
     const cfg = await guard(() => applyPreset(n), `Preset “${n}” applied. It takes effect from the next crawl.`);
-    if (cfg) {
-      onChanged(cfg);
-      setCurrent(cfg);
-    }
+    if (cfg) replaced(cfg);
   };
 
   const save = async () => {
@@ -73,12 +65,12 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
     if (!n) return;
     if (await guard(() => savePreset(n), `Saved the stored settings as “${n}”.`)) {
       setName("");
-      load();
+      reloadPresets();
     }
   };
 
   const remove = async (n) => {
-    if (await guard(() => deletePreset(n), `Preset “${n}” deleted.`)) load();
+    if (await guard(() => deletePreset(n), `Preset “${n}” deleted.`)) reloadPresets();
   };
 
   const download = async () => {
@@ -112,18 +104,18 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
     try {
       values = JSON.parse(await file.text());
     } catch {
-      setMsg({ ok: false, text: "That file is not valid JSON." });
+      setOutcome({ ok: false, text: "That file is not valid JSON." });
       return;
     }
     const check = await guard(() => validateConfig(values), "");
     if (!check) return;
     if (!check.valid) {
-      setMsg({ ok: false, text: check.errors.map((e) => `${e.path}: ${e.message}`).join("; ") });
+      setOutcome({ ok: false, text: check.errors.map((e) => `${e.path}: ${e.message}`).join("; ") });
       return;
     }
     if (dirty && !window.confirm("Importing replaces your stored settings and drops unsaved edits. Continue?")) return;
     const cfg = await guard(() => replaceConfig(values), `Imported ${file.name}.`);
-    if (cfg) onChanged(cfg);
+    if (cfg) replaced(cfg);
   };
 
   // A built-in preset is listed under the name its goal card uses; a saved preset keeps its own.
