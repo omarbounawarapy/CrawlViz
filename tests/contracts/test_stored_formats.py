@@ -224,12 +224,15 @@ def test_a_run_manifest_without_a_settings_object_loads_as_written(runtime_confi
     assert load_run_manifest({SCHEMA_VERSION_KEY: 1}) == {SCHEMA_VERSION_KEY: 2}
 
 
-def test_a_run_manifest_with_a_section_under_both_names_is_refused() -> None:
-    both: dict[str, Any] = {"pipelines": {"transformation": {}, "transform": {}}}
+@pytest.mark.parametrize("version", [None, 1])
+def test_a_run_manifest_with_a_section_under_both_names_is_refused(version: int | None) -> None:
+    # Version 0 (no version key) reaches the rename through the version 1 step.
+    stored: dict[str, Any] = {} if version is None else {SCHEMA_VERSION_KEY: version}
+    stored["runtime_config"] = {"pipelines": {"transformation": {}, "transform": {}}}
     expected = (
         r"In the run manifest's runtime_config: pipelines\.transformation and "
         r"pipelines\.transform are the same setting under its old and new name\. "
         r"Keep only pipelines\.transform\."
     )
     with pytest.raises(StoredFormatError, match=expected):
-        load_run_manifest({SCHEMA_VERSION_KEY: 1, "runtime_config": both})
+        load_run_manifest(stored)
