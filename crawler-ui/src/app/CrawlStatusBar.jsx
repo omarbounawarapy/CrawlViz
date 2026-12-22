@@ -53,7 +53,10 @@ export default function CrawlStatusBar({
       style={{ display: live ? "flex" : "none", alignItems: "center", gap: 18, minWidth: 0 }}
     >
       {summary && (
-        <span className="num shell-detail" style={{ fontSize: 13, color: shell.textPrimary, whiteSpace: "nowrap" }}>
+        <span
+          className="num shell-detail shell-summary"
+          style={{ fontSize: 13, color: shell.textPrimary, whiteSpace: "nowrap" }}
+        >
           {summary}
         </span>
       )}
