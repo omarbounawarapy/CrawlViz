@@ -56,3 +56,27 @@ export function weightTotal(weights) {
     .filter(([key]) => key !== "depth_penalty")
     .reduce((a, [, w]) => a + (Number(w) || 0), 0);
 }
+
+const DEFAULT_NLP_BIAS = 60;
+const DEFAULT_LLM_BIAS = 40;
+
+/** How much the NLP score and the LLM score each count towards a priority. */
+export const biases = (priority) => ({
+  nlp: Number(priority?.nlp_bias ?? DEFAULT_NLP_BIAS),
+  llm: Number(priority?.llm_bias ?? DEFAULT_LLM_BIAS),
+});
+
+/** The strategies a crawl can order its queue by, as their cards describe them. */
+export const STRATEGIES = [
+  {
+    key: "aggressive",
+    title: "Aggressive",
+    blurb: "Heads straight for the topic. Strong links first, deep pages are penalised.",
+  },
+  { key: "balanced", title: "Balanced", blurb: "Mixes relevance with some novelty. A safe default." },
+  {
+    key: "exploration",
+    title: "Exploration",
+    blurb: "Seeks out pages unlike what was already seen. The LLM score matters less.",
+  },
+];
