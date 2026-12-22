@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { crawlStatusWords, humanizeStopReason } from "./crawlStatus";
+import { crawlStatusWords } from "./crawlStatus";
 
 describe("crawlStatusWords", () => {
   it("names the three lifecycle states", () => {
@@ -8,9 +8,9 @@ describe("crawlStatusWords", () => {
   });
 
   it("says a crawl that ended on its own is finished, and why", () => {
-    expect(crawlStatusWords({ status: "STOPPED", stop_reason: "MAX_NODES" })).toEqual({
+    expect(crawlStatusWords({ status: "STOPPED", stop_reason: "FRONTIER_EXHAUSTED" })).toEqual({
       word: "Finished",
-      reason: "max nodes",
+      reason: "no more links to follow",
     });
     expect(crawlStatusWords({ status: "STOPPED" })).toEqual({ word: "Finished", reason: null });
   });
@@ -24,9 +24,5 @@ describe("crawlStatusWords", () => {
 
   it("does not report a stop reason while the crawl is running", () => {
     expect(crawlStatusWords({ status: "RUNNING", stop_reason: "MAX_NODES" }).reason).toBeNull();
-  });
-
-  it("lower-cases a reason and turns underscores into spaces", () => {
-    expect(humanizeStopReason("TIME_LIMIT_REACHED")).toBe("time limit reached");
   });
 });

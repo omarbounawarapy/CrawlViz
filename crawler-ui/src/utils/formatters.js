@@ -12,6 +12,22 @@ const STATE_WORD = {
   FAILED: "failed",
 };
 
+// Why a crawl ended, by the reason StopCrawlEvent carries (src/crawlviz/events/stop_crawl_event.py).
+const STOP_REASON_WORDS = {
+  MAX_NODES_REACHED: "page limit reached",
+  MAX_DEPTH_REACHED: "depth limit reached",
+  TARGET_REACHED: "target page reached",
+  TIME_LIMIT_REACHED: "time limit reached",
+  NO_PROGRESS: "no new pages for a while",
+  FRONTIER_EXHAUSTED: "no more links to follow",
+  MANUAL_STOP: "stopped by hand",
+};
+
+/** A reason this build does not know still reads as words: "SOME_REASON" gives "some reason". */
+export function stopReasonWords(reason) {
+  return STOP_REASON_WORDS[reason] ?? String(reason).toLowerCase().replace(/_/g, " ");
+}
+
 export function eventSummary(ev) {
   switch (ev.type) {
     case "NODE_ADDED":
@@ -23,7 +39,7 @@ export function eventSummary(ev) {
     case "SNAPSHOT_FULL":
       return `${ev.nodes?.length ?? 0} nodes`;
     case "CRAWL_STOPPED":
-      return ev.reason;
+      return ev.reason ? stopReasonWords(ev.reason) : "";
     // V2 additions
     case "PIPELINE_EVENT":
       return `${ev.stage} ${ev.phase}${ev.detail ? ": " + ev.detail : ""}`;
