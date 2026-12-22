@@ -13,6 +13,7 @@ import logging
 import random
 import types
 
+import pytest
 
 from crawlviz.config import (
     CORS_ORIGIN_REGEX,
@@ -558,6 +559,7 @@ async def _run_seeded(seed: int) -> tuple[list[str], str]:
     return site.fetched[:20], json.dumps(decisions, sort_keys=True)
 
 
+@pytest.mark.slow
 async def test_same_seed_gives_identical_visits_and_decision_records():
     (visits, decisions), (visits_again, decisions_again) = (
         await _run_seeded(3),

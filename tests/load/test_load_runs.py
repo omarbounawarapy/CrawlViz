@@ -1,4 +1,4 @@
-"""The load runs the harness is for: a 200-page smoke in the normal suite, and the 50k run.
+"""The load runs the harness is for: a 200-page smoke among the slow tests, and the 50k run.
 
 Each run is a process of its own (``python -m tests.load.run``), because peak memory is a
 per-process maximum and the suite's own memory would be counted in it. The limits are the
@@ -52,6 +52,7 @@ def _run_harness(run: str, pages: int, report: Path) -> dict[str, Any]:  # Any: 
     return report_data
 
 
+@pytest.mark.slow
 def test_a_200_page_smoke_crawl_is_within_budget(tmp_path: Path) -> None:
     report = _run_harness("smoke", SMOKE_PAGES, tmp_path / "smoke.json")
 

@@ -17,6 +17,7 @@ SHORT_GRACE = 0.1
 SMALL_BUDGET = 30
 
 
+@pytest.mark.slow
 async def test_a_crawl_without_the_debug_trace_runs_to_its_page_budget(tmp_path: Path) -> None:
     """The debug log sink returns from ``start()`` at once when it is off. The crawl took
     that for the end of the crawl, cancelled every stage after the shutdown grace and

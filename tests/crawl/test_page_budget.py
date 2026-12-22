@@ -4,6 +4,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from crawlviz.crawl import EventBroker
 from crawlviz.fetch import FetchStage
 from crawlviz.shared import Domain, Node
@@ -15,6 +17,7 @@ SMALL_BUDGET = 3
 SETTLE_SECONDS = 0.2
 
 
+@pytest.mark.slow
 async def test_a_crawl_on_a_site_that_answers_at_once_fetches_exactly_its_budget(
     tmp_path: Path,
 ) -> None:

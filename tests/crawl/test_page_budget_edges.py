@@ -4,6 +4,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from crawlviz.crawl import EventBroker
 from crawlviz.events import StopCrawlEvent
 from crawlviz.fetch import FetchStage, RetryStage
@@ -76,6 +78,7 @@ def _stage(
     )
 
 
+@pytest.mark.slow
 async def test_a_crawl_with_a_bounded_fetch_queue_still_stops_at_its_budget(
     tmp_path: Path,
 ) -> None:
@@ -178,6 +181,7 @@ LONG_BUDGET = 3000
 MOST_FETCHES_AFTER_A_STOP = 3 * FETCH_WORKERS
 
 
+@pytest.mark.slow
 async def test_a_bounded_fetch_queue_stops_fetching_when_the_crawl_is_stopped(
     tmp_path: Path,
 ) -> None:

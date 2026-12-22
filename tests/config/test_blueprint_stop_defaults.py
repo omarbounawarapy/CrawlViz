@@ -72,11 +72,14 @@ def _config_with_strategy(config: RuntimeConfig, strategy: str) -> RuntimeConfig
     return config.model_copy(update={"scoring_cascade": cascade})
 
 
-@pytest.mark.slow
 async def test_crawl_without_stop_url_runs_to_its_page_budget(tmp_path: Path) -> None:
     blueprint = _offline_blueprint(tmp_path / "templates", drop="stop_url")
     validate_blueprint(blueprint)  # valid: stop_url has a schema default
-    session = build_offline_session(default_runtime_config())
+    config = default_runtime_config()
+    # The scripted site needs no politeness.
+    config.fetch.min_delay = 0.0
+    config.fetch.jitter_max = 0.0
+    session = build_offline_session(config)
     crawler = Crawler(
         BLUEPRINT_NAME,
         config=session.config,
