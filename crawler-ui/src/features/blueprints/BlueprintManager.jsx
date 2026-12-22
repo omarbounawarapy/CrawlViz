@@ -18,11 +18,10 @@ import ErrorSummary from "./ErrorSummary";
 import JsonEditor from "./JsonEditor";
 import { formToBlueprint } from "./blueprintModel";
 import { STEPS, stepOf } from "./blueprintSteps";
+import { saveRunHandover } from "./runHandover";
 import useBlueprintEditor from "./useBlueprintEditor";
 
 const { text, accent } = getTheme().colors;
-
-const RUN_PRESELECT_KEY = "crawlviz.run.blueprint";
 
 export default function BlueprintManager({ onNavigate }) {
   const editor = useBlueprintEditor();
@@ -31,11 +30,7 @@ export default function BlueprintManager({ onNavigate }) {
   const { step, setStep } = editor;
 
   const runThis = () => {
-    try {
-      sessionStorage.setItem(RUN_PRESELECT_KEY, selected);
-    } catch {
-      /* storage unavailable: Run opens on its default */
-    }
+    saveRunHandover(selected);
     onNavigate?.("run");
   };
 

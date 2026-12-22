@@ -1,21 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
+import { takeRunHandover } from "../blueprints";
 import { fetchCrawlStatus, fetchTemplate, fetchTemplates } from "./api";
 
 // How often the page asks the backend whether a crawl runs; the live stream covers the gap.
 const STATUS_POLL_MS = 3000;
-// Blueprints hand over "run this one" through sessionStorage.
-const HANDOVER_KEY = "crawlviz.run.blueprint";
-
-function takeHandover() {
-  try {
-    const wanted = sessionStorage.getItem(HANDOVER_KEY);
-    sessionStorage.removeItem(HANDOVER_KEY);
-    return wanted;
-  } catch {
-    return null; // storage unavailable
-  }
-}
 
 /**
  * The run page's server data: the blueprint list, the chosen blueprint and the crawl status
@@ -25,7 +14,7 @@ export default function useRunPageData() {
   const templates = useApiResource("templates", fetchTemplates);
   const status = useApiResource("status", fetchCrawlStatus);
   const [chosen, setChosen] = useState(null);
-  const [handover] = useState(takeHandover);
+  const [handover] = useState(takeRunHandover);
 
   const names = useMemo(() => templates.data?.templates ?? [], [templates.data]);
   const fallback = names.includes(handover) ? handover : (names[0] ?? "");
