@@ -54,8 +54,10 @@ from .network_trace_events import (
 )
 from .node import Node
 from .redaction import (
+    MAX_BOUNDED_TEXT_CHARS,
     MIN_SECRET_LENGTH,
     REDACTED,
+    TEXT_CUT_MARK,
     clear_registered_secrets,
     describe_error,
     is_secret_name,
@@ -75,10 +77,12 @@ from .traced_network_client import TracedNetworkClient
 from .url_guard import PublicAddressResolver, ensure_public_url, is_blocked_address
 
 __all__ = [
+    "MAX_BOUNDED_TEXT_CHARS",
     "MAX_REDIRECTS",
     "MIN_SECRET_LENGTH",
     "REDACTED",
     "REJECTION_ERROR_NAMES",
+    "TEXT_CUT_MARK",
     "AsyncFileHandler",
     "BackgroundTasks",
     "BlockedAddressError",

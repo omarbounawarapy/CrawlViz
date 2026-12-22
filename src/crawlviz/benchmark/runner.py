@@ -673,7 +673,7 @@ async def run_cascade(
     require_topic(graph.topic, allow_empty=allow_empty_topic)
     from crawlviz.config.runtime_config import default_runtime_config
     from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
-    from crawlviz.priority.strategy import get_strategy
+    from crawlviz.priority import get_strategy
     from crawlviz.scoring import ScoringService
 
     cfg = default_runtime_config()

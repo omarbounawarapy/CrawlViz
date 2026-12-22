@@ -7,8 +7,7 @@ from pydantic import BaseModel, Field
 
 from crawlviz.api import current_crawl
 from crawlviz.api.config_support import get_paths
-from crawlviz.llm.key_manager import KeyManager
-from crawlviz.llm.llm_handler import LlmHandler
+from crawlviz.llm import KeyManager, LlmHandler
 
 router = APIRouter(tags=["config"])
 

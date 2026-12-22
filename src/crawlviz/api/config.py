@@ -52,9 +52,7 @@ from crawlviz.api.keys import router as keys_router
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import LiveSettingsError
-from crawlviz.llm import PromptBuilder
-from crawlviz.llm.llm_handler import LlmHandler
-from crawlviz.llm.prompts import STRATEGIES
+from crawlviz.llm import STRATEGIES, LlmHandler, PromptBuilder
 from crawlviz.shared import Link, load_json
 
 router = APIRouter(tags=["config"], dependencies=[Depends(report_settings_file_errors)])
