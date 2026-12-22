@@ -20,6 +20,8 @@ from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import Crawler, build_page_fetcher
 from crawlviz.llm.key_manager import KeyManager
 from crawlviz.llm.llm_handler import LlmHandler
+from crawlviz.nlp import NLPService
+from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from tests.crawl.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 # The API refuses any Host but a local one, and TestClient's default is "testserver".
@@ -97,8 +99,15 @@ def test_fetch_settings_reach_requests_pipeline(tmp_path):
 
 
 def test_fetch_settings_reach_the_page_fetcher():
-    fetcher = build_page_fetcher(store.load_runtime_config(None, OVERRIDES).fetch)
-    assert fetcher.total_timeout == 30
+    limits = {
+        "http_total_timeout": 12.0,
+        "http_connect_timeout": 3.0,
+        "max_response_bytes": 2_000_000,
+    }
+    fetcher = build_page_fetcher(store.load_runtime_config(None, {"fetch": limits}).fetch)
+    assert (fetcher.total_timeout, fetcher.connect_timeout) == (12.0, 3.0)
+    size_limits = {strategy.max_response_bytes for strategy in fetcher._strategies.values()}
+    assert size_limits == {2_000_000}
 
 
 def test_private_addresses_are_blocked_unless_the_config_allows_them():
@@ -345,12 +354,36 @@ def test_snapshot_bounds_and_url_rules(tmp_path):
     assert normalize_url("http://a.b/x/#y") == "http://a.b/x"
 
 
-def test_nlp_knobs_reach_service():
-    import inspect
-    from crawlviz.nlp import NLPService
+async def test_nlp_and_embedding_settings_reach_their_objects(tmp_path, monkeypatch):
+    async def skip_bootstrap(self):
+        """Building the first space asks the LLM; no setting under test is read there."""
 
-    sig = inspect.signature(NLPService.__init__).parameters
-    assert {"target_top_k", "cluster_eps", "cluster_min_samples"} <= set(sig)
+    monkeypatch.setattr(NLPService, "start", skip_bootstrap)
+    overrides = {
+        "nlp": {**NEW_KNOBS["nlp"], "composite_weights": {"target_similarity": 0.9}},
+        "embeddings": {
+            "backend": "hashing",
+            "buffer_max_size": 17,
+            "flush_interval_seconds": 4.0,
+            "flush_threshold": 6,
+        },
+    }
+    cfg = store.load_runtime_config(None, overrides)
+    crawler = Crawler("wikiMD.json", config=cfg, paths=RuntimePaths.under(tmp_path))
+    expansion = {"llm_type": "groq", "llm_model": "m"}
+    crawler._load_blueprint_config({**FAKE_BLUEPRINT, "expansion": expansion})
+
+    nlp_service, space_updater, _ = await crawler._build_nlp_subsystem(Fake(), Fake())
+
+    assert isinstance(nlp_service.engine, HashingEmbeddingEngine)
+    features = nlp_service.features.settings
+    assert features.target_top_k == 4
+    assert (features.cluster_eps, features.cluster_min_samples) == (0.5, 3)
+    assert features.composite_weights == cfg.nlp.composite_weights
+    assert features.composite_weights["target_similarity"] == 0.9
+    assert (space_updater.flush_interval, space_updater.flush_threshold) == (4.0, 6)
+    assert nlp_service.buffer_manager is space_updater.buffer
+    assert space_updater.buffer.max_size == 17
 
 
 def test_unknown_priority_weight_rejected():
