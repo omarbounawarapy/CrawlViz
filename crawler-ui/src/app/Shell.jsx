@@ -1,6 +1,7 @@
 import { Spider } from "../features/loading";
 import { getTheme } from "../theme";
 import CrawlStatusBar from "./CrawlStatusBar";
+import ThemeSelect from "./ThemeSelect";
 
 const theme = getTheme();
 const { shell, typography: type } = theme;
@@ -177,6 +178,7 @@ export default function Shell({
           onShowErrors={onShowErrors}
           onStop={onStop}
         />
+        <ThemeSelect />
       </header>
 
       {banner}

@@ -48,6 +48,17 @@ describe("RunPage", () => {
     });
   });
 
+  it("says why the last crawl failed", async () => {
+    const message = "The crawl of alpha.json stopped. The backend log has the details.";
+    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchTemplate.mockResolvedValue({ content: {} });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false, last_error: { error_type: "OSError", message } });
+
+    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+  });
+
   it("says why the blueprint list could not load", async () => {
     api.fetchTemplates.mockRejectedValue(new Error("The API is not reachable."));
     api.fetchCrawlStatus.mockImplementation(pending);

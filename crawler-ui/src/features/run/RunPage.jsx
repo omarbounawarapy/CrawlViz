@@ -118,6 +118,7 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
   const shownMsg = msg ?? (templatesError ? { ok: false, text: templatesError.message } : null);
+  const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
   const blocked = loading || isRunning || !selected;
 
   return (
@@ -193,6 +194,12 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
           {shownMsg.ok
             ? shownMsg.text
             : `${shownMsg.text.replace(/[.!?]?\s*$/, ".")} Check that the backend is running (make dev-backend), then try again.`}
+        </p>
+      )}
+
+      {failure && (
+        <p role="alert" style={{ fontSize: 14, marginTop: 12, fontWeight: 500, color: theme.colors.accent.red }}>
+          {failure}
         </p>
       )}
 

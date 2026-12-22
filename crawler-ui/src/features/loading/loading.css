@@ -1,10 +1,10 @@
 .sl {
-  --sl-paper: #f3f5f7;
-  --sl-ink: #0f1b2d;
-  --sl-ink2: #33435a;
-  --sl-rule: #d3d9e0;
-  --sl-edge: #a3adba;
-  --sl-vermilion: #c7311a;
+  --sl-paper: var(--color-paper);
+  --sl-ink: var(--color-ink);
+  --sl-ink2: var(--color-ink-2);
+  --sl-rule: var(--color-rule);
+  --sl-edge: var(--color-scrollbar);
+  --sl-vermilion: var(--color-vermilion);
 
   position: fixed;
   inset: 0;
@@ -155,23 +155,23 @@
 }
 
 .spider .spider-legs {
-  stroke: var(--sl-ink, #0f1b2d);
+  stroke: var(--sl-ink);
 }
 
 .spider-abdomen,
 .spider-head {
-  fill: var(--sl-ink, #0f1b2d);
+  fill: var(--sl-ink);
 }
 
 .spider-mark {
-  stroke: var(--sl-paper, #f3f5f7);
+  stroke: var(--sl-paper);
   stroke-width: 1.4;
   stroke-linecap: round;
   opacity: 0.55;
 }
 
 .spider-eye {
-  fill: var(--sl-paper, #f3f5f7);
+  fill: var(--sl-paper);
 }
 
 .spider-leg-0 {
@@ -216,7 +216,7 @@
   padding: 14px 16px 12px;
   border: 1px solid var(--sl-rule);
   border-radius: 4px;
-  background: #fbfcfd;
+  background: var(--color-sheet);
 }
 
 .sl-title {
@@ -319,6 +319,6 @@
 
 .wordmark-spider,
 .lp-wordmark .spider {
-  --sl-ink: #0f1b2d;
-  --sl-paper: #fbfcfd;
+  --sl-ink: var(--color-ink);
+  --sl-paper: var(--color-sheet);
 }

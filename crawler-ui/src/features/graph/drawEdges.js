@@ -1,8 +1,6 @@
-import { getTheme } from "../../theme";
+import { activeColors } from "../../shared/theme";
 import { ARROW_MIN_PX } from "./graphConstants";
 import { edgeCurve } from "./layout";
-
-const theme = getTheme();
 
 /** `heads` is a flat list of x, y pairs: where each link's last stretch starts, then its end. */
 function drawArrowheads(ctx, heads, k) {
@@ -41,8 +39,9 @@ export function drawEdges(cv, { links, transform: t, dim, center: { x: ccx, y: c
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = theme.colors.edge;
-  ctx.fillStyle = theme.colors.arrow;
+  const { edge, stageScored: arrow } = activeColors();
+  ctx.strokeStyle = edge;
+  ctx.fillStyle = arrow;
   ctx.lineWidth = 1;
   for (const pass of [1, 0]) {
     ctx.globalAlpha = pass === 1 ? 1 : 0.12;

@@ -131,7 +131,11 @@ export default function Annotator({ data, annotator }) {
                 padding: "10px 8px",
                 borderBottom: `1px solid ${background.border}`,
                 background:
-                  i === cur ? "rgba(15,27,45,0.07)" : value !== undefined ? "rgba(15,27,45,0.025)" : "transparent",
+                  i === cur
+                    ? "color-mix(in srgb, var(--color-ink) 7%, transparent)"
+                    : value !== undefined
+                      ? "color-mix(in srgb, var(--color-ink) 2.5%, transparent)"
+                      : "transparent",
                 borderLeft: `3px solid ${i === cur ? text.primary : "transparent"}`,
               }}
             >

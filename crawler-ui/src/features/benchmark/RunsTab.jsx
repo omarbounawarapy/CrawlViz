@@ -70,7 +70,8 @@ export default function RunsTab() {
                       style={{
                         cursor: "pointer",
                         borderTop: `1px solid ${background.border}`,
-                        background: sel === r.name ? "rgba(15,27,45,0.07)" : "transparent",
+                        background:
+                          sel === r.name ? "color-mix(in srgb, var(--color-ink) 7%, transparent)" : "transparent",
                         boxShadow: sel === r.name ? `inset 3px 0 0 ${text.primary}` : "none",
                       }}
                     >

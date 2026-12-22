@@ -85,8 +85,8 @@ export default function Landing({ onEnter, instant = false }) {
           <figure className="lp-plate">
             <Plate seed={12489193} branches={5} />
             <figcaption>
-              Illustrative graph, not a real crawl. Darker circles are further along; red rings mark links judged
-              relevant.
+              Illustrative graph, not a real crawl. Circles that stand out more are further along; red rings mark links
+              judged relevant.
             </figcaption>
           </figure>
         </section>

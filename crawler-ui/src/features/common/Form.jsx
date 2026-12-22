@@ -88,7 +88,7 @@ export function Button({ variant = "outline", armed, style, ...rest }) {
     // Plum is for the armed, about-to-destroy state only (same as Stop crawl).
     danger: {
       background: armed ? accent.red : "transparent",
-      color: armed ? "#fff" : text.primary,
+      color: armed ? "var(--color-on-plum)" : text.primary,
       border: `1px solid ${armed ? accent.red : text.primary}`,
     },
     quiet: {

@@ -26,6 +26,9 @@ describe("App — smoke render", () => {
     cleanup();
   });
 
+  // A page's code is loaded for real here, which takes seconds on a busy machine.
+  const PAGE_LOAD_MS = 20_000;
+
   // The heading each page shows once its own download has arrived.
   const pages = {
     Run: "Run a crawl",
@@ -39,7 +42,7 @@ describe("App — smoke render", () => {
       render(<App />);
       fireEvent.click(screen.getByRole("button", { name: label }));
       expect(screen.getByRole("button", { name: label }).getAttribute("aria-current")).toBe("page");
-      expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+      expect(await screen.findByRole("heading", { level: 1, name: heading }, { timeout: PAGE_LOAD_MS })).toBeTruthy();
       expect(screen.queryByText("Loading the page…")).toBeNull();
       cleanup();
     });

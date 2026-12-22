@@ -35,7 +35,7 @@ export default function StopButton({ onStop }) {
         fontSize: 13,
         fontWeight: 600,
         background: armed ? theme.colors.accent.red : "transparent",
-        color: armed ? "#fff" : theme.colors.text.secondary,
+        color: armed ? "var(--color-on-plum)" : theme.colors.text.secondary,
         border: `1px solid ${armed ? theme.colors.accent.red : theme.colors.text.muted}`,
       }}
     >

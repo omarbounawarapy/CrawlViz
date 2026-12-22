@@ -13,6 +13,7 @@ import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
 import EmptyCanvas from "./app/EmptyCanvas";
+import FailedCrawlBanner from "./app/FailedCrawlBanner";
 import MeasuresDrawer from "./app/MeasuresDrawer";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
@@ -130,8 +131,10 @@ export default function App() {
 
   const summary = state.nodes.size > 0 ? `${metrics.nodes_fetched} fetched · ${state.nodes.size} found` : null;
 
-  const sampleBanner = demoMode ? <SampleBanner /> : null;
-  const banner = apiDown && !demoMode ? <BackendDownBanner /> : sampleBanner;
+  let banner = null;
+  if (demoMode) banner = <SampleBanner />;
+  else if (apiDown) banner = <BackendDownBanner />;
+  const feedClosed = !demoMode && state.connectionStatus !== "CONNECTED";
 
   return (
     <Shell
@@ -150,12 +153,20 @@ export default function App() {
         setMeasuresOpen(true);
       }}
       onStop={handleStop}
-      banner={banner}
+      banner={
+        <>
+          {banner}
+          {onGraph && feedClosed && <FailedCrawlBanner />}
+        </>
+      }
       inspector={inspector}
     >
       {onGraph && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        <div
+          className={eventsOpen ? "graph-page events-open" : "graph-page"}
+          style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
+        >
+          <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
             <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
               <p role="status" className="sr-only">

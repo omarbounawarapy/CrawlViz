@@ -14,7 +14,7 @@ export default function FillDefs() {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="4" height="4" fill="#fbfcfd" />
+            <rect width="4" height="4" fill="var(--color-sheet)" />
             <rect width="2" height="4" fill={f.color} />
           </pattern>
         ))}

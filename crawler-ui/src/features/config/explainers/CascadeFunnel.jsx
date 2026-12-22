@@ -9,7 +9,7 @@ const { text } = theme.colors;
 const W = 600,
   HIST_H = 90,
   BINS = 20;
-const ZONE = { low: "#e3e8ee", mid: "#aab4c0", high: "#33435a" };
+const ZONE = { low: "var(--color-row-rule)", mid: "var(--color-scrollbar)", high: "var(--color-ink-2)" };
 
 const f = (v) => (Math.round(v * 100) / 100).toString();
 
@@ -35,10 +35,10 @@ export default function CascadeFunnel({ cfg }) {
 
   const rows = [
     { label: "Low: dropped", n: c.lowDropped, fill: ZONE.low },
-    { label: "Low: kept to explore", n: c.lowKept, fill: "#8794a5", llm: true },
+    { label: "Low: kept to explore", n: c.lowKept, fill: "var(--color-stage-filtered)", llm: true },
     { label: "Middle band: always to the LLM", n: c.mid, fill: ZONE.mid, llm: true },
-    { label: "High: random picks to the LLM", n: c.highRandom, fill: "#56657a", llm: true },
-    { label: "High: top-ranked to the LLM", n: c.highTop, fill: "#56657a", llm: true },
+    { label: "High: random picks to the LLM", n: c.highRandom, fill: "var(--color-stage-scored)", llm: true },
+    { label: "High: top-ranked to the LLM", n: c.highTop, fill: "var(--color-stage-scored)", llm: true },
     { label: "High: trusted, no LLM", n: c.highTrusted, fill: ZONE.high },
   ];
   const labelW = 250,

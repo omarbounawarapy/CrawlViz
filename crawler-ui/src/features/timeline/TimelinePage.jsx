@@ -74,6 +74,7 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
   return (
     <section
       aria-label="Timeline"
+      className="timeline-dock"
       style={{
         flexShrink: 0,
         display: "flex",

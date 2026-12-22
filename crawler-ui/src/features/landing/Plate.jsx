@@ -1,9 +1,14 @@
 import { useMemo } from "react";
 import { buildPlate } from "./plate";
 
-const STAGE = ["#0f1b2d", "#56657a", "#8794a5", "#b7c1cd"];
+const STAGE = [
+  "var(--color-ink)",
+  "var(--color-stage-scored)",
+  "var(--color-stage-filtered)",
+  "var(--color-stage-fetched)",
+];
 
-const STROKE = ["#0f1b2d", "#33435a", "#56657a", "#8794a5"];
+const STROKE = ["var(--color-ink)", "var(--color-ink-2)", "var(--color-stage-scored)", "var(--color-stage-filtered)"];
 
 /** An illustrative crawl graph, drawn from a seed; `selective` rings the links judged relevant. */
 export default function Plate({ seed, branches, compact = false, selective = true }) {
@@ -60,7 +65,7 @@ export default function Plate({ seed, branches, compact = false, selective = tru
       role="img"
       aria-label={
         selective
-          ? "Illustrative crawl graph. Darker circles are pages further along; red rings mark links judged most relevant; dashed squares are links dropped before fetching."
+          ? "Illustrative crawl graph. Circles that stand out more are pages further along; red rings mark links judged most relevant; dashed squares are links dropped before fetching."
           : "Illustrative crawl graph that follows every link: the frontier fans out by structure alone, with no relevance marks."
       }
     >
@@ -105,7 +110,7 @@ export default function Plate({ seed, branches, compact = false, selective = tru
                   cy={n.y}
                   r={r + 3.5}
                   fill="none"
-                  stroke="#c7311a"
+                  stroke="var(--color-vermilion)"
                   strokeWidth={0.75 + n.score * 3}
                   opacity={0.35 + n.score * 0.65}
                 />
@@ -142,7 +147,7 @@ export default function Plate({ seed, branches, compact = false, selective = tru
             y1={lead.y + note.dy * 9}
             x2={note.dx > 0 ? note.bx - 4 : note.bx + note.W + 4}
             y2={note.dy < 0 ? note.by + note.H - 4 : note.by + 8}
-            stroke="#c7311a"
+            stroke="var(--color-vermilion)"
             strokeWidth="1"
           />
           <rect x={note.bx - 10} y={note.by - 6} width={note.W + 20} height={note.H + 12} className="plate-card" />
