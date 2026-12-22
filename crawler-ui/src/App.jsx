@@ -12,7 +12,9 @@ import { API_STATUS_EVENT } from "./shared/api";
 import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
+import EmptyCanvas from "./app/EmptyCanvas";
 import Shell from "./app/Shell";
+import { BackendDownBanner, SampleBanner } from "./app/banners";
 import { NodeInspector } from "./features/inspector";
 import { OverviewPage } from "./features/overview";
 import { GraphView } from "./features/graph";
@@ -47,74 +49,6 @@ function initialDemo() {
   } catch {
     return false;
   }
-}
-
-function EmptyCanvas({ onRun, onDemo }) {
-  const btn = {
-    minHeight: 36,
-    padding: "0 16px",
-    borderRadius: theme.radii.md,
-    fontSize: 14,
-    fontWeight: 600,
-    border: `1px solid ${theme.colors.text.primary}`,
-  };
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 32,
-        pointerEvents: "none",
-      }}
-    >
-      <div style={{ maxWidth: 520, pointerEvents: "auto" }}>
-        <h1
-          style={{
-            fontFamily: theme.typography.fontDisplay,
-            fontWeight: 600,
-            fontSize: 34,
-            lineHeight: 1.15,
-            color: theme.colors.text.primary,
-            textWrap: "balance",
-            marginBottom: 14,
-          }}
-        >
-          No crawl to show yet.
-        </h1>
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.55,
-            color: theme.colors.text.secondary,
-            marginBottom: 22,
-            maxWidth: "60ch",
-          }}
-        >
-          CrawlViz scores every link before it fetches it. Start a crawl to watch the graph grow, then select a page to
-          read why the crawler followed it. Red rings mark the links it judged most promising.
-        </p>
-        <div style={{ display: "flex", gap: 12 }}>
-          <button
-            type="button"
-            onClick={onRun}
-            style={{ ...btn, background: theme.colors.text.primary, color: theme.colors.background.panel }}
-          >
-            Start a crawl
-          </button>
-          <button
-            type="button"
-            onClick={onDemo}
-            style={{ ...btn, background: "transparent", color: theme.colors.text.primary }}
-          >
-            Load a synthetic sample
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export default function App() {
@@ -199,70 +133,8 @@ export default function App() {
 
   const summary = state.nodes.size > 0 ? `${metrics.nodes_fetched} fetched · ${state.nodes.size} found` : null;
 
-  const offline =
-    apiDown && !demoMode ? (
-      <div
-        role="alert"
-        style={{
-          padding: "8px 16px",
-          fontSize: 13,
-          background: theme.colors.background.panel,
-          color: theme.colors.text.primary,
-          borderBottom: `1px solid ${theme.colors.accent.red}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <span>
-          The backend is not answering. Pages that load data will show errors until it is back; start it with{" "}
-          <code>uv run crawlviz-api</code> from the repository root.
-        </span>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          style={{
-            minHeight: 26,
-            padding: "0 10px",
-            fontSize: 12,
-            fontWeight: 600,
-            borderRadius: theme.radii.md,
-            background: "transparent",
-            color: theme.colors.text.primary,
-            border: `1px solid ${theme.colors.text.primary}`,
-          }}
-        >
-          Retry
-        </button>
-      </div>
-    ) : null;
-
-  const banner =
-    offline ??
-    (demoMode ? (
-      <div
-        role="status"
-        style={{
-          flexShrink: 0,
-          padding: "8px 20px",
-          fontSize: 13,
-          fontWeight: 500,
-          background: theme.colors.background.panel,
-          color: theme.colors.text.primary,
-          borderBottom: `1px solid ${theme.colors.background.border}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <span>Synthetic sample: generated in the browser, not a real crawl.</span>
-        <a href={window.location.pathname} style={{ color: theme.colors.text.primary, fontWeight: 600 }}>
-          Leave sample
-        </a>
-      </div>
-    ) : null);
+  const sampleBanner = demoMode ? <SampleBanner /> : null;
+  const banner = apiDown && !demoMode ? <BackendDownBanner /> : sampleBanner;
 
   return (
     <Shell
