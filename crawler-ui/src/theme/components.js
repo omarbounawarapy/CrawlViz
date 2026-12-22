@@ -72,6 +72,7 @@ export const createComponentStyles = (theme) => {
       display: "flex",
       alignItems: "baseline",
       gap: "8px",
+      minHeight: 24, // smallest target WCAG 2.5.8 allows
       padding: `${spacing.xs} 14px`,
       cursor: "pointer",
       background: isCurrent ? colors.replay.currentRow : "transparent",
