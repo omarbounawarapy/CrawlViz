@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Page, Button, Chip, ConfirmButton, TextInput } from "../common";
+import { Page, Button, ConfirmButton } from "../common";
 import { fetchCrawlStatus } from "../crawl-session";
 import PresetsPanel from "./PresetsPanel";
-import CascadeFunnel from "./explainers/CascadeFunnel";
-import HeaderPresets from "./HeaderPresets";
-import PromptStudio from "./PromptStudio";
 import SuggestionsStrip from "./SuggestionsStrip";
 import { suggest } from "./suggestions";
-import FetchExplainers from "./explainers/FetchExplainers";
-import ExploreLevers from "./explainers/ExploreLevers";
-import CostReadout from "./CostReadout";
-import ProviderTable from "./ProviderTable";
-import PipelineFlow from "./PipelineFlow";
 import { SECTION_GROUPS } from "./intentGroups";
 import GoalGuide from "./GoalGuide";
-import StrategyCards from "./explainers/StrategyCards";
-import { TopKExample, ClusterExample, ContextExample } from "./explainers/TopKExample";
+import { SectionIndex, SectionPicker } from "./SectionNav";
 import SettingsEditor from "./SettingsEditor";
+import SettingsToolbar from "./SettingsToolbar";
+import { fieldExtras, sectionExtras } from "./sectionExtras";
 import KeysPanel from "./KeysPanel";
 import { useRoute } from "../../hooks/useRoute";
 import { buildSections, groupBySection, matches, sectionSlug } from "./configModel";
@@ -47,7 +40,7 @@ const KEYS = { name: "API keys", slug: "api-keys" };
 
 function ConfigPageContent() {
   const settings = useSettingsDraft();
-  const { schema, fields, gaps, saved, defaults, draft, errors, status, saving, dirty, blocked, change } = settings;
+  const { schema, fields, gaps, saved, defaults, draft, errors, status, dirty, change } = settings;
   const [dismissed, setDismissed] = useState([]);
   const [query, setQuery] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -79,139 +72,21 @@ function ConfigPageContent() {
     [sections],
   );
   const current = entries.find((e) => e.slug === wanted) ?? entries[0];
-  const open = (entry) => navigate(`/config/${entry.slug}`);
-  const openSection = (name) => {
+  const openSlug = (slug) => {
     setQuery("");
-    navigate(`/config/${sectionSlug(name)}`);
+    navigate(`/config/${slug}`);
   };
-
-  // Narrow screens swap the side index for this select. Choosing opens the section, and the hint
-  // says so before the choice is made (WCAG 3.2.2).
-  const sectionPicker = (
-    <div className="config-section-select" style={{ marginBottom: 16 }}>
-      <label htmlFor="config-section" style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-        Section
-      </label>
-      <select
-        id="config-section"
-        aria-describedby="config-section-hint"
-        value={current.slug}
-        onChange={(e) => {
-          setQuery("");
-          navigate(`/config/${e.target.value}`);
-        }}
-        style={{
-          minHeight: 44,
-          width: "100%",
-          fontSize: 15,
-          padding: "0 10px",
-          borderRadius: theme.radii.sm,
-          border: `1px solid ${theme.colors.control}`,
-          background: theme.colors.background.panel,
-          color: theme.colors.text.primary,
-        }}
-      >
-        {entries.map((entry) => (
-          <option key={entry.slug} value={entry.slug}>
-            {entry.name}
-          </option>
-        ))}
-      </select>
-      <div id="config-section-hint" style={{ fontSize: 13, color: theme.colors.text.muted, marginTop: 4 }}>
-        Choosing a section opens it.
-      </div>
-    </div>
-  );
-
-  const index = sections.length > 0 && (
-    <nav
-      aria-label="Configuration sections"
-      style={{ width: 200, flexShrink: 0, position: "sticky", top: 0, alignSelf: "flex-start", paddingTop: 76 }}
-    >
-      <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-        {entries.map((entry) => {
-          const active = !query && entry.slug === current.slug;
-          return (
-            <li key={entry.slug}>
-              <a
-                href={`#/config/${entry.slug}`}
-                aria-current={active ? "page" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setQuery("");
-                  open(entry);
-                }}
-                style={{
-                  display: "inline-block",
-                  minHeight: 24,
-                  fontSize: active ? 16 : 14,
-                  fontWeight: active ? 700 : 400,
-                  color: active ? theme.colors.text.primary : theme.colors.text.secondary,
-                  textDecoration: "none",
-                  paddingBottom: 2,
-                  borderBottom: `2px solid ${active ? theme.colors.accent.blue : "transparent"}`,
-                }}
-              >
-                {entry.name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-
-  // Explainers draw from the live draft; the ones that edit a field own its plain row.
-  const extras = {
-    "Scoring cascade": (d) => (
-      <>
-        <CascadeFunnel cfg={d.scoring_cascade} />
-        <CostReadout cascade={d.scoring_cascade} nlp={d.nlp} llm={d.llm} prompts={d.prompts} />
-        <p style={{ fontSize: 13, color: theme.colors.text.secondary, margin: "0 0 12px", maxWidth: "62ch" }}>
-          Queue order when a blueprint picks no strategy:{" "}
-          <strong style={{ color: theme.colors.text.primary }}>{d.scoring_cascade.default_priority_strategy}</strong>.
-          It is chosen with the cards on the Priority page.{" "}
-          <Button variant="quiet" style={{ padding: 0 }} onClick={() => openSection("Priority")}>
-            Open Priority
-          </Button>
-        </p>
-        <ExploreLevers onOpen={openSection} />
-      </>
-    ),
-    LLM: (d) => <CostReadout cascade={d.scoring_cascade} nlp={d.nlp} llm={d.llm} prompts={d.prompts} priced />,
-    Fetch: (d) => (
-      <FetchExplainers
-        cfg={d.fetch}
-        workers={d.pipelines.fetch.workers}
-        maxRetries={d.retries.max_request_retries}
-        onChange={change}
-      />
-    ),
-    Pipelines: (d) => <PipelineFlow pipelines={d.pipelines} batchSize={d.export.batch_size} queues={queues} />,
-    Providers: (d) => <ProviderTable endpoints={d.providers.endpoints} />,
-    Prompts: (d) => <PromptStudio prompts={d.prompts} defaults={defaults?.prompts ?? d.prompts} onChange={change} />,
-    Priority: (d) => (
-      <StrategyCards
-        priority={d.priority}
-        defaults={defaults?.priority}
-        defaultStrategy={d.scoring_cascade.default_priority_strategy}
-        onChange={change}
-      />
-    ),
-  };
-  const applyHeaders = (values) => Object.entries(values).forEach(([k, v]) => change(`fetch.${k}`, v));
-  const fieldExtras = {
-    "fetch.respect_robots": (d) => <HeaderPresets fetch={d.fetch} onApply={applyHeaders} />,
-    "nlp.target_top_k": (d) => <TopKExample k={d.nlp.target_top_k} />,
-    "nlp.cluster_min_samples": (d) => <ClusterExample eps={d.nlp.cluster_eps} minSamples={d.nlp.cluster_min_samples} />,
-    "nlp.link_context_length": (d) => <ContextExample length={d.nlp.link_context_length} />,
-  };
+  const openSection = (name) => openSlug(sectionSlug(name));
 
   return (
     <Page
       title="Configuration"
       lead="Every setting the crawler reads. Changes save to the backend and apply from the next crawl. Settings marked live can also change a crawl in progress."
-      aside={index || null}
+      aside={
+        sections.length > 0 ? (
+          <SectionIndex entries={entries} current={current} searching={Boolean(query)} onOpen={openSlug} />
+        ) : null
+      }
     >
       {settings.loadError && (
         <div role="alert" style={{ maxWidth: "60ch" }}>
@@ -233,57 +108,16 @@ function ConfigPageContent() {
       )}
       {schema && draft && (
         <>
-          {sectionPicker}
-          <div
-            style={{
-              position: "sticky",
-              top: 0,
-              zIndex: 2,
-              background: theme.colors.background.primary,
-              padding: "8px 0",
-              display: "flex",
-              gap: 10,
-              alignItems: "center",
-              flexWrap: "wrap",
-              borderBottom: `1px solid ${theme.colors.rowBorder}`,
-            }}
-          >
-            <label htmlFor="config-search" style={{ fontSize: 13, fontWeight: 600 }}>
-              Search settings
-            </label>
-            <TextInput
-              id="config-search"
-              type="search"
-              placeholder="e.g. user agent"
-              value={query}
-              aria-describedby={query ? "config-search-count" : undefined}
-              onChange={(e) => setQuery(e.target.value)}
-              style={{ width: "min(220px, 100%)" }}
-            />
-            <span id="config-search-count" role="status" className="sr-only">
-              {query ? `${searchCount} ${searchCount === 1 ? "setting matches" : "settings match"}` : ""}
-            </span>
-            <Chip pressed={showAdvanced} onClick={() => setShowAdvanced((v) => !v)}>
-              Advanced
-            </Chip>
-            <span style={{ flex: 1 }} />
-            {dirty && (
-              <span style={{ fontSize: 13, color: theme.colors.text.secondary }}>
-                Unsaved in {settings.unsavedIn.join(", ")}. Changes in every section are saved together.
-              </span>
-            )}
-            <Button variant="quiet" disabled={!dirty} onClick={settings.revert}>
-              Revert
-            </Button>
-            {running && (
-              <Button disabled={!settings.hasLive || blocked || saving} onClick={settings.applyLive}>
-                Apply live
-              </Button>
-            )}
-            <Button variant="primary" disabled={!dirty || blocked || saving} onClick={settings.save}>
-              {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
-            </Button>
-          </div>
+          <SectionPicker entries={entries} current={current} onOpen={openSlug} />
+          <SettingsToolbar
+            settings={settings}
+            running={running}
+            query={query}
+            onQuery={setQuery}
+            matchCount={searchCount}
+            showAdvanced={showAdvanced}
+            onToggleAdvanced={() => setShowAdvanced((v) => !v)}
+          />
           {running && (
             <p style={{ fontSize: 13, color: theme.colors.text.secondary, margin: "8px 0 0", maxWidth: "62ch" }}>
               A crawl is running. Settings marked live can be applied to it now with Apply live; the rest apply from the
@@ -325,8 +159,8 @@ function ConfigPageContent() {
               showAdvanced={showAdvanced}
               groups={SECTION_GROUPS}
               onResetSection={settings.resetSection}
-              sectionExtras={extras}
-              fieldExtras={fieldExtras}
+              sectionExtras={sectionExtras({ defaults, queues, onChange: change, onOpenSection: openSection })}
+              fieldExtras={fieldExtras({ onChange: change })}
               hiddenPaths={HIDDEN}
               section={current.name}
               sectionOrder={order}
