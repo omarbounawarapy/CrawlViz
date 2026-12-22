@@ -9,7 +9,7 @@ const theme = getTheme();
 const { text } = theme.colors;
 const R = 78;
 // Cluster inks keep 3:1 on the card; each dot also carries its cluster's letter (WCAG 1.4.1).
-const PALETTE = ["#0f1b2d", "#56657a", "#707d90", "#33435a"];
+const PALETTE = ["var(--color-ink)", "var(--color-stage-scored)", "var(--color-control)", "var(--color-ink-2)"];
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const f2 = (v) => formatDecimal(v, 2);
 
@@ -50,7 +50,7 @@ export function TopKExample({ k }) {
                 {b.label}
                 {!on && <span style={{ color: text.muted }}> (not counted)</span>}
               </span>
-              <div aria-hidden="true" style={{ height: 12, background: "#e3e8ee" }}>
+              <div aria-hidden="true" style={{ height: 12, background: "var(--color-row-rule)" }}>
                 <div
                   style={{
                     width: `${b.similarity * 100}%`,
@@ -152,7 +152,9 @@ export function ContextExample({ length }) {
         A paragraph on the shop's page, with the link “{anchor}” inside it:
       </p>
       <p style={{ fontSize: 14, margin: 0, lineHeight: 1.5 }}>
-        <mark style={{ background: "rgba(15,27,45,0.12)", color: text.primary }}>{kept}</mark>
+        <mark style={{ background: "color-mix(in srgb, var(--color-ink) 12%, transparent)", color: text.primary }}>
+          {kept}
+        </mark>
         <span style={{ color: text.muted }}>{full.slice(n)}</span>
       </p>
       <p style={{ fontSize: 13, color: text.muted, margin: "6px 0 0" }}>

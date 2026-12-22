@@ -22,7 +22,7 @@ export default function SuggestionsStrip({ items, onApply, onDismiss }) {
             padding: "8px 10px",
             border: `1px solid ${theme.colors.background.border}`,
             borderRadius: theme.radii.md,
-            background: "rgba(15,27,45,0.03)",
+            background: "color-mix(in srgb, var(--color-ink) 3%, transparent)",
           }}
         >
           <span style={{ flex: "1 1 280px", fontSize: 13, color: theme.colors.text.primary }}>{s.text}</span>

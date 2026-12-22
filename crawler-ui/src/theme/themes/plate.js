@@ -10,16 +10,19 @@
 //   - Structural role and outcome ride on shape and stroke, never on hue
 //     (see features/graph/GraphView.jsx).
 // Text pairs below are >= 4.5:1 on `background.primary`.
+//
+// Every colour is a custom property from shared/theme/tokens.css, so the reader's theme (light or
+// night) applies without a render. A canvas cannot read these: use `activeColors()` there.
 
-const paper = "#f3f5f7";
-const sheet = "#fbfcfd";
-const rule = "#d3d9e0";
-const ink = "#0f1b2d";
-const ink2 = "#33435a"; // 8.6:1 on paper
-const muted = "#566478"; // 5.4:1 on paper
-const vermilion = "#c7311a"; // 4.9:1 on paper
+const paper = "var(--color-paper)";
+const sheet = "var(--color-sheet)";
+const rule = "var(--color-rule)";
+const ink = "var(--color-ink)";
+const ink2 = "var(--color-ink-2)";
+const muted = "var(--color-muted)";
+const vermilion = "var(--color-vermilion)";
 // Non-text marks that must be seen (control borders, graph edges, chart lines) are >= 3:1.
-const control = "#707d90"; // 3.8:1 on paper, 4.1:1 on sheet
+const control = "var(--color-control)";
 
 const plate = {
   colors: {
@@ -32,36 +35,41 @@ const plate = {
       blueDim: ink2,
       gold: ink2,
       green: ink,
-      red: "#7a1f5c",
+      red: "var(--color-plum-error)",
       purple: ink2,
     },
 
     relevance: {
       mark: vermilion,
-      tint: "rgba(199,49,26,0.10)",
-      ramp: ["#ecd5cf", "#e3a496", "#d56a52", vermilion],
+      tint: "color-mix(in srgb, var(--color-vermilion) 10%, transparent)",
+      ramp: [
+        "color-mix(in srgb, var(--color-vermilion) 18%, var(--color-sheet))",
+        "color-mix(in srgb, var(--color-vermilion) 45%, var(--color-sheet))",
+        "color-mix(in srgb, var(--color-vermilion) 75%, var(--color-sheet))",
+        vermilion,
+      ],
     },
 
     state: {
       // Fills: one neutral ramp, lightness = progress through the lifecycle.
-      CREATED: "#e3e8ee",
-      FETCHED: "#b7c1cd",
-      FILTERED: "#8794a5",
-      SCORED: "#56657a",
+      CREATED: "var(--color-row-rule)",
+      FETCHED: "var(--color-stage-fetched)",
+      FILTERED: "var(--color-stage-filtered)",
+      SCORED: "var(--color-stage-scored)",
       EXPANDED: ink,
       // Candidate decisions (never full nodes) -- drawn as squares.
       DROPPED: "transparent",
       TRUSTED: ink2,
-      ERROR: "#7a1f5c",
+      ERROR: "var(--color-plum-error)",
       label: {
-        CREATED: "#7b889a",
-        FETCHED: "#56657a",
-        FILTERED: "#3d4c62",
-        SCORED: "#26364d",
+        CREATED: "var(--color-stage-created-stroke)",
+        FETCHED: "var(--color-stage-scored)",
+        FILTERED: "var(--color-stage-filtered-stroke)",
+        SCORED: "var(--color-stage-scored-stroke)",
         EXPANDED: ink,
         DROPPED: muted,
         TRUSTED: ink2,
-        ERROR: "#7a1f5c",
+        ERROR: "var(--color-plum-error)",
       },
       glow: {
         CREATED: "transparent",
@@ -75,25 +83,37 @@ const plate = {
       },
     },
 
-    pipeline: { idle: "#c5ccd5", active: ink2, completed: ink, failed: "#7a1f5c" },
+    pipeline: { idle: "var(--color-stage-fetched)", active: ink2, completed: ink, failed: "var(--color-plum-error)" },
 
     status: {
-      running: { bg: "rgba(15,27,45,0.06)", border: "rgba(15,27,45,0.35)", dot: ink },
-      stopped: { bg: "rgba(15,27,45,0.04)", border: "rgba(15,27,45,0.25)", dot: ink2 },
-      idle: { bg: "rgba(15,27,45,0.04)", border: "rgba(15,27,45,0.25)", dot: muted },
+      running: {
+        bg: "color-mix(in srgb, var(--color-ink) 6%, transparent)",
+        border: "color-mix(in srgb, var(--color-ink) 35%, transparent)",
+        dot: ink,
+      },
+      stopped: {
+        bg: "color-mix(in srgb, var(--color-ink) 4%, transparent)",
+        border: "color-mix(in srgb, var(--color-ink) 25%, transparent)",
+        dot: ink2,
+      },
+      idle: {
+        bg: "color-mix(in srgb, var(--color-ink) 4%, transparent)",
+        border: "color-mix(in srgb, var(--color-ink) 25%, transparent)",
+        dot: muted,
+      },
     },
 
     replay: {
-      bg: "rgba(15,27,45,0.06)",
-      border: "rgba(15,27,45,0.45)",
+      bg: "color-mix(in srgb, var(--color-ink) 6%, transparent)",
+      border: "color-mix(in srgb, var(--color-ink) 45%, transparent)",
       text: ink,
-      currentRow: "rgba(15,27,45,0.07)",
+      currentRow: "color-mix(in srgb, var(--color-ink) 7%, transparent)",
     },
 
     edge: control,
-    arrow: "#56657a",
+    arrow: "var(--color-stage-scored)",
     nodeText: ink2,
-    rowBorder: "#e3e8ee",
+    rowBorder: "var(--color-row-rule)",
     scrubber: control,
   },
 

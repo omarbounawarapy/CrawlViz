@@ -4,19 +4,67 @@
 export { NODE_STATE_ORDER as NODE_STATES } from "./nodeStates";
 
 export const TYPE_BADGE = {
-  SNAPSHOT_FULL: { bg: "#e9edf1", fg: "#33435a", label: "Snapshot" },
-  NODE_ADDED: { bg: "#e9edf1", fg: "#33435a", label: "Added" },
-  NODE_STATE_CHANGED: { bg: "#e9edf1", fg: "#33435a", label: "State" },
-  NODE_EXPANDED: { bg: "#dfe5ec", fg: "#0f1b2d", label: "Expanded" },
-  CRAWL_STOPPED: { bg: "#f1e3ec", fg: "#7a1f5c", label: "Stopped" },
-  __WS_CONNECTED: { bg: "#e9edf1", fg: "#33435a", label: "Connected" },
-  __USER_STOPPED: { bg: "#f1e3ec", fg: "#7a1f5c", label: "You stopped it" },
-  __WS_DISCONNECTED: { bg: "#f1e3ec", fg: "#7a1f5c", label: "Disconnected" },
+  SNAPSHOT_FULL: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "Snapshot",
+  },
+  NODE_ADDED: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "Added",
+  },
+  NODE_STATE_CHANGED: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "State",
+  },
+  NODE_EXPANDED: {
+    bg: "color-mix(in srgb, var(--color-ink) 12%, var(--color-sheet))",
+    fg: "var(--color-ink)",
+    label: "Expanded",
+  },
+  CRAWL_STOPPED: {
+    bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
+    fg: "var(--color-plum-error)",
+    label: "Stopped",
+  },
+  __WS_CONNECTED: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "Connected",
+  },
+  __USER_STOPPED: {
+    bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
+    fg: "var(--color-plum-error)",
+    label: "You stopped it",
+  },
+  __WS_DISCONNECTED: {
+    bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
+    fg: "var(--color-plum-error)",
+    label: "Disconnected",
+  },
   // V2 additions
-  PIPELINE_EVENT: { bg: "#e9edf1", fg: "#33435a", label: "Pipeline" },
-  CANDIDATE_EVALUATED: { bg: "#dfe5ec", fg: "#0f1b2d", label: "Candidates" },
-  NODE_SCORED_DETAIL: { bg: "#dfe5ec", fg: "#0f1b2d", label: "Scored" },
-  NODE_ERROR: { bg: "#f1e3ec", fg: "#7a1f5c", label: "Error" },
+  PIPELINE_EVENT: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "Pipeline",
+  },
+  CANDIDATE_EVALUATED: {
+    bg: "color-mix(in srgb, var(--color-ink) 12%, var(--color-sheet))",
+    fg: "var(--color-ink)",
+    label: "Candidates",
+  },
+  NODE_SCORED_DETAIL: {
+    bg: "color-mix(in srgb, var(--color-ink) 12%, var(--color-sheet))",
+    fg: "var(--color-ink)",
+    label: "Scored",
+  },
+  NODE_ERROR: {
+    bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
+    fg: "var(--color-plum-error)",
+    label: "Error",
+  },
 };
 
 // V1 used this as a hard allowlist and silently dropped anything not in

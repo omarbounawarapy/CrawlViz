@@ -54,7 +54,7 @@ export default function HeaderPresets({ fetch, onApply }) {
                 padding: "8px 10px",
                 cursor: "pointer",
                 font: "inherit",
-                background: on ? "rgba(15,27,45,0.06)" : "transparent",
+                background: on ? "color-mix(in srgb, var(--color-ink) 6%, transparent)" : "transparent",
                 color: text.primary,
                 border: `${on ? 2 : 1}px solid ${on ? text.primary : theme.colors.control}`,
                 borderRadius: theme.radii.md,

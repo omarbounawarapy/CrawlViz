@@ -63,7 +63,7 @@ function DelayHandle({ top, max, value, onChange }) {
         cy={y(value)}
         r="8"
         fill={text.primary}
-        stroke="#fff"
+        stroke="var(--color-sheet)"
         strokeWidth="2"
         role="slider"
         tabIndex={0}
@@ -127,12 +127,12 @@ function Panel({ top, points, field, max, tMax, label, handle }) {
             y={y(max)}
             width={Math.max(x(hits[hits.length - 1].t) - x(hits[0].t), 2)}
             height={PANEL_H}
-            fill="rgba(15,27,45,0.07)"
+            fill="color-mix(in srgb, var(--color-ink) 7%, transparent)"
           />
         )}
         {yTicks.map((v) => (
           <g key={v}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="#e3e8ee" />
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="var(--color-row-rule)" />
             <text x={PAD.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={text.muted}>
               {fmt(v)}
             </text>

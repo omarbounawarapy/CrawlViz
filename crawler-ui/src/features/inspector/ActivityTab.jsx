@@ -18,8 +18,8 @@ export default function ActivityTab({ history, errors }) {
               <div
                 key={i}
                 style={{
-                  background: "rgba(122,31,92,0.06)",
-                  border: `1px solid rgba(122,31,92,0.30)`,
+                  background: "color-mix(in srgb, var(--color-plum-error) 6%, transparent)",
+                  border: `1px solid color-mix(in srgb, var(--color-plum-error) 30%, transparent)`,
                   borderRadius: theme.radii.md,
                   padding: 8,
                 }}

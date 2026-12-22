@@ -165,7 +165,7 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
                 padding: "4px 10px",
                 cursor: "pointer",
                 color: text.primary,
-                background: s === strategy ? "rgba(15,27,45,0.06)" : "transparent",
+                background: s === strategy ? "color-mix(in srgb, var(--color-ink) 6%, transparent)" : "transparent",
                 border: `${s === strategy ? 2 : 1}px solid ${s === strategy ? text.primary : theme.colors.control}`,
                 borderRadius: theme.radii.md,
               }}
@@ -233,7 +233,8 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
                   minHeight: 0,
                   whiteSpace: "pre-wrap",
                   margin: "0 0 6px",
-                  background: b.kind === "editable" ? background.primary : "rgba(15,27,45,0.04)",
+                  background:
+                    b.kind === "editable" ? background.primary : "color-mix(in srgb, var(--color-ink) 4%, transparent)",
                 }}
               >
                 {b.text}
