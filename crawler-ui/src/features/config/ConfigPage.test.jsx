@@ -164,6 +164,18 @@ describe("ConfigPage", () => {
     await waitFor(() => expect(api.saveConfig).toHaveBeenCalled());
   });
 
+  it("does not say saved when the crawl took the change but saving it failed", async () => {
+    api.saveConfig.mockRejectedValueOnce(new Error("The settings file is read-only."));
+    at("fetch");
+    render(<ConfigPage />);
+    type(await screen.findByLabelText(/^Min delay/), "0.4");
+    const apply = await screen.findByRole("button", { name: "Apply live" });
+    await waitFor(() => expect(apply.disabled).toBe(false));
+    fireEvent.click(apply);
+    expect(await screen.findByText(/The settings file is read-only/)).toBeTruthy();
+    expect(screen.queryByText("Saved and applied to the running crawl.")).toBeNull();
+  });
+
   it("applies and deletes presets", async () => {
     at("presets");
     render(<ConfigPage />);

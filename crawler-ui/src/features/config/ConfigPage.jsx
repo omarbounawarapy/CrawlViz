@@ -147,8 +147,9 @@ function ConfigPageContent() {
     setErrors((e) => (e[path] ? { ...e, [path]: undefined } : e));
   }, []);
 
+  /** Resolves with whether the draft was stored; a failure is shown in the status line. */
   const save = async () => {
-    if (!dirty || blocked || saving) return;
+    if (!dirty || blocked || saving) return false;
     setSaving(true);
     setStatus(null);
     try {
@@ -157,9 +158,11 @@ function ConfigPageContent() {
       setDraft(next);
       setErrors({});
       setStatus({ ok: true, text: "Saved. New values apply from the next crawl." });
+      return true;
     } catch (e) {
       setErrors(errorsByField(fields, e.errors));
       setStatus({ ok: false, text: e.message });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -171,8 +174,7 @@ function ConfigPageContent() {
   const applyLive = async () => {
     try {
       await patchLiveConfig(live);
-      await save();
-      setStatus({ ok: true, text: "Saved and applied to the running crawl." });
+      if (await save()) setStatus({ ok: true, text: "Saved and applied to the running crawl." });
     } catch (e) {
       setErrors(errorsByField(fields, e.errors));
       setStatus({ ok: false, text: e.message });
