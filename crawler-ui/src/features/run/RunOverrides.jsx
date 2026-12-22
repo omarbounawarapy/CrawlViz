@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Button, Chip, Select, TextInput } from "../common";
 import {
@@ -18,6 +19,15 @@ import {
 const theme = getTheme();
 const { text } = theme.colors;
 
+const loadSettings = async (signal) => {
+  const [schema, saved, defaults] = await Promise.all([
+    fetchConfigSchema(signal),
+    fetchConfig(signal),
+    fetchConfigDefaults(signal),
+  ]);
+  return { schema, saved, defaults };
+};
+
 /**
  * Settings for one run only. Starts from the saved settings; whatever is
  * changed here is sent as `overrides` with the run and never saved.
@@ -25,26 +35,19 @@ const { text } = theme.colors;
  */
 export default function RunOverrides({ onPatch, disabled }) {
   const [open, setOpen] = useState(false);
-  const [schema, setSchema] = useState(null);
-  const [saved, setSaved] = useState(null);
-  const [defaults, setDefaults] = useState(null);
-  const [draft, setDraft] = useState(null);
+  const [opened, setOpened] = useState(false); // stays true, so closing the panel keeps what was loaded
+  const { data, error, refetch } = useApiResource(opened ? "settings" : null, loadSettings);
+  const { schema, saved, defaults } = data ?? {};
+  const [edited, setEdited] = useState(null);
+  const draft = edited ?? saved;
   const [query, setQuery] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [section, setSection] = useState("");
-  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (!open || schema) return;
-    Promise.all([fetchConfigSchema(), fetchConfig(), fetchConfigDefaults()])
-      .then(([s, v, d]) => {
-        setSchema(s);
-        setSaved(v);
-        setDraft(v);
-        setDefaults(d);
-      })
-      .catch((e) => setError(e.message));
-  }, [open, schema]);
+  const toggle = () => {
+    setOpened(true);
+    setOpen((shownNow) => !shownNow);
+  };
 
   const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
   const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
@@ -58,7 +61,7 @@ export default function RunOverrides({ onPatch, disabled }) {
 
   return (
     <section aria-label="Settings for this run" style={{ marginTop: 20 }}>
-      <Button variant="quiet" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)}>
+      <Button variant="quiet" aria-expanded={open} disabled={disabled} onClick={toggle}>
         {open ? "Hide" : "Override"} settings for this run{count > 0 ? ` (${count} changed)` : ""}
       </Button>
       {open && (
@@ -67,9 +70,12 @@ export default function RunOverrides({ onPatch, disabled }) {
             Changes here apply to this run only. Edit the saved defaults on the Configuration page.
           </p>
           {error && (
-            <p role="alert" style={{ color: theme.colors.accent.red, fontSize: 14 }}>
-              {error}
-            </p>
+            <div role="alert">
+              <p style={{ color: theme.colors.accent.red, fontSize: 14 }}>
+                The settings could not be loaded: {error.message}
+              </p>
+              <Button onClick={refetch}>Try again</Button>
+            </div>
           )}
           {draft && (
             <>
@@ -104,7 +110,7 @@ export default function RunOverrides({ onPatch, disabled }) {
                 <Chip pressed={advanced} onClick={() => setAdvanced((v) => !v)}>
                   Advanced
                 </Chip>
-                <Button variant="quiet" disabled={overridden.length === 0} onClick={() => setDraft(saved)}>
+                <Button variant="quiet" disabled={overridden.length === 0} onClick={() => setEdited(null)}>
                   Clear overrides
                 </Button>
               </div>
@@ -128,7 +134,7 @@ export default function RunOverrides({ onPatch, disabled }) {
                 draft={draft}
                 defaults={defaults}
                 saved={saved}
-                onChange={(path, v) => setDraft((d) => setIn(d, path, v))}
+                onChange={(path, v) => setEdited((current) => setIn(current ?? saved, path, v))}
                 query={query}
                 showAdvanced={advanced}
                 section={section || undefined}
