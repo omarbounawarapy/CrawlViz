@@ -1,4 +1,3 @@
-import { useEffect, useState, useCallback } from "react";
 import { getTheme } from "../../theme";
 import { formatDecimal, formatPercent } from "../../shared/lib";
 
@@ -19,22 +18,3 @@ export const POLICY_ORDER = ["cascade", "no_llm", "llm_all", "anchor_lexical", "
 const NOT_AVAILABLE = "n/a";
 export const pct = (v, d = 0) => (v == null ? NOT_AVAILABLE : formatPercent(v, d));
 export const num = (v, d = 3) => (v == null ? NOT_AVAILABLE : formatDecimal(Number(v), d));
-
-/** Load once, reload on demand. Returns {data, error, loading, reload}. */
-export function useLoad(fn, deps = []) {
-  const [state, setState] = useState({ data: null, error: null, loading: true });
-  const run = useCallback(() => {
-    let live = true;
-    setState((s) => ({ ...s, loading: true }));
-    fn().then(
-      (data) => live && setState({ data, error: null, loading: false }),
-      (e) => live && setState({ data: null, error: e.message, loading: false }),
-    );
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => run(), [run]);
-  return { ...state, reload: run };
-}

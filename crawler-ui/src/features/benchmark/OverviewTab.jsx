@@ -1,8 +1,9 @@
 import { fetchBenchmarkOverview } from "./api";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Row } from "../common";
 import Loading from "./Loading";
-import { useLoad, num } from "./shared";
+import { num } from "./shared";
 import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
@@ -62,7 +63,7 @@ function ProtocolSections({ protocol, runs }) {
 }
 
 export default function OverviewTab() {
-  const state = useLoad(fetchBenchmarkOverview);
+  const state = useApiResource("overview", fetchBenchmarkOverview);
   return (
     <Loading state={state}>
       {(o) => (

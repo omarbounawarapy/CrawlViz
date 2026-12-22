@@ -1,10 +1,11 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { fetchBenchmarkGraph, fetchBenchmarkPage } from "./api";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { SectionTitle, Field, Select } from "../common";
+import { SectionTitle, Field, Select, Status } from "../common";
 import { GraphView } from "../graph";
 import Loading from "./Loading";
-import { LABEL, useLoad } from "./shared";
+import { LABEL } from "./shared";
 import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
@@ -37,7 +38,7 @@ function toCrawlState(g) {
 
 export default function GraphTab({ graphName = "isi.json" }) {
   const [depth, setDepth] = useState(1);
-  const state = useLoad(() => fetchBenchmarkGraph(graphName, depth, 300), [graphName, depth]);
+  const state = useApiResource(`${graphName}:${depth}`, (signal) => fetchBenchmarkGraph(graphName, depth, signal));
   return (
     <>
       <Field label="Depth from the seed" hint="Relevant pages are kept first; the view holds at most 300 pages.">
@@ -57,18 +58,9 @@ export default function GraphTab({ graphName = "isi.json" }) {
 function Plot({ g, graphName }) {
   const { nodes, edges } = useMemo(() => toCrawlState(g), [g]);
   const [sel, setSel] = useState(null);
-  const [page, setPage] = useState(null);
-  useEffect(() => {
-    if (!sel) return undefined;
-    let live = true;
-    fetchBenchmarkPage(graphName, sel).then(
-      (p) => live && setPage(p),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [sel, graphName]);
+  const { data: page, error: pageError } = useApiResource(sel && `${graphName}:${sel}`, (signal) =>
+    fetchBenchmarkPage(graphName, sel, signal),
+  );
   const chosen = sel ? nodes.get(sel) : null;
 
   return (
@@ -86,10 +78,7 @@ function Plot({ g, graphName }) {
           candidates={[]}
           selectedNodeId={sel}
           onNodeClick={(n) => setSel(n.node_id)}
-          onBackgroundClick={() => {
-            setSel(null);
-            setPage(null);
-          }}
+          onBackgroundClick={() => setSel(null)}
         />
       </div>
       {chosen && (
@@ -99,6 +88,7 @@ function Plot({ g, graphName }) {
             Label {chosen.priority} · depth {chosen.depth}
             {page && page.id === sel ? ` · ${page.links.length}${page.links.length >= 60 ? "+" : ""} links` : ""}
           </p>
+          {pageError && <Status ok={false}>The page text could not be loaded: {pageError.message}</Status>}
           {page && page.id === sel && (
             <p style={{ fontSize: 14, lineHeight: 1.5, maxWidth: "66ch", whiteSpace: "pre-wrap" }}>
               {page.text.slice(0, 900)}

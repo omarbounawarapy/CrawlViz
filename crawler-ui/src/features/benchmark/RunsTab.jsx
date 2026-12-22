@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
-import {
-  fetchBenchmarkRuns,
-  fetchBenchmarkRun,
-  fetchBenchmarkEstimate,
-  startBenchmarkJob,
-  fetchBenchmarkJob,
-  stopBenchmarkJob,
-} from "./api";
+import { useState } from "react";
+import { fetchBenchmarkRuns, fetchBenchmarkRun, fetchBenchmarkEstimate } from "./api";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import {
   SectionTitle,
@@ -22,7 +16,8 @@ import {
 } from "../common";
 import { NumberField } from "../../shared/ui";
 import Loading from "./Loading";
-import { LABEL, useLoad, num } from "./shared";
+import { LABEL, num } from "./shared";
+import useBenchmarkJob from "./useBenchmarkJob";
 import { formatCount } from "../../shared/lib";
 
 const { text, background } = getTheme().colors;
@@ -47,74 +42,25 @@ function JobPanel() {
     llm_cache: "benchmark/data/exp_cache.jsonl",
     runs_file: "benchmark/data/exp_runs.json",
   });
-  const [est, setEst] = useState(null);
-  const [job, setJob] = useState({ state: "idle", log: [] });
-  const [error, setError] = useState(null);
+  const { job, running, pending, error, start, stop } = useBenchmarkJob();
+  const { data: est } = useApiResource(`${form.budget}:${job.state}`, (signal) =>
+    fetchBenchmarkEstimate(Number(form.budget), signal),
+  );
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  useEffect(() => {
-    let live = true;
-    const tick = () =>
-      fetchBenchmarkJob().then(
-        (j) => live && setJob(j),
-        () => {},
-      );
-    tick();
-    const id = setInterval(tick, job.state === "running" ? 1500 : 6000);
-    return () => {
-      live = false;
-      clearInterval(id);
-    };
-  }, [job.state]);
-
-  useEffect(() => {
-    let live = true;
-    fetchBenchmarkEstimate(Number(form.budget)).then(
-      (e) => live && setEst(e),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [form.budget, job.state]);
-
-  const running = job.state === "running";
   const armDef = ARMS.find((a) => a[0] === form.arm);
   const recorded = armDef[3] ? est?.arms?.[armDef[3]] : null;
   const estimate = recorded ? recorded.tokens_for_budget * Number(form.reps) : null;
 
-  async function start() {
-    setError(null);
-    try {
-      setJob(
-        await startBenchmarkJob("run", {
-          graph: form.graph,
-          budget: Number(form.budget),
-          reps: Number(form.reps),
-          llm_cache: form.llm_cache,
-          runs_file: form.runs_file,
-          ...armDef[2],
-        }),
-      );
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-  async function analyze() {
-    setError(null);
-    try {
-      setJob(await startBenchmarkJob("analyze", {}));
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-  async function stop() {
-    try {
-      setJob(await stopBenchmarkJob());
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const startRun = () =>
+    start("run", {
+      graph: form.graph,
+      budget: Number(form.budget),
+      reps: Number(form.reps),
+      llm_cache: form.llm_cache,
+      runs_file: form.runs_file,
+      ...armDef[2],
+    });
 
   return (
     <>
@@ -176,16 +122,16 @@ function JobPanel() {
         </p>
       )}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <Button variant="primary" disabled={running} onClick={start}>
+        <Button variant="primary" disabled={running || pending} onClick={startRun}>
           Start run
         </Button>
-        <Button disabled={running} onClick={analyze}>
+        <Button disabled={running || pending} onClick={() => start("analyze", {})}>
           Run analysis
         </Button>
-        <Button variant="danger" armed disabled={!running} onClick={stop}>
+        <Button variant="danger" armed disabled={!running || pending} onClick={stop}>
           Stop
         </Button>
-        {error && <Status ok={false}>{error}</Status>}
+        {error && <Status ok={false}>{error.message}</Status>}
         {job.state !== "idle" && (
           <Status ok={!["failed", "interrupted"].includes(job.state)}>
             {job.state} · {job.elapsed}s
@@ -322,11 +268,16 @@ function Strip({ run }) {
   );
 }
 
+// Mounted once per run, so a run's name never stands above the visit order of the one before it.
+function RunDetail({ name }) {
+  const detail = useApiResource(name, (signal) => fetchBenchmarkRun(name, signal));
+  return <Loading state={detail}>{(run) => (run ? <Strip run={run} /> : null)}</Loading>;
+}
+
 export default function RunsTab() {
-  const runs = useLoad(fetchBenchmarkRuns);
+  const runs = useApiResource("runs", fetchBenchmarkRuns);
   const [sel, setSel] = useState(null);
   const [show, setShow] = useState({ replay: false, invalid: true });
-  const detail = useLoad(() => (sel ? fetchBenchmarkRun(sel) : Promise.resolve(null)), [sel]);
 
   return (
     <>
@@ -339,7 +290,7 @@ export default function RunsTab() {
         <Chip pressed={show.invalid} onClick={() => setShow((s) => ({ ...s, invalid: !s.invalid }))}>
           Invalid
         </Chip>
-        <Button variant="quiet" onClick={runs.reload}>
+        <Button variant="quiet" onClick={runs.refetch}>
           Refresh
         </Button>
       </div>
@@ -438,7 +389,7 @@ export default function RunsTab() {
       {sel && (
         <>
           <SectionTitle>{sel}</SectionTitle>
-          <Loading state={detail}>{(run) => (run ? <Strip run={run} /> : null)}</Loading>
+          <RunDetail key={sel} name={sel} />
         </>
       )}
     </>

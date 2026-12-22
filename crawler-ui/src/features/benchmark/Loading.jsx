@@ -6,10 +6,10 @@ function Loading({ state, children }) {
   if (state.error)
     return (
       <p role="alert" style={{ color: getTheme().colors.accent.red, fontSize: 14 }}>
-        {state.error}
+        {state.error.message}
       </p>
     );
-  if (state.loading && !state.data)
+  if (state.data === undefined)
     return (
       <p role="status" style={{ color: text.muted, fontSize: 14 }}>
         Loading…

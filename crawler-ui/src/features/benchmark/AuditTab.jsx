@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchAudit, putAuditLabel, fetchAuditScore } from "./api";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Button, Chip, Tabs, TabPanel, Status, nextChoice } from "../common";
 import Loading from "./Loading";
-import { useLoad, num } from "./shared";
+import { num } from "./shared";
 
 const { text, background } = getTheme().colors;
 
@@ -17,8 +18,8 @@ const RUBRIC = [
 ];
 
 function Score({ annotator, refreshKey }) {
-  const state = useLoad(() => fetchAuditScore(annotator), [annotator, refreshKey]);
-  if (state.error) return <p style={{ fontSize: 13, color: text.muted }}>No score yet: {state.error}</p>;
+  const state = useApiResource(`${annotator}:${refreshKey}`, (signal) => fetchAuditScore(annotator, signal));
+  if (state.error) return <p style={{ fontSize: 13, color: text.muted }}>No score yet: {state.error.message}</p>;
   if (!state.data) return null;
   const s = state.data;
   return (
@@ -105,7 +106,7 @@ export default function AuditTab() {
 
 // Mounted once per annotator, so the items shown are never the ones loaded for the other: the audit is blind.
 function AnnotatorItems({ annotator }) {
-  const state = useLoad(() => fetchAudit(annotator), [annotator]);
+  const state = useApiResource(annotator, (signal) => fetchAudit(annotator, signal));
   return <Loading state={state}>{(d) => <Annotator data={d} annotator={annotator} />}</Loading>;
 }
 

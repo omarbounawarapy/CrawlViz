@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchBenchmarkCurves } from "./api";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Tabs, TabPanel, ScrollRegion } from "../common";
 import { Explain } from "../../shared/ui";
 import Loading from "./Loading";
-import { useLoad, POLICY_ORDER, num } from "./shared";
+import { POLICY_ORDER, num } from "./shared";
 import { formatDecimal } from "../../shared/lib";
 
 const { text, background } = getTheme().colors;
@@ -175,7 +176,7 @@ function Chart({ series }) {
 
 export default function ResultsTab() {
   const [grade, setGrade] = useState("1");
-  const state = useLoad(() => fetchBenchmarkCurves(Number(grade)), [grade]);
+  const state = useApiResource(grade, (signal) => fetchBenchmarkCurves(Number(grade), signal));
   return (
     <>
       <Tabs
