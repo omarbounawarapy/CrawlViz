@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- On a phone, the open event list takes the place of the graph instead of squeezing it.
 - The graph and Run pages say why the last crawl failed, also when it ended before its live feed opened.
 - The Data page opens without an error before the first crawl has stored anything.
 - The Measurements panel scrolls as one and can be scrolled from the keyboard. The section names stay in view on laptop widths.

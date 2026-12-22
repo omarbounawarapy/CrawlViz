@@ -162,8 +162,11 @@ export default function App() {
       inspector={inspector}
     >
       {onGraph && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        <div
+          className={eventsOpen ? "graph-page events-open" : "graph-page"}
+          style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
+        >
+          <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
             <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
               <p role="status" className="sr-only">

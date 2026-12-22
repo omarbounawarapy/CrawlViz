@@ -435,6 +435,24 @@ svg .selection-ring {
     order: 5;
     flex-basis: 100% !important;
   }
+
+  /* A phone has no room for the graph and the event list together, so the open list takes the graph's
+     place. The graph keeps its size behind it, and comes back as it was when the list closes. */
+  .events-open .graph-area {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+
+  .events-open .timeline-dock {
+    flex: 1 1 0 !important;
+    min-height: 0;
+  }
+
+  .events-open #timeline-events {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 
 @media (width <= 600px) {
