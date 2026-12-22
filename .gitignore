@@ -12,13 +12,6 @@ dist/
 # OS
 .DS_Store
 
-# Claude Code: the agent team setup is shared; personal settings and run state are not
-.claude/settings.local.json
-.claude/worktrees/
-.claude/agent-memory-local/
-.claude/skills/impeccable/
-.claude/agents/impeccable-*.md
-
 # Local notes
 handoff.md
 
@@ -52,8 +45,6 @@ benchmark/data/audit_second.html
 benchmark/data/exp_runs.json
 
 # Local working notes stay out of git
-.claude/briefs/
-.claude/agent-memory/
 .mypy_cache/
 .env
 .env.*

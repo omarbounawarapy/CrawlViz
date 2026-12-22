@@ -20,8 +20,8 @@ CHECKER = Path(__file__).resolve().parents[2] / "tools" / "commit_msg_check.py"
         "Fetch: RequestsPipeline becomes FetchStage",
         "API: every route requires the session token",
         "Docs: README covers the model download",
-        "Git: share the .claude team setup, keep personal settings ignored",
-        "Docs: CLAUDE.md standards codes and AGENTS.md team workflow",
+        "Git: personal settings stay ignored",
+        "Docs: CONTRIBUTING.md lists the make targets",
     ],
 )
 def test_titles_in_the_repo_convention_pass(title: str) -> None:

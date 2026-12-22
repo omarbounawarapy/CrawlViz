@@ -28,9 +28,7 @@ RULES: tuple[tuple[str, frozenset[str]], ...] = (
     ("docs/glossary.md", frozenset({BACKEND})),
     ("docs/crawl_messages.ts", frozenset({BACKEND})),
     ("docs/*", frozenset()),
-    ("AGENTS.md", frozenset()),
     ("CHANGELOG.md", frozenset()),
-    ("CLAUDE.md", frozenset()),
     ("CONTRIBUTING.md", frozenset()),
     ("README.md", frozenset()),
 )
