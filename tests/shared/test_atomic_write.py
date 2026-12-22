@@ -3,6 +3,7 @@
 import json
 import os
 import stat
+import threading
 from pathlib import Path
 
 import pytest
@@ -61,35 +62,46 @@ def test_manifest_is_written_whole(tmp_path: Path) -> None:
     assert not list((tmp_path / "run").glob("*.tmp"))
 
 
-def temp_path_of(target: Path) -> Path:
-    return target.with_name(target.name + ".tmp")
-
-
-@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
-def test_a_symlink_left_at_the_temp_path_is_not_written_through(tmp_path: Path) -> None:
+def test_a_symlink_left_at_a_temp_path_is_not_written_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = tmp_path / "file.json"
     elsewhere = tmp_path / "elsewhere.txt"
     elsewhere.write_text("untouched")
-    temp_path_of(target).symlink_to(elsewhere)
+    names = iter(["planted", "fresh"])
+    monkeypatch.setattr("crawlviz.shared.atomic_write.secrets.token_hex", lambda _n: next(names))
+    (tmp_path / "file.json.planted.tmp").symlink_to(elsewhere)
     write_text_atomic(target, "new content")
     assert elsewhere.read_text() == "untouched"
     assert target.read_text() == "new content"
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX file semantics")
-def test_a_reader_holding_a_leftover_temp_file_does_not_see_new_content(tmp_path: Path) -> None:
+def test_a_leftover_temp_file_from_a_crash_is_never_reused_or_written_to(tmp_path: Path) -> None:
     target = tmp_path / "file.json"
-    leftover = temp_path_of(target)
+    leftover = tmp_path / "file.json.crashed.tmp"
     leftover.write_text("old")
     with open(leftover, encoding="utf-8") as reader:
         write_text_atomic(target, "new secret")
-        assert "new secret" not in reader.read()
+        assert reader.read() == "old"
+    assert leftover.read_text() == "old"
     assert target.read_text() == "new secret"
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
 def test_file_mode_sets_the_permissions_whatever_the_umask(tmp_path: Path) -> None:
     target = tmp_path / "file.json"
+    old_umask = os.umask(0o077)
+    try:
+        with atomic_open(target, file_mode=0o644) as handle:
+            handle.write("{}")
+    finally:
+        os.umask(old_umask)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o644
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_a_secrets_file_is_never_group_or_world_readable(tmp_path: Path) -> None:
+    target = tmp_path / "secrets.json"
     old_umask = os.umask(0)
     try:
         with atomic_open(target, file_mode=0o600) as handle:
@@ -97,3 +109,40 @@ def test_file_mode_sets_the_permissions_whatever_the_umask(tmp_path: Path) -> No
     finally:
         os.umask(old_umask)
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_without_file_mode_the_process_umask_decides(tmp_path: Path) -> None:
+    target = tmp_path / "file.json"
+    old_umask = os.umask(0o027)
+    try:
+        write_text_atomic(target, "{}")
+    finally:
+        os.umask(old_umask)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+
+
+def test_two_writers_to_one_path_never_tear_the_file_or_fail(tmp_path: Path) -> None:
+    target = tmp_path / "shared.txt"
+    writes_per_thread = 200
+    payloads = {"a": "a" * 4096, "b": "b" * 4096}
+    errors: list[BaseException] = []
+    start = threading.Barrier(len(payloads))
+
+    def write_repeatedly(payload: str) -> None:
+        start.wait()
+        try:
+            for _ in range(writes_per_thread):
+                write_text_atomic(target, payload)
+                assert target.read_text() in payloads.values()
+        except BaseException as error:  # collected and asserted below
+            errors.append(error)
+
+    threads = [threading.Thread(target=write_repeatedly, args=(p,)) for p in payloads.values()]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []
+    assert target.read_text() in payloads.values()
+    assert [p.name for p in tmp_path.iterdir()] == ["shared.txt"]

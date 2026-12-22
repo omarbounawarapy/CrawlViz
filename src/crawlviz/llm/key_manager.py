@@ -170,10 +170,8 @@ class KeyManager:
         """Atomically write the registry back to ``keys_file`` (0600).
 
         The keys reach the disk in a temp file beside ``keys_file`` that then replaces it.
-        A temp file left by an earlier run is deleted first rather than reused: another
-        user may hold it open or have put a symlink there. If any step fails the temp
-        file is deleted, so no copy of the keys is left behind, and ``keys_file`` keeps
-        its old content.
+        Each save has a temp file of its own. If any step fails that file is deleted, so
+        no copy of the keys is left behind, and ``keys_file`` keeps its old content.
         """
         path = Path(self.keys_file)
         try:
