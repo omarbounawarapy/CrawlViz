@@ -99,7 +99,7 @@ export default function OverviewPage({ state, metrics }) {
         </div>
       </div>
 
-      <div style={S.panelScroll}>
+      <div style={S.panelBody}>
         {/* Measurements: one ruled list, figures right-aligned and tabular */}
         <dl style={{ margin: 0 }}>
           {[

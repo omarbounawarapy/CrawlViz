@@ -137,9 +137,10 @@ export const createComponentStyles = (theme) => {
     panel: {
       display: "flex",
       flexDirection: "column",
-      height: "100%",
-      overflow: "hidden",
       background: colors.background.primary,
+    },
+    panelBody: {
+      padding: spacing.lg,
     },
     panelScroll: {
       flex: 1,
@@ -216,7 +217,6 @@ export const createComponentStyles = (theme) => {
       display: "flex",
       alignItems: "stretch",
       gap: spacing.sm,
-      overflowX: "auto",
       paddingBottom: spacing.xs,
     },
     stageBox: (phase) => {

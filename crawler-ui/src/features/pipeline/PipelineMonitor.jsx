@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { EmptyState } from "../common";
+import { EmptyState, ScrollRegion } from "../common";
 import { StageFailure } from "../../shared/ui";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS } from "../crawl-session";
 import { formatDuration } from "../../shared/lib";
@@ -100,23 +100,25 @@ export default function PipelineMonitor({ pipelineStats, eventLog, errors }) {
         </div>
       </div>
 
-      <div style={S.panelScroll}>
+      <div style={S.panelBody}>
         {/* Stage DAG */}
         <p style={S.sectionCardTitle}>
           Request, extraction, filtering, scoring, priority, transform, export, in that order.
         </p>
-        <ol style={{ ...S.stageRow, listStyle: "none", margin: 0, padding: 0 }}>
-          {PIPELINE_STAGES.map((stage, i) => (
-            <li key={stage} style={{ display: "flex", alignItems: "stretch" }}>
-              <StageBox stage={stage} stats={pipelineStats[stage]} />
-              {i < PIPELINE_STAGES.length - 1 && (
-                <div aria-hidden="true" style={S.stageBoxArrow}>
-                  →
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
+        <ScrollRegion label="Pipeline stages">
+          <ol style={{ ...S.stageRow, listStyle: "none", margin: 0, padding: 0 }}>
+            {PIPELINE_STAGES.map((stage, i) => (
+              <li key={stage} style={{ display: "flex", alignItems: "stretch" }}>
+                <StageBox stage={stage} stats={pipelineStats[stage]} />
+                {i < PIPELINE_STAGES.length - 1 && (
+                  <div aria-hidden="true" style={S.stageBoxArrow}>
+                    →
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </ScrollRegion>
 
         {/* Throughput comparison */}
         <div style={{ ...S.sectionCard, marginTop: 20 }}>
@@ -133,48 +135,50 @@ export default function PipelineMonitor({ pipelineStats, eventLog, errors }) {
             {recentTicks.length === 0 ? (
               <EmptyState>No pipeline events yet.</EmptyState>
             ) : (
-              <div style={{ maxHeight: 320, overflowY: "auto" }}>
-                {recentTicks.map((t, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      padding: "3px 0",
-                      borderBottom: `1px solid ${theme.colors.rowBorder}`,
-                      fontSize: theme.typography.size.xxs,
-                    }}
-                  >
-                    <span style={{ color: theme.colors.text.muted, minWidth: 82 }}>
-                      {PIPELINE_STAGE_LABELS[t.stage] || t.stage}
-                    </span>
-                    <span
+              <ScrollRegion label="Recent activity" style={{ maxHeight: 320, overflowY: "auto" }}>
+                <div>
+                  {recentTicks.map((t, i) => (
+                    <div
+                      key={i}
                       style={{
-                        color: t.phase === "failed" ? theme.colors.accent.red : theme.colors.text.secondary,
-                        minWidth: 68,
+                        display: "flex",
+                        gap: 8,
+                        padding: "3px 0",
+                        borderBottom: `1px solid ${theme.colors.rowBorder}`,
+                        fontSize: theme.typography.size.xxs,
                       }}
                     >
-                      {t.phase}
-                    </span>
-                    <span
-                      style={{
-                        color: theme.colors.text.muted,
-                        flex: 1,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {t.detail}
-                    </span>
-                    {t.duration_ms != null && (
-                      <span style={{ color: theme.colors.text.muted, flexShrink: 0 }}>
-                        {formatDuration(t.duration_ms)}
+                      <span style={{ color: theme.colors.text.muted, minWidth: 82 }}>
+                        {PIPELINE_STAGE_LABELS[t.stage] || t.stage}
                       </span>
-                    )}
-                  </div>
-                ))}
-              </div>
+                      <span
+                        style={{
+                          color: t.phase === "failed" ? theme.colors.accent.red : theme.colors.text.secondary,
+                          minWidth: 68,
+                        }}
+                      >
+                        {t.phase}
+                      </span>
+                      <span
+                        style={{
+                          color: theme.colors.text.muted,
+                          flex: 1,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {t.detail}
+                      </span>
+                      {t.duration_ms != null && (
+                        <span style={{ color: theme.colors.text.muted, flexShrink: 0 }}>
+                          {formatDuration(t.duration_ms)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ScrollRegion>
             )}
           </div>
 
@@ -192,13 +196,15 @@ export default function PipelineMonitor({ pipelineStats, eventLog, errors }) {
             {recentErrors.length === 0 ? (
               <EmptyState>No errors recorded.</EmptyState>
             ) : (
-              <div style={{ maxHeight: 320, overflowY: "auto" }}>
-                {recentErrors.map((e, i) => (
-                  <div key={i} style={{ padding: "6px 0", borderBottom: `1px solid ${theme.colors.rowBorder}` }}>
-                    <StageFailure failure={e} />
-                  </div>
-                ))}
-              </div>
+              <ScrollRegion label="Recent errors" style={{ maxHeight: 320, overflowY: "auto" }}>
+                <div>
+                  {recentErrors.map((e, i) => (
+                    <div key={i} style={{ padding: "6px 0", borderBottom: `1px solid ${theme.colors.rowBorder}` }}>
+                      <StageFailure failure={e} />
+                    </div>
+                  ))}
+                </div>
+              </ScrollRegion>
             )}
           </div>
         </div>
