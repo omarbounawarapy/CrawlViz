@@ -6,7 +6,8 @@
  * conversion) lives in blueprintModel.js; shared controls in common/Form.jsx.
  */
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { isAbortError } from "../../shared/api";
 import { fetchTemplates, fetchTemplate, createTemplate, updateTemplate, deleteTemplate } from "./api";
 import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
@@ -696,9 +697,17 @@ export default function BlueprintManager({ onNavigate }) {
 
   const errorFor = useCallback((id) => errors.find((e) => e.id === id)?.message, [errors]);
 
+  // The blueprint being opened. A newer choice cancels it, so a slow answer cannot replace that choice.
+  const openRequest = useRef(null);
+  useEffect(() => () => openRequest.current?.abort(), []);
+
   const openTemplate = async (name) => {
+    openRequest.current?.abort();
+    const request = new AbortController();
+    openRequest.current = request;
     try {
-      const data = await fetchTemplate(name);
+      const data = await fetchTemplate(name, request.signal);
+      if (request.signal.aborted) return;
       const bp = data.content ?? data;
       setSelected(name);
       setForm(blueprintToForm(bp));
@@ -710,11 +719,13 @@ export default function BlueprintManager({ onNavigate }) {
       setStatus(null);
       setErrors([]);
     } catch (e) {
+      if (request.signal.aborted || isAbortError(e)) return;
       setStatus({ ok: false, msg: e.message });
     }
   };
 
   const startNew = () => {
+    openRequest.current?.abort();
     setSelected(null);
     setNewName("");
     setForm(blueprintToForm(null));
@@ -1012,7 +1023,10 @@ export default function BlueprintManager({ onNavigate }) {
       )}
 
       {mode === "idle" && !pending && (
-        <p style={{ fontSize: 14, color: text.muted }}>Choose a blueprint to edit it, or create a new one.</p>
+        <>
+          {status && <Status ok={status.ok}>{status.msg}</Status>}
+          <p style={{ fontSize: 14, color: text.muted }}>Choose a blueprint to edit it, or create a new one.</p>
+        </>
       )}
 
       {mode !== "idle" && (
