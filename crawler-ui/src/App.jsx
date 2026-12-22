@@ -13,6 +13,7 @@ import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
 import EmptyCanvas from "./app/EmptyCanvas";
+import FailedCrawlBanner from "./app/FailedCrawlBanner";
 import MeasuresDrawer from "./app/MeasuresDrawer";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
@@ -130,8 +131,10 @@ export default function App() {
 
   const summary = state.nodes.size > 0 ? `${metrics.nodes_fetched} fetched · ${state.nodes.size} found` : null;
 
-  const sampleBanner = demoMode ? <SampleBanner /> : null;
-  const banner = apiDown && !demoMode ? <BackendDownBanner /> : sampleBanner;
+  let banner = null;
+  if (demoMode) banner = <SampleBanner />;
+  else if (apiDown) banner = <BackendDownBanner />;
+  const feedClosed = !demoMode && state.connectionStatus !== "CONNECTED";
 
   return (
     <Shell
@@ -150,7 +153,12 @@ export default function App() {
         setMeasuresOpen(true);
       }}
       onStop={handleStop}
-      banner={banner}
+      banner={
+        <>
+          {banner}
+          {onGraph && feedClosed && <FailedCrawlBanner />}
+        </>
+      }
       inspector={inspector}
     >
       {onGraph && (
