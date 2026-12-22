@@ -1,6 +1,7 @@
 // The LLM calls a whole crawl may make, for pages that call the LLM the way the
 // example page does. Used where a crawl is about to start (Run, Blueprints review).
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useApiResource } from "../../shared/api";
 import { fetchConfig } from "./api";
 import { llmCost } from "./costModel";
 import sample from "./explainers/sampleData.json";
@@ -15,28 +16,19 @@ export function crawlEstimate(cost, pages) {
 
 /** The estimate for `pages` pages under the saved settings; null until they have loaded. */
 export function useCrawlCost(pages) {
-  const [cost, setCost] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    fetchConfig()
-      .then(
-        (cfg) =>
-          !cancelled &&
-          setCost(
-            llmCost({
-              cascade: cfg.scoring_cascade,
-              nlp: cfg.nlp,
-              llm: cfg.llm,
-              prompts: cfg.prompts,
-              scores: sample.cascadeScores,
-            }),
-          ),
-      )
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: settings } = useApiResource("settings", fetchConfig);
+  const cost = useMemo(
+    () =>
+      settings &&
+      llmCost({
+        cascade: settings.scoring_cascade,
+        nlp: settings.nlp,
+        llm: settings.llm,
+        prompts: settings.prompts,
+        scores: sample.cascadeScores,
+      }),
+    [settings],
+  );
   if (!cost || !Number.isFinite(Number(pages))) return null;
   return crawlEstimate(cost, Number(pages));
 }
