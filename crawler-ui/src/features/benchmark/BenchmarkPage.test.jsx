@@ -11,6 +11,7 @@ const EMPTY_PROTOCOL = {
   amendments: [],
 };
 let overviewProtocol = null;
+let auditLabels = {};
 
 vi.mock("./api", () => ({
   fetchBenchmarkOverview: () =>
@@ -27,8 +28,11 @@ vi.mock("./api", () => ({
       audit: null,
       runs: 3,
     }),
-  fetchAudit: () =>
-    Promise.resolve({ items: [{ id: "1", title: "Page one", excerpt: "x", human_label: null }], done: 0 }),
+  fetchAudit: (annotator) =>
+    Promise.resolve({
+      items: [{ id: "1", title: "Page one", excerpt: "x", human_label: auditLabels[annotator] ?? null }],
+      done: 0,
+    }),
   putAuditLabel: vi.fn(() => Promise.resolve({})),
   fetchAuditScore: () => Promise.reject(new Error("no annotated items yet")),
   fetchBenchmarkRuns: () => Promise.resolve([]),
@@ -42,6 +46,7 @@ vi.mock("./api", () => ({
 describe("BenchmarkPage", () => {
   afterEach(() => {
     overviewProtocol = null;
+    auditLabels = {};
   });
 
   it("says there is no study protocol yet instead of showing empty headings", async () => {
@@ -79,6 +84,17 @@ describe("BenchmarkPage", () => {
     await waitFor(() => expect(putAuditLabel).toHaveBeenLastCalledWith("1", 2, "1"));
     fireEvent.keyDown(radio, { key: "Backspace" });
     await waitFor(() => expect(putAuditLabel).toHaveBeenLastCalledWith("1", null, "1"));
+  });
+
+  it("never shows one annotator's answers to the other", async () => {
+    auditLabels = { 1: 2 };
+    render(<BenchmarkPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
+    expect(await screen.findByText("1 of 1 answered")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Annotator 2" }));
+    expect(screen.queryByText("1 of 1 answered")).toBeNull();
+    expect(await screen.findByText("0 of 1 answered")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Label 2" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("starts a run with the repeats typed into the number box", async () => {

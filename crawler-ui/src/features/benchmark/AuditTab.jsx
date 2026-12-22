@@ -79,7 +79,6 @@ function Score({ annotator, refreshKey }) {
 
 export default function AuditTab() {
   const [annotator, setAnnotator] = useState("1");
-  const state = useLoad(() => fetchAudit(annotator), [annotator]);
   return (
     <>
       <p style={{ fontSize: 14, color: text.secondary, maxWidth: "62ch" }}>
@@ -98,10 +97,16 @@ export default function AuditTab() {
         ]}
       />
       <TabPanel tabsId="annot" value={annotator}>
-        <Loading state={state}>{(d) => <Annotator key={annotator} data={d} annotator={annotator} />}</Loading>
+        <AnnotatorItems key={annotator} annotator={annotator} />
       </TabPanel>
     </>
   );
+}
+
+// Mounted once per annotator, so the items shown are never the ones loaded for the other: the audit is blind.
+function AnnotatorItems({ annotator }) {
+  const state = useLoad(() => fetchAudit(annotator), [annotator]);
+  return <Loading state={state}>{(d) => <Annotator data={d} annotator={annotator} />}</Loading>;
 }
 
 function Annotator({ data, annotator }) {
