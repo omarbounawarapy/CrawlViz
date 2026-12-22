@@ -1,12 +1,32 @@
 """Builds the traced HTTP client and LLM handler a real crawl scores with."""
 
+from pathlib import Path
+
 from crawlviz.config.runtime_config import RuntimeConfig
-from crawlviz.llm import KeyManager, LlmHandler, TracedLlmHandler
+from crawlviz.events import StatusReporter
+from crawlviz.llm import (
+    LLM_CALLS_FILE_NAME,
+    CallBudget,
+    KeyManager,
+    LlmCallLog,
+    LlmCallRecorder,
+    LlmHandler,
+    LlmStatusTracker,
+    TracedLlmHandler,
+)
 from crawlviz.shared import NetworkClient, TracedNetworkClient, TraceEmitter
 
 
+def build_call_log(run_dir: Path, budget: CallBudget, reporter: StatusReporter) -> LlmCallLog:
+    """Records a crawl's LLM calls beside its event log and reports them to its status board."""
+    recorder = LlmCallRecorder(
+        run_dir / LLM_CALLS_FILE_NAME, budget_calls=budget.limit, budget=budget
+    )
+    return LlmCallLog(recorder, LlmStatusTracker(reporter, budget=budget))
+
+
 def build_traced_llm(
-    config: RuntimeConfig, key_manager: KeyManager, tracer: TraceEmitter
+    config: RuntimeConfig, key_manager: KeyManager, tracer: TraceEmitter, call_log: LlmCallLog
 ) -> tuple[TracedNetworkClient, TracedLlmHandler]:
     """The LLM client stack: every request and response also emits a trace event."""
     fetch = config.fetch
@@ -25,6 +45,7 @@ def build_traced_llm(
             max_tokens=config.llm.max_tokens,
             temperature=config.llm.temperature,
             endpoints=config.providers.endpoints,
+            call_log=call_log,
         ),
         tracer,
     )

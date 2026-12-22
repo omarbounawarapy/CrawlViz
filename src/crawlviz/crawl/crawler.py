@@ -15,6 +15,7 @@ import logging
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from crawlviz.config import BASE_DIR, RuntimePaths, default_runtime_paths
@@ -23,7 +24,7 @@ from crawlviz.config.template_names import template_stem
 from crawlviz.crawl.boot_strapper import BootStrapper
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.crawl.live_settings import LiveSettingsApplier
-from crawlviz.crawl.llm_clients import build_traced_llm
+from crawlviz.crawl.llm_clients import build_call_log, build_traced_llm
 from crawlviz.crawl.stages import (
     STAGES,
     StageInputs,
@@ -110,6 +111,8 @@ class Crawler:
         # Built lazily in _setup_traceability so constructing a Crawler
         # does not need keys.json.
         self.key_manager = key_manager
+        # One budget per crawl: every scoring worker draws from the same counter.
+        self.call_budget = CallBudget(self.config.llm.max_calls_per_crawl)
         # Replace the LLM provider and the HTTP client, for offline runs
         # (see the offline package). Without them the crawl needs keys and network.
         self.llm = llm
@@ -283,7 +286,10 @@ class Crawler:
                 cooldown=self.config.llm.key_cooldown_seconds,
                 keys_file=self.paths.keys_file,
             )
-        traced_network, traced_llm = build_traced_llm(self.config, self.key_manager, tracer)
+        call_log = build_call_log(self._run_dir, self.call_budget, self.status_reporter)
+        traced_network, traced_llm = build_traced_llm(
+            self.config, self.key_manager, tracer, call_log
+        )
         return tracer, traced_network, traced_llm
 
     async def _build_nlp_subsystem(
@@ -343,8 +349,6 @@ class Crawler:
     ) -> dict:
         """Build every stage from the registry in src/crawlviz/crawl/stages.py, keyed by
         stage, and keep them for `queue_depths` and `apply_live`."""
-        # One budget per crawl: every scoring worker draws from the same counter.
-        self.call_budget = CallBudget(self.config.llm.max_calls_per_crawl)
         self._pipelines = build_stages(
             StageInputs(
                 broker=self.event_broker,
@@ -377,10 +381,15 @@ class Crawler:
             ui_port=self.ui_port,
             event_broker=self.event_broker,
             priority_strategy=priority_strategy_name(self.blueprint, self.config),
-            record=RunRecord(self.paths.export_dir / self.crawl_id, self._run_manifest()),
+            record=RunRecord(self._run_dir, self._run_manifest()),
         )
         self._telemetry = layer.telemetry
         return layer.gateway
+
+    @property
+    def _run_dir(self) -> Path:
+        """Where this crawl's event log, manifest and LLM call records are written."""
+        return self.paths.export_dir / self.crawl_id
 
     def _run_manifest(self) -> dict[str, Any]:
         return RunManifestWriter(

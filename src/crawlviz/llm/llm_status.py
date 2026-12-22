@@ -164,6 +164,11 @@ class LlmStatusTracker:
         reason = RATE_LIMITED if http_status == TOO_MANY_REQUESTS else PROVIDER_ERROR
         self._report(LlmState("waiting", reason), retry_at=self._clock() + delay_seconds)
 
+    def call_not_sent(self) -> None:
+        """A started call was cancelled before anything was sent: nothing to count."""
+        self._in_flight = max(0, self._in_flight - 1)
+        self.refresh()
+
     def call_finished(
         self, record: LlmCallRecord, totals: LlmCallTotals, http_status: int | None = None
     ) -> None:

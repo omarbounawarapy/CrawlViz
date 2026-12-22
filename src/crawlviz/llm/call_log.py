@@ -20,6 +20,7 @@ import aiohttp
 from crawlviz.shared import get_trace
 
 from .call_recorder import LlmCallRecorder
+from .llm_status import LlmStatusTracker
 from .prompt_registry import hash_messages
 from .types import (
     CallOutcome,
@@ -99,9 +100,25 @@ class LlmCallLog:
 
     Attributes:
         recorder: Prices, counts and stores each record.
+        status: Told when a call starts, waits to retry and ends, so the crawl's status
+            board follows the LLM; None reports nothing.
     """
 
     recorder: LlmCallRecorder
+    status: LlmStatusTracker | None = None
+
+    def call_started(self, request: LlmRequest) -> None:
+        if self.status is not None:
+            self.status.call_started(request.provider, request.model)
+
+    def call_retrying(self, http_status: int, delay_seconds: float) -> None:
+        if self.status is not None:
+            self.status.call_retrying(http_status, delay_seconds)
+
+    def call_not_sent(self) -> None:
+        """A started call was cancelled before its first attempt; it leaves no record."""
+        if self.status is not None:
+            self.status.call_not_sent()
 
     async def call_answered(
         self,
@@ -122,11 +139,20 @@ class LlmCallLog:
         record = LlmCallRecord.from_response(
             request, response, started_at=timing.started_at, outcome=outcome
         )
-        return await self.recorder.record(record)
+        return await self._store(record)
 
     async def call_failed(
         self, request: LlmRequest, error: LlmCallError, started_at: datetime
     ) -> LlmCallRecord:
         """Record a call that got no usable answer; returns the record as stored."""
         record = LlmCallRecord.from_error(request, error, started_at=started_at)
-        return await self.recorder.record(record)
+        return await self._store(record, error.status)
+
+    async def _store(self, record: LlmCallRecord, http_status: int | None = None) -> LlmCallRecord:
+        """Record the ended call. The board hears of it even when the file cannot be
+        written, since the totals count it all the same."""
+        try:
+            return await self.recorder.record(record)
+        finally:
+            if self.status is not None:
+                self.status.call_finished(record, self.recorder.totals, http_status)

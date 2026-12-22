@@ -317,6 +317,7 @@ class LlmHandler:
         returned, and a failed call raises its own error with a note."""
         request = legacy_request(context, temperature=self.temperature, max_tokens=self.max_tokens)
         started_at = datetime.now(UTC)
+        call_log.call_started(request)
         try:
             result = await self._exchange(context, llm_type, translator_cls, call)
         except asyncio.CancelledError:
@@ -333,6 +334,8 @@ class LlmHandler:
                     logger.warning(
                         "%s: the cancelled call's record could not be written", call.name
                     )
+            else:
+                call_log.call_not_sent()
             raise
         except Exception as error:
             failure = call_error(error, call.name, call.timing(started_at))
@@ -388,6 +391,8 @@ class LlmHandler:
                 if delay is None:
                     raise
                 retries += 1
+                if self.call_log is not None:
+                    self.call_log.call_retrying(e.status, delay)
                 await self.retry_policy.sleep(delay)
         usage = getattr(translator_cls, "translate_usage", None)
         if usage is not None:
