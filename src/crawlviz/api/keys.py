@@ -3,7 +3,7 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from crawlviz.api import current_crawl
 from crawlviz.api.config_support import get_paths
@@ -25,9 +25,14 @@ def _reload_running_keys() -> None:
         manager.reload()
 
 
+# The longest provider id is "openrouter"; real API keys are well under 200 characters.
+MAX_PROVIDER_NAME_LENGTH = 32
+MAX_API_KEY_LENGTH = 4096
+
+
 class KeyBody(BaseModel):
-    provider: str
-    key: str
+    provider: str = Field(max_length=MAX_PROVIDER_NAME_LENGTH)
+    key: str = Field(max_length=MAX_API_KEY_LENGTH)
 
 
 @router.get("/keys")

@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from crawlviz.api import config_support
+from crawlviz.api.keys import MAX_API_KEY_LENGTH, MAX_PROVIDER_NAME_LENGTH
 from crawlviz.api.session_token import get_session_token
 from crawlviz.app import app
 from crawlviz.config import RuntimePaths
@@ -61,6 +62,33 @@ def test_a_rejected_key_body_is_not_echoed_back(
     assert FAKE_SECRET not in reply.text
     for problem in reply.json()["detail"]["errors"]:
         assert set(problem) == {"path", "message"}
+
+
+def test_a_key_longer_than_the_cap_is_refused_and_not_echoed(
+    client: TestClient, headers: dict[str, str], paths: RuntimePaths
+) -> None:
+    oversized = "k" * (MAX_API_KEY_LENGTH + 1)
+    reply = client.post("/keys", json={"provider": "groq", "key": oversized}, headers=headers)
+    assert reply.status_code == 422
+    assert oversized not in reply.text
+    assert not paths.keys_file.exists()
+
+
+def test_a_key_at_the_cap_is_accepted(
+    client: TestClient, headers: dict[str, str], paths: RuntimePaths
+) -> None:
+    longest = "k" * MAX_API_KEY_LENGTH
+    reply = client.post("/keys", json={"provider": "groq", "key": longest}, headers=headers)
+    assert reply.status_code == 200
+
+
+def test_a_provider_name_longer_than_the_cap_is_refused(
+    client: TestClient, headers: dict[str, str], paths: RuntimePaths
+) -> None:
+    provider = "p" * (MAX_PROVIDER_NAME_LENGTH + 1)
+    reply = client.post("/keys", json={"provider": provider, "key": FAKE_SECRET}, headers=headers)
+    assert reply.status_code == 422
+    assert reply.json()["detail"]["errors"][0]["path"] == "body.provider"
 
 
 def test_a_validation_reply_keeps_where_and_why(
