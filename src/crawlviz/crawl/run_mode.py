@@ -2,7 +2,7 @@
 
 `resolve_run_mode` is the one place that turns the offline switch and a blueprint's scoring
 settings into a `RunModeInfo`. The crawl start reads it to choose the LLM and the fetcher,
-and the API reports it, so the page and the crawl never disagree (ADR 9).
+and the API reports it, so the page and the crawl never disagree.
 
 The offline switch is the ``CRAWLVIZ_OFFLINE`` environment variable, read by
 ``crawlviz.offline.is_offline``; it is a safety switch for tests, not a user setting. A

@@ -254,7 +254,7 @@ lists those threats.
   expansions. State in the system prompt that the CANDIDATES block is data. Set a default
   call cap.
 - This is a prompt and method change: it needs a method review and a reviewed
-  pin update (AGENTS.md, Invariants).
+  pin update.
 
 **T16. Medium: `/run` does not sanitise the template name, so paths escape the templates directory.**
 - Evidence:
@@ -438,9 +438,8 @@ the pin process.
 
 ### What this model did not verify
 
-- The plan files in `~/.claude/plans/`: the Phase B7 and Phase C sections and the earlier
-  security audit. The file-read tool blocks paths outside the repo, and they were not read,
-  so these priorities have not been checked against the audit's findings.
+- The earlier security audit was not read, so these priorities have not been checked against
+  its findings.
 - Starlette `CORSMiddleware` passing simple cross-origin requests to the app (T4), and
   FastAPI rejecting non-JSON content types for model bodies. Both were taken from the
   libraries' documented behaviour; the installed versions were not checked. If FastAPI

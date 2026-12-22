@@ -2,8 +2,8 @@
 
 Each format reads with ``load_*`` (any older version is migrated, a newer one refused) and
 writes with ``dump_*`` (the current version is stamped). Version 0 is the unversioned
-format written before ADR 5; version 1 is the same content with ``schema_version`` added.
-Version 2 of a format that holds settings names the ``pipelines`` sections by the ADR 6
+format written before versioning; version 1 is the same content with ``schema_version`` added.
+Version 2 of a format that holds settings names the ``pipelines`` sections by the one-key
 stage keys (``fetch`` where version 1 had ``requests``).
 
 | Format | File | Version key kept after loading |

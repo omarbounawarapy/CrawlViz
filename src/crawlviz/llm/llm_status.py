@@ -1,9 +1,9 @@
-"""The LLM subsystem's entry on the crawl's status board (ADR 8).
+"""The LLM subsystem's entry on the crawl's status board.
 
 ``llm_facts`` and ``llm_state`` are pure: the facts come from the call totals and the call
 budget, the state from how the last calls ended. ``LlmStatusTracker`` keeps what they need
 between calls (calls in flight, failures in a row, the last provider and model) and reports
-through a ``StatusReporter``, so the LLM layer never imports the board (ADR 4).
+through a ``StatusReporter``, so the LLM layer never imports the board.
 
 States, first match wins:
 

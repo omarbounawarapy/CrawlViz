@@ -3,7 +3,7 @@
 Scores are kept raw where they are computed and sent: the NLP relevance and the link
 priority run from 0 to 1, the LLM score from 0 to 100. People see them side by side, so
 the API serves this table (``GET /api/v2/ui-config``), the UI multiplies by it, and exports
-apply `to_display` in Python. Nothing else converts a score for display (ADR 12).
+apply `to_display` in Python. Nothing else converts a score for display.
 """
 
 from typing import Final, Literal

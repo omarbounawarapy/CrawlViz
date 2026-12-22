@@ -2,7 +2,7 @@
 
 ``code`` comes from `crawlviz.shared.ErrorCode` and the UI turns it into words. ``message``
 is plain English for the CLI and the logs. ``params`` are the values the UI's sentence
-needs, and ``field`` the settings path a validation error is about (ADR 12).
+needs, and ``field`` the settings path a validation error is about.
 """
 
 from pydantic import BaseModel, Field

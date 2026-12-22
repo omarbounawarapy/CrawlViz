@@ -3,7 +3,6 @@
 The LLM describes the topic ("expansions"); each description is embedded as
 a seed vector, and the topic itself is added as the target vector. This runs
 once per blueprint: later runs load the stored space (``NLPService.start``).
-See docs/adr/0003-nlp-service-split.md.
 """
 
 import hashlib

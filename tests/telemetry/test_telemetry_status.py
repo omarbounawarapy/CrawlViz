@@ -1,4 +1,4 @@
-"""The bridge sends SUBSYSTEM_STATUS when an entry on the status board changes (ADR 8)."""
+"""The bridge sends SUBSYSTEM_STATUS when an entry on the status board changes."""
 
 import asyncio
 from typing import Any

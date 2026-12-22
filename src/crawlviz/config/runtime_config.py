@@ -1,6 +1,6 @@
 """RuntimeConfig: every setting a crawl runs with, validated, with the hints the UI renders.
 
-Each domain defines its own section in `crawlviz/<domain>/settings.py` (ADR 7); this module
+Each domain defines its own section in `crawlviz/<domain>/settings.py`; this module
 composes them, keeps the sections no lower domain owns (scoring cascade, pipelines, run)
 and the cross-section rules. `Crawler` takes a RuntimeConfig, so a run carries its own
 overrides, and `GET /config/schema` serves its JSON schema to the settings page.

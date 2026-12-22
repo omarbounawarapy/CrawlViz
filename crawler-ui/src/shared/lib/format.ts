@@ -3,7 +3,7 @@
  *
  * Numbers follow the browser's locale ("1,234" in English, "1 234" in French) through `Intl`,
  * with one formatter cached per locale and shape. The copy is English. Nothing outside this
- * file calls `Intl`, `toFixed` or `toLocaleString` (ADR 11). A missing value is shown as an
+ * file calls `Intl`, `toFixed` or `toLocaleString`. A missing value is shown as an
  * em dash, `MISSING`.
  */
 

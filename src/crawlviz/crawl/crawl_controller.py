@@ -9,7 +9,7 @@ when a stage is stuck mid-request, and the crawl's own cleanup (``crawler.py``) 
 How the last crawl ended (finished, stopped or failed, with a plain-words message for a
 failure) is kept until the next one starts, with its id and final status board. The
 controller never imports the web layer: the API routes parse a request, call it and map
-the result (ADR 12).
+the result.
 """
 
 import asyncio

@@ -1,7 +1,7 @@
 # Requirements
 
-Every feature change traces to a requirement here (UX-3); a feature with no requirement and
-no ADR is not built (CODE-3). Omar approves the priorities.
+Every feature change traces to a requirement here (UX-3); a feature with no requirement
+is not built (CODE-3). Omar approves the priorities.
 
 Sources: the heuristic review in `docs/usability-log.md` (entry 0, findings `H-…`), the
 task journeys in `docs/ux/tasks.md` (tasks `T1` to `T8`), the config persona findings
@@ -102,7 +102,7 @@ backend, Phase G results) do not lower a rank; they are noted per requirement.
   5. The strip reads the same data as `/status` and the `SUBSYSTEM_STATUS` message, and
      the polling duplicate is removed.
 - **Source:** observability audit (health strip, `SUBSYSTEM_STATUS`); H-09, H-11.
-- **Depends on:** E3 (`SUBSYSTEM_STATUS`, gateway starts before the NLP build), ADR 8.
+- **Depends on:** E3 (`SUBSYSTEM_STATUS`, gateway starts before the NLP build).
 
 ### R-STATE-TRUTH: what the UI says matches the crawl (rank 3, P1)
 
@@ -209,7 +209,7 @@ backend, Phase G results) do not lower a rank; they are noted per requirement.
      reason.
   4. Runs recorded offline are marked as such in the Runs list and the export.
 - **Source:** observability audit; H-14, H-24.
-- **Depends on:** `/ui-config` or `/status` exposing the mode (E5, ADR 9).
+- **Depends on:** `/ui-config` or `/status` exposing the mode (E5).
 
 ### R-LOCAL-LLM: local model (rank 10, P2)
 
@@ -366,11 +366,11 @@ backend, Phase G results) do not lower a rank; they are noted per requirement.
 - **Story:** As a developer or researcher scripting crawls, I want `crawlviz run`, `status`,
   `runs` and `export`, so that I can run and collect crawls without the browser.
 - **Acceptance criteria:**
-  1. The CLI calls the same service layer as the API (ADR 12); no logic of its own.
+  1. The CLI calls the same service layer as the API; no logic of its own.
   2. Every error says what happened and what to do; exit codes are documented.
   3. `crawlviz export <run> --format csv` writes the same file as R-EXPORT.
 - **Source:** AI-native audit (CLI).
-- **Depends on:** D2 console script, ADR 12 service layer.
+- **Depends on:** D2 console script, the shared service layer.
 
 ## Dropped
 
@@ -401,7 +401,7 @@ lists shrink accordingly.
 2. **Local LLM rank.** R-LOCAL-LLM is P2, rank 10, although T6 is fully blocked today. Move
    it into P1 if the Groq cap is what limits your studies.
 3. **MCP server and CLI.** Dropped and P3. Do you want CrawlViz to be driven by agents
-   (an MCP server), for example for the agent team's own testing? If so, it needs a task
+   (an MCP server)? If so, it needs a task
    added to the context of use first.
 4. **Score scale.** R-SCALE proposes 0 to 100 on screen everywhere. Is that the scale you
    want readers of the paper to see?

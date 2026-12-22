@@ -251,8 +251,7 @@ class Crawler:
     # =========================================================
     # COMPOSITION STEPS
     # =========================================================
-    # The stages themselves come from the registry in src/crawlviz/crawl/stages.py
-    # (docs/adr/0002-crawl-composition-root.md).
+    # The stages themselves come from the registry in src/crawlviz/crawl/stages.py.
 
     def _load_blueprint_config(self, blueprint: dict) -> None:
         """Unpack the parts of the blueprint the crawler itself reads; the

@@ -268,7 +268,7 @@ class Blueprint(BaseModel):
     @classmethod
     def _require_word_in_target_topic(cls, topic: str) -> str:
         # A topic with no word character embeds to an all-zero vector, and every link
-        # scored against it gets priority 0 (docs/research/phase-b-method-review.md).
+        # scored against it gets priority 0.
         if not _WORD_CHARACTER.search(topic):
             raise ValueError(
                 "the target topic has no letters or digits; enter the subject the crawl "

@@ -404,8 +404,7 @@ def require_topic(topic: str, allow_empty: bool = False) -> None:
     """Refuse a topic with no word character unless the caller allows it.
 
     Such a topic embeds to an all-zero vector, which makes ``novelty_injection``
-    NaN and gives every link priority 0 (docs/research/phase-c-method-fix-plan.md,
-    fix (g)), so the run would measure insertion order, not the method.
+    NaN and gives every link priority 0, so the run would measure insertion order, not the method.
     """
     if allow_empty or TOPIC_WORD.search(topic or ""):
         return
@@ -537,7 +536,7 @@ async def _run(
     monitor = HealthMonitor()
     pipelines += extra
 
-    # Each stage is subscribed to the events it names (docs/adr/0002), in this
+    # Each stage is subscribed to the events it names, in this
     # order: the stages, the extra components, the health monitor, then retry.
     for stage in (requests, processing, filtering, transformation, store, scoring, priority):
         broker.subscribe(stage, stage.event_types)

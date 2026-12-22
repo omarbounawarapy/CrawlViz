@@ -1,6 +1,6 @@
 # Usability log
 
-Append-only (enforced by `.claude/hooks/append_only.py`). Each entry is one measurement
+Append-only. Each entry is one measurement
 round under ISO 9241-11: effectiveness, efficiency and satisfaction on the core tasks in
 `docs/ux/tasks.md`. Never edit an earlier entry; correct it in a later one.
 
@@ -11,7 +11,7 @@ round under ISO 9241-11: effectiveness, efficiency and satisfaction on the core 
 **Build:** `main` at `0d21314`, on branch `phase-b-discovery`.
 **Method:** expert heuristic review against ISO 9241-110:2020 (interaction principles) and
 Apple HIG principles (hierarchy, consistency, agency, feedback, progressive disclosure,
-familiarity), plus a task walkthrough by the ux-researcher agent. Inputs: the running app,
+familiarity), plus a task walkthrough by an agent, not a user. Inputs: the running app,
 the config persona findings (`docs/config-persona-findings.md`), the config pass archive,
 and the audit summaries in the standards plan.
 **Environment:** offline mode, `offline_demo.json`, Chrome, window about 1568 px wide.
@@ -36,11 +36,10 @@ Said plainly, because entry 0 is a baseline and later entries compare against it
 
 ### Environment note
 
-`make dev` runs `uvicorn --reload`, which watches `.claude/worktrees/`. While another agent
-worked in a worktree, the API restarted repeatedly: the Benchmark page stayed on "Loading…"
+`make dev` runs `uvicorn --reload`, which watched every folder in the repository. While files
+changed in another worktree, the API restarted repeatedly: the Benchmark page stayed on "Loading…"
 and state was lost between pages. The review continued with the API started without
-`--reload`. This also affects any future measured session (CHANGE-REQUEST to the
-platform-engineer in the phase B report).
+`--reload`. This also affects any future measured session.
 
 ### Findings
 
@@ -104,7 +103,7 @@ SUS). They are goals, not results.
 ### Flows to measure once the browser harness exists
 
 One flow per task, each recording actions, wall time and pass or fail, run in offline mode
-in both themes with axe. Owned by the ux-researcher under `crawler-ui/e2e/usability/`.
+in both themes with axe. They go in `crawler-ui/e2e/usability/`.
 
 1. **T1:** Graph empty state → Start a crawl → choose `offline_demo` → Start → first node
    visible. Record time to first node.

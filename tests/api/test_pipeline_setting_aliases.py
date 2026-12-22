@@ -1,4 +1,4 @@
-"""`pipelines.<key>` settings under their pre-ADR 6 names are still read (ADR 6)."""
+"""`pipelines.<key>` settings under their old names are still read."""
 
 import json
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Reply of ``GET /api/v2/ui-config``: what the UI reads before any other call (ADR 9).
+"""Reply of ``GET /api/v2/ui-config``: what the UI reads before any other call.
 
 It carries no secrets: no keys, no session token and no file paths.
 """

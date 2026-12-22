@@ -2,7 +2,7 @@
 
 Each route parses the request, calls the crawl launcher or the crawl controller, and maps
 the result. Errors are `CrawlvizError` subclasses, which the app's error handler turns into
-the one error reply (ADR 12). Each ``operation_id`` is the name of the UI client function.
+the one error reply. Each ``operation_id`` is the name of the UI client function.
 """
 
 from http import HTTPStatus

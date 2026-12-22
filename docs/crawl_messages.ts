@@ -230,7 +230,7 @@ export interface NodeErrorMsg {
 }
 
 
-// ─── Subsystem status (ADR 8) ─────────────────────────────────────────────────
+// ─── Subsystem status ─────────────────────────────────────────────────────────
 //
 // Source of truth: src/crawlviz/contracts/subsystem_status.py and
 // status_messages.py. tests/contracts/test_wire_protocol.py fails when these

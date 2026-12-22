@@ -1,7 +1,7 @@
 """Records every LLM call: running totals for the crawl and `llm_calls.jsonl` lines.
 
 The totals feed the live cost figures (R-COST-LIVE); the file feeds the "Why"
-tab (R-WHY) through the runs API (ADR 12). The rendered prompt and the raw
+tab (R-WHY) through the runs API. The rendered prompt and the raw
 reply hold page text, so they are written only when `store_text` is set.
 """
 

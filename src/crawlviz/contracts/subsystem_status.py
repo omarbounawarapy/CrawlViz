@@ -1,4 +1,4 @@
-"""The state of each subsystem a crawl depends on, and how one report changes it (ADR 8).
+"""The state of each subsystem a crawl depends on, and how one report changes it.
 
 A status board holds one entry per subsystem. The subsystems are one fixed list: the
 members of ``SubsystemStatus``. Adding a subsystem is one entry model, with its reasons and
@@ -8,7 +8,7 @@ Each entry carries:
 
 * ``state``: ``off``, ``starting``, ``ready``, ``waiting`` or ``failed``.
 * ``reason``: a snake_case code from the subsystem's own closed list, never a sentence. The
-  UI turns ``llm`` / ``waiting`` / ``rate_limited`` into words (ADR 8, decision 6).
+  UI turns ``llm`` / ``waiting`` / ``rate_limited`` into words.
   ``waiting`` and ``failed`` always name a reason, so the UI can say what happened.
 * ``since``: when the subsystem entered this state and reason (unix seconds).
 * ``retry_at``: when a ``waiting`` subsystem tries again (unix seconds), if it knows.

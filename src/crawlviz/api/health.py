@@ -8,7 +8,7 @@
   It reads and never writes, so probing it leaves no files behind.
 
 Both routes sit behind the session token and the Host and Origin checks like every other
-route; there is no reason to leave them open (docs/adr/0008-subsystem-status.md).
+route; there is no reason to leave them open.
 """
 
 import os

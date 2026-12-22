@@ -1,4 +1,4 @@
-"""Passes the status board's changes on, at most once per window for each subsystem (ADR 8).
+"""Passes the status board's changes on, at most once per window for each subsystem.
 
 A subsystem such as the LLM client reports every call, which is far more often than a screen
 needs. ``StatusObserver`` sends the first change of a subsystem at once, then holds later

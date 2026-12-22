@@ -288,7 +288,7 @@ module = [
 ]
 ignore_errors = true
 
-# ADR 4: backend layers import downwards only, highest first; packages on one line are
+# Backend layers import downwards only, highest first; packages on one line are
 # independent of each other. The graph counts imports inside functions and under
 # TYPE_CHECKING, so neither hides a violation. `make lint` runs it.
 [tool.importlinter]

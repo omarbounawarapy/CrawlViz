@@ -1,4 +1,4 @@
-"""The `pipelines.<key>` settings sections move to the one-key names of ADR 6."""
+"""The `pipelines.<key>` settings sections move to their one-key names."""
 
 import json
 from pathlib import Path
@@ -15,7 +15,7 @@ from crawlviz.contracts.pipeline_settings import (
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
-# Sections whose key is already the ADR 6 key.
+# Sections whose key is already the current key.
 KEPT_KEYS = {"storage", "retry"}
 
 

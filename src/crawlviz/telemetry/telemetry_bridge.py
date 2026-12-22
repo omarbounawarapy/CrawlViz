@@ -136,7 +136,7 @@ class TelemetryBridge:
         }
 
     def watch_status(self, board: StatusBoard) -> None:
-        """Send SUBSYSTEM_STATUS to the UI whenever an entry on ``board`` changes (ADR 8).
+        """Send SUBSYSTEM_STATUS to the UI whenever an entry on ``board`` changes.
 
         Call it on the event loop the gateway runs on, once the gateway exists. Changes are
         coalesced per subsystem by ``StatusObserver``. ``put`` stops the watch when the

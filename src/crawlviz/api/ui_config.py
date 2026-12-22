@@ -1,4 +1,4 @@
-"""``GET /api/v2/ui-config``: what the UI needs before its first other call (ADR 9).
+"""``GET /api/v2/ui-config``: what the UI needs before its first other call.
 
 The package version, the wire protocol, the WebSocket URL the crawl stream is served on,
 how crawls run in this process, and the score display scale.

@@ -3,7 +3,7 @@
 Each entry names a stage, the ``pipelines.<name>`` setting its workers and
 queue come from, and how to build it. ``Crawler`` builds, subscribes and
 starts the stages in this order, so a new stage is one entry here plus its
-builder (docs/adr/0002-crawl-composition-root.md).
+builder.
 """
 
 import random

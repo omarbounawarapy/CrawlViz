@@ -1,7 +1,7 @@
 """Telemetry: what the crawl tells the UI and the logs.
 
 The telemetry bridge and its snapshot, the UI WebSocket gateway, the status board and what
-streams its changes (ADR 8), and the crawl and debug log sinks.
+streams its changes, and the crawl and debug log sinks.
 Other areas import from `crawlviz.telemetry`, never from a module inside it (ARCH-2).
 """
 

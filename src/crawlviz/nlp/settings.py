@@ -1,6 +1,6 @@
 """The `nlp` settings: the section models and the defaults this domain owns.
 
-`crawlviz.config` composes them into `RuntimeConfig` (ADR 7).
+`crawlviz.config` composes them into `RuntimeConfig`.
 """
 
 from crawlviz.nlp.composite_weights import default_composite_weights

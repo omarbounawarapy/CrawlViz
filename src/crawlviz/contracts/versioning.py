@@ -1,4 +1,4 @@
-"""One migration mechanism for every stored format and the wire (ADR 5).
+"""One migration mechanism for every stored format and the wire.
 
 A stored document is a plain JSON object with an integer version under one key
 (``schema_version`` for files, ``protocol`` for the wire). A document without that key is

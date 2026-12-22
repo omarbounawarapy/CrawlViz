@@ -1,8 +1,8 @@
-"""How a subsystem tells the crawl what state it is in (ADR 8).
+"""How a subsystem tells the crawl what state it is in.
 
 A producer (a stage, the LLM client, the NLP build) is given a ``StatusReporter`` and calls
 ``report`` when its state or facts change. It never imports ``crawlviz.telemetry``, which
-holds the board that records the reports, so the dependency points one way (ADR 4).
+holds the board that records the reports, so the dependency points one way.
 
 ``report`` is synchronous and only writes to memory: a producer may call it from a hot path
 or from a worker thread, and it must not change scheduling. ``NullStatusReporter`` discards

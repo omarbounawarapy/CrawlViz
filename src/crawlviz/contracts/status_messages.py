@@ -1,4 +1,4 @@
-"""The crawl's lifecycle state and the ``SUBSYSTEM_STATUS`` wire message (ADR 8).
+"""The crawl's lifecycle state and the ``SUBSYSTEM_STATUS`` wire message.
 
 ``CrawlState`` is the one list of lifecycle states. A crawl goes ``idle``, ``starting``,
 ``running``, ``stopping``, then ends ``stopped`` (by the user), ``finished`` (a limit was

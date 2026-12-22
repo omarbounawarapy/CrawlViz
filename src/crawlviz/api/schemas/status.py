@@ -1,8 +1,8 @@
 """Reply of ``GET /status``: the crawl's lifecycle, its status board and its LLM budget.
 
 The first five fields are the reply the Run page reads today, unchanged: ``llm_calls`` is
-``CallBudget.snapshot()`` (``tests/api/test_run_status.py`` pins it). The rest are added by
-ADR 8 and default to null until the crawl controller fills them, so a client that reads
+``CallBudget.snapshot()`` (``tests/api/test_run_status.py`` pins it). The rest
+default to null until the crawl controller fills them, so a client that reads
 only the first five keeps working.
 """
 
@@ -43,7 +43,7 @@ class CrawlStatusReply(_Reply):
 
     ``queues`` is keyed by the Pipelines setting name of each stage. ``board`` is null
     before the first crawl starts; after a crawl it keeps that crawl's last board until
-    the next one starts (ADR 8).
+    the next one starts.
     """
 
     running: bool

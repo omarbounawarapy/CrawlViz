@@ -1,6 +1,6 @@
-"""The `pipelines.<key>` settings sections under the one-key names of ADR 6.
+"""The `pipelines.<key>` settings sections under their one-key names.
 
-Each stage reads its workers and queue bound from ``pipelines.<key>``. Before ADR 6 those
+Each stage reads its workers and queue bound from ``pipelines.<key>``. Before the one-key names those
 keys were the old pipeline names (``requests``, ``processing``, ...); after it they are the
 stage keys (``fetch``, ``extract``, ...). ``rename_pipeline_settings`` is the migration
 step that moves a settings patch from the old names to the new ones. It is one source for
@@ -20,7 +20,7 @@ from .versioning import Document, StoredFormatError
 
 PIPELINES_SECTION: Final = "pipelines"
 
-# Old section key -> ADR 6 key. `storage` and `retry` already have their ADR 6 key.
+# Old section key -> current key. `storage` and `retry` already have their current key.
 PIPELINE_SETTING_RENAMES: Final[dict[str, str]] = {
     "processing": "extract",
     "requests": "fetch",
@@ -33,7 +33,7 @@ PIPELINE_SETTING_RENAMES: Final[dict[str, str]] = {
 
 
 def rename_pipeline_settings(patch: Document) -> Document:
-    """A copy of ``patch`` whose ``pipelines`` sections use the ADR 6 keys.
+    """A copy of ``patch`` whose ``pipelines`` sections use the current keys.
 
     A patch already on the new keys, or without a ``pipelines`` object, comes back equal.
     Raises ``StoredFormatError`` when one section appears under both its old and new key,

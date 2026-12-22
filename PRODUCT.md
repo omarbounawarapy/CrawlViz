@@ -90,10 +90,10 @@ Eight core tasks, detailed with journeys in `docs/ux/tasks.md`:
   model is downloaded once (`make model`) and then loaded offline.
 - **Offline mode:** `CRAWLVIZ_OFFLINE=1` swaps in a frozen site (`benchmark/data/isi.json`),
   a scripted LLM and hashing embeddings. The `offline_demo.json` blueprint runs a 40-page
-  crawl in about ten seconds. This is the environment for agents, CI and demos.
+  crawl in about ten seconds. This is the environment for CI and demos.
 - **Social and organisational:** a research project heading for a paper. Results must be
   reproducible, so settings, prompts and models are recorded per run, and method changes
-  need sign-off (AGENTS.md, How we work, item 8).
+  need sign-off.
 
 ### Constraints
 

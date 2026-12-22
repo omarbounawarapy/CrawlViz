@@ -2,7 +2,7 @@
 
 The status reply carries what the crawl controller knows today: the crawl's state, id,
 status board, LLM call budget and queues, and how the last crawl ended. The run mode,
-page counts, tokens and cost that ADR 12 lists join it as their sources are wired.
+page counts, tokens and cost join it as their sources are wired.
 """
 
 from typing import Any

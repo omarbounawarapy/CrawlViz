@@ -1,5 +1,5 @@
-"""Versioned contracts: stored formats, wire messages and their migrations (ADR 5), and the
-subsystem status board (ADR 8)."""
+"""Versioned contracts: stored formats, wire messages and their migrations, and the
+subsystem status board."""
 
 from .pipeline_settings import (
     PIPELINE_SETTING_RENAMES,

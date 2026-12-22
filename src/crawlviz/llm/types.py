@@ -2,7 +2,7 @@
 
 `LlmClient` is what callers depend on; provider adapters, the cache and the
 offline doubles implement it. `LlmCallRecord` is one line of `llm_calls.jsonl`
-in the run folder (ADR 12), a stored format with a `schema_version` (ADR 5).
+in the run folder, a stored format with a `schema_version`.
 """
 
 from datetime import datetime

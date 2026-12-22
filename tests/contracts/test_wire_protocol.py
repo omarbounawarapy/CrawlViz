@@ -26,7 +26,7 @@ _TYPE_ALIAS = re.compile(r"^export type (\w+) =(.*?);", re.MULTILINE | re.DOTALL
 _FIELD = re.compile(r"^\s*(\w+)\??:\s*([^;]+);", re.MULTILINE)
 _STRING_LITERAL = re.compile(r'"([^"]+)"')
 
-# Declared with their pydantic model before the bridge sends them (ADR 8). An entry is
+# Declared with their pydantic model before the bridge sends them. An entry is
 # removed in the commit that makes the bridge emit the type; the test below fails until then.
 DECLARED_AHEAD_OF_EMITTER: set[str] = set()
 

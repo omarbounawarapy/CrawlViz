@@ -1,6 +1,6 @@
 """Settings models: the base every section extends and the field helper with UI hints.
 
-Each domain defines its settings section with these (ADR 7); `crawlviz.config` composes
+Each domain defines its settings section with these; `crawlviz.config` composes
 the sections into `RuntimeConfig`.
 """
 

@@ -61,7 +61,7 @@ def _refused_document(
 
 
 def with_current_names(patch: dict) -> dict:
-    """``patch`` with its ``pipelines`` sections under the ADR 6 keys.
+    """``patch`` with its ``pipelines`` sections under their current keys.
 
     A patch from an older client, preset or file names the stages ``requests``, ``scoring``
     and so on. Merged onto the defaults as written it would sit beside the new key, so it

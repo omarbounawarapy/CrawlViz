@@ -9,7 +9,7 @@ process it, but nothing subscribed PrioritizeStage to receive it, so every
 link the cascade was confident enough to trust without an LLM call was
 silently dropped from the crawl instead of being fast-tracked into it. Each
 consumer now names its events in ``event_types`` and is subscribed to exactly
-those (docs/adr/0002-crawl-composition-root.md).
+those.
 
 This suite builds a real Crawler, drives it through the same construction
 path src/crawlviz/crawl/crawler.py.start() uses, and asserts directly against the live

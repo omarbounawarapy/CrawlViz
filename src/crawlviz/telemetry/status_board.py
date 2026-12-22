@@ -1,4 +1,4 @@
-"""The status board of one crawl: what each subsystem reports, in one place (ADR 8).
+"""The status board of one crawl: what each subsystem reports, in one place.
 
 ``StatusBoard`` satisfies ``crawlviz.events.StatusReporter`` by shape, so a producer is
 given the board without importing this package. A report is validated and applied under a

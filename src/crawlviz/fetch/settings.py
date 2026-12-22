@@ -1,6 +1,6 @@
 """The fetch settings: the fetch and retry sections and the defaults the fetch stage owns.
 
-`crawlviz.config` composes the sections into `RuntimeConfig` (ADR 7).
+`crawlviz.config` composes the sections into `RuntimeConfig`.
 """
 
 from pydantic import field_validator, model_validator

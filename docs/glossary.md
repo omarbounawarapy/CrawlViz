@@ -29,8 +29,8 @@ explains, and this file does not define, live in `src/crawlviz/config/settings_g
 | run override | `overrides` | A settings value changed for one crawl only, at start, without changing the stored settings. | |
 
 "Template" is no longer a separate idea: every saved crawl description is a blueprint. The
-`templates/` folder and the `/templates` routes keep their names until the API v2 move
-(ADR 12); the UI says "blueprint" everywhere.
+`templates/` folder and the `/templates` routes keep their names until the API v2
+move; the UI says "blueprint" everywhere.
 
 "Seed" on its own is ambiguous and is never shown to a user. Say "seed page" for where the
 crawl starts and "random seed" for the number.
@@ -69,7 +69,7 @@ crawl starts and "random seed" for the number.
 
 ### Score scale
 
-Scores are stored as each source produces them and shown on one scale (R-SCALE, ADR 12):
+Scores are stored as each source produces them and shown on one scale (R-SCALE):
 
 | Score | Stored as | Shown as |
 |---|---|---|
@@ -80,7 +80,7 @@ Scores are stored as each source produces them and shown on one scale (R-SCALE, 
 Shown scores are whole numbers ("72"), formatted only by `formatScore` in
 `crawler-ui/src/shared/lib/format.ts`. Where a raw value matters, it is shown after the
 score as secondary text with its name ("cosine 0.61"). The conversion factors come from the
-backend (`score_scales` in `/ui-config`, ADR 9), so the UI never has its own copy of them.
+backend (`score_scales` in `/ui-config`), so the UI never has its own copy of them.
 
 ### NLP signals
 
@@ -105,7 +105,7 @@ as its `Term` explanation; the key appears only in exports and the API.
 
 ## Skip reasons
 
-Every link that was not followed has exactly one of these reasons (R-SKIP-REASON, ADR 12).
+Every link that was not followed has exactly one of these reasons (R-SKIP-REASON).
 The UI shows the **Say** text; the key is the wire and API value.
 
 | Say | Key | Meaning |
@@ -121,7 +121,7 @@ The UI shows the **Say** text; the key is the wire and API value.
 
 ## Pipeline parts
 
-The crawler is a set of parts that pass events to each other (ADR 6, NAME-5). Each part has
+The crawler is a set of parts that pass events to each other (NAME-5). Each part has
 one role:
 
 | Say | Suffix | Meaning | Examples |

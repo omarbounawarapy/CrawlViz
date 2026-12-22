@@ -3,7 +3,6 @@
 This is the cheap first stage of the scoring cascade: every discovered link
 passes through it. ``NLPService.score_links`` builds one ``ParentContext``
 per page and calls ``LinkFeatureScorer.score_link`` for each of its links.
-See docs/adr/0003-nlp-service-split.md.
 """
 
 import re
