@@ -40,7 +40,7 @@ make test-frontend                   # vitest
 
 pytest runs from the repo root with no `PYTHONPATH`. Markers are strict (`slow`, `pins`, `e2e`, `method_guard`), and a test that runs longer than 300 seconds fails.
 
-CI is currently disabled on GitHub because the project has a single maintainer. No checks run on pushes or pull requests, so run `make check` and `make audit` locally before merging. When enabled, CI runs the same checks on each PR, only for the side it touches.
+CI runs the same checks on each PR, only for the side it touches, and on every push to `main` for both sides. Run `make check` locally before merging.
 
 Do not run `make format` on files you did not change. The repo is not formatted with `ruff format` yet, and a formatting pass belongs in its own commit.
 
