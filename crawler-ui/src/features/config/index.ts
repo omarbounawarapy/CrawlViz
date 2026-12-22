@@ -6,7 +6,6 @@
  * stays here: it prices a crawl from the config feature's own cost model and sample
  * page, which `shared/` may not import.
  */
-export { default as ConfigPage } from "./ConfigPage";
 export { default as GlossaryScope } from "./GlossaryScope";
 export { default as SettingsEditor } from "./SettingsEditor";
 export { useCrawlCost } from "./crawlCost";

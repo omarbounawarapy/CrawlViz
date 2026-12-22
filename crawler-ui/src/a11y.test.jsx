@@ -195,12 +195,12 @@ import { SpiderLoader } from "./features/loading";
 import { GraphView } from "./features/graph";
 import { NodeInspector } from "./features/inspector";
 import { TimelinePage as TimelineDock } from "./features/timeline";
-import ConfigPage from "./features/config/ConfigPage";
+import ConfigPage from "./features/config/page";
 import HeaderPresets from "./features/config/HeaderPresets";
-import { RunPage } from "./features/run";
-import { BlueprintManager } from "./features/blueprints";
-import { DataExplorer } from "./features/data";
-import { BenchmarkPage } from "./features/benchmark";
+import RunPage from "./features/run/page";
+import BlueprintManager from "./features/blueprints/page";
+import DataExplorer from "./features/data/page";
+import BenchmarkPage from "./features/benchmark/page";
 import { NotFoundPage } from "./features/errors";
 import { INITIAL_STATE } from "./features/crawl-session";
 

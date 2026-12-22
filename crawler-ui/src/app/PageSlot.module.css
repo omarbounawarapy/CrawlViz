@@ -1,0 +1,7 @@
+.loading {
+  margin: 0;
+  padding: var(--space-lg);
+  color: var(--color-ink-2);
+  font-family: var(--type-annotation-family);
+  font-size: var(--type-annotation-size);
+}

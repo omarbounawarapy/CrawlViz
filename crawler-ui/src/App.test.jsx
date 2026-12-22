@@ -26,12 +26,21 @@ describe("App — smoke render", () => {
     cleanup();
   });
 
-  const pages = ["Run", "Blueprints", "Data", "Config", "Graph"];
-  for (const label of pages) {
-    it(`navigates to ${label} without throwing`, () => {
+  // The heading each page shows once its own download has arrived.
+  const pages = {
+    Run: "Run a crawl",
+    Blueprints: "Blueprints",
+    Data: "Extracted data",
+    Config: "Configuration",
+    Benchmark: "Benchmark",
+  };
+  for (const [label, heading] of Object.entries(pages)) {
+    it(`opens ${label} on demand, behind a loading note`, async () => {
       render(<App />);
       fireEvent.click(screen.getByRole("button", { name: label }));
       expect(screen.getByRole("button", { name: label }).getAttribute("aria-current")).toBe("page");
+      expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+      expect(screen.queryByText("Loading the page…")).toBeNull();
       cleanup();
     });
   }

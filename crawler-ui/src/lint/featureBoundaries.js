@@ -1,6 +1,7 @@
 // Feature boundaries as ESLint flat-config blocks (ARCH-2, ARCH-5).
 // A feature is a folder under `src/features/`. Other code reaches it only through
-// `features/<name>/index.ts`; `shared/` reaches neither a feature nor `app/`; a feature never
+// `features/<name>/index.ts`, or `features/<name>/page.ts` for a page the app loads on demand;
+// `shared/` reaches neither a feature nor `app/`; a feature never
 // reaches `app/`. `eslint.config.js` spreads `featureBoundaryConfigs` into its list, and
 // `featureBoundaries.test.js` runs these same blocks on small snippets.
 //

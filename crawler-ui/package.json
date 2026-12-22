@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.jsx"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

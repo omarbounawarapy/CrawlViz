@@ -13,18 +13,16 @@ import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
 import EmptyCanvas from "./app/EmptyCanvas";
+import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
+import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
 import { OverviewPage } from "./features/overview";
 import { GraphView } from "./features/graph";
 import { PipelineMonitor } from "./features/pipeline";
 import { TimelinePage as TimelineDock } from "./features/timeline";
-import { RunPage, stopCrawl } from "./features/run";
-import { BlueprintManager } from "./features/blueprints";
-import { DataExplorer } from "./features/data";
-import { ConfigPage } from "./features/config";
-import { BenchmarkPage } from "./features/benchmark";
+import { stopCrawl } from "./features/run";
 import { NotFoundPage } from "./features/errors";
 
 const theme = getTheme();
@@ -233,21 +231,23 @@ export default function App() {
         </div>
       )}
 
-      {activeSection === "run" && (
-        <RunPage onNavigate={navigateSection} state={state} metrics={metrics} onUserStopped={handleUserStopped} />
-      )}
-      {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
-      {activeSection === "data" && (
-        <DataExplorer
-          graphNodes={state.nodes}
-          onOpenNode={(node) => {
-            setSelectedNodeId(node.node_id);
-            navigate("/graph");
-          }}
-        />
-      )}
-      {activeSection === "config" && <ConfigPage />}
-      {activeSection === "benchmark" && <BenchmarkPage />}
+      <PageSlot section={activeSection}>
+        {activeSection === "run" && (
+          <RunPage onNavigate={navigateSection} state={state} metrics={metrics} onUserStopped={handleUserStopped} />
+        )}
+        {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
+        {activeSection === "data" && (
+          <DataExplorer
+            graphNodes={state.nodes}
+            onOpenNode={(node) => {
+              setSelectedNodeId(node.node_id);
+              navigate("/graph");
+            }}
+          />
+        )}
+        {activeSection === "config" && <ConfigPage />}
+        {activeSection === "benchmark" && <BenchmarkPage />}
+      </PageSlot>
       {notFound && <NotFoundPage route={route} onNavigate={navigateSection} />}
     </Shell>
   );
