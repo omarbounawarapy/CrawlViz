@@ -22,7 +22,9 @@ def build_call_log(run_dir: Path, budget: CallBudget, reporter: StatusReporter) 
     recorder = LlmCallRecorder(
         run_dir / LLM_CALLS_FILE_NAME, budget_calls=budget.limit, budget=budget
     )
-    return LlmCallLog(recorder, LlmStatusTracker(reporter, budget=budget))
+    status = LlmStatusTracker(reporter, budget=budget)
+    budget.on_refused = status.refresh
+    return LlmCallLog(recorder, status)
 
 
 def build_traced_llm(

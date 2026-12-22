@@ -140,6 +140,18 @@ async def test_the_last_call_under_the_cap_exhausts_the_budget(
     assert (live.entry().state, live.entry().reason) == ("waiting", "budget_exhausted")
 
 
+async def test_calls_refused_after_the_last_call_reach_the_board(
+    tmp_path: Path, key_manager: KeyManager
+) -> None:
+    live = LiveLlm(tmp_path, key_manager, ANSWER)
+    await live.call()
+
+    live.budget.take(CALL_CAP)
+
+    assert (live.entry().state, live.entry().reason) == ("waiting", "budget_exhausted")
+    assert live.entry().facts.calls_refused == 1
+
+
 async def test_a_cancelled_call_is_no_longer_in_flight(
     tmp_path: Path, key_manager: KeyManager
 ) -> None:

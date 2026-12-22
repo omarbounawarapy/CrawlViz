@@ -9,6 +9,7 @@ what they use. Scoring workers run on one event loop, so the counters need no lo
 """
 
 import logging
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,10 @@ class CallBudget:
         max_tokens: Input and output tokens the crawl may use; None for no cap.
         max_cost_usd: Estimated dollars the crawl may spend; None for no cap.
             Calls without a price add nothing to the estimate.
+
+    Attributes:
+        on_refused: Called after `take` refuses calls, so a status report need not wait
+            for the next call, which may never come. None calls nothing.
     """
 
     def __init__(
@@ -45,6 +50,7 @@ class CallBudget:
         self.tokens_used = 0
         self.cost_usd = 0.0
         self._warned = False
+        self.on_refused: Callable[[], None] | None = None
 
     def take(self, calls: int) -> int:
         """Reserve up to `calls` LLM calls; returns how many were granted."""
@@ -61,6 +67,8 @@ class CallBudget:
             logger.warning(
                 "LLM %s reached: remaining links are scored on NLP alone", self._reached_cap()
             )
+        if calls > granted and self.on_refused is not None:
+            self.on_refused()
         return granted
 
     def charge(self, input_tokens: int, output_tokens: int, cost_usd: float | None) -> None:
