@@ -6,7 +6,7 @@ export function topKMean(similarities, k) {
   return top.reduce((a, b) => a + b, 0) / top.length;
 }
 
-/** Link context as models/links_extractor.py builds it: cut at `limit` characters, then the anchor's sentence. */
+/** Link context as src/crawlviz/extract/links_extractor.py builds it: cut at `limit` characters, then the anchor's sentence. */
 export function linkContext(text, anchor, limit) {
   const cut = text.slice(0, limit);
   if (!cut || !anchor) return cut;

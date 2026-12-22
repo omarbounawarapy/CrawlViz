@@ -20,10 +20,10 @@ Sources:
 | Code | Example | Checked by |
 |---|---|---|
 | ARCH-1 | `crawler-ui/src/features/graph/hooks/useZoomBehavior.ts`, not `src/hooks/useZoomBehavior.js` | review; folder layout in ADR 1 |
-| ARCH-2 | `import { GraphView } from "../graph"`, not `"../graph/GraphView"` | ESLint `no-restricted-imports` (planned) |
-| ARCH-3 | `GraphView.jsx` (990 lines) becomes hooks, pure modules and small components | ESLint `max-lines` (planned); ruff C901 (complexity 10) and PLR0915 (50 statements) in `make lint` and CI; review |
+| ARCH-2 | `import { GraphView } from "../graph"`, not `"../graph/GraphView"` | ESLint `no-restricted-imports` (`crawler-ui/src/lint/featureBoundaries.js`) |
+| ARCH-3 | `GraphView.jsx` is a small component; the d3 plate, the keys and the derived view are modules beside it | ESLint `max-lines` (a warning); ruff C901 (complexity 10) and PLR0915 (50 statements) in `make lint` and CI; review |
 | ARCH-4 | `useBlueprints()` fetches; `BlueprintList` renders props | lint rule: no `api` imports under `components/` (planned) |
-| ARCH-5 | `core/boot_strapper.py` must not import `routes` | import-linter in CI (planned) |
+| ARCH-5 | `src/crawlviz/crawl/boot_strapper.py` must not import `crawlviz.api` | import-linter in CI |
 | ARCH-6 | A new priority strategy registers through an entry point and shows up in the schema and UI without editing `crawler.py` | review; registry tests |
 
 ## Code
@@ -51,7 +51,7 @@ Sources:
 | Code | Example | Checked by |
 |---|---|---|
 | PY-1 | `def score_links(self, links: list[Link]) -> list[ScoredLink]:` | `make lint` (ruff) and `make typecheck` (mypy `--strict`) in CI; modules on the mypy legacy list and files in the ruff baseline may only shrink, which `make check-baselines` enforces |
-| TS-1 | `interface GraphControlsProps { query: string; onQueryChange(next: string): void }` | `tsc --noEmit`, typescript-eslint strict (planned) |
+| TS-1 | `interface GraphControlsProps { query: string; onQueryChange(next: string): void }` | `tsc --noEmit`, typescript-eslint strict |
 
 ## Markup and styling
 
@@ -59,7 +59,7 @@ Sources:
 |---|---|---|
 | HTML-1 | Shell navigation is `<a href="#/run" aria-current="page">`, not a `<button>` | html-validate, axe, jsx-a11y |
 | CSS-1 | `color: var(--color-ink)`, not `color: "#0f1b2d"` | Stylelint colour rule; token build (planned) |
-| CSS-2 | `GraphControls.module.css` beside `GraphControls.tsx`; `margin-inline-start`, not `marginLeft` | Stylelint (planned), review |
+| CSS-2 | `GraphControls.module.css` beside `GraphControls.tsx`; `margin-inline-start`, not `marginLeft` | Stylelint, review |
 | CSS-3 | The graph canvas has a fixed `aspect-ratio`; the inspector panel uses `contain: layout paint` | Lighthouse CLS (planned) |
 
 ## Accessibility and performance

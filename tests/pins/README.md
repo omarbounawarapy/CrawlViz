@@ -27,7 +27,8 @@ requested (what follows races with the stop). See `golden_files.py` and
 ### The `crawler` pin
 
 `isi` and `synthetic` run `benchmark.runner`, which builds its own stages. The `crawler`
-pin runs `Crawler.start()` itself, so `core/crawler.py` and `core/stages.py` are covered.
+pin runs `Crawler.start()` itself, so
+`src/crawlviz/crawl/crawler.py` and `src/crawlviz/crawl/stages.py` are covered.
 It crawls the `offline_demo.json` blueprint with a budget of 5 pages, one fetch worker
 and one scoring worker, on the doubles of `CRAWLVIZ_OFFLINE=1` (`build_offline_session`).
 `Crawler` has no lockstep, but `FetchStage` holds the page budget, so a run fetches exactly
@@ -77,8 +78,8 @@ The tolerance cannot hide a change of fetch order:
   compared.
   A failure reads `order changed, priority: ...`.
 - A merge or a split can still reorder the queue. The strategy rounds a priority
-  to 6 places (`priority/strategy.py`, `_score`), and pages with equal priorities
-  leave the queue in the order they went in (`pipelines/frontier_queue.py`). The
+  to 6 places (`src/crawlviz/priority/strategy.py`, `_score`), and pages with equal priorities
+  leave the queue in the order they went in (`src/crawlviz/shared/frontier_queue.py`). The
   inversion guard does not look at this. `fetch_order.jsonl` does: it is compared
   exactly, so it fails whenever a merge or split changes which page is fetched
   next.

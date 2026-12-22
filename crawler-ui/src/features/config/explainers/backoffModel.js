@@ -1,5 +1,5 @@
 // The wait before each request. Mirrors the per-host pacer the worker loop
-// reserves a slot from (HostPacer in pipelines/host_pacer.py): per host,
+// reserves a slot from (HostPacer in src/crawlviz/fetch/host_pacer.py): per host,
 // wait = max(min_delay - latency, 0) + backoff (+ jitter); backoff grows on
 // 429, decays otherwise.
 
