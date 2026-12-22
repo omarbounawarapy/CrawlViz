@@ -19,6 +19,7 @@ export {
   type ColorToken,
   type ThemeName,
 } from "./tokens";
+export { THEME_CHOICES, activeColors, chooseTheme, getThemeChoice, watchTheme, type ThemeChoice } from "./themeChoice";
 export {
   MIN_CONTRAST_NON_TEXT,
   MIN_CONTRAST_TEXT,

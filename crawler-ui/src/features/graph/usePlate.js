@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { watchTheme } from "../../shared/theme";
 import { MAX_ANIMATED } from "./graphConstants";
 import { drawGhosts } from "./drawGhosts";
 import { drawPages } from "./drawPages";
@@ -51,7 +52,12 @@ export default function usePlate({
       onBackgroundClick,
     });
     plateRef.current = plate;
-    return () => plate.destroy();
+    // The pages follow the theme through CSS; the links are painted on a canvas, so repaint them.
+    const stopWatching = watchTheme(() => plate.redraw());
+    return () => {
+      stopWatching();
+      plate.destroy();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { vNodes, vEdges, liveCandidates, ghostCounts, neighborhood, maxPriority, searchLower } = view;

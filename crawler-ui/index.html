@@ -27,6 +27,14 @@
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
     /></noscript>
+    <!-- The saved theme, before the first paint. The key is the one in src/shared/theme/themeChoice.ts. -->
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("crawlviz-theme") || "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
     <!-- Paper from the first byte, so there is never a white flash while the app loads. -->
     <style>
       html,
@@ -45,6 +53,20 @@
           serif;
         letter-spacing: -0.01em;
         color: #33435a;
+      }
+      :root[data-theme="dark"] body {
+        background: #10161f;
+      }
+      :root[data-theme="dark"] .boot {
+        color: #c3ccd8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root[data-theme="system"] body {
+          background: #10161f;
+        }
+        :root[data-theme="system"] .boot {
+          color: #c3ccd8;
+        }
       }
     </style>
   </head>

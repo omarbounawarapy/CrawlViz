@@ -227,7 +227,7 @@ The same plate printed in reverse: blue-black ground, pale ink, hairline rules, 
 - Vermilion is lifted to `#f2694c` so the score figure keeps 4.5:1; plum is lifted to `#d98bbd` and its armed fill takes dark `on-plum` text.
 - The stage ramp runs the other way in lightness, because progress is contrast with the ground, not darkness: a found page is close to the ground, an expanded page is pale ink.
 
-The theme is chosen by `data-theme` on the root element: `light` (or no attribute), `dark`, or `system`, which follows `prefers-color-scheme`. With no attribute the app stays light, so a screen that is not migrated to tokens never shows half a night plate.
+The theme is chosen by `data-theme` on the root element: `light` (or no attribute), `dark`, or `system`, which follows `prefers-color-scheme`. The reader picks one in the header; the choice is kept in the browser and applied before the first paint. It is light until they choose.
 
 ### Tokens and contrast
 `crawler-ui/scripts/build-tokens.mjs` reads this front matter and writes `crawler-ui/src/shared/theme/tokens.css` (custom properties: `--color-*`, `--space-*`, `--radius-*`, `--size-*`, `--stroke-*`, `--type-<role>-*`, `--motion-*`, `--layer-*`) and `tokens.ts` (the same values for code that draws on a canvas or in SVG). Both files are generated: edit this file, then run the script. Spacing, sizes and type sizes are written in `rem` (16px base); radii and strokes stay in px.
@@ -335,7 +335,8 @@ A dashed circle sized by log of its page count, labelled "+N pages", paper fill 
 ## Known Gaps
 
 - Run, Config and Data are redesigned in the plate grammar on a shared page frame (`src/features/common/Page.jsx`): serif title, one-sentence lead, ruled rows, no cards. Data is a specimen list (serif title, URL, excerpt, field census, expandable fields, and the LLM score plus "Open in graph" when the page is in the current graph). Blueprints is a six-step editor (About, Sources, Relevance, Extraction, Limits, Review) on shared form components (`src/features/common/Form.jsx`). Page titles are 22px serif and section titles 17px. Plum on a destructive control appears only when it is armed.
-- The night plate exists as tokens and shared components only. Every feature still reads `theme/themes/plate.js` through inline styles, so the theme switch stays out of the shell until the features have moved to tokens, one per commit.
+- Features still read `theme/themes/plate.js` through inline styles. Its colours are the generated custom properties, so both themes work, but new code uses the tokens directly.
+- The landing page's workspace picture shows the light theme in both.
 - The three faces still load from Google Fonts in `index.html`; self-hosting them under `public/fonts/` is pending.
 - The bridge-node ring is deferred: the backend emits no bridge signal. The crawl-topic title in the top rule is deferred: app state carries no blueprint name.
 
