@@ -20,6 +20,7 @@ from .fetch_errors import (
     TooManyRedirectsError,
     UnsupportedContentTypeError,
 )
+from .file_lock import file_lock
 from .frontier_queue import FrontierQueue
 from .git_revision import get_git_revision
 from .hash_utils import hash_item
@@ -119,6 +120,7 @@ __all__ = [
     "describe_error",
     "document_text",
     "ensure_public_url",
+    "file_lock",
     "get_git_revision",
     "get_trace",
     "hash_item",

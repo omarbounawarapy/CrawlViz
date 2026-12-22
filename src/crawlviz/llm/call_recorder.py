@@ -8,13 +8,12 @@ reply hold page text, so they are written only when `store_text` is set.
 import asyncio
 import logging
 import os
-import threading
 from pathlib import Path
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from crawlviz.shared import redact_secrets
+from crawlviz.shared import file_lock, redact_secrets
 
 from .call_budget import CallBudget
 from .cost_table import CostTable
@@ -195,19 +194,9 @@ def _masked_then_cut(text: str | None, limit: int) -> str | None:
     return f"{masked[:limit]}[cut: {cut} more characters]"
 
 
-# One lock per call file, so recorders that share a file never interleave a line.
-_FILE_LOCKS: dict[Path, threading.Lock] = {}
-_FILE_LOCKS_GUARD = threading.Lock()
-
-
-def _file_lock(path: Path) -> threading.Lock:
-    with _FILE_LOCKS_GUARD:
-        return _FILE_LOCKS.setdefault(path.resolve(), threading.Lock())
-
-
 def _append_line(path: Path, line: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _file_lock(path):
+    with file_lock(path):  # recorders that share a file never interleave a line
         descriptor = os.open(path, APPEND_FLAGS, CALL_FILE_MODE)
         with os.fdopen(descriptor, "a", encoding="utf-8") as file:
             file.write(line)
