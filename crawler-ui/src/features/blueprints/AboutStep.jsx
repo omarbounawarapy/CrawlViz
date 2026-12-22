@@ -1,0 +1,56 @@
+import { Grid, SectionTitle, TextInput } from "../common";
+import { bpId, fieldWith } from "./formField";
+
+/** What the blueprint is called and what it looks for. */
+export default function AboutStep({ form, set, errorFor }) {
+  const field = fieldWith(errorFor);
+  return (
+    <section aria-labelledby="sec-basics">
+      <SectionTitle id="sec-basics">Basics</SectionTitle>
+      <Grid>
+        {field(
+          "Blueprint ID",
+          bpId("blueprint_id"),
+          (a, bad) => (
+            <TextInput
+              {...a}
+              invalid={bad}
+              value={form.blueprint_id}
+              placeholder="my_topic_crawl"
+              onChange={(e) => set({ blueprint_id: e.target.value })}
+            />
+          ),
+          { hint: "A short name for this blueprint." },
+        )}
+        {field(
+          "Run ID",
+          bpId("id"),
+          (a, bad) => (
+            <TextInput
+              {...a}
+              invalid={bad}
+              value={form.id}
+              placeholder="run_1"
+              onChange={(e) => set({ id: e.target.value })}
+            />
+          ),
+          { hint: "Labels the crawls it produces." },
+        )}
+      </Grid>
+      {field(
+        "Target topic",
+        bpId("target_topic"),
+        (a, bad) => (
+          <TextInput
+            {...a}
+            invalid={bad}
+            value={form.target_topic}
+            placeholder="e.g. Type 2 diabetes"
+            onChange={(e) => set({ target_topic: e.target.value })}
+          />
+        ),
+        { hint: "The crawler scores every link against this." },
+      )}
+    </section>
+  );
+}
