@@ -157,7 +157,7 @@ export default function App() {
       {onGraph && (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-            <div style={{ flex: 1, minWidth: 0, position: "relative" }}>
+            <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
               <p role="status" className="sr-only">
                 {selectedNode ? `Annotation shown for ${pathOf(selectedNode.url) || selectedNode.url}.` : ""}
