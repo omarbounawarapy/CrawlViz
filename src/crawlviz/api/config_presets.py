@@ -18,7 +18,7 @@ from crawlviz.contracts import (
     dump_presets_document,
     load_presets_document,
 )
-from crawlviz.shared import save_json
+from crawlviz.shared import atomic_open
 
 logger = logging.getLogger(__name__)
 
@@ -143,11 +143,21 @@ def goals() -> dict[str, dict[str, Any]]:
     }
 
 
+# Saved presets can hold a person's own settings, so only the owner reads the file.
+PRESETS_FILE_MODE = 0o600
+PRESETS_FILE_INDENT = 2
+
 _PRESET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}")
 
 
 def _presets_file() -> Path:
     return get_paths().settings_file.with_name("presets.json")
+
+
+def _write_presets(presets: dict[str, dict[str, Any]]) -> None:
+    with atomic_open(_presets_file(), file_mode=PRESETS_FILE_MODE) as handle:
+        document = dump_presets_document(presets)
+        json.dump(document, handle, indent=PRESETS_FILE_INDENT, sort_keys=True)
 
 
 def _unreadable_presets_error(reason: str) -> HTTPException:
@@ -203,7 +213,7 @@ def _clean_preset_endpoints(presets: dict[str, dict[str, Any]]) -> None:
         cleaned,
     )
     try:
-        save_json(_presets_file(), dump_presets_document(presets), sort_keys=True)
+        _write_presets(presets)
     except OSError:
         logger.exception("Could not rewrite the cleaned presets file; it still holds a credential.")
 
@@ -234,7 +244,7 @@ def save_preset(name: str, body: ConfigPatch | None = None) -> dict[str, Any]:
         raise validation_http_error(exc) from exc
     presets = _read_presets()
     presets[name] = values
-    save_json(_presets_file(), dump_presets_document(presets), sort_keys=True)
+    _write_presets(presets)
     return {"saved": name}
 
 
@@ -243,7 +253,7 @@ def delete_preset(name: str) -> dict[str, Any]:
     presets = _read_presets()
     if presets.pop(name, None) is None:
         raise HTTPException(status_code=404, detail="Preset not found")
-    save_json(_presets_file(), dump_presets_document(presets), sort_keys=True)
+    _write_presets(presets)
     return {"removed": name}
 
 

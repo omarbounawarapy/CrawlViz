@@ -1,6 +1,8 @@
 """presets.json is a versioned file: saves stamp it, old files load, newer files are refused."""
 
 import json
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ from fastapi.testclient import TestClient
 
 import crawlviz.api.config as config_routes
 from crawlviz.api import config_support
+from crawlviz.api.config_presets import PRESETS_FILE_MODE
 from crawlviz.config import RuntimePaths
 
 PRESET_VALUES = {"fetch": {"min_delay": 4.0}}
@@ -130,3 +133,18 @@ def test_a_saved_preset_with_a_key_in_an_endpoint_is_cleaned_before_it_is_listed
         "https://api.example/v1"
     )
     assert FAKE_KEY not in _presets_file(paths).read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_the_saved_presets_file_is_owner_only(client: TestClient, paths: RuntimePaths) -> None:
+    client.put("/config/presets/mine", json={"values": PRESET_VALUES})
+    assert stat.S_IMODE(_presets_file(paths).stat().st_mode) == PRESETS_FILE_MODE
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_deleting_a_preset_keeps_the_file_owner_only(
+    client: TestClient, paths: RuntimePaths
+) -> None:
+    client.put("/config/presets/mine", json={"values": PRESET_VALUES})
+    client.delete("/config/presets/mine")
+    assert stat.S_IMODE(_presets_file(paths).stat().st_mode) == PRESETS_FILE_MODE
