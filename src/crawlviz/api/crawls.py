@@ -17,6 +17,7 @@ from crawlviz.api.schemas import (
     CrawlOutcomeReply,
     ErrorReply,
     LlmCallsSnapshot,
+    PageCounts,
     QueueDepth,
     StartCrawlReply,
     StartCrawlRequest,
@@ -51,14 +52,15 @@ def _outcome_reply(outcome: CrawlOutcome | None) -> CrawlOutcomeReply | None:
 
 @router.get("/status", response_model=StatusReply, operation_id="fetchStatus")
 def fetch_status() -> StatusReply:
-    """The crawl's state, id and status board; while it runs, its LLM call budget and the
-    items waiting in each stage's queue; once it ended, how it ended."""
+    """The crawl's state, id, status board and page counts; while it runs, its LLM call budget
+    and the items waiting in each stage's queue; once it ended, how it ended."""
     status = current_crawl.controller.status()
     queues = status.queues
     return StatusReply(
         state=status.state,
         crawl_id=status.crawl_id,
         board=status.board,
+        pages=PageCounts.model_validate(status.pages) if status.pages is not None else None,
         llm_calls=(
             LlmCallsSnapshot.model_validate(status.llm_calls)
             if status.llm_calls is not None

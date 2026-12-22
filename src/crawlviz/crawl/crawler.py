@@ -196,6 +196,14 @@ class Crawler:
             out[spec.setting] = {"size": queue.qsize(), "max": queue.maxsize or None}
         return out
 
+    def page_counts(self) -> dict[str, int] | None:
+        """Pages found and pages fetched so far; None before the UI layer is built."""
+        telemetry = getattr(self, "_telemetry", None)
+        if telemetry is None:
+            return None
+        metrics = telemetry.snapshot.metrics
+        return {"found": metrics.nodes_created, "fetched": metrics.nodes_fetched}
+
     def apply_live(self, patch: dict) -> RuntimeConfig:
         """Change live-flagged settings of the running crawl (see
         src/crawlviz/crawl/live_settings.py)."""

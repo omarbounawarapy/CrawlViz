@@ -33,6 +33,18 @@ def test_the_null_reporter_leaves_the_crawler_without_a_board() -> None:
     assert crawler.status_board is None
 
 
+async def test_a_crawl_counts_the_pages_it_found_and_fetched(tmp_path: Path) -> None:
+    crawler = build_synthetic_crawl(tmp_path, SMALL_BUDGET).crawler
+    assert crawler.page_counts() is None
+
+    await asyncio.wait_for(crawler.start(), CRAWL_TIMEOUT_SECONDS)
+
+    counts = crawler.page_counts()
+    assert counts is not None
+    assert counts["fetched"] == SMALL_BUDGET
+    assert counts["found"] >= counts["fetched"]
+
+
 async def test_a_change_on_the_board_reaches_the_ui_event_log(tmp_path: Path) -> None:
     crawl = build_synthetic_crawl(tmp_path, SMALL_BUDGET)
     crawler = crawl.crawler

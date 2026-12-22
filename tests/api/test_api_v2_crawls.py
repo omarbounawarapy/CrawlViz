@@ -68,10 +68,32 @@ async def test_status_before_any_crawl_is_idle(crawl_controller: CrawlController
         "state": "idle",
         "crawl_id": None,
         "board": None,
+        "pages": None,
         "llm_calls": None,
         "queues": None,
         "outcome": None,
     }
+
+
+async def test_status_counts_pages_while_the_crawl_runs_and_after_it_ends(
+    crawl_controller: CrawlController,
+) -> None:
+    counts = {"found": 12, "fetched": 5}
+
+    class CountingCrawl(_HeldCrawl):
+        def page_counts(self) -> dict[str, int]:
+            return counts
+
+    crawl_controller.start("wikiMD.json", lambda: CountingCrawl("wikiMD-1"), "wikiMD-1")
+    await asyncio.sleep(0)
+    async with _client() as client:
+        assert (await client.get("/api/v2/status")).json()["pages"] == counts
+
+        assert crawl_controller.task is not None
+        crawl_controller.task.cancel()
+        await asyncio.wait({crawl_controller.task})
+        status = (await client.get("/api/v2/status")).json()
+    assert (status["state"], status["pages"]) == ("stopped", counts)
 
 
 async def test_status_says_why_the_last_crawl_failed(crawl_controller: CrawlController) -> None:

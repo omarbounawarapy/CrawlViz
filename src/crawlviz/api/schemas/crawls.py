@@ -1,13 +1,13 @@
 """Requests and replies of the ``/api/v2`` crawl routes: status, start and stop.
 
 The status reply carries what the crawl controller knows today: the crawl's state, id,
-status board, LLM call budget and queues, and how the last crawl ended. The run mode,
-page counts, tokens and cost join it as their sources are wired.
+status board, page counts, LLM call budget and queues, and how the last crawl ended.
+Tokens, cache hits and the estimated cost are facts of the board's ``llm`` entry.
 """
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 from crawlviz.api.schemas.status import CrawlFailure, LlmCallsSnapshot, QueueDepth
 from crawlviz.contracts import CrawlEndState, CrawlState, StatusBoardSnapshot
@@ -24,12 +24,21 @@ class CrawlOutcomeReply(_Model):
     failure: CrawlFailure | None = None
 
 
+class PageCounts(_Model):
+    """Pages the crawl has found, and how many of them it has fetched."""
+
+    found: NonNegativeInt
+    fetched: NonNegativeInt
+
+
 class StatusReply(_Model):
-    """Where the crawl is. Before any crawl, `state` is ``idle`` and the rest is null."""
+    """Where the crawl is. Before any crawl, `state` is ``idle`` and the rest is null.
+    `board` and `pages` keep the last crawl's values until the next one starts."""
 
     state: CrawlState
     crawl_id: str | None
     board: StatusBoardSnapshot | None
+    pages: PageCounts | None
     llm_calls: LlmCallsSnapshot | None
     queues: dict[str, QueueDepth] | None
     outcome: CrawlOutcomeReply | None

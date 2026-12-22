@@ -3,6 +3,7 @@
 
 from .crawls import (
     CrawlOutcomeReply,
+    PageCounts,
     StartCrawlReply,
     StartCrawlRequest,
     StatusReply,
@@ -21,6 +22,7 @@ __all__ = [
     "ErrorReply",
     "HealthReply",
     "LlmCallsSnapshot",
+    "PageCounts",
     "QueueDepth",
     "ReadinessCheck",
     "ReadyReply",
