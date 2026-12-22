@@ -1,82 +1,12 @@
-import { useRef, useEffect, useMemo, useState, useCallback } from "react";
-import { TYPE_BADGE } from "../crawl-session";
-import { eventSummary } from "../../utils/formatters";
+import { useMemo, useState, useCallback } from "react";
 import { formatCount, formatTimestamp } from "../../shared/lib";
 import { getTheme } from "../../theme";
-import { createComponentStyles } from "../../theme/components";
 import Scrubber from "./Scrubber";
-import { EmptyState } from "../common";
+import TransportButton from "./TransportButton";
+import EventList from "./EventList";
+import usePlayback from "./usePlayback";
 
 const theme = getTheme();
-const styles = createComponentStyles(theme);
-const S = styles;
-
-const SPEEDS = [1, 4, 16];
-const ICONS = {
-  start: (
-    <>
-      <path d="M3.5 3v8" />
-      <path d="M11 3 6 7l5 4z" />
-    </>
-  ),
-  back: <path d="M9.5 3 4.5 7l5 4z" />,
-  play: <path d="M4.5 3 11 7l-6.5 4z" />,
-  pause: (
-    <>
-      <path d="M4.5 3v8" />
-      <path d="M9.5 3v8" />
-    </>
-  ),
-  forward: <path d="M4.5 3 9.5 7l-5 4z" transform="translate(1 0)" />,
-  live: (
-    <>
-      <path d="M3 3 8 7l-5 4z" />
-      <path d="M11 3v8" />
-    </>
-  ),
-};
-
-function TransportButton({ label, icon, onClick, disabled, pressed }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      style={{
-        minWidth: 30,
-        minHeight: 30,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-        borderRadius: theme.radii.md,
-        border: `1px solid ${disabled ? theme.colors.background.border : theme.colors.text.primary}`,
-        background: pressed ? theme.colors.text.primary : "transparent",
-        color: pressed ? theme.colors.background.panel : disabled ? theme.colors.text.muted : theme.colors.text.primary,
-        padding: 0,
-      }}
-    >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 14 14"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        {ICONS[icon]}
-      </svg>
-    </button>
-  );
-}
-
-const FILTERABLE_TYPES = Object.keys(TYPE_BADGE).filter((t) => !t.startsWith("__"));
 
 /**
  * TimelineDock -- the measurement record, docked under the graph.
@@ -87,7 +17,6 @@ const FILTERABLE_TYPES = Object.keys(TYPE_BADGE).filter((t) => !t.startsWith("__
  * events behind the scrubber.
  */
 export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitReplay, expanded, onToggleExpanded }) {
-  const listRef = useRef(null);
   const isReplaying = replayIndex !== null && replayIndex !== undefined;
 
   // PIPELINE_EVENT dominates the raw log several-to-one; the Measurements
@@ -100,17 +29,6 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
       else next.add(t);
       return next;
     });
-
-  const visibleIndices = useMemo(
-    () => eventLog.map((_, i) => i).filter((i) => !hidden.has(eventLog[i].type)),
-    [eventLog, hidden],
-  );
-
-  useEffect(() => {
-    if (expanded && !isReplaying && listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-    }
-  }, [eventLog.length, isReplaying, expanded]);
 
   const last = Math.max(eventLog.length - 1, 0);
   const position = replayIndex ?? last;
@@ -144,44 +62,13 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
     [eventLog, pagesAt],
   );
 
-  // Playback: steps forward through the record at a readable pace, then hands back to live.
-  const [playing, setPlaying] = useState(false);
-  const [speedIdx, setSpeedIdx] = useState(0);
-  const posRef = useRef(position);
-  const lastRef = useRef(last);
-  useEffect(() => {
-    posRef.current = position;
-    lastRef.current = last;
+  const { playing, speed, nextSpeed, pause, togglePlay, stepBy, goLive, goToStart } = usePlayback({
+    position,
+    last,
+    isReplaying,
+    onSeek,
+    onExitReplay,
   });
-  useEffect(() => {
-    if (!playing) return undefined;
-    const step = Math.max(1, Math.round(SPEEDS[speedIdx] * 12 * 0.08));
-    const id = setInterval(() => {
-      const next = posRef.current + step;
-      if (next >= lastRef.current) {
-        setPlaying(false);
-        onExitReplay();
-      } else onSeek(next);
-    }, 80);
-    return () => clearInterval(id);
-  }, [playing, speedIdx, onSeek, onExitReplay]);
-
-  const togglePlay = () => {
-    if (playing) {
-      setPlaying(false);
-      return;
-    }
-    if (!isReplaying) onSeek(0);
-    setPlaying(true);
-  };
-  const stepBy = (d) => {
-    setPlaying(false);
-    onSeek(Math.min(Math.max(position + d, 0), last));
-  };
-  const goLive = () => {
-    setPlaying(false);
-    onExitReplay();
-  };
   const none = eventLog.length === 0;
 
   return (
@@ -220,15 +107,7 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
         </div>
 
         <div className="tl-transport" style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
-          <TransportButton
-            label="Go to the first event"
-            icon="start"
-            disabled={none}
-            onClick={() => {
-              setPlaying(false);
-              onSeek(0);
-            }}
-          />
+          <TransportButton label="Go to the first event" icon="start" disabled={none} onClick={goToStart} />
           <TransportButton
             label="Previous event"
             icon="back"
@@ -251,9 +130,9 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
           <TransportButton label="Return to live" icon="live" disabled={none || !isReplaying} onClick={goLive} />
           <button
             type="button"
-            onClick={() => setSpeedIdx((speedIdx + 1) % SPEEDS.length)}
+            onClick={nextSpeed}
             disabled={none}
-            aria-label={`Playback speed ${SPEEDS[speedIdx]} times, press to change`}
+            aria-label={`Playback speed ${speed} times, press to change`}
             title="Playback speed"
             className="num"
             style={{
@@ -268,7 +147,7 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
               border: `1px solid ${theme.colors.control}`,
             }}
           >
-            {SPEEDS[speedIdx]}×
+            {speed}×
           </button>
         </div>
 
@@ -281,7 +160,7 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
             disabled={none}
             onSeek={onSeek}
             onLive={goLive}
-            onUserSeek={() => setPlaying(false)}
+            onUserSeek={pause}
           />
         </div>
 
@@ -315,91 +194,14 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
       </div>
 
       {expanded && (
-        <div
-          id="timeline-events"
-          style={{
-            borderTop: `1px solid ${theme.colors.background.border}`,
-            display: "flex",
-            flexDirection: "column",
-            height: "min(260px, 32vh)",
-          }}
-        >
-          <div
-            role="group"
-            aria-label="Event types shown"
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              padding: "8px 20px",
-              borderBottom: `1px solid ${theme.colors.background.border}`,
-            }}
-          >
-            {FILTERABLE_TYPES.map((t) => {
-              const badge = TYPE_BADGE[t];
-              const active = !hidden.has(t);
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => toggle(t)}
-                  aria-pressed={active}
-                  style={{
-                    fontSize: 12,
-                    padding: "2px 8px",
-                    borderRadius: theme.radii.sm,
-                    fontWeight: 500,
-                    border: `1px solid ${active ? theme.colors.text.primary : theme.colors.control}`,
-                    background: active ? badge.bg : "transparent",
-                    color: active ? badge.fg : theme.colors.text.muted,
-                    textDecoration: active ? "none" : "line-through",
-                  }}
-                >
-                  {badge.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div ref={listRef} style={{ ...styles.timelineList, flex: 1 }}>
-            {/* Each event is a button: pressing it replays the crawl up to that event. */}
-            <ol aria-label="Events" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {visibleIndices.map((i) => {
-                const ev = eventLog[i];
-                const badge = TYPE_BADGE[ev.type] || {
-                  bg: theme.colors.background.border,
-                  fg: theme.colors.text.secondary,
-                  label: "?",
-                };
-                const isCurrent = isReplaying && i === replayIndex;
-                const isPast = isReplaying && i < replayIndex;
-                return (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      onClick={() => onSeek(i)}
-                      aria-current={isCurrent ? "step" : undefined}
-                      className="focus-box"
-                      style={{
-                        ...styles.timelineEntry(isCurrent),
-                        width: "100%",
-                        border: "none",
-                        textAlign: "left",
-                        font: "inherit",
-                        color: "inherit",
-                      }}
-                    >
-                      <span style={styles.timelineTs}>{formatTimestamp(ev._receivedAt)}</span>
-                      <span style={styles.timelineBadge(badge)}>{badge.label}</span>
-                      <span style={styles.timelineSummary(isPast, isReplaying)}>{eventSummary(ev)}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-            {visibleIndices.length === 0 && <EmptyState>No events match the current filter.</EmptyState>}
-          </div>
-        </div>
+        <EventList
+          eventLog={eventLog}
+          replayIndex={replayIndex}
+          isReplaying={isReplaying}
+          hidden={hidden}
+          onToggleType={toggle}
+          onSeek={onSeek}
+        />
       )}
     </section>
   );
