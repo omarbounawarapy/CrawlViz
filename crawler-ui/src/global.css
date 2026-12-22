@@ -184,8 +184,15 @@ input[type="checkbox"] {
 /* Narrow screens: the crawl is a desktop task, but the frame must not clip
    or hide the controls an operator needs (status, Stop, Measurements). */
 .shell-nav {
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+/* Every section stays in view: the page counts give way first (Measurements repeats them), then the
+   sections take their own line. */
+@media (width <= 1360px) {
+  .shell-status .shell-summary {
+    display: none;
+  }
 }
 
 g[role="button"]:focus,
@@ -198,7 +205,7 @@ g[role="button"]:focus-visible circle:first-of-type {
   stroke-width: 3px;
 }
 
-@media (width <= 900px) {
+@media (width <= 1200px) {
   .shell-header {
     flex-wrap: wrap;
     height: auto !important;
@@ -231,7 +238,9 @@ g[role="button"]:focus-visible circle:first-of-type {
   .shell-status .shell-detail {
     display: none;
   }
+}
 
+@media (width <= 900px) {
   .tl-bar {
     gap: 12px !important;
     padding: 0 12px !important;
@@ -432,7 +441,6 @@ svg .selection-ring {
   /* Six short section names wrap to two rows rather than hiding behind a scroll with no scrollbar. */
   .shell-nav {
     flex-wrap: wrap;
-    overflow-x: visible;
     height: auto !important;
   }
 }

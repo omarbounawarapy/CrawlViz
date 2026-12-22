@@ -13,14 +13,13 @@ import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
 import EmptyCanvas from "./app/EmptyCanvas";
+import MeasuresDrawer from "./app/MeasuresDrawer";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
-import { OverviewPage } from "./features/overview";
 import { GraphView } from "./features/graph";
-import { PipelineMonitor } from "./features/pipeline";
 import { TimelinePage as TimelineDock } from "./features/timeline";
 import { stopCrawl } from "./features/run";
 import { NotFoundPage } from "./features/errors";
@@ -157,7 +156,7 @@ export default function App() {
       {onGraph && (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-            <div style={{ flex: 1, minWidth: 0, position: "relative" }}>
+            <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
               <p role="status" className="sr-only">
                 {selectedNode ? `Annotation shown for ${pathOf(selectedNode.url) || selectedNode.url}.` : ""}
@@ -196,28 +195,7 @@ export default function App() {
               )}
             </div>
 
-            {measuresOpen && (
-              <aside
-                aria-label="Measurements"
-                className="measures-drawer"
-                style={{
-                  width: 460,
-                  flexShrink: 0,
-                  overflowY: "auto",
-                  background: theme.colors.background.panel,
-                  borderLeft: `1px solid ${theme.colors.background.border}`,
-                }}
-              >
-                <OverviewPage state={state} metrics={metrics} />
-                <div style={{ borderTop: `1px solid ${theme.colors.background.border}` }}>
-                  <PipelineMonitor
-                    pipelineStats={state.pipelineStats}
-                    eventLog={state.eventLog}
-                    errors={state.errors}
-                  />
-                </div>
-              </aside>
-            )}
+            {measuresOpen && <MeasuresDrawer state={state} metrics={metrics} />}
           </div>
 
           <TimelineDock

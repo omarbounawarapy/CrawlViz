@@ -98,7 +98,11 @@ def fetch_all_tables() -> list[str]:
         1. It is not in the SQLite internal tables blocklist.
         2. Its name matches the crawler naming pattern.
         3. It contains the four mandatory crawler columns.
+
+    Before the first crawl there is no database yet, so there are no tables.
     """
+    if not ITEMS_DB_PATH.exists():
+        return []
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"

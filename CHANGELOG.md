@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The Data page opens without an error before the first crawl has stored anything.
+- The Measurements panel scrolls as one and can be scrolled from the keyboard. The section names stay in view on laptop widths.
 - Saving two settings, presets or API keys at the same time keeps both changes.
 - A damaged `presets.json` is refused with advice, so the next save no longer overwrites it. The file is readable by its owner only.
 - A provider name over 32 characters or an API key over 4096 is refused with 422.

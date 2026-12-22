@@ -72,6 +72,7 @@ export const createComponentStyles = (theme) => {
       display: "flex",
       alignItems: "baseline",
       gap: "8px",
+      minHeight: 24, // smallest target WCAG 2.5.8 allows
       padding: `${spacing.xs} 14px`,
       cursor: "pointer",
       background: isCurrent ? colors.replay.currentRow : "transparent",
@@ -136,9 +137,10 @@ export const createComponentStyles = (theme) => {
     panel: {
       display: "flex",
       flexDirection: "column",
-      height: "100%",
-      overflow: "hidden",
       background: colors.background.primary,
+    },
+    panelBody: {
+      padding: spacing.lg,
     },
     panelScroll: {
       flex: 1,
@@ -215,7 +217,6 @@ export const createComponentStyles = (theme) => {
       display: "flex",
       alignItems: "stretch",
       gap: spacing.sm,
-      overflowX: "auto",
       paddingBottom: spacing.xs,
     },
     stageBox: (phase) => {
