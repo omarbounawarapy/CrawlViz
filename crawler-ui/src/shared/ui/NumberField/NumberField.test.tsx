@@ -2,6 +2,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { axeViolations } from "../../../test/axe";
 import { NumberField } from "./NumberField";
 import { parseNumberText } from "./parseNumberText";
 
@@ -129,6 +130,25 @@ describe("NumberField", () => {
     fireEvent.change(box, { target: { value: "abc" } });
     const ids = (box.getAttribute("aria-describedby") ?? "").split(" ");
     expect(ids).toEqual([screen.getByText("pages").id, screen.getByText("Enter a number, like 0.5.").id]);
+  });
+
+  it("announces the problem through a live region that is there before the problem", async () => {
+    const { container } = render(<Controlled initial={5} onChange={vi.fn()} integer />);
+    const box = screen.getByRole("textbox", { name: "Pages" });
+    // A live region announces a change only if it was in the page before the change.
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    expect(await axeViolations(container)).toEqual([]);
+
+    fireEvent.change(box, { target: { value: "2.5" } });
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe("Enter a whole number, like 12.");
+    expect((box.getAttribute("aria-describedby") ?? "").split(" ")).toContain(status.id);
+    expect(await axeViolations(container)).toEqual([]);
+
+    fireEvent.change(box, { target: { value: "3" } });
+    expect(status.textContent).toBe("");
+    expect((box.getAttribute("aria-describedby") ?? "").split(" ")).not.toContain(status.id);
   });
 
   it("is described by its unit", () => {

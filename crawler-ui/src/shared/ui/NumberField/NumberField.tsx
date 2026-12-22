@@ -35,7 +35,7 @@ interface Draft {
  * The plate's number box. It is `type="text"`, so the browser never reformats or rounds the
  * value, accepts a dot or a comma as the decimal mark, and calls `onChange` only when the
  * text is a number. Text that is not keeps its place, and a sentence under the box says
- * what to type (WCAG 3.3.1, 3.3.3) until it is fixed.
+ * what to type (WCAG 3.3.1, 3.3.3) until it is fixed; screen readers hear it as it appears.
  */
 export function NumberField({
   value,
@@ -94,11 +94,13 @@ export function NumberField({
           {unit}
         </span>
       ) : null}
-      {problem ? (
-        <span id={problemId} className={styles.problem}>
-          {problem}
-        </span>
-      ) : null}
+      {/* Always rendered, empty while the text is fine: a live region announces a change only
+          if it was already in the page, so a sentence that appears with its node is never read
+          (WCAG 4.1.3). The box points at it only while it holds a sentence, so a fresh focus
+          reads it once and an empty one is never read. */}
+      <span id={problemId} role="status" aria-live="polite" className={styles.problem}>
+        {problem}
+      </span>
     </span>
   );
 }

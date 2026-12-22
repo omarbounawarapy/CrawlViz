@@ -26,4 +26,10 @@
   font-size: var(--type-label-size);
   font-weight: var(--type-label-weight);
   line-height: var(--type-label-line-height);
+
+  /* Empty, it stays in the accessibility tree as the live region but leaves the flex flow,
+     so the box keeps its single line and no row gap opens under it. */
+  &:empty {
+    position: absolute;
+  }
 }
