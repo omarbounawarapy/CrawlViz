@@ -1,4 +1,7 @@
-.PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend lint format typecheck check-baselines test check check-changed clean
+.PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend format clean \
+	lint lint-backend lint-frontend typecheck typecheck-backend typecheck-frontend \
+	check-baselines test test-backend test-frontend test-fast test-slow test-pins \
+	quick check-changed check-backend check-frontend check
 
 install:
 	uv sync --extra dev
@@ -28,10 +31,14 @@ dev-backend:
 dev-frontend:
 	cd crawler-ui && npm run dev
 
-lint:
+lint: lint-backend lint-frontend
+
+lint-backend:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run lint-imports
+
+lint-frontend:
 	cd crawler-ui && npm run lint && npm run lint:css && npm run lint:html && npm run format:check
 
 # Formats Python and the UI. A formatting-only commit goes in .git-blame-ignore-revs.
@@ -40,8 +47,12 @@ format:
 	cd crawler-ui && npm run format
 
 # Strict mypy (modules still on the legacy list in pyproject.toml are skipped) and tsc.
-typecheck:
+typecheck: typecheck-backend typecheck-frontend
+
+typecheck-backend:
 	uv run mypy
+
+typecheck-frontend:
 	cd crawler-ui && npm run typecheck
 
 # The mypy legacy list and ruff baseline may only shrink (tools/check_baselines.py).
@@ -56,19 +67,43 @@ audit:
 		status=$$?; rm -f .audit-requirements.txt; exit $$status
 	cd crawler-ui && npm audit --audit-level=high
 
-test:
+test: test-backend test-frontend
+
+test-backend:
 	uv run pytest -q
+
+test-frontend:
 	cd crawler-ui && npm run test
 
-# Everything CI runs. Agents and humans run this before asking for review.
-check: lint typecheck check-baselines test
-	cd crawler-ui && npm run build
+# test-backend in three parts that do not overlap: the everyday tests, the slow ones, the pins.
+test-fast:
+	uv run pytest -q -m "not slow and not pins"
 
-# Lint and tests for the files this branch changed (see tools/check_changed.py).
+test-slow:
+	uv run pytest -q -m "slow and not pins"
+
+test-pins:
+	uv run pytest -q -m pins
+
+# While you work: lint, types and fast tests for the uncommitted changes only.
+quick:
+	uv run python -m tools.check_changed --base HEAD --skip-pins
+
+# Before review: the same for every file this branch changed, plus the pins and method guards
+# when a method file changed (see tools/check_changed.py).
 # BASE is the branch to compare with: `make check-changed BASE=phase-d-architecture`.
 BASE ?= main
 check-changed:
 	uv run python -m tools.check_changed --base $(BASE)
+
+# Everything for one side.
+check-backend: lint-backend typecheck-backend check-baselines test-backend
+
+check-frontend: lint-frontend typecheck-frontend test-frontend
+	cd crawler-ui && npm run build
+
+# Before a merge: both sides, everything CI runs.
+check: check-backend check-frontend
 
 clean:
 	find . -type d -name __pycache__ -not -path "./crawler-ui/*" -exec rm -rf {} +

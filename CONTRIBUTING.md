@@ -19,26 +19,28 @@ make dev                         # backend on :8000, frontend on :5173
 ## Running checks before opening a PR
 
 ```bash
-make check-changed   # fast: lint, mypy and the fast tests for the files your branch changed
-make check           # what CI runs: lint, mypy, baseline guard, all tests, hook tests, UI build
+make quick           # while you work: lint, mypy and the fast tests for your uncommitted changes
+make check-changed   # before review: the same for every file your branch changed
+make check           # before a merge: lint, mypy, baseline guard, all tests, UI build
 ```
 
-`make check-changed` picks the tests by following imports from the changed files and skips tests marked `slow`. If you change `pyproject.toml`, `pytest.ini`, `uv.lock`, the `Makefile` or the CI workflow, it checks the whole Python side. If you change a file that decides crawl order or scoring, it also runs the behaviour pins and the method guards. Run `make check` before you ask for review.
+`make quick` and `make check-changed` pick the tests by following imports from the changed files and skip tests marked `slow`. If you change `pyproject.toml`, `pytest.ini`, `uv.lock`, the `Makefile` or the CI workflow, it checks the whole Python side. If you change a file that decides crawl order or scoring, `make check-changed` also runs the behaviour pins and the method guards, and `make quick` reminds you to run `make test-pins`. If you touched only one side, `make check-backend` or `make check-frontend` checks all of it.
 
 The pieces, if you want to run one alone:
 
 ```bash
-make lint                            # ruff check and eslint
-make typecheck                       # mypy --strict
+make lint                            # ruff, import-linter, ESLint, Stylelint, html-validate, Prettier
+make typecheck                       # mypy --strict and tsc
 make check-baselines                 # the mypy legacy list and ruff baseline did not grow
-uv run pytest -m "not pins"          # backend tests
-uv run pytest -m pins                # behaviour pins (tests/pins/README.md)
-cd crawler-ui && npm run test && npm run build
+make test-fast                       # backend tests without the slow ones and the pins
+make test-slow                       # the slow backend tests
+make test-pins                       # behaviour pins (tests/pins/README.md)
+make test-frontend                   # vitest
 ```
 
 pytest runs from the repo root with no `PYTHONPATH`. Markers are strict (`slow`, `pins`, `e2e`, `method_guard`), and a test that runs longer than 300 seconds fails.
 
-CI is currently disabled on GitHub because the project has a single maintainer. No checks run on pushes or pull requests, so run `make check` and `make audit` locally before merging. When enabled, CI runs ruff, mypy, the tests without the pins, the pins once, a check that the pin goldens did not change, the baseline guard, and the frontend lint, tests and build on every PR.
+CI is currently disabled on GitHub because the project has a single maintainer. No checks run on pushes or pull requests, so run `make check` and `make audit` locally before merging. When enabled, CI runs the same checks on each PR, only for the side it touches.
 
 Do not run `make format` on files you did not change. The repo is not formatted with `ruff format` yet, and a formatting pass belongs in its own commit.
 
