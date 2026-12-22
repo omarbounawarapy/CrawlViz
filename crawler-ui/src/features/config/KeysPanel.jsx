@@ -1,34 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Button, ConfirmButton, Field, Select, TextInput, SectionTitle } from "../common";
 import { addKey, fetchKeys, fetchProviders, removeKey } from "./api";
 
 const theme = getTheme();
 
+const loadKeysAndProviders = async (signal) => {
+  const [keys, providers] = await Promise.all([fetchKeys(signal), fetchProviders(signal)]);
+  return { keys, providers };
+};
+
 /** API keys per provider. The backend only ever returns the last four
  *  characters; a pasted key is sent once and never shown again. */
 export default function KeysPanel() {
-  const [keys, setKeys] = useState({});
-  const [providers, setProviders] = useState({});
-  const [provider, setProvider] = useState("");
+  const { data, error, refetch } = useApiResource("keys", loadKeysAndProviders);
+  const { keys = {}, providers = {} } = data ?? {};
+  const names = Object.keys(providers);
+  const [chosen, setChosen] = useState("");
+  const provider = chosen || (names[0] ?? "");
   const [secret, setSecret] = useState("");
-  const [msg, setMsg] = useState(null);
+  const [outcome, setOutcome] = useState(null);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const [k, p] = await Promise.all([fetchKeys(), fetchProviders()]);
-      setKeys(k);
-      setProviders(p);
-      setProvider((cur) => cur || Object.keys(p)[0] || "");
-    } catch (e) {
-      setMsg({ ok: false, text: e.message });
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const msg = error ? { ok: false, text: error.message } : outcome;
 
   const add = async () => {
     if (!provider || !secret.trim() || busy) return;
@@ -36,10 +30,10 @@ export default function KeysPanel() {
     try {
       await addKey(provider, secret.trim());
       setSecret("");
-      setMsg({ ok: true, text: `Key added to ${provider}. A running crawl picks it up immediately.` });
-      await load();
+      setOutcome({ ok: true, text: `Key added to ${provider}. A running crawl picks it up immediately.` });
+      refetch();
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setOutcome({ ok: false, text: e.message });
     } finally {
       setBusy(false);
     }
@@ -48,14 +42,13 @@ export default function KeysPanel() {
   const remove = async (prov, id) => {
     try {
       await removeKey(prov, id);
-      setMsg({ ok: true, text: `Key removed from ${prov}.` });
-      await load();
+      setOutcome({ ok: true, text: `Key removed from ${prov}.` });
+      refetch();
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setOutcome({ ok: false, text: e.message });
     }
   };
 
-  const names = Object.keys(providers);
   return (
     <section aria-labelledby="cfg-api-keys">
       <SectionTitle id="cfg-api-keys">API keys</SectionTitle>
@@ -93,7 +86,7 @@ export default function KeysPanel() {
       <div style={{ display: "flex", gap: "0 8px", marginTop: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div style={{ width: "min(160px, 100%)" }}>
           <Field label="Provider">
-            <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
+            <Select value={provider} onChange={(e) => setChosen(e.target.value)}>
               {names.map((n) => (
                 <option key={n} value={n}>
                   {n}
