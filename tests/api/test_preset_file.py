@@ -88,11 +88,28 @@ def test_a_presets_file_with_the_wrong_shape_is_refused_with_advice(
     assert "delete the file" in response.json()["detail"]
 
 
-def test_an_unreadable_presets_file_still_lists_no_presets(
-    client: TestClient, paths: RuntimePaths
+@pytest.mark.parametrize("damaged", ["{oops", "[1, 2]", "", "\u0000"])
+def test_a_damaged_presets_file_is_refused_with_advice(
+    client: TestClient, paths: RuntimePaths, damaged: str
 ) -> None:
-    _presets_file(paths).write_text("{oops", encoding="utf-8")
-    assert client.get("/config/presets").json()["user"] == {}
+    _presets_file(paths).write_text(damaged, encoding="utf-8")
+    response = client.get("/config/presets")
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert str(_presets_file(paths)) in detail
+    assert "delete the file" in detail
+
+
+@pytest.mark.parametrize("damaged", ["{oops", "[1, 2]"])
+def test_saving_or_deleting_next_to_a_damaged_presets_file_leaves_it_alone(
+    client: TestClient, paths: RuntimePaths, damaged: str
+) -> None:
+    _presets_file(paths).write_text(damaged, encoding="utf-8")
+    saved = client.put("/config/presets/mine", json={"values": PRESET_VALUES})
+    removed = client.delete("/config/presets/mine")
+    assert saved.status_code == 500
+    assert removed.status_code == 500
+    assert _presets_file(paths).read_text(encoding="utf-8") == damaged
 
 
 FAKE_KEY = "FAKEKEY-0123456789"

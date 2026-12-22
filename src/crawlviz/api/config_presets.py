@@ -150,17 +150,32 @@ def _presets_file() -> Path:
     return get_paths().settings_file.with_name("presets.json")
 
 
+def _unreadable_presets_error(reason: str) -> HTTPException:
+    """The 500 for a presets file that cannot be read.
+
+    Listing nothing here would let the next save or delete overwrite the file and lose every
+    saved preset, so every route that reads the file refuses until the person fixes it."""
+    return HTTPException(
+        status_code=500,
+        detail=(
+            f"The saved presets file {_presets_file()} could not be read: {reason}. "
+            "Nothing was changed. Fix the file, or delete the file to start with no saved "
+            "presets, then try again."
+        ),
+    )
+
+
 def _read_presets() -> dict[str, dict[str, Any]]:
     try:
         data = json.loads(_presets_file().read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
         logger.warning("could not read the saved presets from %s", _presets_file(), exc_info=True)
-        return {}
+        raise _unreadable_presets_error(str(exc)) from exc
     if not isinstance(data, dict):
         logger.warning("the saved presets file %s is not a JSON object", _presets_file())
-        return {}
+        raise _unreadable_presets_error("it is not a JSON object")
     try:
         presets = load_presets_document(data)
     except (SchemaVersionError, StoredFormatError) as exc:
