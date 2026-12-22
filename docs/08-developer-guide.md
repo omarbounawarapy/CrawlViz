@@ -189,33 +189,36 @@ No stage or service reports to the board yet. A new `StatusBoard` has every subs
 ## Development workflow
 
 ```bash
-make check-changed    # lint, mypy and the fast tests for the files your branch changed
-make check            # what CI runs
-make lint             # ruff (backend) + eslint (frontend)
-make typecheck        # mypy --strict
+make quick            # while you work: lint, mypy and the fast tests for uncommitted changes
+make check-changed    # before review: the same for every file your branch changed
+make check-backend    # everything for the Python side
+make check-frontend   # everything for the UI
+make check            # before a merge: both sides, what CI runs
+make test-fast        # backend tests without the slow ones and the pins
+make test-slow        # the slow backend tests
+make test-pins        # the behaviour pins
 make check-baselines  # the mypy legacy list and ruff baseline did not grow
 ```
 
 `pyproject.toml` targets `py312` and uses `ruff` at 100-char line length, with the rule sets E, W, F, I, UP, B, SIM, N, RUF, C90 (complexity 10) and PL. mypy runs in strict mode. Violations that existed when a rule was switched on are listed in `[tool.ruff.lint.per-file-ignores]` and in the legacy module list under `[[tool.mypy.overrides]]`. Those lists may only shrink, and a listed file hides new violations of the same kind, so clean a file and remove its entry when you touch it.
 
-pytest reads `pytest.ini`: it imports from the repo root (no `PYTHONPATH`), rejects unregistered markers (`slow`, `pins`, `e2e`, `method_guard`) and fails a test after 300 seconds. `make check-changed` skips tests marked `slow`, and runs the pins and method guards when a method file changed. The 36 pins took 43 seconds on a quiet machine, and several minutes when other jobs shared it.
+pytest reads `pytest.ini`: it imports from the repo root (no `PYTHONPATH`), rejects unregistered markers (`slow`, `pins`, `e2e`, `method_guard`) and fails a test after 300 seconds. `make quick` and `make check-changed` skip tests marked `slow`; `make check-changed` runs the pins and method guards when a method file changed, and `make quick` only says that they are due. Both find the tests by following imports (`tools/import_graph.py`): a name taken from a package counts as an import of the module that defines it, not of everything the package exports. The 36 pins took 43 seconds on a quiet machine, and several minutes when other jobs shared it.
 
 ### CI
 
 CI and the dependency audit are currently disabled on GitHub because the project has a single maintainer. Run `make check` and `make audit` locally instead. To turn them back on, run `gh workflow enable CI` and `gh workflow enable "Dependency audit"`. The rest of this section describes what they do when enabled.
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It has these jobs:
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. The `changes` job reads which side a pull request touches (`tools/ci_areas.py`), and the jobs of the other side are skipped; a push to `main` runs both. A path that no rule names counts as backend. The jobs:
 
 | Job | What it checks |
 |---|---|
 | `py-static` | ruff, `ruff format --check` and mypy; on pull requests also `tools/check_baselines.py --base origin/main` |
-| `py-tests` | `pytest -m "not pins"` |
+| `py-tests` | two jobs side by side: the fast tests and the slow ones, both without the pins |
 | `pins` ("Method pins (behaviour goldens)") | `pytest -m pins`, then that `tests/pins` is unchanged after the run |
-| `ui-static` | ESLint, the CSS and HTML linters, Prettier and `tsc` |
-| `ui-tests` | vitest and the production build |
+| `ui` | ESLint, the CSS and HTML linters, Prettier, `tsc`, vitest and the production build |
 | `commit-titles` | the titles of the pull request's own commits follow the convention (pull requests only, skipped for dependabot; not required) |
 
-The two required checks are `backend` and `frontend`. `backend` passes only if `py-static`, `py-tests` and `pins` all pass, and `frontend` only if `ui-static` and `ui-tests` pass. Each check step runs even after an earlier check fails, so a single run lists every failing check. A failed setup step (checkout, the Python setup action, `npm ci`) skips the checks and fails the job. A red `pins` job means the behaviour pins moved: the code now produces different output from the goldens. Do not edit the goldens to make it pass; see `tests/pins/README.md`.
+The two required checks are `backend` and `frontend`. `backend` passes only if `py-static`, `py-tests` and `pins` all pass or are skipped, and `frontend` only if `ui` does; both fail if `changes` fails. Each check step runs even after an earlier check fails, so a single run lists every failing check. A failed setup step (checkout, the Python setup action, `npm ci`) skips the checks and fails the job. A red `pins` job means the behaviour pins moved: the code now produces different output from the goldens. Do not edit the goldens to make it pass; see `tests/pins/README.md`.
 
 The Python jobs use the composite action `.github/actions/setup-python`. It installs with `uv sync --locked --extra dev` (this fails if `uv.lock` is out of date) and then checks that the interpreter matches `.python-version`. That file is the only place the Python version is set (3.12); the action has no version input.
 

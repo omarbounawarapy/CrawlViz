@@ -10,8 +10,36 @@ permissions:
   contents: read
 
 jobs:
+  # Which side a pull request touches (tools/ci_areas.py). A push to main runs both.
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+
+      - id: areas
+        name: List the areas
+        env:
+          EVENT: ${{ github.event_name }}
+        # The checkout is the PR merge commit, so its first parent is the tip of main.
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 tools/ci_areas.py "HEAD^1" HEAD | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'backend=true\nfrontend=true\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+
   py-static:
     name: Python static checks
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,7 +74,17 @@ jobs:
         run: uv run python tools/check_baselines.py --base origin/main
 
   py-tests:
-    name: Python tests
+    name: Python tests (${{ matrix.tier }})
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tier: fast
+            markers: not slow and not pins
+          - tier: slow
+            markers: slow and not pins
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -59,10 +97,14 @@ jobs:
         run: cp keys.example.json keys.json
 
       - name: Test (pytest)
-        run: uv run pytest -m "not pins"
+        env:
+          MARKERS: ${{ matrix.markers }}
+        run: uv run pytest -m "$MARKERS"
 
   pins:
     name: Method pins (behaviour goldens)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -91,7 +133,7 @@ jobs:
   backend:
     name: backend
     if: ${{ always() }}
-    needs: [py-static, py-tests, pins]
+    needs: [changes, py-static, py-tests, pins]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -118,8 +160,11 @@ jobs:
         # the main merged into the branch and would pull main's commits in.
         run: python3 tools/commit_msg_check.py --range "HEAD^1..HEAD^2"
 
-  ui-static:
-    name: UI static checks
+  # One job: installing the packages takes longer than any of the checks.
+  ui:
+    name: UI checks, tests and build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -161,28 +206,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
-  ui-tests:
-    name: UI tests and build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: crawler-ui
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: crawler-ui/package-lock.json
-
-      - id: install
-        name: Install dependencies
-        run: npm ci
-
       - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test
 
       - name: Build
@@ -192,7 +217,7 @@ jobs:
   frontend:
     name: frontend
     if: ${{ always() }}
-    needs: [ui-static, ui-tests]
+    needs: [changes, ui]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
