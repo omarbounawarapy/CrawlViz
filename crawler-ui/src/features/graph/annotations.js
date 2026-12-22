@@ -54,7 +54,7 @@ function markLinks(links, t, center, w, h, put) {
       const v = 1 - u;
       const px = (v * v * v * c[0] + 3 * v * v * u * c[2] + 3 * v * u * u * c[4] + u * u * u * c[6]) * k + t.x;
       const py = (v * v * v * c[1] + 3 * v * v * u * c[3] + 3 * v * u * u * c[5] + u * u * u * c[7]) * k + t.y;
-      if (px > -30 && px < w + MARGIN && py > -30 && py < h + MARGIN)
+      if (px > -MARGIN && px < w + MARGIN && py > -MARGIN && py < h + MARGIN)
         put(px, py, 0, 0, { pt: true, x: px, y: py, a: l.source.id, b: l.target.id });
     }
   }

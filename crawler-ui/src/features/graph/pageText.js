@@ -66,3 +66,7 @@ export const STATE_WORD = {
   SCORED: "scored",
   EXPANDED: "expanded",
 };
+
+export function ghostKey(c) {
+  return `${c.parent_id}::${c.url}`;
+}

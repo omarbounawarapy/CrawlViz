@@ -61,3 +61,22 @@ describe("graph keyboard shortcuts", () => {
     expect(zoomLevel()).toBe(before);
   });
 });
+
+describe("graph page keys", () => {
+  it("moves the one tab stop with the arrow keys", async () => {
+    vi.stubGlobal("CSS", { escape: (id) => id });
+    setup();
+    await settle();
+    const seed = screen.getByRole("button", { name: /seed page/ });
+    const child = screen.getByRole("button", { name: /depth 1/ });
+    expect(seed.getAttribute("tabindex")).toBe("0");
+
+    seed.focus();
+    fireEvent.keyDown(seed, { key: "ArrowDown" });
+
+    expect(document.activeElement).toBe(child);
+    expect(child.getAttribute("tabindex")).toBe("0");
+    expect(seed.getAttribute("tabindex")).toBe("-1");
+    vi.unstubAllGlobals();
+  });
+});
