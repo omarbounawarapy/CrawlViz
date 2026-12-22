@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Self
 
-from crawlviz.shared import atomic_open, register_provider_keys
+from crawlviz.shared import atomic_open, file_lock, register_provider_keys
 
 logger = logging.getLogger(__name__)
 
@@ -122,32 +122,41 @@ class KeyManager:
         key = key.strip()
         if not key:
             raise ValueError("key must not be empty")
-        keys = self.registry.setdefault(provider, [])
-        self.indexes.setdefault(provider, 0)
-        self.timestamps.setdefault(provider, {})
-        if key not in keys:
-            keys.append(key)
-            self.timestamps[provider][key] = 0
-            register_provider_keys(self.registry)
-            self.save()
+        with file_lock(self.keys_file):
+            self._refresh()
+            keys = self.registry.setdefault(provider, [])
+            self.indexes.setdefault(provider, 0)
+            self.timestamps.setdefault(provider, {})
+            if key not in keys:
+                keys.append(key)
+                self.timestamps[provider][key] = 0
+                register_provider_keys(self.registry)
+                self.save()
         return self.fingerprint(key)
 
     def remove_key(self, provider: str, key_id: str) -> bool:
         """Remove the key with id `key_id`; returns whether one was removed.
         Unlike mark_invalid this may remove a provider's last key."""
-        keys = self.registry.get(provider, [])
-        match = next((k for k in keys if self.fingerprint(k) == key_id), None)
-        if match is None:
-            return False
-        keys.remove(match)
-        self.timestamps.get(provider, {}).pop(match, None)
-        self.indexes[provider] = self.indexes.get(provider, 0) % len(keys) if keys else 0
-        if not keys:
-            del self.registry[provider]
-            self.indexes.pop(provider, None)
-            self.timestamps.pop(provider, None)
-        self.save()
-        return True
+        with file_lock(self.keys_file):
+            self._refresh()
+            keys = self.registry.get(provider, [])
+            match = next((k for k in keys if self.fingerprint(k) == key_id), None)
+            if match is None:
+                return False
+            keys.remove(match)
+            self.timestamps.get(provider, {}).pop(match, None)
+            self.indexes[provider] = self.indexes.get(provider, 0) % len(keys) if keys else 0
+            if not keys:
+                del self.registry[provider]
+                self.indexes.pop(provider, None)
+                self.timestamps.pop(provider, None)
+            self.save()
+            return True
+
+    def _refresh(self) -> None:
+        """Pick up what another store saved, so writing this one back does not undo it."""
+        if Path(self.keys_file).exists():
+            self.reload()
 
     def reload(self) -> None:
         """Re-read ``keys_file`` into the running registry, keeping rotation

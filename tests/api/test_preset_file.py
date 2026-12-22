@@ -10,9 +10,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import crawlviz.api.config as config_routes
-from crawlviz.api import config_support
+from crawlviz.api import config_presets, config_support
 from crawlviz.api.config_presets import PRESETS_FILE_MODE
 from crawlviz.config import RuntimePaths
+from tests.shared.overlapping_writers import run_overlapping
 
 PRESET_VALUES = {"fetch": {"min_delay": 4.0}}
 
@@ -148,3 +149,20 @@ def test_deleting_a_preset_keeps_the_file_owner_only(
     client.put("/config/presets/mine", json={"values": PRESET_VALUES})
     client.delete("/config/presets/mine")
     assert stat.S_IMODE(_presets_file(paths).stat().st_mode) == PRESETS_FILE_MODE
+
+
+def test_two_presets_saved_at_once_are_both_kept(
+    client: TestClient, paths: RuntimePaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_overlapping(
+        monkeypatch,
+        config_presets,
+        "_read_presets",
+        [
+            lambda: client.put("/config/presets/one", json={"values": PRESET_VALUES}),
+            lambda: client.put("/config/presets/two", json={"values": PRESET_VALUES}),
+        ],
+    )
+    monkeypatch.undo()
+    saved = json.loads(_presets_file(paths).read_text(encoding="utf-8"))["presets"]
+    assert set(saved) == {"one", "two"}

@@ -28,7 +28,7 @@ from crawlviz.contracts import (
     load_settings_document,
     rename_pipeline_settings,
 )
-from crawlviz.shared import sanitize_url, save_json, url_carries_credentials
+from crawlviz.shared import file_lock, sanitize_url, save_json, url_carries_credentials
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +172,11 @@ def read_stored(path: Path) -> dict:
     JSON object, so a damaged file is never mistaken for "no settings".
     """
     path = Path(path)
+    with file_lock(path):  # dropping a stored credential writes the file back
+        return _read_and_clean(path)
+
+
+def _read_and_clean(path: Path) -> dict:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -271,10 +276,11 @@ def save_settings(settings_file: Path, patch: dict) -> RuntimeConfig:
     ``ValidationError`` (and writes nothing) when the patch is invalid and
     ``SettingsFileError`` when the stored settings already were."""
     defaults = default_runtime_config().model_dump()
-    stored = read_stored(settings_file)
-    merged = deep_merge(deep_merge(defaults, stored), with_current_names(patch))
-    cfg = _validate(merged, settings_file, stored)
-    _write(settings_file, diff(defaults, cfg.model_dump()))
+    with file_lock(settings_file):
+        stored = read_stored(settings_file)
+        merged = deep_merge(deep_merge(defaults, stored), with_current_names(patch))
+        cfg = _validate(merged, settings_file, stored)
+        _write(settings_file, diff(defaults, cfg.model_dump()))
     return cfg
 
 
@@ -282,16 +288,18 @@ def replace_settings(settings_file: Path, full: dict) -> RuntimeConfig:
     """Replace the stored settings with `full` (a complete config)."""
     defaults = default_runtime_config().model_dump()
     cfg = RuntimeConfig.model_validate(deep_merge(defaults, with_current_names(full)))
-    _write(settings_file, diff(defaults, cfg.model_dump()))
+    with file_lock(settings_file):
+        _write(settings_file, diff(defaults, cfg.model_dump()))
     return cfg
 
 
 def reset_settings(settings_file: Path, section: str | None = None) -> RuntimeConfig:
     """Drop one section's stored values, or all of them."""
-    if section is None:
-        stored = {}  # a full reset never reads the file, so it also repairs a damaged one
-    else:
-        stored = read_stored(settings_file)
-        stored.pop(section, None)
-    _write(settings_file, stored)
+    with file_lock(settings_file):
+        if section is None:
+            stored = {}  # a full reset never reads the file, so it also repairs a damaged one
+        else:
+            stored = read_stored(settings_file)
+            stored.pop(section, None)
+        _write(settings_file, stored)
     return load_runtime_config(settings_file)

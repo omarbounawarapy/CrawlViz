@@ -18,7 +18,7 @@ from crawlviz.contracts import (
     dump_presets_document,
     load_presets_document,
 )
-from crawlviz.shared import atomic_open
+from crawlviz.shared import atomic_open, file_lock
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +176,11 @@ def _unreadable_presets_error(reason: str) -> HTTPException:
 
 
 def _read_presets() -> dict[str, dict[str, Any]]:
+    with file_lock(_presets_file()):  # dropping a stored credential writes the file back
+        return _read_and_clean_presets()
+
+
+def _read_and_clean_presets() -> dict[str, dict[str, Any]]:
     try:
         data = json.loads(_presets_file().read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -242,18 +247,20 @@ def save_preset(name: str, body: ConfigPatch | None = None) -> dict[str, Any]:
         store.load_runtime_config(None, values)
     except ValidationError as exc:
         raise validation_http_error(exc) from exc
-    presets = _read_presets()
-    presets[name] = values
-    _write_presets(presets)
+    with file_lock(_presets_file()):
+        presets = _read_presets()
+        presets[name] = values
+        _write_presets(presets)
     return {"saved": name}
 
 
 @router.delete("/config/presets/{name}")
 def delete_preset(name: str) -> dict[str, Any]:
-    presets = _read_presets()
-    if presets.pop(name, None) is None:
-        raise HTTPException(status_code=404, detail="Preset not found")
-    _write_presets(presets)
+    with file_lock(_presets_file()):
+        presets = _read_presets()
+        if presets.pop(name, None) is None:
+            raise HTTPException(status_code=404, detail="Preset not found")
+        _write_presets(presets)
     return {"removed": name}
 
 
