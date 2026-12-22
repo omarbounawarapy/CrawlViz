@@ -1,7 +1,7 @@
 """The `pipelines.<key>` settings sections under their one-key names.
 
-Each stage reads its workers and queue bound from ``pipelines.<key>``. Before the one-key names those
-keys were the old pipeline names (``requests``, ``processing``, ...); after it they are the
+Each stage reads its workers and queue bound from ``pipelines.<key>``. Those keys used to
+be the old pipeline names (``requests``, ``processing``, ...); now they are the
 stage keys (``fetch``, ``extract``, ...). ``rename_pipeline_settings`` is the migration
 step that moves a settings patch from the old names to the new ones. It is one source for
 every format that holds a settings patch: the settings file, each saved preset and the
