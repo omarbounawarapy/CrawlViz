@@ -1,25 +1,25 @@
 """Fast checks for the files a branch changed: lint, types and the fast tests that cover them.
 
-Used by `make check-changed`. "Changed" means anything that differs from the merge
-base with main: committed, staged, unstaged or untracked.
+Used by `make check-changed` and `make quick`. "Changed" means anything that differs from the
+merge base with `--base`: committed, staged, unstaged or untracked. `make quick` passes HEAD,
+which leaves only the uncommitted work.
 The full suite still runs in `make check` and in CI.
 """
 
 from __future__ import annotations
 
 import argparse
-import ast
 import fnmatch
 import subprocess
 import sys
 from pathlib import Path
 
+from tools.import_graph import ImportGraph, git_output, git_paths
+
 ROOT = Path(__file__).resolve().parent.parent
 UI_DIR = ROOT / "crawler-ui"
 UI_SOURCE_DIR = "src"
 BASE_BRANCH = "main"
-# The folder the installed package is imported from (pyproject puts it on the path).
-SOURCE_ROOT = "src"
 PYTHON_SUFFIXES = {".py"}
 # Linters and tests run with the interpreter that runs this tool (`make` starts it with
 # `uv run`), so a worktree never falls back to the system Python through a second `uv run`.
@@ -64,19 +64,9 @@ METHOD_FILES = (
 UI_SUFFIXES = {".js", ".jsx", ".ts", ".tsx"}
 
 
-def _git(*args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
-    return result.stdout
-
-
-def _git_paths(*args: str) -> list[str]:
-    """NUL-separated output of a command run with `-z`, so odd file names stay whole."""
-    return [entry for entry in _git(*args).split("\0") if entry]
-
-
 def _changed_names(*diff_args: str) -> set[str]:
     """Paths in a diff, including deleted files and the old side of renames."""
-    tokens = iter(_git_paths("diff", "-M", "-z", "--name-status", *diff_args))
+    tokens = iter(git_paths(ROOT, "diff", "-M", "-z", "--name-status", *diff_args))
     names: set[str] = set()
     for status in tokens:
         paths_in_entry = 2 if status[0] in RENAME_OR_COPY_STATUSES else 1
@@ -87,7 +77,7 @@ def _changed_names(*diff_args: str) -> set[str]:
 def changed_files(base: str) -> list[Path]:
     """Changed paths. Deleted and renamed-away files stay in, so their importers and
     the checks for tooling and UI files still run."""
-    merge_base = _git("merge-base", "HEAD", base).split()
+    merge_base = git_output(ROOT, "merge-base", "HEAD", base).split()
     if not merge_base:
         raise SystemExit(
             f"check-changed: no merge base between HEAD and '{base}'; "
@@ -96,72 +86,9 @@ def changed_files(base: str) -> list[Path]:
     names = _changed_names(merge_base[0])
     names.update(_changed_names())
     names.update(_changed_names("--cached"))
-    names.update(_git_paths("ls-files", "-z", "--others", "--exclude-standard"))
+    names.update(git_paths(ROOT, "ls-files", "-z", "--others", "--exclude-standard"))
     kept = {name for name in names if (ROOT / name).is_file() or not (ROOT / name).exists()}
     return sorted(ROOT / name for name in kept)
-
-
-def import_parts(relative: Path) -> tuple[str, ...]:
-    """The folders of `relative` as an import sees them: `src/` is on the path, so it drops."""
-    parts = relative.parts
-    return parts[1:] if parts[:1] == (SOURCE_ROOT,) else parts
-
-
-def dotted_name(path: Path) -> str:
-    """The name `path` is imported by, packages by their `__init__`."""
-    parts = import_parts(path.relative_to(ROOT).with_suffix(""))
-    return ".".join(parts).removesuffix(".__init__")
-
-
-def python_modules() -> dict[str, Path]:
-    """Dotted module name to file for every tracked or new Python file, packages by `__init__`."""
-    names = _git_paths("ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.py")
-    return {dotted_name(ROOT / name): ROOT / name for name in names if (ROOT / name).is_file()}
-
-
-def _import_candidates(node: ast.AST, directory: tuple[str, ...]) -> set[str]:
-    """Dotted names an import statement may refer to, including bare sibling imports."""
-    if isinstance(node, ast.Import):
-        names = [alias.name for alias in node.names]
-    elif isinstance(node, ast.ImportFrom) and node.level:
-        keep = len(directory) - (node.level - 1)
-        prefix = ".".join(directory[:keep])
-        module = ".".join(part for part in (prefix, node.module) if part)
-        return {module, *(f"{module}.{alias.name}" for alias in node.names)}
-    elif isinstance(node, ast.ImportFrom):
-        module = node.module or ""
-        names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
-    else:
-        return set()
-    # pytest puts a test directory on sys.path, so `import sibling` works without a package.
-    return {*names, *(f"{'.'.join(directory)}.{name}" for name in names)}
-
-
-def import_names_of(path: Path) -> set[str]:
-    """Dotted names `path` may import. Importing a.b.c also runs a and a.b, so those count."""
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (SyntaxError, UnicodeDecodeError):
-        return set()
-    directory = import_parts(path.relative_to(ROOT).parent)
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        for dotted in _import_candidates(node, directory):
-            parts = dotted.split(".")
-            names.update(".".join(parts[:end]) for end in range(1, len(parts) + 1))
-    return names
-
-
-def repo_files_named(path: Path, names: set[str], modules: dict[str, Path]) -> set[Path]:
-    """Repo files among `names`, the dotted names `path` may import (never `path` itself)."""
-    found = {modules[name] for name in names if name in modules}
-    found.discard(path)
-    return found
-
-
-def imports_of(path: Path, modules: dict[str, Path]) -> set[Path]:
-    """Repo files that `path` imports."""
-    return repo_files_named(path, import_names_of(path), modules)
 
 
 def python_tests_for(sources: list[Path]) -> list[Path]:
@@ -170,29 +97,12 @@ def python_tests_for(sources: list[Path]) -> list[Path]:
     Static imports only: a module loaded through importlib or a string is not followed.
     A changed conftest.py selects every test beneath its directory.
     """
-    modules = python_modules()
-    names_by_path = {path: import_names_of(path) for path in modules.values()}  # parsed once
-    importers: dict[Path, set[Path]] = {}
-    for path, names in names_by_path.items():
-        for imported in repo_files_named(path, names, modules):
-            importers.setdefault(imported, set()).add(path)
-    reached: set[Path] = set()
-    pending = list(sources)
-    # A deleted or renamed-away file is in no module index: find its importers by name.
-    removed = {
-        dotted_name(source) for source in sources if source.suffix == ".py" and not source.exists()
-    }
-    if removed:
-        pending.extend(path for path, names in names_by_path.items() if removed & names)
-    while pending:
-        current = pending.pop()
-        if current not in reached:
-            reached.add(current)
-            pending.extend(importers.get(current, ()))
+    graph = ImportGraph.of_repo(ROOT)
+    reached = graph.dependents(sources)
     conftest_dirs = [source.parent for source in sources if source.name == "conftest.py"]
     return sorted(
         path
-        for path in modules.values()
+        for path in graph.imports
         if path.name.startswith("test_")
         and "tests" in path.relative_to(ROOT).parts
         and (path in reached or any(directory in path.parents for directory in conftest_dirs))
@@ -249,6 +159,11 @@ def check_ui(ui_files: list[Path]) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default=BASE_BRANCH)
+    parser.add_argument(
+        "--skip-pins",
+        action="store_true",
+        help="do not run the pins and method guards; say so when a method file changed",
+    )
     args = parser.parse_args()
 
     files = changed_files(args.base)
@@ -271,7 +186,9 @@ def main() -> int:
     ok = True
     if python_files or tooling_changed:
         ok &= check_python(python_files, tooling_changed)
-    if method_changed:
+    if method_changed and args.skip_pins:
+        print("check-changed: a method file changed; run `make test-pins` before you commit it")
+    elif method_changed:
         # The method guards must hold even when slow: no `not slow` filter here.
         ok &= run(
             [*PYTHON_M, "pytest", "-q", "-m", "pins or method_guard"],

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from tools import check_changed as tool
+from tools import import_graph as graph_tool
 
 SYNTAX_ERROR_SOURCE = "def broken(:\n"
 GIT_IDENTITY = (
@@ -59,10 +60,23 @@ def selected_tests(repo: Path, *changed: str) -> list[str]:
     return names(repo, tool.python_tests_for([repo / name for name in changed]))
 
 
+def direct_imports(path: Path) -> set[Path]:
+    """Every repo file `path` uses or loads directly."""
+    graph = graph_tool.ImportGraph.of_repo(tool.ROOT)
+    return {
+        imported
+        for edges in (graph.users, graph.loaders)
+        for imported, importers in edges.items()
+        if path in importers
+    }
+
+
 class TestImportCandidates:
     @staticmethod
     def candidates(source: str, directory: tuple[str, ...]) -> set[str]:
-        return tool._import_candidates(ast.parse(source).body[0], directory)
+        requests = graph_tool._import_requests(ast.parse(source).body[0], directory)
+        modules = {request.module for request in requests}
+        return modules | {f"{r.module}.{r.name}" for r in requests if r.name}
 
     def test_plain_import_names_the_module_and_its_sibling_form(self) -> None:
         assert self.candidates("import pkg.mod", ("tests",)) == {"pkg.mod", "tests.pkg.mod"}
@@ -95,27 +109,26 @@ class TestImportsOf:
         write(repo, "pkg/__init__.py")
         mod = write(repo, "pkg/mod.py")
         user = write(repo, "pkg/user.py", "import os\nfrom pkg import mod\n")
-        modules = tool.python_modules()
-
-        assert tool.imports_of(user, modules) == {mod, repo / "pkg/__init__.py"}
+        assert direct_imports(user) == {mod, repo / "pkg/__init__.py"}
 
     def test_a_file_does_not_import_itself(self, repo: Path) -> None:
+        write(repo, "pkg/__init__.py")
         loop = write(repo, "pkg/loop.py", "import pkg.loop\n")
 
-        assert tool.imports_of(loop, tool.python_modules()) == set()
+        assert direct_imports(loop) == {repo / "pkg/__init__.py"}
 
     def test_syntax_error_yields_no_imports(self, repo: Path) -> None:
         write(repo, "pkg/mod.py")
         broken = write(repo, "pkg/broken.py", SYNTAX_ERROR_SOURCE)
 
-        assert tool.imports_of(broken, tool.python_modules()) == set()
+        assert direct_imports(broken) == set()
 
     def test_undecodable_file_yields_no_imports(self, repo: Path) -> None:
         write(repo, "pkg/mod.py")
         binary = repo / "pkg" / "binary.py"
         binary.write_bytes(b"\xff\xfe\x00import pkg.mod\n")
 
-        assert tool.imports_of(binary, tool.python_modules()) == set()
+        assert direct_imports(binary) == set()
 
 
 class TestPythonModules:
@@ -124,7 +137,7 @@ class TestPythonModules:
         mod = write(repo, "pkg/mod.py")
         top = write(repo, "main.py")
 
-        assert tool.python_modules() == {"pkg": init, "pkg.mod": mod, "main": top}
+        assert graph_tool.python_modules(repo) == {"pkg": init, "pkg.mod": mod, "main": top}
 
     def test_ignores_files_git_ignores_and_non_python_files(self, repo: Path) -> None:
         write(repo, ".gitignore", "build/\n")
@@ -132,7 +145,7 @@ class TestPythonModules:
         write(repo, "notes.txt")
         kept = write(repo, "main.py")
 
-        assert tool.python_modules() == {"main": kept}
+        assert graph_tool.python_modules(repo) == {"main": kept}
 
 
 class TestPythonTestsFor:
@@ -232,6 +245,68 @@ class TestPythonTestsFor:
 
         assert selected_tests(repo, "utils/foo.py") == ["tests/test_foo.py"]
 
+    def test_a_name_from_a_package_selects_only_the_tests_of_the_module_that_defines_it(
+        self, repo: Path
+    ) -> None:
+        write(repo, "pkg/__init__.py", "from .one import first\nfrom .two import second as other\n")
+        write(repo, "pkg/one.py", "first = 1\n")
+        write(repo, "pkg/two.py", "second = 2\n")
+        write(repo, "tests/test_one.py", "from pkg import first\n")
+        write(repo, "tests/test_two.py", "from pkg import other\n")
+
+        assert selected_tests(repo, "pkg/one.py") == ["tests/test_one.py"]
+        assert selected_tests(repo, "pkg/two.py") == ["tests/test_two.py"]
+
+    def test_a_name_is_followed_through_nested_packages(self, repo: Path) -> None:
+        write(repo, "a/__init__.py", "from .b import thing\nfrom .other import rest\n")
+        write(repo, "a/other.py", "rest = 1\n")
+        write(repo, "a/b/__init__.py", "from .c import thing\n")
+        write(repo, "a/b/c.py", "thing = 1\n")
+        write(repo, "tests/test_thing.py", "from a import thing\n")
+
+        assert selected_tests(repo, "a/b/c.py") == ["tests/test_thing.py"]
+        assert selected_tests(repo, "a/b/__init__.py") == ["tests/test_thing.py"]
+        assert selected_tests(repo, "a/other.py") == []
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "import pkg\n",
+            "from pkg import *\n",
+            "from pkg import built\n",
+            "from pkg import gone\n",
+        ],
+        ids=["whole package", "star", "defined in the init", "unknown name"],
+    )
+    def test_an_import_that_no_single_module_answers_depends_on_the_whole_package(
+        self, repo: Path, source: str
+    ) -> None:
+        write(repo, "pkg/__init__.py", "from .one import first\nbuilt = first + 1\n")
+        write(repo, "pkg/one.py", "first = 1\n")
+        write(repo, "tests/test_pkg.py", source)
+
+        assert selected_tests(repo, "pkg/one.py") == ["tests/test_pkg.py"]
+
+    def test_a_name_the_init_imports_twice_depends_on_the_whole_package(self, repo: Path) -> None:
+        init = "try:\n    from .fast import run\nexcept ImportError:\n    from .slow import run\n"
+        write(repo, "pkg/__init__.py", init)
+        write(repo, "pkg/fast.py", "run = 1\n")
+        write(repo, "pkg/slow.py", "run = 2\n")
+        write(repo, "tests/test_run.py", "from pkg import run\n")
+
+        assert selected_tests(repo, "pkg/fast.py") == ["tests/test_run.py"]
+        assert selected_tests(repo, "pkg/slow.py") == ["tests/test_run.py"]
+
+    def test_a_deleted_module_selects_the_tests_of_the_package_that_re_exported_it(
+        self, repo: Path
+    ) -> None:
+        write(repo, "pkg/__init__.py", "from .gone import old\nfrom .kept import new\n")
+        write(repo, "pkg/kept.py", "new = 1\n")
+        write(repo, "tests/test_new.py", "from pkg import new\n")
+
+        # The package no longer imports at all, so every test that loads it fails.
+        assert selected_tests(repo, "pkg/gone.py") == ["tests/test_new.py"]
+
     def test_each_python_file_is_parsed_once_even_when_a_module_was_deleted(
         self, repo: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -239,13 +314,13 @@ class TestPythonTestsFor:
         write(repo, "tests/test_foo.py", "from utils.foo import thing\n")
         write(repo, "tests/test_bar.py", "import utils\n")
         parsed: list[Path] = []
-        original = tool.import_names_of
+        original = graph_tool.read_imports
 
-        def counting(path: Path) -> set[str]:
+        def counting(root: Path, path: Path) -> graph_tool.FileImports:
             parsed.append(path)
-            return original(path)
+            return original(root, path)
 
-        monkeypatch.setattr(tool, "import_names_of", counting)
+        monkeypatch.setattr(graph_tool, "read_imports", counting)
 
         tool.python_tests_for([repo / "utils" / "foo.py"])
 
@@ -550,8 +625,8 @@ class TestCheckPython:
 
 class TestMain:
     @staticmethod
-    def run_main(monkeypatch: pytest.MonkeyPatch) -> int:
-        monkeypatch.setattr("sys.argv", ["check_changed"])
+    def run_main(monkeypatch: pytest.MonkeyPatch, *options: str) -> int:
+        monkeypatch.setattr("sys.argv", ["check_changed", *options])
         return tool.main()
 
     def test_a_deletion_only_change_still_runs_mypy_and_the_tests_that_imported_it(
@@ -600,6 +675,35 @@ class TestMain:
             for command in pytest_commands
             if "pins or method_guard" in command
         )
+
+    def test_skipping_the_pins_says_that_they_are_still_owed(
+        self,
+        repo: Path,
+        runs: RecordedRuns,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        git(repo, "commit", "--allow-empty", "-m", "Base")
+        write(repo, "src/crawlviz/priority/queue.py")
+
+        assert self.run_main(monkeypatch, "--skip-pins") == 0
+
+        assert not any("pins or method_guard" in command for command, _, _ in runs.commands)
+        assert "make test-pins" in capsys.readouterr().out
+
+    def test_base_head_checks_only_the_uncommitted_work(
+        self, repo: Path, runs: RecordedRuns, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        git(repo, "commit", "--allow-empty", "-m", "Base")
+        git(repo, "checkout", "-b", "feature")
+        write(repo, "pkg/committed.py")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-m", "Add committed file")
+        write(repo, "pkg/fresh.py")
+
+        assert self.run_main(monkeypatch, "--base", "HEAD") == 0
+
+        assert runs.command_for("ruff") == [*PYTHON_M, "ruff", "check", "pkg/fresh.py"]
 
     def test_ordinary_change_does_not_run_the_pins(
         self, repo: Path, runs: RecordedRuns, monkeypatch: pytest.MonkeyPatch

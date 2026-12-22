@@ -68,7 +68,7 @@ check: lint typecheck check-baselines test
 # BASE is the branch to compare with: `make check-changed BASE=phase-d-architecture`.
 BASE ?= main
 check-changed:
-	uv run python tools/check_changed.py --base $(BASE)
+	uv run python -m tools.check_changed --base $(BASE)
 
 clean:
 	find . -type d -name __pycache__ -not -path "./crawler-ui/*" -exec rm -rf {} +
