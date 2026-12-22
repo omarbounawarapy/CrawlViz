@@ -56,6 +56,15 @@ describe("GoalGuide", () => {
     await waitFor(() => expect(screen.getAllByText("Your draft already matches this.")).toHaveLength(2));
   });
 
+  it("says why the starting points did not load and loads them on Try again", async () => {
+    api.fetchPresets.mockRejectedValueOnce(new Error("Cannot reach the backend."));
+    render(<GoalGuide draft={draft} onChange={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Cannot reach the backend/);
+    expect(screen.queryByText("No starting points are available.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Gentler on a site")).toBeTruthy();
+  });
+
   it("explains the glossary words in a goal's description", async () => {
     act(() => primeGlossary({ requests: "Page fetches the crawler makes." }));
     render(

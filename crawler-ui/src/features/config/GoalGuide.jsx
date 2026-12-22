@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Button, SectionTitle } from "../common";
 import { fetchPresets } from "./api";
@@ -13,19 +14,20 @@ const { text, background } = theme.colors;
  * against the draft. Apply only edits the draft; nothing is saved until Save changes.
  */
 export default function GoalGuide({ draft, fields = [], onChange }) {
-  const [goals, setGoals] = useState(null);
+  const { data: presets, error, refetch } = useApiResource("presets", fetchPresets);
   const [open, setOpen] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    fetchPresets()
-      .then((p) => !cancelled && setGoals(p.goals ?? {}))
-      .catch(() => !cancelled && setGoals({}));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
-  if (goals === null) return <p style={{ fontSize: 14, color: text.muted }}>Loading the starting points…</p>;
+  if (error)
+    return (
+      <div role="alert">
+        <p style={{ fontSize: 14, color: theme.colors.accent.red }}>
+          The starting points could not be loaded: {error.message}
+        </p>
+        <Button onClick={refetch}>Try again</Button>
+      </div>
+    );
+  if (!presets) return <p style={{ fontSize: 14, color: text.muted }}>Loading the starting points…</p>;
+  const goals = presets.goals ?? {};
   const names = Object.keys(goals);
   if (names.length === 0) return <p style={{ fontSize: 14, color: text.muted }}>No starting points are available.</p>;
 

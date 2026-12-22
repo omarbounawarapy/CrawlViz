@@ -1,7 +1,7 @@
 /**
  * The config feature's calls to the API: the settings and their schema, presets, live
  * changes, LLM providers and keys, and the prompt preview. Saves apply from the next crawl;
- * a live change applies to the running one.
+ * a live change applies to the running one. Reads take the signal `useApiResource` hands them.
  */
 import { request } from "../../shared/api";
 
@@ -12,9 +12,10 @@ export type JsonObject = Record<string, unknown>;
 
 const presetPath = (name: string) => `/config/presets/${encodeURIComponent(name)}`;
 
-export const fetchConfigSchema = () => request<JsonObject>("GET", "/config/schema");
-export const fetchConfig = () => request<SettingsValues>("GET", "/config");
-export const fetchConfigDefaults = () => request<SettingsValues>("GET", "/config/defaults");
+export const fetchConfigSchema = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/schema", { signal });
+export const fetchConfig = (signal?: AbortSignal) => request<SettingsValues>("GET", "/config", { signal });
+export const fetchConfigDefaults = (signal?: AbortSignal) =>
+  request<SettingsValues>("GET", "/config/defaults", { signal });
 export const saveConfig = (values: SettingsValues) => request<SettingsValues>("PUT", "/config", { body: { values } });
 export const replaceConfig = (values: SettingsValues) =>
   request<SettingsValues>("PUT", "/config/replace", { body: { values } });
@@ -26,15 +27,15 @@ export const resetConfig = (section?: string) =>
 export const patchLiveConfig = (values: SettingsValues) =>
   request<JsonObject>("PATCH", "/config/live", { body: { values } });
 
-export const fetchPresets = () => request<JsonObject>("GET", "/config/presets");
+export const fetchPresets = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/presets", { signal });
 /** Without `values`, the server saves the current settings under `name`. */
 export const savePreset = (name: string, values?: SettingsValues) =>
   request<JsonObject>("PUT", presetPath(name), values ? { body: { values } } : {});
 export const deletePreset = (name: string) => request<JsonObject>("DELETE", presetPath(name));
 export const applyPreset = (name: string) => request<SettingsValues>("POST", `${presetPath(name)}/apply`);
 
-export const fetchProviders = () => request<JsonObject>("GET", "/config/providers");
-export const fetchKeys = () => request<JsonObject>("GET", "/keys");
+export const fetchProviders = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/providers", { signal });
+export const fetchKeys = (signal?: AbortSignal) => request<JsonObject>("GET", "/keys", { signal });
 export const addKey = (provider: string, key: string) =>
   request<JsonObject>("POST", "/keys", { body: { provider, key } });
 export const removeKey = (provider: string, id: string) =>

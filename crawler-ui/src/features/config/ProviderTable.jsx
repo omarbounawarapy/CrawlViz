@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { fetchProviders } from "./api";
 import { ScrollRegion } from "../common";
@@ -9,18 +9,7 @@ const { text, background } = theme.colors;
 /** One row per LLM provider: where its requests go, which models blueprints use with it,
  *  and how many API keys are stored. The URL is the draft, so it reflects unsaved edits. */
 export default function ProviderTable({ endpoints }) {
-  const [providers, setProviders] = useState(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchProviders()
-      .then((p) => !cancelled && setProviders(p))
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: providers, error: failed } = useApiResource("providers", fetchProviders);
 
   const names = Object.keys(endpoints ?? {});
   if (names.length === 0) return null;
