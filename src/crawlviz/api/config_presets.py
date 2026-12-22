@@ -143,7 +143,7 @@ def goals() -> dict[str, dict[str, Any]]:
     }
 
 
-_PRESET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
+_PRESET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}")
 
 
 def _presets_file() -> Path:
@@ -194,7 +194,7 @@ def _clean_preset_endpoints(presets: dict[str, dict[str, Any]]) -> None:
 
 
 def _check_preset_name(name: str) -> None:
-    if name in BUILTIN_PRESETS or not _PRESET_NAME.match(name):
+    if name in BUILTIN_PRESETS or not _PRESET_NAME.fullmatch(name):
         raise HTTPException(status_code=422, detail=f"Invalid preset name '{name}'")
 
 

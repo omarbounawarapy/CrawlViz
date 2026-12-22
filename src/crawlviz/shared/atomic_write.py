@@ -16,11 +16,7 @@ TEMP_SUFFIX = ".tmp"
 # Create the temp file or fail: never open one that exists, never follow a symlink, and
 # never translate newlines (Windows).
 NEW_FILE_FLAGS = (
-    os.O_WRONLY
-    | os.O_CREAT
-    | os.O_EXCL
-    | getattr(os, "O_NOFOLLOW", 0)
-    | getattr(os, "O_BINARY", 0)
+    os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 )
 # What ``open(path, "w")`` uses, so the process umask still decides the mode by default.
 DEFAULT_FILE_MODE = 0o666
