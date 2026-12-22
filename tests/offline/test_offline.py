@@ -46,9 +46,12 @@ def test_session_switches_the_config_to_hashing_embeddings() -> None:
     assert session.config.embeddings.backend == EXPECTED_EMBEDDING_BACKEND
 
 
-@pytest.mark.slow
 async def test_offline_crawl_runs_to_its_stop_condition_without_keys(tmp_path: Path) -> None:
-    session = build_offline_session(default_runtime_config())
+    config = default_runtime_config()
+    # The scripted site needs no politeness: at the default pace this crawl waits 40 s.
+    config.fetch.min_delay = 0.0
+    config.fetch.jitter_max = 0.0
+    session = build_offline_session(config)
     paths = RuntimePaths.under(tmp_path)  # no keys.json in it
     crawler = Crawler(
         "offline_demo.json",
