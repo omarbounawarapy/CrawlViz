@@ -19,6 +19,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - Blueprints reject a topic with no word characters.
 - Landing and graph copy uses plain words.
 - The dev server reload watches only `src`.
+- A live crawl records each LLM call in `export/<crawl_id>/llm_calls.jsonl` (tokens, latency, attempts and outcome, without the prompt or the reply) and reports the LLM's state, tokens, cache hits and refused calls to its status board. Offline runs do not.
+- `GET /api/v2/status` has `pages`, the pages found and fetched. The counts stay after the crawl ends, until the next one starts.
 - New `offline_demo_long.json` blueprint for a longer offline run with two 429 episodes and an LLM call budget (see the README).
 - Logs are JSON lines on stderr by default, with `ts`, `level`, `logger`, `message`, `exception` and the `crawl_id`, `node_id` and `trace_id` that are set. `CRAWLVIZ_LOG_FORMAT=text` gives readable lines and `CRAWLVIZ_LOG_LEVEL` sets the level.
 - Log text has registered secrets (session token, provider keys) and credential-shaped text (`Bearer` headers, `key=` and `token=` pairs) replaced with `[redacted]`.

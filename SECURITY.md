@@ -91,7 +91,7 @@ lists those threats.
 | A3 | Hosts the crawler can reach: loopback (the API itself), cloud metadata at 169.254.169.254, the LAN | SSRF targets |
 | A4 | Third-party sites being crawled, and the reputation of the User-Agent contact | ETH-1 |
 | A5 | Settings, presets and blueprints (`settings.json`, `presets.json`, `templates/*.json`) | They control politeness, prompts and where keys are sent |
-| A6 | Crawl outputs: `items.db`, `export/<crawl_id>/events.jsonl` and `manifest.json`, `logs/`, `debug/`, `.space_store/` | Research integrity; may hold headers or credentials the user configured |
+| A6 | Crawl outputs: `items.db`, `export/<crawl_id>/events.jsonl`, `llm_calls.jsonl` and `manifest.json`, `logs/`, `debug/`, `.space_store/` | Research integrity; may hold headers or credentials the user configured |
 | A7 | Benchmark data, results and audit labels (`benchmark/data`, `benchmark/results`) | Phase G study integrity |
 | A8 | Availability of the API process; the crawler runs inside it (`routes/run.py:90`) | One bad page can take down the app |
 | A9 | Prompts and scoring method | Scores and fetch order; method changes need sign-off |
