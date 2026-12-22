@@ -13,6 +13,24 @@ const EMPTY_PROTOCOL = {
 let overviewProtocol = null;
 let auditLabels = {};
 
+const curve = (mean) => ({
+  runs: 2,
+  points: Array.from({ length: 10 }, (_, i) => ({ k: i + 1, mean, ci95: 0.1 })),
+});
+const RUN = {
+  name: "cascade-rep0",
+  policy: "cascade",
+  rep: 0,
+  budget: 50,
+  fetched: 2,
+  found: 1,
+  harvest30: null,
+  input_tokens: 10,
+  output_tokens: 5,
+  valid: true,
+  status: "ok",
+};
+
 vi.mock("./api", () => ({
   fetchBenchmarkOverview: () =>
     Promise.resolve({
@@ -35,8 +53,14 @@ vi.mock("./api", () => ({
     }),
   putAuditLabel: vi.fn(() => Promise.resolve({})),
   fetchAuditScore: () => Promise.reject(new Error("no annotated items yet")),
-  fetchBenchmarkRuns: () => Promise.resolve([]),
-  fetchBenchmarkRun: () => Promise.resolve(null),
+  fetchBenchmarkCurves: () =>
+    Promise.resolve({
+      series: { cascade: curve(0.5), bfs: curve(0.25) },
+      validity: { cascade: { valid: 2, invalid: 1 } },
+    }),
+  fetchBenchmarkRuns: () => Promise.resolve([RUN]),
+  fetchBenchmarkRun: () =>
+    Promise.resolve({ labels: [0, 2], sequence: ["Seed%20page", "Target"], manifest: {}, settings: {} }),
   fetchBenchmarkEstimate: () => Promise.resolve({ arms: {} }),
   fetchBenchmarkJob: () => Promise.resolve({ state: "idle", log: [] }),
   startBenchmarkJob: vi.fn(() => Promise.resolve({ state: "running", log: [] })),
@@ -109,5 +133,21 @@ describe("BenchmarkPage", () => {
     fireEvent.change(repeats, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Start run" }));
     await waitFor(() => expect(startBenchmarkJob).toHaveBeenCalledWith("run", expect.objectContaining({ reps: 4 })));
+  });
+
+  it("draws the harvest curves and gives the same values as tables", async () => {
+    render(<BenchmarkPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Results" }));
+    expect(await screen.findByRole("img", { name: /At k = 10: cascade 0.50, bfs 0.25/ })).toBeTruthy();
+    expect(screen.getByText("The curves as a table")).toBeTruthy();
+    expect(screen.getByText("2 / 1")).toBeTruthy();
+  });
+
+  it("shows the visit order of the run that is chosen", async () => {
+    render(<BenchmarkPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "cascade, rep 0" }));
+    expect(await screen.findByText(/1 relevant of 2 fetched/)).toBeTruthy();
+    expect(screen.getByText(/Seed page: Not relevant/)).toBeTruthy();
   });
 });
