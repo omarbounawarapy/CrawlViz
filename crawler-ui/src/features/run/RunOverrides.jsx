@@ -5,11 +5,9 @@ import { Button, Chip, Select, TextInput } from "../common";
 import {
   SettingsEditor,
   buildFields,
-  fetchConfig,
-  fetchConfigDefaults,
-  fetchConfigSchema,
   buildPatch,
   buildSections,
+  loadSettings,
   presetChanges,
   sectionSlug,
   setIn,
@@ -18,15 +16,6 @@ import {
 
 const theme = getTheme();
 const { text } = theme.colors;
-
-const loadSettings = async (signal) => {
-  const [schema, saved, defaults] = await Promise.all([
-    fetchConfigSchema(signal),
-    fetchConfig(signal),
-    fetchConfigDefaults(signal),
-  ]);
-  return { schema, saved, defaults };
-};
 
 /**
  * Settings for one run only. Starts from the saved settings; whatever is

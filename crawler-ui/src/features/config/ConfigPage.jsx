@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Page, Button, Chip, ConfirmButton, TextInput } from "../common";
-import { fetchConfigSchema, fetchConfig, fetchConfigDefaults, saveConfig, resetConfig, patchLiveConfig } from "./api";
 import { fetchCrawlStatus } from "../crawl-session";
 import PresetsPanel from "./PresetsPanel";
 import CascadeFunnel from "./explainers/CascadeFunnel";
@@ -21,26 +21,13 @@ import { TopKExample, ClusterExample, ContextExample } from "./explainers/TopKEx
 import SettingsEditor from "./SettingsEditor";
 import KeysPanel from "./KeysPanel";
 import { useRoute } from "../../hooks/useRoute";
-import {
-  buildFields,
-  buildPatch,
-  buildSections,
-  changedSections,
-  errorsByField,
-  getIn,
-  groupBySection,
-  isEmptyPatch,
-  livePatch,
-  matches,
-  schemaGaps,
-  sectionSlug,
-  setIn,
-  validateField,
-} from "./configModel";
+import { buildSections, groupBySection, matches, sectionSlug } from "./configModel";
 import GlossaryScope from "./GlossaryScope";
-import { primeGlossary } from "./glossary";
+import useSettingsDraft from "./useSettingsDraft";
 
 const theme = getTheme();
+
+const STATUS_POLL_MS = 4000;
 
 // Edited inside StrategyCards (or PromptStudio) instead of as plain rows: the default strategy is chosen
 // by its card, so a second dropdown for the same setting would be two controls for one value.
@@ -59,145 +46,27 @@ const PRESETS = { name: "Presets and files", slug: "presets" };
 const KEYS = { name: "API keys", slug: "api-keys" };
 
 function ConfigPageContent() {
+  const settings = useSettingsDraft();
+  const { schema, fields, gaps, saved, defaults, draft, errors, status, saving, dirty, blocked, change } = settings;
   const [dismissed, setDismissed] = useState([]);
-  const [schema, setSchema] = useState(null);
-  const [saved, setSaved] = useState(null);
-  const [defaults, setDefaults] = useState(null);
-  const [draft, setDraft] = useState(null);
-  const [error, setError] = useState(null);
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [queues, setQueues] = useState(null);
+  const { data: crawl, refetch: refetchCrawl } = useApiResource("status", fetchCrawlStatus);
+  const running = Boolean(crawl?.running);
+  const queues = crawl?.queues ?? null;
   const { path, navigate } = useRoute();
   const wanted = path.split("/")[2];
 
   useEffect(() => {
-    let cancelled = false;
-    const poll = () =>
-      fetchCrawlStatus()
-        .then((s) => {
-          if (cancelled) return;
-          setRunning(Boolean(s.running));
-          setQueues(s.queues ?? null);
-        })
-        .catch(() => {});
-    poll();
-    const t = setInterval(poll, 4000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, []);
+    const id = setInterval(refetchCrawl, STATUS_POLL_MS);
+    return () => clearInterval(id);
+  }, [refetchCrawl]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchConfigSchema(), fetchConfig(), fetchConfigDefaults()])
-      .then(([schemaRes, valuesRes, defaultsRes]) => {
-        if (cancelled) return;
-        primeGlossary(schemaRes.ui_glossary);
-        setSchema(schemaRes);
-        setSaved(valuesRes);
-        setDraft(valuesRes);
-        setDefaults(defaultsRes);
-      })
-      .catch((err) => !cancelled && setError(err.message));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
-  const gaps = useMemo(() => (schema ? schemaGaps(schema, fields) : []), [schema, fields]);
-  const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
-  const dirty = !isEmptyPatch(patch);
-  const unsavedIn = useMemo(() => changedSections(fields, patch, []), [fields, patch]);
-  const clientErrors = useMemo(() => {
-    const out = {};
-    if (!draft) return out;
-    fields.forEach((f) => {
-      const e = validateField(f, getIn(draft, f.path));
-      if (e) out[f.path] = e;
-    });
-    return out;
-  }, [fields, draft]);
-  const blocked = Object.keys(clientErrors).length > 0;
   // How many rows a search finds, announced as it is typed (WCAG 4.1.3).
   const searchCount = useMemo(
     () => (query ? fields.filter((f) => matches(f, query) && (showAdvanced || !f.advanced || query)).length : 0),
     [fields, query, showAdvanced],
   );
-
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
-  const change = useCallback((path, value) => {
-    setDraft((d) => setIn(d, path, value));
-    setStatus(null);
-    setErrors((e) => (e[path] ? { ...e, [path]: undefined } : e));
-  }, []);
-
-  /** Resolves with whether the draft was stored; a failure is shown in the status line. */
-  const save = async () => {
-    if (!dirty || blocked || saving) return false;
-    setSaving(true);
-    setStatus(null);
-    try {
-      const next = await saveConfig(patch);
-      setSaved(next);
-      setDraft(next);
-      setErrors({});
-      setStatus({ ok: true, text: "Saved. New values apply from the next crawl." });
-      return true;
-    } catch (e) {
-      setErrors(errorsByField(fields, e.errors));
-      setStatus({ ok: false, text: e.message });
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const live = useMemo(() => livePatch(fields, patch), [fields, patch]);
-  const hasLive = !isEmptyPatch(live);
-
-  const applyLive = async () => {
-    try {
-      await patchLiveConfig(live);
-      if (await save()) setStatus({ ok: true, text: "Saved and applied to the running crawl." });
-    } catch (e) {
-      setErrors(errorsByField(fields, e.errors));
-      setStatus({ ok: false, text: e.message });
-    }
-  };
-
-  const resetSection = async (section, list) => {
-    // Drafts only: the section returns to defaults and is saved with the rest.
-    list.forEach((f) => setDraft((d) => setIn(d, f.path, getIn(defaults, f.path))));
-    setStatus({ ok: true, text: `${section} set to defaults. Save to apply.` });
-  };
-
-  const resetAll = async () => {
-    try {
-      const next = await resetConfig();
-      setSaved(next);
-      setDraft(next);
-      setErrors({});
-      setStatus({ ok: true, text: "All settings reset to the built-in defaults." });
-    } catch (e) {
-      setStatus({ ok: false, text: e.message });
-    }
-  };
 
   const guide = useMemo(() => (schema ? buildSections(schema) : []), [schema]);
   const order = useMemo(() => guide.map((g) => g.name), [guide]);
@@ -344,16 +213,18 @@ function ConfigPageContent() {
       lead="Every setting the crawler reads. Changes save to the backend and apply from the next crawl. Settings marked live can also change a crawl in progress."
       aside={index || null}
     >
-      {error && (
+      {settings.loadError && (
         <div role="alert" style={{ maxWidth: "60ch" }}>
           <p style={{ fontSize: 14, color: theme.colors.accent.red, marginBottom: 12 }}>
-            Could not load the configuration. The control API did not answer ({error}). Start it with make dev-backend,
-            then try again.
+            Could not load the configuration. The control API did not answer ({settings.loadError.message}). Start it
+            with make dev-backend, then try again.
           </p>
-          <Button onClick={() => window.location.reload()}>Try again</Button>
+          <Button onClick={settings.reload}>Try again</Button>
         </div>
       )}
-      {!error && !schema && <p style={{ fontSize: 14, color: theme.colors.text.muted }}>Loading configuration…</p>}
+      {!settings.loadError && !schema && (
+        <p style={{ fontSize: 14, color: theme.colors.text.muted }}>Loading configuration…</p>
+      )}
       {gaps.length > 0 && (
         <p role="alert" style={{ fontSize: 14, color: theme.colors.accent.red, maxWidth: "62ch", margin: "0 0 12px" }}>
           The API server is older than this page and is missing {gaps.join(", ")}. Restart it (make dev-backend) and
@@ -398,26 +269,18 @@ function ConfigPageContent() {
             <span style={{ flex: 1 }} />
             {dirty && (
               <span style={{ fontSize: 13, color: theme.colors.text.secondary }}>
-                Unsaved in {unsavedIn.join(", ")}. Changes in every section are saved together.
+                Unsaved in {settings.unsavedIn.join(", ")}. Changes in every section are saved together.
               </span>
             )}
-            <Button
-              variant="quiet"
-              disabled={!dirty}
-              onClick={() => {
-                setDraft(saved);
-                setErrors({});
-                setStatus(null);
-              }}
-            >
+            <Button variant="quiet" disabled={!dirty} onClick={settings.revert}>
               Revert
             </Button>
             {running && (
-              <Button disabled={!hasLive || blocked || saving} onClick={applyLive}>
+              <Button disabled={!settings.hasLive || blocked || saving} onClick={settings.applyLive}>
                 Apply live
               </Button>
             )}
-            <Button variant="primary" disabled={!dirty || blocked || saving} onClick={save}>
+            <Button variant="primary" disabled={!dirty || blocked || saving} onClick={settings.save}>
               {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
             </Button>
           </div>
@@ -461,7 +324,7 @@ function ConfigPageContent() {
               query={query}
               showAdvanced={showAdvanced}
               groups={SECTION_GROUPS}
-              onResetSection={resetSection}
+              onResetSection={settings.resetSection}
               sectionExtras={extras}
               fieldExtras={fieldExtras}
               hiddenPaths={HIDDEN}
@@ -472,15 +335,7 @@ function ConfigPageContent() {
             />
           )}
           {!query && current.slug === PRESETS.slug && (
-            <PresetsPanel
-              dirty={dirty}
-              fields={fields}
-              onChanged={(cfg) => {
-                setSaved(cfg);
-                setDraft(cfg);
-                setErrors({});
-              }}
-            />
+            <PresetsPanel dirty={dirty} fields={fields} onChanged={settings.replaceStored} />
           )}
           {!query && current.slug === KEYS.slug && <KeysPanel />}
           {!query && current.slug === PRESETS.slug && (
@@ -488,7 +343,7 @@ function ConfigPageContent() {
               <ConfirmButton
                 label="Reset every setting to defaults"
                 confirmLabel="Confirm: reset every setting"
-                onConfirm={resetAll}
+                onConfirm={settings.resetAll}
               />
             </div>
           )}
