@@ -6,8 +6,8 @@
  * page also exists in the current graph, its LLM score (the one place
  * vermilion means "promising") and an "Open in graph" link appear beside it.
  */
-import { useState, useEffect, useMemo, useRef } from "react";
-import { isAbortError } from "../../shared/api";
+import { useMemo, useState } from "react";
+import { useApiResource } from "../../shared/api";
 import { fetchValidationTables, fetchValidationCrawls, fetchValidationSample } from "./api";
 import { getTheme } from "../../theme";
 import { hasScore } from "../../utils/formatters";
@@ -19,6 +19,7 @@ const { text, background, accent, relevance } = theme.colors;
 
 const CORE = new Set(["id", "crawl_id", "url", "created_at", "title"]);
 const LIMITS = [10, 25, 50];
+const DEFAULT_LIMIT = 25;
 
 const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
 // A value that is not a date is shown as it came, so the reader still sees it.
@@ -220,36 +221,25 @@ function Specimen({ row, fields, node, onOpenNode }) {
 // ── page ─────────────────────────────────────────────────────────────────────
 
 export default function DataExplorer({ graphNodes, onOpenNode }) {
-  const [tables, setTables] = useState([]);
   const [table, setTable] = useState("");
-  const [crawls, setCrawls] = useState([]);
   const [crawlId, setCrawlId] = useState("");
-  const [limit, setLimit] = useState(25);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const [offset, setOffset] = useState(0);
 
-  // The latest request of each kind. A newer choice aborts the older one, so a slow answer for the
-  // dataset you left cannot land on top of the one you are looking at.
-  const crawlsRequest = useRef(null);
-  const sampleRequest = useRef(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchValidationTables(controller.signal)
-      .then((d) => setTables(d.tables || []))
-      .catch((e) => !isAbortError(e) && setError(e.message));
-    return () => controller.abort();
-  }, []);
-
-  useEffect(
-    () => () => {
-      crawlsRequest.current?.abort();
-      sampleRequest.current?.abort();
-    },
-    [],
+  // A newer choice cancels the load it replaces, so a slow answer for the dataset you left
+  // cannot land on top of the one you are looking at.
+  const tableList = useApiResource("tables", fetchValidationTables);
+  const crawlList = useApiResource(table || null, (signal) => fetchValidationCrawls(table, signal));
+  const sample = useApiResource(table ? JSON.stringify([table, crawlId, limit, offset]) : null, (signal) =>
+    fetchValidationSample(table, crawlId || null, limit, offset, signal),
   );
+  const resources = [sample, crawlList, tableList];
+  const error = resources.find((resource) => resource.error)?.error;
+  const retry = () => resources.filter((resource) => resource.error).forEach((resource) => resource.refetch());
+
+  const tables = tableList.data?.tables ?? [];
+  // While another dataset's runs load, the hook still holds the ones of the dataset before.
+  const crawls = table && !crawlList.loading ? (crawlList.data?.crawls ?? []) : [];
 
   // page URL -> node, so a stored page can point back at the graph.
   const nodeByUrl = useMemo(() => {
@@ -258,56 +248,21 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
     return m;
   }, [graphNodes]);
 
-  const load = (t, c, l, o = 0) => {
-    sampleRequest.current?.abort();
-    if (!t) {
-      setResult(null);
-      setLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    sampleRequest.current = controller;
-    setLoading(true);
-    setError(null);
-    fetchValidationSample(t, c || null, l, o, controller.signal)
-      .then((d) => {
-        setResult({ rows: d.rows || [], count: d.count });
-        setOffset(o);
-      })
-      .catch((e) => !isAbortError(e) && setError(e.message))
-      .finally(() => {
-        // Only the latest request owns the loading flag; an aborted one must not clear it.
-        if (sampleRequest.current === controller) setLoading(false);
-      });
-  };
-
-  const onTable = (t) => {
-    setTable(t);
+  const onTable = (name) => {
+    setTable(name);
     setCrawlId("");
-    setCrawls([]);
-    setResult(null);
     setOffset(0);
-    setError(null);
-    crawlsRequest.current?.abort();
-    if (t) {
-      const controller = new AbortController();
-      crawlsRequest.current = controller;
-      fetchValidationCrawls(t, controller.signal)
-        .then((d) => setCrawls(d.crawls || []))
-        .catch((e) => !isAbortError(e) && setError(e.message));
-    }
-    load(t, "", limit, 0);
   };
-  const onCrawl = (c) => {
-    setCrawlId(c);
-    load(table, c, limit, 0);
+  const onCrawl = (id) => {
+    setCrawlId(id);
+    setOffset(0);
   };
-  const onLimit = (l) => {
-    setLimit(l);
-    load(table, crawlId, l, 0);
+  const onLimit = (perPage) => {
+    setLimit(perPage);
+    setOffset(0);
   };
 
-  const rows = result?.rows ?? [];
+  const rows = sample.data?.rows ?? [];
   const fields = rows.length ? Object.keys(rows[0]).filter((c) => !CORE.has(c)) : [];
   const first = offset + 1;
 
@@ -360,15 +315,14 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
       {error && (
         <div role="alert" style={{ maxWidth: "60ch", margin: "8px 0 20px" }}>
           <p style={{ fontSize: 14, color: accent.red, marginBottom: 12 }}>
-            Could not load records: {error}. Check that the backend is running (make dev-backend), then try again.
+            Could not load records: {error.message}. Check that the backend is running (make dev-backend), then try
+            again.
           </p>
-          <Button onClick={() => (table ? load(table, crawlId, limit, offset) : window.location.reload())}>
-            Try again
-          </Button>
+          <Button onClick={retry}>Try again</Button>
         </div>
       )}
 
-      {loading && (
+      {sample.loading && (
         <p role="status" style={{ fontSize: 14, color: text.muted, margin: "16px 0" }}>
           Loading records…
         </p>
@@ -385,7 +339,7 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
         </div>
       )}
 
-      {result && !error && !loading && (
+      {table && !error && !sample.loading && (
         <section aria-label="Extracted records" style={{ marginTop: 16 }}>
           <p role="status" style={{ fontSize: 14, color: text.secondary, marginBottom: 12 }}>
             {rows.length === 0
@@ -410,13 +364,13 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
               padding: "14px 0 0",
             }}
           >
-            <Button onClick={() => load(table, crawlId, limit, Math.max(0, offset - limit))} disabled={offset === 0}>
+            <Button onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0}>
               Previous
             </Button>
             <span className="num" style={{ fontSize: 13, color: text.muted }}>
               {rows.length ? `${first}–${offset + rows.length}` : "0"}
             </span>
-            <Button onClick={() => load(table, crawlId, limit, offset + limit)} disabled={rows.length < limit}>
+            <Button onClick={() => setOffset(offset + limit)} disabled={rows.length < limit}>
               Next
             </Button>
           </div>

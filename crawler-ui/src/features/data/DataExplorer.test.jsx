@@ -37,6 +37,8 @@ describe("DataExplorer", () => {
 
   it("lists a dataset's records and pages through them", async () => {
     render(<DataExplorer />);
+    await screen.findByRole("option", { name: "courses" });
+    expect(fetchValidationSample).not.toHaveBeenCalled();
     await openTable("courses");
     expect(await screen.findByRole("heading", { name: "courses record 0" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
