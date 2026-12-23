@@ -87,7 +87,11 @@ export default function GoalGuide({ draft, fields = [], onChange }) {
                       ))}
                     </ul>
                   )}
-                  <Button variant="primary" onClick={() => changes.forEach((c) => onChange(c.path, c.to))}>
+                  <Button
+                    variant="primary"
+                    style={{ marginInlineStart: expanded ? 0 : 12 }}
+                    onClick={() => changes.forEach((c) => onChange(c.path, c.to))}
+                  >
                     Apply to draft
                   </Button>
                 </>

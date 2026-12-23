@@ -108,7 +108,7 @@ export default function RangeSlider({
     <div
       role="group"
       aria-labelledby={labelledBy}
-      style={{ display: "flex", flexDirection: "column", gap: 4, width: "min(260px, 100%)" }}
+      style={{ display: "flex", flexDirection: "column", gap: 4, width: "min(300px, 100%)" }}
     >
       <div
         ref={track}
@@ -147,7 +147,14 @@ export default function RangeSlider({
       </div>
       <div
         className="num"
-        style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: text.secondary }}
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          columnGap: 12,
+          fontSize: 13,
+          color: text.secondary,
+        }}
       >
         <span>
           {lowLabel} {format(low)}
