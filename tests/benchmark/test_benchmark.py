@@ -640,3 +640,22 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
             tmp_path / "space",
             allow_empty_topic=False,
         )
+
+
+@pytest.mark.parametrize("asked", [None, "a-multilingual-model"])
+async def test_a_cascade_run_embeds_with_the_model_it_is_given(tmp_path, monkeypatch, asked):
+    """A site in another language needs its own model; without one the settings decide."""
+    import crawlviz.nlp
+    from crawlviz.config.runtime_config import default_runtime_config
+
+    class StartedError(Exception):
+        pass
+
+    def service(**settings):
+        raise StartedError(settings["model_name"])
+
+    monkeypatch.setattr(crawlviz.nlp, "NLPService", service)
+    with pytest.raises(StartedError) as started:
+        await _arm(tmp_path, "cascade", None, embedding_model=asked)
+
+    assert str(started.value) == (asked or default_runtime_config().embeddings.model_name)

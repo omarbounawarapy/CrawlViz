@@ -636,6 +636,7 @@ async def run_cascade(
     high_pct: float | None = None,
     extra_components: Sequence[ExtraComponent] = (),
     allow_empty_topic: bool = True,
+    embedding_model: str | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -666,6 +667,9 @@ async def run_cascade(
     and before the health monitor (see ``_run``); observers such as the behaviour
     pins use it.
 
+    ``embedding_model`` replaces the model of the default settings, for a site whose
+    language that model does not know.
+
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
     lockstep pin, which runs the untopical synthetic graph to check wiring,
@@ -686,7 +690,7 @@ async def run_cascade(
         llm_handler=llm,
         expansion_config=expansion,
         embedding_backend=cfg.embeddings.backend,
-        model_name=cfg.embeddings.model_name,
+        model_name=embedding_model or cfg.embeddings.model_name,
         store_base_dir=str(store_dir),
         persist_space=False,
         buffer_manager=buffer_manager,
