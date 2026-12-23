@@ -1,5 +1,6 @@
 """A text with no usable word embeds as zeros. It counts as missing and never makes a NaN."""
 
+import logging
 import math
 import sys
 from types import SimpleNamespace
@@ -58,7 +59,10 @@ class _Model:
         return self.size
 
 
-def test_the_embedding_size_is_the_models(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_embedding_size_is_the_models(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)  # the size is also logged, and there may be none
     size: list[int | None] = [768]
     library = SimpleNamespace(SentenceTransformer=lambda *_, **__: _Model(size[0]))
     monkeypatch.setitem(sys.modules, "sentence_transformers", library)

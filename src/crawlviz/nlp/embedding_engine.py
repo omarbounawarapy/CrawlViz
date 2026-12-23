@@ -60,7 +60,7 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
 
             self._model = SentenceTransformer(self.model_name, local_files_only=True, device="cpu")
             self._dim = self._model.get_sentence_embedding_dimension()
-            logger.info("Loaded embedding model '%s' (dim=%d)", self.model_name, self._dim)
+            logger.info("Loaded embedding model '%s' (dim=%s)", self.model_name, self._dim)
 
     def encode(self, texts: str | list[str]) -> np.ndarray:
         self._load()
