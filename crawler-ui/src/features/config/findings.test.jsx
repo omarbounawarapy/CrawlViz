@@ -98,12 +98,12 @@ describe("priority strategy cards", () => {
     expect(screen.queryAllByText(/Same five links as/).length > 0).toBe(same);
   });
 
-  it("shows the weights' total and that it is not divided by", () => {
+  it("shows the weights' total and that only their proportions count", () => {
     render(<StrategyCards priority={priority} defaults={priority} defaultStrategy="balanced" onChange={() => {}} />);
     expect(
       screen.getByText(new RegExp(`The weights add up to ${weightTotal(priority.balanced_weights).toFixed(2)}`)),
     ).toBeTruthy();
-    expect(screen.getByText(/not divided by that total/)).toBeTruthy();
+    expect(screen.getByText(/Only their proportions count/)).toBeTruthy();
   });
 
   it("writes each feature's definition on the page, not in a tooltip", () => {

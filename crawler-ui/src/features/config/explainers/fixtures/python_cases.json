@@ -191,21 +191,21 @@
       "weights": null,
       "nlpBias": 60,
       "llmBias": 40,
-      "scores": [29.63, 52.87, 12.97, 31.15, 17.9, 36.6, 13.83, 32.97]
+      "scores": [39.986772, 64.371921, 21.917989, 44.873272, 30.91133, 50.25974, 22.261905, 46.278802]
     },
     {
       "strategy": "aggressive",
       "weights": null,
       "nlpBias": 100,
       "llmBias": 0,
-      "scores": [26.05, 31.45, 14.95, 15.25, 16.5, 9.0, 13.05, 14.95]
+      "scores": [45.039683, 58.435961, 30.357143, 45.218894, 40.024631, 44.372294, 27.843915, 44.873272]
     },
     {
       "strategy": "aggressive",
       "weights": null,
       "nlpBias": 0,
       "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
+      "scores": [32.407407, 73.275862, 9.259259, 44.354839, 17.241379, 59.090909, 13.888889, 48.387097]
     },
     {
       "strategy": "aggressive",
@@ -216,7 +216,7 @@
       },
       "nlpBias": 60,
       "llmBias": 40,
-      "scores": [35.48, 57.52, 1.72, 13.0, 0.2, 26.4, 5.88, 19.32]
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
     },
     {
       "strategy": "aggressive",
@@ -227,7 +227,7 @@
       },
       "nlpBias": 100,
       "llmBias": 0,
-      "scores": [35.8, 39.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
     },
     {
       "strategy": "aggressive",
@@ -238,85 +238,31 @@
       },
       "nlpBias": 0,
       "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
     },
     {
       "strategy": "balanced",
       "weights": null,
       "nlpBias": 60,
       "llmBias": 40,
-      "scores": [30.5, 55.0, 17.5, 38.35, 24.35, 42.15, 17.55, 39.0]
+      "scores": [38.095238, 63.636364, 24.761905, 48.521739, 34.363636, 51.5, 24.190476, 48.695652]
     },
     {
       "strategy": "balanced",
       "weights": null,
       "nlpBias": 100,
       "llmBias": 0,
-      "scores": [27.5, 35.0, 22.5, 27.25, 27.25, 18.25, 19.25, 25.0]
+      "scores": [41.269841, 54.545455, 34.920635, 48.985507, 45.151515, 42.5, 30.793651, 46.376812]
     },
     {
       "strategy": "balanced",
       "weights": null,
       "nlpBias": 0,
       "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
+      "scores": [33.333333, 77.272727, 9.52381, 47.826087, 18.181818, 65.0, 14.285714, 52.173913]
     },
     {
       "strategy": "balanced",
-      "weights": {
-        "target_similarity": 0.9,
-        "depth_penalty": 0.2,
-        "novelty_injection": 0.0
-      },
-      "nlpBias": 60,
-      "llmBias": 40,
-      "scores": [35.48, 57.52, 1.72, 13.0, 0.2, 26.4, 5.88, 19.32]
-    },
-    {
-      "strategy": "balanced",
-      "weights": {
-        "target_similarity": 0.9,
-        "depth_penalty": 0.2,
-        "novelty_injection": 0.0
-      },
-      "nlpBias": 100,
-      "llmBias": 0,
-      "scores": [35.8, 39.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    },
-    {
-      "strategy": "balanced",
-      "weights": {
-        "target_similarity": 0.9,
-        "depth_penalty": 0.2,
-        "novelty_injection": 0.0
-      },
-      "nlpBias": 0,
-      "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
-    },
-    {
-      "strategy": "exploration",
-      "weights": null,
-      "nlpBias": 60,
-      "llmBias": 40,
-      "scores": [26.06, 48.64, 32.74, 52.45, 45.5, 37.35, 26.46, 46.89]
-    },
-    {
-      "strategy": "exploration",
-      "weights": null,
-      "nlpBias": 100,
-      "llmBias": 0,
-      "scores": [20.1, 24.4, 47.9, 50.75, 62.5, 10.25, 34.1, 38.15]
-    },
-    {
-      "strategy": "exploration",
-      "weights": null,
-      "nlpBias": 0,
-      "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
-    },
-    {
-      "strategy": "exploration",
       "weights": {
         "target_similarity": 0.9,
         "depth_penalty": 0.2,
@@ -324,7 +270,61 @@
       },
       "nlpBias": 60,
       "llmBias": 40,
-      "scores": [35.48, 57.52, 1.72, 13.0, 0.2, 26.4, 5.88, 19.32]
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
+    },
+    {
+      "strategy": "balanced",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
+    },
+    {
+      "strategy": "balanced",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [28.543689, 51.194969, 36.828479, 56.727829, 50.628931, 41.10119, 29.838188, 50.856269]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [24.919094, 31.865828, 54.908306, 60.907238, 71.802935, 22.073413, 40.021575, 48.063201]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [33.980583, 80.188679, 9.708738, 50.458716, 18.867925, 69.642857, 14.563107, 55.045872]
+    },
+    {
+      "strategy": "exploration",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
     },
     {
       "strategy": "exploration",
@@ -335,7 +335,7 @@
       },
       "nlpBias": 100,
       "llmBias": 0,
-      "scores": [35.8, 39.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
     },
     {
       "strategy": "exploration",
@@ -346,7 +346,7 @@
       },
       "nlpBias": 0,
       "llmBias": 100,
-      "scores": [35.0, 85.0, 10.0, 55.0, 20.0, 78.0, 15.0, 60.0]
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
     }
   ],
   "backoff": [

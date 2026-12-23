@@ -659,12 +659,12 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "Feature weights of the 'aggressive' priority strategy; depth_penalty is subtracted per level of depth.",
+          "description": "Feature weights of the 'aggressive' priority strategy; depth_penalty lowers the priority of links found deeper in the crawl.",
           "title": "Aggressive Weights",
           "type": "object",
           "ui_advanced": true,
           "ui_apply": "next_run",
-          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Raising all of them together makes the NLP part count for more against the LLM score.",
+          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Only the proportions count: raising all of them together changes nothing.",
           "ui_section": "Priority",
           "ui_widget": "weights"
         },
@@ -672,12 +672,12 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "Feature weights of the 'balanced' priority strategy; depth_penalty is subtracted per level of depth.",
+          "description": "Feature weights of the 'balanced' priority strategy; depth_penalty lowers the priority of links found deeper in the crawl.",
           "title": "Balanced Weights",
           "type": "object",
           "ui_advanced": true,
           "ui_apply": "next_run",
-          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Raising all of them together makes the NLP part count for more against the LLM score.",
+          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Only the proportions count: raising all of them together changes nothing.",
           "ui_section": "Priority",
           "ui_widget": "weights"
         },
@@ -685,12 +685,12 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "Feature weights of the 'exploration' priority strategy; depth_penalty is subtracted per level of depth.",
+          "description": "Feature weights of the 'exploration' priority strategy; depth_penalty lowers the priority of links found deeper in the crawl.",
           "title": "Exploration Weights",
           "type": "object",
           "ui_advanced": true,
           "ui_apply": "next_run",
-          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Raising all of them together makes the NLP part count for more against the LLM score.",
+          "ui_effect": "Raising one feature's weight ranks links with more of it higher. Only the proportions count: raising all of them together changes nothing.",
           "ui_section": "Priority",
           "ui_widget": "weights"
         }

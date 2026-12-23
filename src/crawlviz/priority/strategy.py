@@ -51,9 +51,21 @@ def _llm(link) -> float:
     return max(0.0, min(1.0, float(raw) / 100.0))
 
 
-def _depth_penalty(node, scale: float) -> float:
-    """Linear depth penalty; `scale` controls how aggressive the decay is."""
-    return node.get_depth() * scale
+def _depth_factor(node, penalty: float) -> float:
+    """What is left of a priority at this depth: 1 at the seed, falling slowly and never to 0.
+
+    A factor, because taking points off reached 0 within some 20 links of the seed, and
+    the crawl could no longer tell good links from bad ones there."""
+    return 1.0 / (1.0 + penalty * node.get_depth())
+
+
+def _evidence(link, weights: dict[str, float]) -> float:
+    """Weighted mean of the NLP features, on their own 0-1 scale whatever the weights add up to."""
+    features = {key: weight for key, weight in weights.items() if key != "depth_penalty"}
+    total = sum(abs(weight) for weight in features.values())
+    if total == 0:
+        return 0.0
+    return sum(weight * _nlp(link, key) for key, weight in features.items()) / total
 
 
 # =========================================================
@@ -98,9 +110,8 @@ WEIGHT_KEYS = frozenset(
 
 def _score(strategy: str, node, link, nlp_bias, llm_bias, weights) -> float:
     w = weights if weights is not None else DEFAULT_WEIGHTS[strategy]
-    nlp = sum(wt * _nlp(link, key) for key, wt in w.items() if key != "depth_penalty")
-    nlp -= _depth_penalty(node, w.get("depth_penalty", 0.0))
-    return round(max(0.0, nlp_bias * nlp + llm_bias * _llm(link)), 6)
+    mixed = nlp_bias * _evidence(link, w) + llm_bias * _llm(link)
+    return round(max(0.0, mixed * _depth_factor(node, w.get("depth_penalty", 0.0))), 6)
 
 
 def aggressive(node, link, nlp_bias, llm_bias, weights=None) -> float:

@@ -101,7 +101,7 @@ as its `Term` explanation; the key appears only in exports and the API.
 | crowding | `region_density` | How many pages already seen lie close to it. |
 | cluster distance | `cluster_distance` | How far it is from the nearest group of pages seen so far. |
 | site furniture | `boilerplate_score` | How much it looks like navigation or legal text (contact, privacy, copyright). High values lower the score. |
-| depth penalty | `depth_penalty` | Points taken off for each link of depth. |
+| depth penalty | `depth_penalty` | How much less a link counts for each link of depth. It never reaches zero, so deep links keep their order. |
 
 ## Skip reasons
 

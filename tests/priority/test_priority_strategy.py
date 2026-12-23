@@ -208,3 +208,43 @@ class TestPipelinePriorityScale:
         a, b = pipe._compute_priorities(FakeNode(depth=0), [high_llm, trusted])
         assert 0.0 <= a["priority"] <= 1.0 and 0.0 <= b["priority"] <= 1.0
         assert abs(a["priority"] - b["priority"]) < 0.5
+
+
+ALL_FEATURES = (
+    "target_similarity",
+    "novelty_injection",
+    "coverage_gap",
+    "contextual_consistency",
+    "lexical_overlap",
+    "cluster_distance",
+    "semantic_delta",
+)
+
+
+def _uniform_link(evidence, score):
+    return FakeLink(nlp_vector=dict.fromkeys(ALL_FEATURES, evidence), score=score)
+
+
+@pytest.mark.parametrize("strategy", [aggressive, balanced, exploration])
+@pytest.mark.parametrize("depth", [0, 3, 10, 30, 50, 100])
+def test_links_keep_their_order_at_any_depth(strategy, depth):
+    node = FakeNode(depth)
+    good, fair, poor = (_uniform_link(e, s) for e, s in ((0.6, 100), (0.4, 60), (0.3, 5)))
+    assert strategy(node, good, 0.6, 0.4) > strategy(node, fair, 0.6, 0.4)
+    assert strategy(node, fair, 0.6, 0.4) > strategy(node, poor, 0.6, 0.4) > 0
+
+
+@pytest.mark.parametrize("strategy", [aggressive, balanced, exploration])
+@pytest.mark.parametrize("depth", [0, 7])
+def test_a_trusted_link_and_a_scored_link_share_one_scale(strategy, depth):
+    """Equal evidence gives equal priority, whether or not the LLM was asked."""
+    node = FakeNode(depth)
+    trusted = strategy(node, _uniform_link(0.7, None), 1, 0)
+    scored = strategy(node, _uniform_link(0.7, 70), 0.6, 0.4)
+    assert trusted == pytest.approx(scored)
+    assert strategy(FakeNode(0), _uniform_link(1.0, 100), 0.6, 0.4) == pytest.approx(1.0)
+
+
+def test_weights_that_are_all_zero_leave_the_llm_score():
+    only_llm = get_strategy("balanced", {"target_similarity": 0.0})
+    assert only_llm(FakeNode(0), _uniform_link(0.9, 50), 0.6, 0.4) == pytest.approx(0.2)

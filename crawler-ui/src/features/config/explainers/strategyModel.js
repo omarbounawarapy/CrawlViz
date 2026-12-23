@@ -15,12 +15,13 @@ export const EXTRA_FEATURES = ["region_density", "anchor_similarity", "parent_re
 
 /** Per-part contribution to one link's priority; `total` is clamped at 0 and rounded like Python. */
 export function priorityParts(link, weights, nlpBias, llmBias) {
-  const parts = Object.entries(weights)
-    .filter(([key]) => key !== "depth_penalty")
-    .map(([key, w]) => ({ key, value: nlpBias * w * (link.features[key] ?? 0) }));
-  const depth = nlpBias * -(link.depth * (weights.depth_penalty ?? 0));
+  const features = Object.entries(weights).filter(([key]) => key !== "depth_penalty");
+  const totalWeight = features.reduce((a, [, w]) => a + Math.abs(w), 0) || 1;
+  const parts = features.map(([key, w]) => ({ key, value: (nlpBias * w * (link.features[key] ?? 0)) / totalWeight }));
   const llm = llmBias * Math.max(0, Math.min(1, link.llm ?? 0));
-  const raw = parts.reduce((a, p) => a + p.value, 0) + depth + llm;
+  const mixed = parts.reduce((a, p) => a + p.value, 0) + llm;
+  const raw = mixed / (1 + link.depth * (weights.depth_penalty ?? 0));
+  const depth = raw - mixed;
   return { parts, depth, llm, total: Math.round(Math.max(0, raw) * 1e6) / 1e6 };
 }
 
@@ -50,7 +51,7 @@ export function topFiveSummary(links, weights, nlpBias, llmBias) {
   };
 }
 
-/** The weights' total without the depth penalty, which is subtracted rather than summed. */
+/** The weights' total without the depth penalty, which is not a feature weight. */
 export function weightTotal(weights) {
   return Object.entries(weights ?? {})
     .filter(([key]) => key !== "depth_penalty")

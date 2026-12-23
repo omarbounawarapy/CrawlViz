@@ -20,7 +20,7 @@ const FEATURE_HINT = {
   anchor_similarity: "How close its anchor text is to the topic",
   parent_relevance: "How relevant the page that linked to it was",
   boilerplate_score: "How much it looks like site furniture (contact, privacy, copyright)",
-  depth_penalty: "Subtracted for each level of depth",
+  depth_penalty: "How much less a link counts for each level of depth",
 };
 
 /** One slider per weight of the chosen strategy, and the way back to its defaults. */
@@ -35,8 +35,8 @@ export default function StrategyWeights({ active, weights, base, onChange }) {
         Weights of the {active} strategy
       </summary>
       <p style={{ fontSize: 13, color: text.secondary, margin: "0 0 6px", maxWidth: "60ch" }}>
-        The weights add up to {formatDecimal(weightTotal(weights), 2)}. They are not divided by that total, so a bigger
-        total lifts the NLP part of every link's priority; the NLP share above scales it.
+        The weights add up to {formatDecimal(weightTotal(weights), 2)}. Only their proportions count; the NLP share
+        above sets how much they weigh against the LLM score.
       </p>
       {[...keys, "depth_penalty"].map((k) => {
         const v = weights[k] ?? 0;
