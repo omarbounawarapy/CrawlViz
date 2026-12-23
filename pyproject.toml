@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.110",
     "lxml>=5.0",
     "numpy>=1.26",
+    "protego>=0.7.0",
     "pydantic>=2.6",
     "scikit-learn>=1.4",
     "scipy>=1.12",
