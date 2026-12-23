@@ -9,6 +9,7 @@
  *   the backend answers 415 without it.
  * - Each reply announces whether the backend could be reached (`API_STATUS_EVENT`), except a
  *   cancelled request, which says nothing about the backend.
+ * - A request with no reply throws an `UnreachableError`.
  * - A reply that is not ok throws an `ApiError` with a message a person can act on, built from
  *   either error shape the backend sends: version 1 `{detail}` or version 2
  *   `{error: {code, message, params, field}}`.
@@ -60,6 +61,14 @@ export class ApiError extends Error {
   }
 }
 
+/** No reply at all: the backend is down, still starting, or on another address. */
+export class UnreachableError extends Error {
+  constructor() {
+    super(`Cannot reach the backend at ${API_BASE_URL}.`);
+    this.name = "UnreachableError";
+  }
+}
+
 export interface RequestOptions {
   body?: unknown;
   /** Cancels the request, for one a newer request replaces. */
@@ -95,7 +104,7 @@ async function send(
   } catch (e) {
     if (isAbortError(e)) throw e;
     announce(false);
-    throw new Error(`Cannot reach the backend at ${API_BASE_URL}.`);
+    throw new UnreachableError();
   }
   announce(true);
   return res;

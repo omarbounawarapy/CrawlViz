@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isAbortError } from "./http";
+import { API_STATUS_EVENT, UnreachableError, isAbortError } from "./http";
 
 export interface ApiResource<T> {
   /** The last loaded value; kept while a reload runs. */
@@ -25,6 +25,9 @@ interface Settled<T> {
  * null key loads nothing (for example until a choice is made). `load` gets the signal to pass
  * to the request. The load is cancelled when the component unmounts, and no state is set after
  * that, so a late reply cannot reach an unmounted component.
+ *
+ * A load that failed because the backend could not be reached runs again as soon as any request
+ * gets a reply, so a page opened before the backend was up fills in by itself.
  */
 export function useApiResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>): ApiResource<T> {
   const loadRef = useRef(load);
@@ -58,9 +61,23 @@ export function useApiResource<T>(key: string | null, load: (signal: AbortSignal
     setGeneration((n) => n + 1);
   }, []);
   const current = settled?.request === request;
+  const error = current ? settled.error : null;
+
+  const unreachable = error instanceof UnreachableError;
+  useEffect(() => {
+    if (!unreachable) return undefined;
+    const onStatus = (event: Event) => {
+      if ((event as CustomEvent<{ reachable: boolean }>).detail.reachable) refetch();
+    };
+    window.addEventListener(API_STATUS_EVENT, onStatus);
+    return () => {
+      window.removeEventListener(API_STATUS_EVENT, onStatus);
+    };
+  }, [unreachable, refetch]);
+
   return {
     data: settled?.data,
-    error: current ? settled.error : null,
+    error,
     loading: request !== null && !current,
     refetch,
   };

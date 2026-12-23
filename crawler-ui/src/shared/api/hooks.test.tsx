@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { API_STATUS_EVENT, UnreachableError } from "./http";
 import { useApiMutation } from "./useApiMutation";
 import { useApiResource } from "./useApiResource";
 
@@ -67,6 +68,39 @@ describe("useApiResource", () => {
       expect(result.current.error?.message).toBe("down");
     });
     expect(result.current.loading).toBe(false);
+  });
+
+  const announceReachable = (reachable: boolean) => {
+    act(() => {
+      window.dispatchEvent(new CustomEvent(API_STATUS_EVENT, { detail: { reachable } }));
+    });
+  };
+
+  it("loads again by itself once an unreachable backend answers", async () => {
+    const load = vi.fn<() => Promise<string>>().mockRejectedValueOnce(new UnreachableError()).mockResolvedValue("up");
+    const { result } = renderHook(() => useApiResource("x", load));
+    await waitFor(() => {
+      expect(result.current.error).toBeInstanceOf(UnreachableError);
+    });
+
+    announceReachable(false);
+    expect(load).toHaveBeenCalledTimes(1);
+    announceReachable(true);
+    await waitFor(() => {
+      expect(result.current.data).toBe("up");
+    });
+    announceReachable(true);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not repeat a load the backend answered with an error", async () => {
+    const load = vi.fn(() => Promise.reject(new Error("bad request")));
+    const { result } = renderHook(() => useApiResource("x", load));
+    await waitFor(() => {
+      expect(result.current.error).not.toBeNull();
+    });
+    announceReachable(true);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it("aborts on unmount and sets no state after it", async () => {

@@ -9,7 +9,6 @@ import {
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
 import { useRoute } from "./hooks/useRoute";
-import { API_STATUS_EVENT } from "./shared/api";
 import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
@@ -19,6 +18,7 @@ import MeasuresDrawer from "./app/MeasuresDrawer";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
+import useApiDown from "./app/useApiDown";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
 import { GraphView } from "./features/graph";
@@ -85,13 +85,7 @@ export default function App() {
 
   const replayIndex = state._replayIndex ?? null;
 
-  // The REST client announces whether the last request reached the backend.
-  const [apiDown, setApiDown] = useState(false);
-  useEffect(() => {
-    const on = (e) => setApiDown(!e.detail.reachable);
-    window.addEventListener(API_STATUS_EVENT, on);
-    return () => window.removeEventListener(API_STATUS_EVENT, on);
-  }, []);
+  const apiDown = useApiDown();
 
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
