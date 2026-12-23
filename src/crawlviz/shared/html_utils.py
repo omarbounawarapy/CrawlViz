@@ -1,6 +1,6 @@
 import re
 from typing import Any
-from urllib.parse import quote, urldefrag, urljoin, urlparse, urlunparse
+from urllib.parse import ParseResult, quote, urldefrag, urljoin, urlparse, urlunparse
 
 from lxml import etree, html
 
@@ -68,17 +68,36 @@ def configure_url_normalization(
     _strip_trailing_slash = strip_trailing_slash
 
 
+_DEFAULT_PORTS = {"http": ":80", "https": ":443"}
+_DOT_SEGMENT = re.compile(r"/\.\.?(?:/|$)")
+
+
+def _normalize_web_address(parts: ParseResult) -> ParseResult:
+    """The spellings RFC 3986 (6.2) calls equal, for an http(s) URL with a host: the host in any
+    case, the default port, no path for ``/``, and ``.`` and ``..`` in the path."""
+    if parts.scheme not in _DEFAULT_PORTS or not parts.netloc:
+        return parts
+    user, at, host = parts.netloc.rpartition("@")
+    host = host.lower().removesuffix(_DEFAULT_PORTS[parts.scheme])
+    path = parts.path or "/"
+    # A path that opens with // would be read as a host by urljoin.
+    if _DOT_SEGMENT.search(path) and not path.startswith("//"):
+        path = urljoin("/", path)
+    return parts._replace(netloc=user + at + host, path=path)
+
+
 def normalize_url(url: str) -> str:
     """Canonical form of a (possibly relative) URL used as node identity.
 
     Drops the fragment, strips a trailing slash from the path (the root ``/``
     stays), and normalizes percent-encoding, so ``/wiki/X``, ``/wiki/X/`` and
-    ``/wiki/X#Y`` are one page.
+    ``/wiki/X#Y`` are one page. ``http://Example.com:80`` and ``http://example.com/``
+    are one page too.
     """
     url = url.strip()
     if _strip_fragment:
         url, _ = urldefrag(url)
-    parts = urlparse(url)
+    parts = _normalize_web_address(urlparse(url))
     path = _normalize_percent(parts.path)
     if _strip_trailing_slash and len(path) > 1 and path.endswith("/"):
         path = path.rstrip("/") or "/"

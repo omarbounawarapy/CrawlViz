@@ -1,3 +1,5 @@
+import pytest
+
 from crawlviz.shared import Link, normalize_url
 
 
@@ -29,3 +31,36 @@ def test_storage_treats_relative_and_absolute_links_as_one_page():
     assert storage.link_seen("/wiki/Tunis", base)
     assert storage.link_seen("/wiki/Tunis#Histoire", base)
     assert not storage.link_seen("/wiki/Sfax", base)
+
+
+@pytest.mark.parametrize(
+    ("written", "page"),
+    [
+        ("http://Example.COM/A", "http://example.com/A"),
+        ("http://example.com:80/a", "http://example.com/a"),
+        ("https://example.com:443/a", "https://example.com/a"),
+        ("https://example.com", "https://example.com/"),
+        ("https://example.com?q=1", "https://example.com/?q=1"),
+        ("https://example.com/a/../b/./c", "https://example.com/b/c"),
+        ("https://example.com/../a", "https://example.com/a"),
+    ],
+)
+def test_one_page_written_two_ways_is_one_page(written: str, page: str) -> None:
+    """RFC 3986, section 6.2: these spellings always name the same page."""
+    assert normalize_url(written) == page == normalize_url(page)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com:443/a",  # a port that is not the default of its scheme
+        "https://example.com:8443/a",
+        "https://User:Pass@example.com/a",
+        "http://[2001:db8::1]:8080/a",
+        "https://example.com/a//b",
+        "https://example.com:port/a",  # not a valid URL, left for the fetch to refuse
+        "mailto:A@b.c",
+    ],
+)
+def test_what_makes_a_page_another_page_is_kept(url: str) -> None:
+    assert normalize_url(url) == url
