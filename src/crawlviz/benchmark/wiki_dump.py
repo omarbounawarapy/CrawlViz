@@ -147,7 +147,7 @@ class TitleIndex:
         return np.where(found, self._order[place] if len(self._order) else 0, NO_ARTICLE)
 
 
-def _read_through(part: Path) -> None:
+def read_through(part: Path) -> None:
     """Bring a part into the disk cache in one sweep: reading its rows alone would seek."""
     with open(part, "rb", buffering=0) as file:
         while file.read(READ_AHEAD_BYTES):
@@ -159,7 +159,7 @@ def _copy_out(part_files: list[Path], names: BinaryIO, links: BinaryIO) -> _Copi
     hashes, redirects = [], []
     title_offsets, link_offsets, part_starts = [0], [0], [0]
     for part in part_files:
-        _read_through(part)
+        read_through(part)
         with sqlite3.connect(part) as database:
             rows = "SELECT title_hash, title, links FROM article ORDER BY row"
             for title_hash_value, title, link_hashes in database.execute(rows):
