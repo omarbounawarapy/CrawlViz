@@ -198,14 +198,14 @@ class TestPipelinePriorityScale:
     def test_zero_llm_score_takes_the_llm_branch(self):
         pipe = self._pipe()
         zero, trusted = self._link(0), self._link(None)
-        r0, rt = pipe._compute_priorities(FakeNode(depth=0), [zero, trusted])
+        r0, rt = pipe.compute_priorities(FakeNode(depth=0), [zero, trusted])
         # zero LLM score is scored (llm term 0, nlp weight 0.6), not treated as trusted (nlp weight 1)
         assert r0["priority"] < rt["priority"]
 
     def test_equal_signals_give_comparable_priorities(self):
         pipe = self._pipe()
         high_llm, trusted = self._link(60), self._link(None)
-        a, b = pipe._compute_priorities(FakeNode(depth=0), [high_llm, trusted])
+        a, b = pipe.compute_priorities(FakeNode(depth=0), [high_llm, trusted])
         assert 0.0 <= a["priority"] <= 1.0 and 0.0 <= b["priority"] <= 1.0
         assert abs(a["priority"] - b["priority"]) < 0.5
 

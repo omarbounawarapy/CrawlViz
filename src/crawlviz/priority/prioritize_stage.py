@@ -102,7 +102,7 @@ class PrioritizeStage(BasePipeline):
                 )
             )
 
-            calculated = self._compute_priorities(node, links)
+            calculated = self.compute_priorities(node, links)
 
             await self.event_broker.emit(
                 PriorityCalculatedEvent(
@@ -139,7 +139,7 @@ class PrioritizeStage(BasePipeline):
     # PRIORITY COMPUTATION -- PURE, NO SIDE EFFECTS
     # =========================================================
 
-    def _compute_priorities(self, node: Node, links: list) -> list[dict[str, Any]]:
+    def compute_priorities(self, node: Node, links: list) -> list[dict[str, Any]]:
         """Apply `self.strategy` to every link.
 
         Returns:
