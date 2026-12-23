@@ -18,8 +18,8 @@ from tests.benchmark.test_wiki_dump import write_dump
 PAGES = [
     ("Départ", 0, "Le [[Pont]] mène loin, le [[Mur]] non, et la [[France]] est grande."),
     ("Pont", 0, "Un pont vers le [[But]] et la [[France]]."),
-    ("Mur", 0, "Un mur en [[France]], fait de [[Brique]]."),
-    ("Brique", 0, "Une brique. Voir [[France]]."),
+    ("Mur", 0, "Un mur en [[France]], fait de [[Brique à/b]]."),
+    ("Brique à/b", 0, "Une brique. Voir [[France]]."),
     ("France", 0, "Un pays. Voir le [[But]]."),
     ("But", 0, "Le but du voyage."),
 ]
@@ -63,6 +63,8 @@ def test_each_arm_is_run_once_and_its_choices_are_recorded(
     assert runs["bfs"]["choices"]
     assert runs["llm_all"]["choices"]
     assert runs["bfs"]["llm_answers"] == 0
+    # Breadth first drops nothing, so nothing may be counted as lost there.
+    assert runs["bfs"]["lost_best_links"] and not any(runs["bfs"]["lost_best_links"])
     assert runs["llm_all"]["llm_answers"] > 1  # the expansion, then the pages
 
     written = [file.stat().st_mtime_ns for file in files]

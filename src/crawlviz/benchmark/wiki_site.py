@@ -68,6 +68,12 @@ class WikiSite:
 
         return _LINK.sub(straight, source)
 
+    def linked_from(self, name: str) -> list[str]:
+        """The addresses the page at ``name`` links to on this site, each once."""
+        article = self.article(name)
+        out = set(self.graph.links(article).tolist()) - self._shut(article) - {article}
+        return [self.name(target) for target in sorted(out) if target not in self.closed]
+
     def _shut(self, article: int) -> frozenset[int]:
         """Where the closed links of this article lead."""
         if self.is_open is None:

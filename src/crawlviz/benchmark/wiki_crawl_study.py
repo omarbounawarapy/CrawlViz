@@ -4,8 +4,9 @@
 
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
-the waiting links, and the tokens used. A run whose file exists is skipped, and the model's
-answers are kept in ``OUT_DIR/llm_cache.jsonl``, so an interrupted study goes on where it stopped.
+the waiting links, the pages whose best links were dropped, and the tokens used. A run whose
+file exists is skipped, and the model's answers are kept in ``OUT_DIR/llm_cache.jsonl``, so an
+interrupted study goes on where it stopped.
 """
 
 import argparse
@@ -22,7 +23,7 @@ from typing import Any
 import numpy as np
 
 from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
-from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices
+from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, lost_best_links
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
@@ -137,6 +138,9 @@ def record(
         # A run that ended early found nothing more, so every share is of the k pages allowed.
         "harvest": {k: result.found(k) / k for k in HARVEST_AT if k <= budget},
         "choices": [asdict(choice) for choice in choices],
+        "lost_best_links": lost_best_links(
+            result.visited, log.links, prepared.site.linked_from, steps_left
+        ),
         "wall_seconds": round(result.wall_seconds, 1),
     }
 
@@ -190,7 +194,8 @@ def summary_line(run: dict[str, Any]) -> str:  # Any: one run's JSON object
         f"{run['task']['name']:<32} {run['arm']:<8} {len(run['visited']):>4} pages, "
         f"from {run['start_steps']} to {min(reached)} steps | harvest {harvest} | "
         f"best first {means['best_first']:.2f} focus {means['focus']:.2f} "
-        f"wasted {means['wasted_steps']:.2f} | {run['llm_answers']} answers"
+        f"wasted {means['wasted_steps']:.2f} lost {np.mean(run['lost_best_links'] or [0]):.2f} | "
+        f"{run['llm_answers']} answers"
         + ("" if run["valid"] else f" | INVALID: {'; '.join(run['problems'])}")
     )
 
