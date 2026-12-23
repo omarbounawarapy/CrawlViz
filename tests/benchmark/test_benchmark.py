@@ -231,6 +231,45 @@ async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
 
 
 @pytest.mark.slow
+async def test_a_page_still_being_answered_does_not_count_as_a_stall():
+    """A page with a thousand links takes many LLM calls, one after the other."""
+    import asyncio
+
+    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.policies import AnchorLexical
+
+    answers = {"given": 0}
+
+    class ManyCalls(AnchorLexical):
+        async def score_links(self, links, parent):
+            if not answers["given"]:  # together longer than the 0.5s idle limit
+                for _ in range(4):
+                    await asyncio.sleep(0.25)
+                    answers["given"] += 1
+            return await super().score_links(links, parent)
+
+    graph = synthetic_graph(n_pages=100, seed=1)
+    run = await runner._run(
+        graph,
+        "x",
+        15,
+        0,
+        (runner._NoLlm(), ManyCalls(graph, 0)),
+        dict(
+            low_threshold=-1.0,
+            high_threshold=2.0,
+            high_score_llm_fraction=0.0,
+            low_score_sample_fraction=0.0,
+            high_score_random_fraction=0.0,
+        ),
+        runner._passthrough,
+        [],
+        answers=lambda: answers["given"],
+    )
+    assert run.health.valid and len(run.visited) == 15
+
+
+@pytest.mark.slow
 async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     import asyncio
 

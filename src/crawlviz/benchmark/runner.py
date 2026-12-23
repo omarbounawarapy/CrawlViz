@@ -488,6 +488,7 @@ async def _run(
     idle_limit=0.5,
     lockstep=True,
     rate_limited=None,
+    answers=lambda: 0,
     budget_gate=None,
     percentiles=(NLP_LOW_PERCENTILE, NLP_HIGH_PERCENTILE),
 ) -> RunResult:
@@ -495,7 +496,8 @@ async def _run(
     type to coroutine), ``start`` and ``put``, and is subscribed to the events
     its ``handlers`` name, after the stage pipelines and before the health
     monitor. An extra component is an observer: it does not change the pages the
-    run visits."""
+    run visits. ``answers`` counts the LLM answers so far: a new one is progress,
+    like a new page."""
     fetcher = graph.fetcher()
     if budget_gate is not None:
         budget_gate.fetched = lambda: len(fetcher.fetched)
@@ -581,7 +583,7 @@ async def _run(
             requests.queue.empty() and scoring.queue._unfinished_tasks == 0 and not retry._pending
         )
 
-    last, idle, empty_for, rate_limit_wait = 0, 0.0, 0.0, 0.0
+    last, idle, empty_for, rate_limit_wait = (0, 0), 0.0, 0.0, 0.0
     while len(fetcher.fetched) < budget and idle < idle_limit and empty_for < 0.5:
         await asyncio.sleep(0.02)
         if rate_limited is not None and rate_limited():
@@ -589,8 +591,8 @@ async def _run(
             # idle clock stops and the time is counted on its own.
             rate_limit_wait += 0.02
         else:
-            idle = idle + 0.02 if len(fetcher.fetched) == last else 0.0
-        last = len(fetcher.fetched)
+            idle = idle + 0.02 if (len(fetcher.fetched), answers()) == last else 0.0
+        last = (len(fetcher.fetched), answers())
         # In lockstep an empty, quiet frontier is final (the next fetch would
         # have to come from it). Stable for half a second to ride out the hop
         # between a node leaving the queue and its fetch starting.
@@ -791,6 +793,7 @@ async def run_cascade(
         idle_limit=IDLE_LIMIT,
         lockstep=lockstep,
         rate_limited=lambda: bool(getattr(llm, "waiting", False)),
+        answers=lambda: getattr(llm, "hits", 0) + getattr(llm, "misses", 0),
         budget_gate=gate,
         percentiles=percentiles,
     )
