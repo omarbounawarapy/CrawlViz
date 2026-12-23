@@ -30,6 +30,8 @@ class WikiGraph:
         self._index = TitleIndex(
             np.load(folder / "title_hashes.npy"), np.load(folder / "redirects.npy")
         )
+        self._titles = (folder / "titles.bin").read_bytes()
+        self._title_offsets: np.ndarray = np.load(folder / "title_offsets.npy")
         self._parts = [
             sqlite3.connect(f"file:{folder / f'part{i:02}.sqlite'}?mode=ro", uri=True)
             for i in range(len(self._part_starts) - 1)
@@ -42,9 +44,15 @@ class WikiGraph:
         for part in self._parts:
             part.close()
 
+    def find_all(self, titles: list[str]) -> list[int]:
+        """The article with each title, redirects followed; ``NO_ARTICLE`` where there is none."""
+        hashes = [title_hash(normalize_title(title)) for title in titles]
+        found: list[int] = self._index.ids(np.array(hashes, dtype=np.int64)).tolist()
+        return found
+
     def find(self, title: str) -> int:
         """The article with this title, redirects followed."""
-        article = int(self._index.ids(np.array([title_hash(normalize_title(title))]))[0])
+        article = self.find_all([title])[0]
         if article == NO_ARTICLE:
             raise KeyError(f"No article is called {title!r}.")
         return article
@@ -59,7 +67,10 @@ class WikiGraph:
         return value
 
     def title(self, article: int) -> str:
-        return str(self._row(article, "title"))
+        if not 0 <= article < len(self):
+            raise IndexError(f"No article {article}: the graph has {len(self)}.")
+        start, end = self._title_offsets[article : article + 2]
+        return self._titles[start:end].decode()
 
     def html(self, article: int) -> str:
         page = self._row(article, "page")

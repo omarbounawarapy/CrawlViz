@@ -18,7 +18,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
-from crawlviz.benchmark.graph import BASE_URL, FrozenGraph
+from crawlviz.benchmark.graph import BASE_URL, CrawlSite
 from crawlviz.benchmark.policies import POLICIES
 from crawlviz.config import (
     MAX_LLM_LINKS_PER_NODE,
@@ -433,7 +433,7 @@ def _thresholds(kwargs: dict, percentiles) -> dict:
 
 
 async def run_policy(
-    graph: FrozenGraph,
+    graph: CrawlSite,
     policy: str,
     budget: int,
     seed: int = 0,
@@ -618,7 +618,7 @@ async def _run(
 
 
 async def run_cascade(
-    graph: FrozenGraph,
+    graph: CrawlSite,
     budget: int,
     seed: int,
     llm,

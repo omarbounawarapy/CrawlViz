@@ -142,7 +142,9 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
     """Write the link graph: ``offsets[i]:offsets[i + 1]`` of ``targets`` are article i's links.
 
     Article ids count through the parts in order; ``part_starts.npy`` holds each part's first id.
-    ``title_hashes.npy`` and ``redirects.npy`` let a reader find an article by its title.
+    ``title_hashes.npy`` and ``redirects.npy`` let a reader find an article by its title;
+    ``titles.bin`` and ``title_offsets.npy`` hold the titles, so naming the links of a page
+    takes no disk seeks.
     """
     hashes, redirects, part_starts = [], [], [0]
     for part in part_files:
@@ -157,13 +159,18 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
     np.save(out_dir / "redirects.npy", all_redirects)
     index = TitleIndex(title_hashes, all_redirects)
 
-    offsets = [0]
+    offsets, title_offsets = [0], [0]
     dropped = 0
-    with open(out_dir / "targets.bin", "wb") as targets:
+    with (
+        open(out_dir / "targets.bin", "wb") as targets,
+        open(out_dir / "titles.bin", "wb") as names,
+    ):
         article = 0
         for part in part_files:
             with sqlite3.connect(part) as database:
-                for (links,) in database.execute("SELECT links FROM article ORDER BY row"):
+                articles = database.execute("SELECT title, links FROM article ORDER BY row")
+                for title, links in articles:
+                    title_offsets.append(title_offsets[-1] + names.write(title.encode()))
                     ids = index.ids(np.frombuffer(links, dtype=np.int64))
                     present = ids[ids != NO_ARTICLE]
                     dropped += len(ids) - len(present)
@@ -172,6 +179,7 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
                     offsets.append(offsets[-1] + len(kept))
                     article += 1
     np.save(out_dir / "offsets.npy", np.array(offsets, dtype=np.int64))
+    np.save(out_dir / "title_offsets.npy", np.array(title_offsets, dtype=np.int64))
     np.save(out_dir / "part_starts.npy", np.array(part_starts, dtype=np.int64))
     return {
         "articles": part_starts[-1],
