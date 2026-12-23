@@ -10,6 +10,8 @@ from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
 from urllib.parse import unquote, urlsplit
 
+import numpy as np
+
 from crawlviz.benchmark.graph import ROBOTS_FILE, not_found
 from crawlviz.benchmark.wiki_dump import NO_ARTICLE
 from crawlviz.benchmark.wiki_graph import WikiGraph
@@ -32,6 +34,9 @@ class WikiSite:
     terms: list[str] = field(default_factory=list)
     # Articles this site does not have: links to them become plain text.
     closed: Container[int] = frozenset()
+    # For each link of ``graph.targets``, whether it is still a link here; None is all of them.
+    # A closed link becomes plain text, and the article it led to stays.
+    is_open: np.ndarray | None = None
 
     @property
     def seed(self) -> str:
@@ -52,15 +57,23 @@ class WikiSite:
     def page(self, article: int) -> str:
         """The article as HTML, each link leading straight to an article of this site."""
         source = self.graph.html(article)
+        shut = self._shut(article)
         targets = iter(self.graph.find_all([unquote(m[1]) for m in _LINK.finditer(source)]))
 
         def straight(link: re.Match[str]) -> str:
             target = next(targets)
-            if target in (NO_ARTICLE, article) or target in self.closed:
+            if target in (NO_ARTICLE, article) or target in self.closed or target in shut:
                 return link[2]
             return f'<a href="{title_path(self.graph.title(target))}">{link[2]}</a>'
 
         return _LINK.sub(straight, source)
+
+    def _shut(self, article: int) -> frozenset[int]:
+        """Where the closed links of this article lead."""
+        if self.is_open is None:
+            return frozenset()
+        start, end = self.graph.offsets[article : article + 2]
+        return frozenset(self.graph.links(article)[~self.is_open[start:end]].tolist())
 
     def fetcher(self) -> "WikiFetcher":
         return WikiFetcher(self)

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import aiohttp
+import numpy as np
 import pytest
 
 from crawlviz.benchmark.runner import run_policy
@@ -67,3 +68,13 @@ def test_closed_articles_are_not_there(graph: WikiGraph) -> None:
     assert "l'astre" in closed.page(graph.find("Trou noir"))
     with pytest.raises(aiohttp.ClientResponseError, match="Not Found"):
         asyncio.run(closed.fetcher().emit_request({"url": "https://frozen.test/wiki/%C3%89toile"}))
+
+
+def test_a_closed_link_is_plain_text_and_its_article_stays(graph: WikiGraph) -> None:
+    start, star = graph.find("Trou noir"), graph.find("Étoile")
+    is_open = np.ones(len(graph.targets), dtype=bool)
+    is_open[int(graph.offsets[start]) + graph.links(start).tolist().index(star)] = False
+    thinned = site(graph, is_open=is_open)
+    assert "l'astre" in thinned.page(start)
+    assert "AC%2FDC" in thinned.page(start)
+    assert '<a href="/wiki/%C3%89toile">Astre</a>' in thinned.page(graph.find("AC/DC"))
