@@ -1,10 +1,9 @@
 import AboutStep from "./AboutStep";
+import { BACKENDS } from "./blueprintModel";
 import ExtractionStep from "./ExtractionStep";
 import LimitsStep from "./LimitsStep";
 import RelevanceStep from "./RelevanceStep";
 import SourcesStep from "./SourcesStep";
-
-const BACKENDS = ["openrouter", "openai", "anthropic", "gemini", "nvidia", "groq"];
 
 function BackendList() {
   return (

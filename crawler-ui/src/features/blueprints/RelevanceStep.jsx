@@ -2,10 +2,14 @@ import { Field, Grid, SectionTitle, Select, TextInput } from "../common";
 import { EXPANSION_STYLES, STRATEGIES } from "./blueprintModel";
 import FormNumberField from "./FormNumberField";
 import { bpId, fieldWith } from "./formField";
+import ModelInput from "./ModelInput";
+import { useProviderModels } from "./useProviderModels";
 
 /** How links are scored and how the topic is expanded. */
 export default function RelevanceStep({ form, set, errorFor }) {
   const field = fieldWith(errorFor);
+  const scoring = useProviderModels(form.scoringType);
+  const expansion = useProviderModels(form.llmType);
   return (
     <>
       <section aria-labelledby="sec-scoring">
@@ -36,15 +40,20 @@ export default function RelevanceStep({ form, set, errorFor }) {
             ),
             { hint: "The LLM service that scores links. Its endpoint is set under Providers." },
           )}
-          {field("Scoring model", bpId("scoring-model"), (a, bad) => (
-            <TextInput
-              {...a}
-              invalid={bad}
-              value={form.modelInformation}
-              placeholder="provider/model-name"
-              onChange={(e) => set({ modelInformation: e.target.value })}
-            />
-          ))}
+          {field(
+            "Scoring model",
+            bpId("scoring-model"),
+            (a, bad) => (
+              <ModelInput
+                {...a}
+                invalid={bad}
+                models={scoring.models}
+                value={form.modelInformation}
+                onChange={(e) => set({ modelInformation: e.target.value })}
+              />
+            ),
+            { hint: scoring.hint },
+          )}
         </Grid>
       </section>
       <section aria-labelledby="sec-expansion">
@@ -85,15 +94,20 @@ export default function RelevanceStep({ form, set, errorFor }) {
               onChange={(e) => set({ llmType: e.target.value })}
             />
           ))}
-          {field("LLM model", bpId("llm-model"), (a, bad) => (
-            <TextInput
-              {...a}
-              invalid={bad}
-              value={form.llmModel}
-              placeholder="provider/model-name"
-              onChange={(e) => set({ llmModel: e.target.value })}
-            />
-          ))}
+          {field(
+            "LLM model",
+            bpId("llm-model"),
+            (a, bad) => (
+              <ModelInput
+                {...a}
+                invalid={bad}
+                models={expansion.models}
+                value={form.llmModel}
+                onChange={(e) => set({ llmModel: e.target.value })}
+              />
+            ),
+            { hint: expansion.hint },
+          )}
         </Grid>
       </section>
     </>

@@ -4,6 +4,7 @@ import BlueprintManager from "./BlueprintManager";
 import * as api from "./api";
 
 vi.mock("./api", () => ({
+  fetchProviderModels: vi.fn((provider) => Promise.resolve({ provider, models: [] })),
   fetchTemplates: vi.fn(),
   fetchTemplate: vi.fn(),
   createTemplate: vi.fn(),
