@@ -29,7 +29,7 @@ class TestMapResults:
         assert mapped[1].score == 10
         assert mapped[1].relevance_type == "irrelevant"
 
-    def test_missing_link_gets_safe_defaults(self):
+    def test_a_link_the_llm_skipped_stays_unjudged(self):
         # `results` must be a *non-empty* dict that simply lacks this
         # link's URL -- an empty dict short-circuits the whole method
         # before any per-link default logic runs (see the falsy-results
@@ -40,13 +40,12 @@ class TestMapResults:
             "https://present.com": {"score": 10, "relevance_type": "direct", "expansions": []}
         }
         mapped = ResultMapper().map_results(results, links)
-        assert mapped[0].score == 0
-        assert mapped[0].relevance_type == "irrelevant"
+        assert mapped[0].score is None
+        assert mapped[0].relevance_type == FakeLink("https://new.com").relevance_type
         assert mapped[0].expansions == []
 
     def test_missing_link_preserves_existing_nonzero_score(self):
-        # `link.score = link.score or 0` -- an existing truthy score
-        # survives a missing LLM entry rather than being reset to 0.
+        # A verdict from an earlier attempt outlives an answer that skips the link.
         links = [FakeLink("https://missing.com", score=42), FakeLink("https://present.com")]
         results = {
             "https://present.com": {"score": 10, "relevance_type": "direct", "expansions": []}
@@ -180,7 +179,7 @@ def test_list_response_with_shortened_urls_maps_back_onto_links():
     restored = ScoringService._restore_urls(raw, prefix)
     ResultMapper().map_results(restored, links)
     assert (links[0].score, links[0].relevance_type) == (90, "direct")
-    assert links[1].relevance_type == "irrelevant"  # LLM skipped it
+    assert links[1].score is None  # LLM skipped it
 
 
 def test_dict_shaped_response_still_supported():
@@ -198,6 +197,7 @@ class TestOutcomes:
         mapper.map_results({"https://a.com": {"score": 5}, "https://b.com": "junk"}, links)
         assert mapper.outcomes == {"scored": 1, "malformed_entry": 1, "missing": 1}
         assert links[1].relevance_type == "ambiguous"
+        assert links[1].score is None
 
     def test_non_dict_response_is_counted(self):
         mapper = ResultMapper()
