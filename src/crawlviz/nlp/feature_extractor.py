@@ -6,6 +6,19 @@ from scipy.spatial.distance import cosine
 from .vector_space import VectorSpace
 
 
+def cosine_distances(vector: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    """Cosine distance from ``vector`` to each row of ``matrix``.
+
+    The same arithmetic as ``scipy.spatial.distance.cosine`` row by row, to the last bit
+    (a zero vector gives NaN here too), so scores do not depend on which one ran. ``vecdot``
+    is what keeps it so: ``matrix @ vector`` adds in another order and rounds differently.
+    """
+    norms_squared = np.vecdot(vector, vector) * np.vecdot(matrix, matrix)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        distances: np.ndarray = 1.0 - np.vecdot(matrix, vector) / np.sqrt(norms_squared)
+    return distances.clip(0.0, 2.0)
+
+
 class FeatureExtractor:
     """Computes all document-level features for a (link, parent, target) triple.
 
@@ -153,9 +166,11 @@ class FeatureExtractor:
         """
         if space_matrix is None or space_matrix.shape[0] == 0 or link_vec is None:
             return 0.0
-        distances = np.array([cosine(link_vec, v) for v in space_matrix])
-        nearby = np.sum(distances <= radius)
-        return float(nearby / space_matrix.shape[0])
+        return self._density(cosine_distances(link_vec, space_matrix), radius)
+
+    @staticmethod
+    def _density(distances: np.ndarray, radius: float) -> float:
+        return float(np.sum(distances <= radius) / distances.shape[0])
 
     def novelty_injection_score(
         self,
@@ -170,10 +185,11 @@ class FeatureExtractor:
         """
         if space_matrix is None or space_matrix.shape[0] == 0 or link_vec is None:
             return 1.0
+        return self._novelty(cosine_distances(link_vec, space_matrix), top_k)
 
-        # top-k cosine similarities
-        sims = np.array([1.0 - cosine(link_vec, v) for v in space_matrix])
-        top_k_sims = np.sort(sims)[-top_k:]
+    @staticmethod
+    def _novelty(distances: np.ndarray, top_k: int = 5) -> float:
+        top_k_sims = np.sort(1.0 - distances)[-top_k:]
         avg_top = float(np.mean(top_k_sims))
         return float(1.0 - avg_top)
 
@@ -222,7 +238,14 @@ class FeatureExtractor:
             A flat dict of every computed signal.
         """
         target_sim = self.target_similarity(link_vec, vector_space)
-        density = self.region_density(link_vec, space_matrix, radius=density_radius)
+        # Density and novelty read the same distances, the costliest part of a link's features.
+        distances = (
+            cosine_distances(link_vec, space_matrix)
+            if link_vec is not None and space_matrix is not None and space_matrix.shape[0] > 0
+            else None
+        )
+        density = 0.0 if distances is None else self._density(distances, density_radius)
+        novelty = 1.0 if distances is None else self._novelty(distances)
         anchor_probe = anchor_vec if anchor_vec is not None else link_vec
 
         return {
@@ -242,6 +265,6 @@ class FeatureExtractor:
             "region_density": density,
             "anchor_similarity": self.target_similarity(anchor_probe, vector_space),
             "boilerplate_score": self.boilerplate_score(anchor_probe, boilerplate_matrix),
-            "novelty_injection": self.novelty_injection_score(link_vec, space_matrix),
+            "novelty_injection": novelty,
             "coverage_gap": float(target_sim * (1.0 - density)),
         }

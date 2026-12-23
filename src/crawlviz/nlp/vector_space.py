@@ -36,6 +36,8 @@ class VectorSpace:
         self.dim = dim
         self.entries: list[VectorEntry] = []
         self.matrix: np.ndarray | None = None  # shape (N, dim) -- rebuilt on demand
+        # The matrix with unit rows, for similarity_search; None until first used.
+        self._unit_matrix: np.ndarray | None = None
         self._dirty = False
         self.version: int = 0
 
@@ -67,12 +69,20 @@ class VectorSpace:
             self.matrix = np.vstack([e.vector for e in self.entries])
         else:
             self.matrix = np.empty((0, self.dim))
+        self._unit_matrix = None
         self._dirty = False
 
     def get_matrix(self) -> np.ndarray:
         if self._dirty or self.matrix is None:
             self._rebuild_matrix()
         return self.matrix
+
+    def _get_unit_matrix(self) -> np.ndarray:
+        matrix = self.get_matrix()
+        if self._unit_matrix is None:
+            norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+            self._unit_matrix = matrix / np.where(norms == 0, 1e-9, norms)
+        return self._unit_matrix
 
     # =========================================================
     # SIMILARITY SEARCH
@@ -90,28 +100,17 @@ class VectorSpace:
             (key, similarity) pairs sorted by descending similarity, where
             similarity = 1 - cosine_distance.
         """
-        mat = self.get_matrix()
-        if mat.shape[0] == 0:
+        normalized = self._get_unit_matrix()
+        if normalized.shape[0] == 0:
             return []
 
-        # cosine similarity via broadcasting
-        norms_mat = np.linalg.norm(mat, axis=1, keepdims=True)
-        norm_q = np.linalg.norm(query)
-
-        # avoid zero division
-        safe_norms = np.where(norms_mat == 0, 1e-9, norms_mat)
-        safe_q = query / (norm_q + 1e-9)
-        normalized = mat / safe_norms
-
+        safe_q = query / (np.linalg.norm(query) + 1e-9)
         similarities = normalized @ safe_q  # (N,)
 
-        results = [
-            (self.entries[i].key, float(similarities[i]))
-            for i in range(len(self.entries))
-            if similarities[i] >= threshold
-        ]
-        results.sort(key=lambda x: x[1], reverse=True)
-        return results[:top_k]
+        candidates = np.flatnonzero(similarities >= threshold)
+        # Stable, so entries that tie keep the order they were added in.
+        best = candidates[np.argsort(-similarities[candidates], kind="stable")][:top_k]
+        return [(self.entries[i].key, float(similarities[i])) for i in best]
 
     # =========================================================
     # CLUSTERING

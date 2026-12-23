@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Scoring links is much faster and gives the same scores: a profiled offline crawl of 1000 pages took 15 s instead of 44 s.
 - The graph connects within a second of a crawl's live feed opening. After an idle spell it could take 15 seconds and miss a short crawl.
 - The long offline demo crawls for its full 180 seconds again. Its start page linked only to pages the scoring drops, so it ended after one page.
 - The sample no longer offers Stop, blocks the Run page or keeps opening the live feed. A real crawl started while it plays takes its place.

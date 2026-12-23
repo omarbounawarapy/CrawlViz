@@ -111,6 +111,9 @@ class LinkFeatureScorer:
         self._vocab: set[str] = set()
         self._density_radius = DEFAULT_DENSITY_RADIUS
         self._stats_version: int | None = None
+        self._centroids: dict[int, np.ndarray] = {}
+        # The space matrix the centroids belong to: a changed space builds a new one.
+        self._centroids_matrix: np.ndarray | None = None
 
     async def _emit(self, event: object) -> None:
         if self._tracer is not None:
@@ -160,17 +163,21 @@ class LinkFeatureScorer:
     def _cluster_centroids(self, space: VectorSpace) -> dict[int, np.ndarray]:
         if len(space) < MIN_VECTORS_FOR_CLUSTERS:
             return {}
+        mat = space.get_matrix()
+        if self._centroids_matrix is mat:
+            return self._centroids
         clusters = space.get_clusters(
             eps=self.settings.cluster_eps, min_samples=self.settings.cluster_min_samples
         )
-        mat = space.get_matrix()
         centroids = {}
         for cluster_id, keys in clusters.items():
             if cluster_id == NOISE_CLUSTER:
                 continue
-            indices = [i for i, e in enumerate(space.entries) if e.key in keys]
+            members = set(keys)
+            indices = [i for i, e in enumerate(space.entries) if e.key in members]
             if indices:
                 centroids[cluster_id] = np.mean(mat[indices], axis=0)
+        self._centroids, self._centroids_matrix = centroids, mat
         return centroids
 
     async def score_link(self, link: Link, parent: ParentContext) -> None:
