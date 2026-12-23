@@ -49,14 +49,14 @@ def test_a_question_holds_each_link_once_with_its_true_distance(
     assert [question.page for question in questions] == ["Départ"]  # the others have one link
     asked = questions[0]
     assert [(o.anchor, o.steps) for o in asked.options] == [
-        ("Pont", 1),
+        ("Encore", 1),  # of two links to one article, the one with the longer text
         ("But", 0),
         ("Seul", -1),
         ("A", 1),
         ("B", 1),
         ("C", 1),
     ]
-    assert asked.options[0].context.startswith("Le Pont mène au But.")
+    assert asked.options[1].context.startswith("Le Pont mène au But.")
     assert (asked.topic, asked.steps) == ("le but", 1)
 
     save_questions(tmp_path / "questions.jsonl", questions)
