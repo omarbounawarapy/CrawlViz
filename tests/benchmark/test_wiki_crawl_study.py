@@ -7,8 +7,14 @@ from pathlib import Path
 
 import pytest
 
-import crawlviz.nlp
-from crawlviz.benchmark.wiki_crawl_study import CrawlTask, Plan, prepare, run_study, summary_line
+from crawlviz.benchmark.wiki_crawl_study import (
+    CrawlTask,
+    Models,
+    Plan,
+    prepare,
+    run_study,
+    summary_line,
+)
 from crawlviz.benchmark.wiki_dump import build_part, join_parts
 from crawlviz.benchmark.wiki_graph import WikiGraph
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
@@ -23,6 +29,7 @@ PAGES = [
     ("France", 0, "Un pays. Voir le [[But]]."),
     ("But", 0, "Le but du voyage."),
 ]
+MODELS = Models(ScriptedLlm(), HashingEmbeddingEngine())
 TASK = CrawlTask("voyage", "le but du voyage", "Départ", ["But"])
 
 
@@ -36,23 +43,13 @@ def graph(tmp_path: Path) -> Iterator[WikiGraph]:
     graph.close()
 
 
-@pytest.fixture(autouse=True)
-def _no_model_download(monkeypatch: pytest.MonkeyPatch) -> None:
-    real = crawlviz.nlp.NLPService
-    monkeypatch.setattr(
-        crawlviz.nlp,
-        "NLPService",
-        lambda **settings: real(engine=HashingEmbeddingEngine(), **settings),
-    )
-
-
 @pytest.mark.slow
 def test_each_arm_is_run_once_and_its_choices_are_recorded(
     graph: WikiGraph, tmp_path: Path
 ) -> None:
     arms = ("bfs", "no_llm", "cascade", "llm_all", "llm_only_path")
     plan = Plan(tmp_path / "study", budget=5, arms=arms)
-    asyncio.run(run_study(graph, [TASK], plan, ScriptedLlm()))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
     files = sorted((tmp_path / "study" / "runs").iterdir())
     runs = {run["arm"]: run for run in (json.loads(file.read_text("utf-8")) for file in files)}
     assert set(runs) == set(arms)
@@ -69,7 +66,7 @@ def test_each_arm_is_run_once_and_its_choices_are_recorded(
     assert runs["llm_all"]["llm_answers"] > 1  # the expansion, then the pages
 
     written = [file.stat().st_mtime_ns for file in files]
-    asyncio.run(run_study(graph, [TASK], plan, ScriptedLlm()))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
     assert [file.stat().st_mtime_ns for file in files] == written
 
 

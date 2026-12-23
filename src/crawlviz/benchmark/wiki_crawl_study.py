@@ -1,6 +1,6 @@
 """Crawls the offline Wikipedia once per task and arm, and records how well each arm chose.
 
-    python -m crawlviz.benchmark.wiki_crawl_study GRAPH_DIR TASKS OUT_DIR
+    python -m crawlviz.benchmark.wiki_crawl_study GRAPH_DIR TASKS OUT_DIR --embeddings FILE
 
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
@@ -26,6 +26,7 @@ from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, lost_best_links
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
+from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
 from crawlviz.benchmark.wiki_rank_study import (
     EMBEDDING_MODEL,
@@ -36,6 +37,8 @@ from crawlviz.benchmark.wiki_rank_study import (
 )
 from crawlviz.benchmark.wiki_site import WikiSite
 from crawlviz.events import LlmSender
+from crawlviz.nlp import BaseEmbeddingEngine
+from crawlviz.nlp.embedding_engine import SentenceTransformerEngine
 
 logger = logging.getLogger(__name__)
 
@@ -109,8 +112,20 @@ def prepare(graph: WikiGraph, task: CrawlTask) -> Prepared:
     return Prepared(site, steps)
 
 
+@dataclass(frozen=True)
+class Models:
+    """What the cascade arms ask: the LLM and the embeddings."""
+
+    llm: LlmSender
+    engine: BaseEmbeddingEngine
+
+
 async def crawl(
-    prepared: Prepared, arm: str, budget: int, llm: LlmSender, log: FrontierLog
+    prepared: Prepared,
+    arm: str,
+    budget: int,
+    models: Models,
+    log: FrontierLog,
 ) -> RunResult:
     if arm == BREADTH_FIRST:
         return await run_policy(prepared.site, arm, budget, extra_components=[log])
@@ -119,7 +134,7 @@ async def crawl(
             prepared.site,
             budget,
             0,
-            llm,
+            models.llm,
             EXTRACTION,
             EXPANSION,
             SCORING_STRATEGY,
@@ -128,7 +143,7 @@ async def crawl(
             **CASCADE_ARMS[arm],
             extra_components=[log],
             allow_empty_topic=False,
-            embedding_model=EMBEDDING_MODEL,
+            engine=models.engine,
         )
 
 
@@ -171,7 +186,7 @@ class Plan:
 
 
 async def run_study(
-    graph: WikiGraph, tasks: Sequence[CrawlTask], plan: Plan, model: LlmSender
+    graph: WikiGraph, tasks: Sequence[CrawlTask], plan: Plan, models: Models
 ) -> None:
     out_dir, budget = plan.out_dir, plan.budget
     runs = out_dir / "runs"
@@ -184,9 +199,9 @@ async def run_study(
         prepared = await asyncio.to_thread(prepare, graph, task)
         for arm in todo:
             # The arms share the answers: the same question gets the same answer in each.
-            llm = CachedLlm(model, out_dir / "llm_cache.jsonl")
+            llm = CachedLlm(models.llm, out_dir / "llm_cache.jsonl")
             log = FrontierLog()
-            result = await crawl(prepared, arm, budget, llm, log)
+            result = await crawl(prepared, arm, budget, Models(llm, models.engine), log)
             run = record(task, prepared, budget, result, log)
             run |= {
                 "arm": arm,
@@ -222,6 +237,9 @@ def main() -> None:
     parser.add_argument("graph", type=Path)
     parser.add_argument("tasks", type=Path)
     parser.add_argument("out_dir", type=Path)
+    parser.add_argument(
+        "--embeddings", type=Path, required=True, help="file that keeps the vectors, for every run"
+    )
     parser.add_argument("--budget", type=int, default=Plan.budget)
     parser.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     args = parser.parse_args()
@@ -230,7 +248,10 @@ def main() -> None:
     tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
     graph = WikiGraph(args.graph)
     plan = Plan(args.out_dir, args.budget, args.arms)
-    asyncio.run(run_study(graph, load_tasks(args.tasks), plan, tunnel))
+    embeddings = StoredEmbeddings(
+        SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings
+    )
+    asyncio.run(run_study(graph, load_tasks(args.tasks), plan, Models(tunnel, embeddings)))
     print(f"{tunnel.calls} live calls, {tunnel.cost_usd:.3f} USD at list price")
 
 

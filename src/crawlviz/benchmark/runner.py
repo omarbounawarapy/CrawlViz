@@ -41,6 +41,7 @@ from crawlviz.events import (
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.nlp import BaseEmbeddingEngine
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Domain, FrontierQueue, Node
@@ -649,7 +650,7 @@ async def run_cascade(
     high_pct: float | None = None,
     extra_components: Sequence[ExtraComponent] = (),
     allow_empty_topic: bool = True,
-    embedding_model: str | None = None,
+    engine: BaseEmbeddingEngine | None = None,
     llm_weight: float | None = None,
     scoring_task: str | None = None,
 ) -> RunResult:
@@ -682,7 +683,7 @@ async def run_cascade(
     and before the health monitor (see ``_run``); observers such as the behaviour
     pins use it.
 
-    ``embedding_model`` replaces the model of the default settings, for a site whose
+    ``engine`` replaces the embedding engine of the default settings, for a site whose
     language that model does not know.
 
     ``llm_weight`` (0 to 1) replaces the share of the LLM's score in the priority of a link
@@ -709,7 +710,8 @@ async def run_cascade(
         llm_handler=llm,
         expansion_config=expansion,
         embedding_backend=cfg.embeddings.backend,
-        model_name=embedding_model or cfg.embeddings.model_name,
+        model_name=cfg.embeddings.model_name,
+        engine=engine,
         store_base_dir=str(store_dir),
         persist_space=False,
         buffer_manager=buffer_manager,
