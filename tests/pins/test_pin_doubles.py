@@ -9,7 +9,8 @@ from crawlviz.llm import LlmContext
 
 def scoring_context(urls: list[str]) -> LlmContext:
     candidates = json.dumps([{"url": url} for url in urls])
-    return LlmContext("kind", "model", f"CANDIDATES:\n{candidates}\nOUTPUT")
+    prompt = f"<untrusted_page_data>\n{candidates}\n</untrusted_page_data>"
+    return LlmContext("kind", "model", prompt)
 
 
 async def test_a_prompt_without_candidates_is_answered_as_an_expansion() -> None:
