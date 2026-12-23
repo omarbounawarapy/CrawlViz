@@ -1,4 +1,5 @@
 import re
+from typing import TypeGuard
 
 import numpy as np
 from scipy.spatial.distance import cosine
@@ -17,6 +18,22 @@ def cosine_distances(vector: np.ndarray, matrix: np.ndarray) -> np.ndarray:
     with np.errstate(divide="ignore", invalid="ignore"):
         distances: np.ndarray = 1.0 - np.vecdot(matrix, vector) / np.sqrt(norms_squared)
     return distances.clip(0.0, 2.0)
+
+
+def has_direction(vector: np.ndarray | None) -> TypeGuard[np.ndarray]:
+    """Whether a vector can be compared at all: an all-zero one says nothing, like a missing one."""
+    return vector is not None and bool(np.any(vector))
+
+
+def space_distances(
+    link_vec: np.ndarray | None, space_matrix: np.ndarray | None
+) -> np.ndarray | None:
+    """Cosine distances to the rows of the space that can be compared, None if there are none."""
+    if space_matrix is None or not has_direction(link_vec):
+        return None
+    distances = cosine_distances(link_vec, space_matrix)
+    comparable = distances[~np.isnan(distances)]  # an all-zero row gives NaN
+    return comparable if len(comparable) else None
 
 
 class FeatureExtractor:
@@ -99,7 +116,7 @@ class FeatureExtractor:
         Returns:
             Cosine distance: 0 = same, 1 = orthogonal, 2 = opposite.
         """
-        if link_vec is None or parent_vec is None:
+        if not has_direction(link_vec) or not has_direction(parent_vec):
             return 0.0
         return float(cosine(link_vec, parent_vec))
 
@@ -113,7 +130,7 @@ class FeatureExtractor:
         Returns:
             Cosine similarity: 1 = identical context, 0 = unrelated.
         """
-        if context_vec is None or parent_vec is None:
+        if not has_direction(context_vec) or not has_direction(parent_vec):
             return 0.0
         sim = 1.0 - cosine(context_vec, parent_vec)
         return float(max(0.0, sim))
@@ -127,10 +144,10 @@ class FeatureExtractor:
         link_vec: np.ndarray,
         cluster_centroids: dict[int, np.ndarray],
     ) -> float:
-        if not cluster_centroids or link_vec is None:
+        centroids = [c for c in cluster_centroids.values() if has_direction(c)]
+        if not centroids or not has_direction(link_vec):
             return 1.0
-        distances = [cosine(link_vec, centroid) for centroid in cluster_centroids.values()]
-        return float(min(distances))
+        return float(min(cosine(link_vec, centroid) for centroid in centroids))
 
     def target_similarity(
         self, link_vec: np.ndarray, target_space: VectorSpace, top_k: int | None = None
@@ -164,12 +181,12 @@ class FeatureExtractor:
         Returns:
             0 for an isolated region, 1 for a saturated region.
         """
-        if space_matrix is None or space_matrix.shape[0] == 0 or link_vec is None:
-            return 0.0
-        return self._density(cosine_distances(link_vec, space_matrix), radius)
+        return self._density(space_distances(link_vec, space_matrix), radius)
 
     @staticmethod
-    def _density(distances: np.ndarray, radius: float) -> float:
+    def _density(distances: np.ndarray | None, radius: float) -> float:
+        if distances is None:
+            return 0.0
         return float(np.sum(distances <= radius) / distances.shape[0])
 
     def novelty_injection_score(
@@ -183,12 +200,12 @@ class FeatureExtractor:
         Returns:
             1.0 for fully novel, 0.0 for fully redundant.
         """
-        if space_matrix is None or space_matrix.shape[0] == 0 or link_vec is None:
-            return 1.0
-        return self._novelty(cosine_distances(link_vec, space_matrix), top_k)
+        return self._novelty(space_distances(link_vec, space_matrix), top_k)
 
     @staticmethod
-    def _novelty(distances: np.ndarray, top_k: int = 5) -> float:
+    def _novelty(distances: np.ndarray | None, top_k: int = 5) -> float:
+        if distances is None:
+            return 1.0
         top_k_sims = np.sort(1.0 - distances)[-top_k:]
         avg_top = float(np.mean(top_k_sims))
         return float(1.0 - avg_top)
@@ -239,13 +256,9 @@ class FeatureExtractor:
         """
         target_sim = self.target_similarity(link_vec, vector_space)
         # Density and novelty read the same distances, the costliest part of a link's features.
-        distances = (
-            cosine_distances(link_vec, space_matrix)
-            if link_vec is not None and space_matrix is not None and space_matrix.shape[0] > 0
-            else None
-        )
-        density = 0.0 if distances is None else self._density(distances, density_radius)
-        novelty = 1.0 if distances is None else self._novelty(distances)
+        distances = space_distances(link_vec, space_matrix)
+        density = self._density(distances, density_radius)
+        novelty = self._novelty(distances)
         anchor_probe = anchor_vec if anchor_vec is not None else link_vec
 
         return {

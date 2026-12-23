@@ -49,7 +49,7 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
     def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
         self.model_name = model_name
         self._model = None
-        self._dim: int = 384
+        self._dim: int | None = None
 
     def _load(self) -> None:
         if self._model is None:
@@ -72,6 +72,10 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
 
     @property
     def dim(self) -> int:
+        """The model's own size, so the model is loaded to know it."""
+        self._load()
+        if self._dim is None:
+            raise ValueError(f"The model {self.model_name!r} does not state its embedding size.")
         return self._dim
 
 

@@ -32,7 +32,7 @@ class VectorSpace:
     Remains stable during a crawl session -- only batch-updated via flush.
     """
 
-    def __init__(self, dim: int = 384):
+    def __init__(self, dim: int):
         self.dim = dim
         self.entries: list[VectorEntry] = []
         self.matrix: np.ndarray | None = None  # shape (N, dim) -- rebuilt on demand
