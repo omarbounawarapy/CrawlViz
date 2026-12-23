@@ -13,6 +13,7 @@ from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import Crawler
 from crawlviz.offline import build_offline_session
 from crawlviz.offline.session import find_site_script
+from crawlviz.offline.site_script import RateLimitedFetcher
 
 BLUEPRINT_FILE = "offline_demo_long.json"
 MIN_DEMO_SECONDS = 120
@@ -80,6 +81,7 @@ async def test_long_demo_crawls_on_through_every_429_episode(tmp_path: Path, see
 
     await asyncio.wait_for(crawler.start(), CRAWL_TIMEOUT_SECONDS)
 
+    assert isinstance(session.fetcher, RateLimitedFetcher)
     assert len(session.fetcher.fetched) == SHORT_PAGE_BUDGET
     refused = sum(episode.rejected_requests for episode in script.rate_limit_episodes)
     assert session.fetcher.rate_limited == refused
