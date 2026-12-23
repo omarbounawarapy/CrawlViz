@@ -242,3 +242,11 @@ class TestExpansionContract:
 
         bootstrapper, asyncio = self._bootstrapper(ok)
         assert asyncio.run(bootstrapper.create_expansions("t", {})) == {"descriptions": ["a", "b"]}
+
+
+def test_expansions_are_capped_in_number_and_length():
+    """Page text can steer the LLM, so what it writes about one link stays small."""
+    link = FakeLink("https://a.com")
+    entry = {"score": 5, "relevance_type": "direct", "expansions": ["x" * 5000] * 50}
+    ResultMapper().map_results({link.url: entry}, [link])
+    assert [len(text) for text in link.expansions] == [300] * 4

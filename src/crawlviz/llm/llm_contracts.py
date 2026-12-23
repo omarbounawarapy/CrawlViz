@@ -13,6 +13,18 @@ from pydantic import BaseModel, ValidationError, field_validator
 VALID_RELEVANCE_TYPES = frozenset({"direct", "partial", "irrelevant", "ambiguous"})
 
 
+# Page text reaches the LLM, so a page can make it write a lot. The prompt asks for 2 to 4.
+MAX_EXPANSIONS_PER_LINK = 4
+MAX_EXPANSION_CHARS = 300
+
+
+def _texts(raw: Any) -> list[str]:
+    """The non-empty strings of a list, each cut to a sentence or two."""
+    if not isinstance(raw, list):
+        return []
+    return [s.strip()[:MAX_EXPANSION_CHARS] for s in raw if isinstance(s, str) and s.strip()]
+
+
 class ScoredLink(BaseModel):
     score: int = 0
     relevance_type: str = "ambiguous"
@@ -36,9 +48,7 @@ class ScoredLink(BaseModel):
     @field_validator("expansions", mode="before")
     @classmethod
     def _expansions(cls, raw: Any) -> list[str]:
-        if not isinstance(raw, list):
-            return []
-        return [s.strip() for s in raw if isinstance(s, str) and s.strip()]
+        return _texts(raw)[:MAX_EXPANSIONS_PER_LINK]
 
 
 class ExpansionSeeds(BaseModel):
@@ -47,9 +57,7 @@ class ExpansionSeeds(BaseModel):
     @field_validator("descriptions", mode="before")
     @classmethod
     def _descriptions(cls, raw: Any) -> list[str]:
-        if not isinstance(raw, list):
-            return []
-        return [s.strip() for s in raw if isinstance(s, str) and s.strip()]
+        return _texts(raw)
 
 
 def parse_scored_link(entry: Any) -> ScoredLink | None:
