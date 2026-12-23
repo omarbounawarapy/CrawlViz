@@ -31,6 +31,8 @@ class ErrorCode(StrEnum):
     SETTINGS_INVALID = "settings_invalid"
     SETTINGS_FILE_UNREADABLE = "settings_file_unreadable"
     PREFLIGHT_FAILED = "preflight_failed"
+    MODEL_LIST_NEEDS_KEY = "model_list_needs_key"
+    MODEL_LIST_UNAVAILABLE = "model_list_unavailable"
 
 
 class CrawlvizError(Exception):

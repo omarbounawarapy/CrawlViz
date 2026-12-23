@@ -18,6 +18,7 @@ from .call_log import CallTiming, LlmCallLog, PromptContext, call_error, legacy_
 from .endpoints import default_llm_endpoints
 from .gemini_translator import GeminiTranslator
 from .groq_translator import GroqTranslator
+from .hugging_face_translator import HuggingFaceTranslator
 from .key_manager import KeyManager
 from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
@@ -220,6 +221,7 @@ class LlmHandler:
         "gemini": GeminiTranslator,
         "nvidia": NvidiaTranslator,
         "groq": GroqTranslator,
+        "huggingface": HuggingFaceTranslator,
     }
 
     def __init__(  # noqa: PLR0913 (optional collaborators and request options, each defaulted)

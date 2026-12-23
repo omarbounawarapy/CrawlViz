@@ -24,6 +24,7 @@ PATCH /config/live      change ui_apply=live fields of the running crawl
 POST /config/reset      drop one section (?section=) or everything
 POST /config/prompts/preview  the scoring prompt as the LLM receives it, from draft wording
 GET  /config/providers  LLM providers and the models templates use
+GET  /config/providers/{provider}/models  the models the provider offers now
 GET/POST/DELETE /keys   masked key management (full keys never returned)
 
 Access: every route of the API, these included, requires ``Authorization: Bearer
@@ -49,6 +50,7 @@ from crawlviz.api.config_support import (
 )
 from crawlviz.api.keys import get_key_manager
 from crawlviz.api.keys import router as keys_router
+from crawlviz.api.provider_models import router as provider_models_router
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import LiveSettingsError
@@ -58,6 +60,7 @@ from crawlviz.shared import Link, load_json
 router = APIRouter(tags=["config"], dependencies=[Depends(report_settings_file_errors)])
 router.include_router(presets_router)
 router.include_router(keys_router)
+router.include_router(provider_models_router)
 
 
 SAVED_SETTINGS_INVALID_MESSAGE = (

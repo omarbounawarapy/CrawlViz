@@ -18,7 +18,7 @@ make install
 
 ### API keys
 
-Link relevance scoring and topic expansion call an LLM. Six providers are supported through the same `LlmHandler` abstraction: OpenRouter, OpenAI, Anthropic, Google Gemini, NVIDIA (NIM), and Groq. Pick one per blueprint with `scoring.params.scoring_type` and `expansion.llm_type`. Copy the example key file and fill in real keys for whichever provider(s) you plan to use. `keys.json` is gitignored:
+Link relevance scoring and topic expansion call an LLM. Seven providers are supported through the same `LlmHandler` abstraction: OpenRouter, OpenAI, Anthropic, Google Gemini, NVIDIA (NIM), Groq, and Hugging Face's inference router. Pick one per blueprint with `scoring.params.scoring_type` and `expansion.llm_type`. Copy the example key file and fill in real keys for whichever provider(s) you plan to use. `keys.json` is gitignored:
 
 ```bash
 install -m 600 keys.example.json keys.json
@@ -68,6 +68,7 @@ make dev-frontend  # cd crawler-ui && npm run dev
 **Config is editable from the API and the Config page.** `config/runtime_config.py` is a validated Pydantic model; the effective values are code defaults, then `settings.json` (only the difference from the defaults is stored), then per-run overrides sent with `POST /run`. Pipelines copy their values at construction, so a saved change applies from the next crawl. Fields flagged `ui_apply: live` (fetch delay and jitter, backoff cap, retry limits, per-pipeline worker counts) can also be pushed to the crawl in progress with `PATCH /config/live`; anything else is rejected with 422. Prompt wording (`prompts`) and provider request URLs (`providers.endpoints`) are settings too; the scoring output format is not editable because the response parser depends on it. `POST /config/validate` and `PUT /config/replace` both accept a copy of `settings.json` that carries `schema_version` and the old pipeline section names, and read it at the current version. A `schema_version` newer than this build is refused: `PUT /config/replace` answers 422 with a message telling the user to update CrawlViz, and `POST /config/validate` reports the same message with `valid: false`. Keys added or removed through `/keys` reach a running crawl immediately. Set `CRAWLVIZ_API_TOKEN` to require `Authorization: Bearer <token>` on the config and key routes (the UI sends `VITE_API_TOKEN`); unset, the API is open and should stay bound to localhost. The logging and canonicalization pipelines stay single-worker on purpose, to preserve output order.
 
 **Secrets in endpoints, traces and logs.**
+- `GET /config/providers/{provider}/models` lists the chat models the provider offers now, with context size and price where it gives them; the blueprint editor offers them under each model field. The list is asked of the server the provider's requests go to and kept for an hour. OpenRouter, Hugging Face and NVIDIA answer without a key; the others need one stored.
 - A `providers.endpoints` URL must not contain a user name, password or key (including a key-like query value such as `?api_key=`). Saving one is refused with 422. A `settings.json` saved earlier with one is cleaned when it is loaded: the credential part is removed, the file is rewritten and a warning names the provider. Put keys in the keys store (`/keys`).
 - Trace events and scoring failure events record an error's class and HTTP status, not its text. Network trace URLs drop user info, query and fragment. The scoring failure log line keeps the error text with secrets masked. The masking rules are in `config/redaction.py`.
 - The benchmark job log masks secrets (Authorization and Cookie headers, Bearer and Basic tokens, key-like names and query values) before it is shown or saved, and cuts a line over 4096 characters with a ` ...[cut]` mark. A job ends even if its output cannot be read.
@@ -235,7 +236,7 @@ Dependency audits run in `.github/workflows/audit.yml`, daily and on pull reques
 | `src/crawlviz/priority/` | Prioritize stage and the three named priority strategies |
 | `src/crawlviz/storage/` | `Storage`, the storage and export sinks, export tables |
 | `src/crawlviz/nlp/` | `NLPService`, embedding engine, vector space, link features, space bootstrap |
-| `src/crawlviz/llm/` | LLM handler, six provider translators, key manager, endpoints, call budget, token usage, prompts, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
+| `src/crawlviz/llm/` | LLM handler, seven provider translators, the providers' model lists, key manager, endpoints, call budget, token usage, prompts, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
 | `src/crawlviz/events/` | Event types, one module per stage, plus `BasePipeline` and the stage contracts (`base_pipeline.py`, `stage_contracts.py`) |
 | `src/crawlviz/telemetry/` | WebSocket gateway, telemetry bridge, server-side state snapshot, status board, crawl and debug log sinks |
 | `src/crawlviz/runs/` | Event recorder, run manifest and its redaction |

@@ -20,7 +20,9 @@ from crawlviz.llm import (
     AnthropicTranslator,
     GeminiTranslator,
     GroqTranslator,
+    HuggingFaceTranslator,
     KeyManager,
+    LlmContext,
     LlmHandler,
     LlmMissingKeyError,
     NvidiaTranslator,
@@ -56,7 +58,7 @@ def make_key_manager(monkeypatch, keys: dict) -> KeyManager:
 
 
 class TestProviderSelection:
-    def test_all_six_providers_registered(self):
+    def test_every_provider_is_registered(self):
         assert LlmHandler.translators == {
             "openrouter": OpenRouterTranslator,
             "openai": OpenAITranslator,
@@ -64,6 +66,7 @@ class TestProviderSelection:
             "gemini": GeminiTranslator,
             "nvidia": NvidiaTranslator,
             "groq": GroqTranslator,
+            "huggingface": HuggingFaceTranslator,
         }
 
     async def test_unknown_provider_raises_before_any_request_is_sent(self, monkeypatch):
@@ -482,3 +485,12 @@ class TestRejectedKeys:
         with pytest.raises(aiohttp.ClientResponseError):
             await handler.send(ScoringContext("openrouter", "m", "p"))
         assert km.registry["openrouter"] == ["bad"]
+
+
+def test_hugging_face_takes_the_openai_format_at_its_own_address():
+    context = LlmContext("huggingface", model_information="org/chat", prompt="p")
+    context.set_key("hf-1")
+    request = HuggingFaceTranslator.translate_request(context)
+    assert request["url"] == "https://router.huggingface.co/v1/chat/completions"
+    assert request["headers"]["Authorization"] == "Bearer hf-1"
+    assert request["data"]["model"] == "org/chat"
