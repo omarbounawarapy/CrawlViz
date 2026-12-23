@@ -18,6 +18,7 @@ import zlib
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import BinaryIO, NamedTuple
 
 import numpy as np
 from lxml import etree
@@ -33,6 +34,8 @@ ROWS_PER_COMMIT = 5000
 MAX_REDIRECT_CHAIN = 5
 BUILD_PROCESSES = 4
 NO_ARTICLE = -1
+ARTICLES_PER_BATCH = 20_000  # whose links are resolved at once
+READ_AHEAD_BYTES = 8 * 1024 * 1024
 
 _SCHEMA = """
 CREATE TABLE article (
@@ -66,7 +69,7 @@ def build_part(dump_file: Path, part_file: Path) -> int:
     """Write the articles of one dump file; returns how many. Skips a finished part."""
     if part_file.exists():
         with sqlite3.connect(part_file) as done:
-            return int(done.execute("SELECT count(*) FROM article").fetchone()[0])
+            return int(done.execute("SELECT coalesce(max(row), 0) FROM article").fetchone()[0])
     unfinished = part_file.with_suffix(".unfinished")
     unfinished.unlink(missing_ok=True)
     database = sqlite3.connect(unfinished)
@@ -104,10 +107,21 @@ def build_part(dump_file: Path, part_file: Path) -> int:
     return articles
 
 
+class _Copied(NamedTuple):
+    """What one pass over the parts gives, apart from the titles and link hashes themselves."""
+
+    title_hashes: np.ndarray
+    redirects: np.ndarray
+    title_offsets: np.ndarray
+    link_offsets: np.ndarray
+    part_starts: np.ndarray
+
+
 class TitleIndex:
     """Finds an article's id from a title hash, following redirects."""
 
     def __init__(self, article_hashes: np.ndarray, redirects: np.ndarray) -> None:
+        self.articles = len(article_hashes)
         self._order = np.argsort(article_hashes, kind="stable")
         self._hashes = article_hashes[self._order]
         redirects = redirects[np.argsort(redirects[:, 0], kind="stable")]
@@ -133,9 +147,52 @@ class TitleIndex:
         return np.where(found, self._order[place] if len(self._order) else 0, NO_ARTICLE)
 
 
-def _unique_in_order(ids: np.ndarray) -> np.ndarray:
-    _, first = np.unique(ids, return_index=True)
-    return ids[np.sort(first)]
+def _read_through(part: Path) -> None:
+    """Bring a part into the disk cache in one sweep: reading its rows alone would seek."""
+    with open(part, "rb", buffering=0) as file:
+        while file.read(READ_AHEAD_BYTES):
+            pass
+
+
+def _copy_out(part_files: list[Path], names: BinaryIO, links: BinaryIO) -> _Copied:
+    """Read each part once, copying its titles and link hashes to plain files."""
+    hashes, redirects = [], []
+    title_offsets, link_offsets, part_starts = [0], [0], [0]
+    for part in part_files:
+        _read_through(part)
+        with sqlite3.connect(part) as database:
+            rows = "SELECT title_hash, title, links FROM article ORDER BY row"
+            for title_hash_value, title, link_hashes in database.execute(rows):
+                hashes.append(title_hash_value)
+                title_offsets.append(title_offsets[-1] + names.write(title.encode()))
+                link_offsets.append(link_offsets[-1] + links.write(link_hashes) // TITLE_HASH_BYTES)
+            pairs = database.execute("SELECT title_hash, target_hash FROM redirect").fetchall()
+            redirects.append(np.array(pairs, dtype=np.int64).reshape(-1, 2))
+        part_starts.append(len(hashes))
+        logger.info("%s: read, %d articles so far", part.name, len(hashes))
+    return _Copied(
+        np.array(hashes, dtype=np.int64),
+        np.concatenate(redirects),
+        np.array(title_offsets, dtype=np.int64),
+        np.array(link_offsets, dtype=np.int64),
+        np.array(part_starts, dtype=np.int64),
+    )
+
+
+def _resolve(
+    link_hashes: np.ndarray, sources: np.ndarray, index: TitleIndex
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """The links as (source, target) article ids, and how many led to no article.
+
+    A link to the article itself is left out, and so is a repeat; the rest keep their order.
+    """
+    targets = index.ids(link_hashes)
+    present = targets != NO_ARTICLE
+    kept = present & (targets != sources)
+    sources, targets = sources[kept], targets[kept]
+    pairs = sources * index.articles + targets
+    first = np.sort(np.unique(pairs, return_index=True)[1])
+    return sources[first], targets[first], int((~present).sum())
 
 
 def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
@@ -146,46 +203,36 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
     ``titles.bin`` and ``title_offsets.npy`` hold the titles, so naming the links of a page
     takes no disk seeks.
     """
-    hashes, redirects, part_starts = [], [], [0]
-    for part in part_files:
-        with sqlite3.connect(part) as database:
-            rows = database.execute("SELECT title_hash FROM article ORDER BY row").fetchall()
-            hashes.append(np.array(rows, dtype=np.int64).reshape(-1))
-            pairs = database.execute("SELECT title_hash, target_hash FROM redirect").fetchall()
-            redirects.append(np.array(pairs, dtype=np.int64).reshape(-1, 2))
-        part_starts.append(part_starts[-1] + len(rows))
-    title_hashes, all_redirects = np.concatenate(hashes), np.concatenate(redirects)
-    np.save(out_dir / "title_hashes.npy", title_hashes)
-    np.save(out_dir / "redirects.npy", all_redirects)
-    index = TitleIndex(title_hashes, all_redirects)
+    unresolved = out_dir / "link_hashes.unfinished"
+    with open(out_dir / "titles.bin", "wb") as names, open(unresolved, "wb") as links:
+        copied = _copy_out(part_files, names, links)
+    np.save(out_dir / "title_hashes.npy", copied.title_hashes)
+    np.save(out_dir / "redirects.npy", copied.redirects)
+    np.save(out_dir / "title_offsets.npy", copied.title_offsets)
+    np.save(out_dir / "part_starts.npy", copied.part_starts)
 
-    offsets, title_offsets = [0], [0]
+    index = TitleIndex(copied.title_hashes, copied.redirects)
+    articles = len(copied.title_hashes)
+    link_counts = np.zeros(articles, dtype=np.int64)
     dropped = 0
-    with (
-        open(out_dir / "targets.bin", "wb") as targets,
-        open(out_dir / "titles.bin", "wb") as names,
-    ):
-        article = 0
-        for part in part_files:
-            with sqlite3.connect(part) as database:
-                articles = database.execute("SELECT title, links FROM article ORDER BY row")
-                for title, links in articles:
-                    title_offsets.append(title_offsets[-1] + names.write(title.encode()))
-                    ids = index.ids(np.frombuffer(links, dtype=np.int64))
-                    present = ids[ids != NO_ARTICLE]
-                    dropped += len(ids) - len(present)
-                    kept = _unique_in_order(present[present != article]).astype(np.int32)
-                    targets.write(kept.tobytes())
-                    offsets.append(offsets[-1] + len(kept))
-                    article += 1
-    np.save(out_dir / "offsets.npy", np.array(offsets, dtype=np.int64))
-    np.save(out_dir / "title_offsets.npy", np.array(title_offsets, dtype=np.int64))
-    np.save(out_dir / "part_starts.npy", np.array(part_starts, dtype=np.int64))
+    with open(unresolved, "rb") as links, open(out_dir / "targets.bin", "wb") as targets:
+        for start in range(0, articles, ARTICLES_PER_BATCH):
+            ends = copied.link_offsets[start : start + ARTICLES_PER_BATCH + 1]
+            batch = np.arange(start, start + len(ends) - 1)
+            sources = np.repeat(batch, np.diff(ends))
+            hashes = np.frombuffer(links.read(len(sources) * TITLE_HASH_BYTES), dtype=np.int64)
+            from_ids, to_ids, missing = _resolve(hashes, sources, index)
+            targets.write(to_ids.astype(np.int32).tobytes())
+            link_counts[batch] = np.bincount(from_ids - start, minlength=len(batch))
+            dropped += missing
+    unresolved.unlink()
+    offsets = np.concatenate([[0], np.cumsum(link_counts)]).astype(np.int64)
+    np.save(out_dir / "offsets.npy", offsets)
     return {
-        "articles": part_starts[-1],
-        "redirects": len(all_redirects),
-        "links": offsets[-1],
-        "links_to_missing_articles": int(dropped),
+        "articles": articles,
+        "redirects": len(copied.redirects),
+        "links": int(offsets[-1]),
+        "links_to_missing_articles": dropped,
     }
 
 
