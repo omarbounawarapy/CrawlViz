@@ -80,3 +80,36 @@ def test_a_redirect_names_its_target(text: str) -> None:
 
 def test_a_title_has_one_form() -> None:
     assert normalize_title(" élan_vital  #x") == "Élan vital"
+
+
+@pytest.mark.parametrize(
+    ("markup", "words"),
+    [
+        ("au {{s-|XIX}}", "au XIXe siècle"),
+        ("au {{-s-|II}}", "au IIe siècle av. J.-C."),
+        ("né le {{date|11 novembre 1866}}", "né le 11 novembre 1866"),
+        ("{{unité|30|km}}", "30 km"),
+        ("dit {{citation|très {{lang|en|big}}}}", "dit très big"),
+        ("{{Lien|langue=es|trad=X|fr=Gustavo|texte=G. Obeid}}", "G. Obeid"),
+        ("la {{2e}} fois", "la 2e fois"),
+        ("au {{IXe siècle}}", "au IXe siècle"),
+        ("L''''algorithmique''' et ''l'art''", "L'algorithmique et l'art"),
+    ],
+)
+def test_words_written_as_templates_stay_in_the_sentence(markup: str, words: str) -> None:
+    assert f"<p>{words}</p>" in parse_article("T", markup).html
+
+
+def test_links_inside_a_worded_template_are_kept() -> None:
+    article = parse_article("T", "{{incise|après le [[congrès de Vienne|congrès]]}} et {{s|XX}}")
+    assert article.links == ("Congrès de Vienne", "XXe siècle")
+
+
+def test_a_template_left_open_does_not_swallow_the_article() -> None:
+    assert parse_article("T", "Un {{début [[Deux]]\n\n[[Trois]]").links == ("Deux", "Trois")
+
+
+def test_a_link_may_hold_single_brackets() -> None:
+    article = parse_article("T", "le [[Consonne|[r] roulé]] et [[Fichier:a.jpg|Un [1] mot]]")
+    assert article.links == ("Consonne",)
+    assert "[[" not in article.html

@@ -1,13 +1,15 @@
 """Turns the wikitext of one article into the plain HTML page the crawler reads.
 
 Kept: prose, headings, list items, table cells and links between articles, in page order.
-Dropped: templates (infoboxes, navigation boxes, banners), references, files and markup.
+Dropped: templates (infoboxes, navigation boxes, banners), references, files and markup. The
+templates that stand for words in a sentence (dates, centuries, quotations) become those words.
 Navigation boxes would link every page of a subject to every other, so without them a link
 is one an author wrote into the article.
 """
 
 import html
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -18,8 +20,12 @@ _DROPPED_ELEMENT = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 _TAG = re.compile(r"</?[a-zA-Z][^<>]*>")
-_BRACES = re.compile(r"(\{\{|\}\})")
-_INNER_LINK = re.compile(r"\[\[([^\[\]]*)\]\]([^\W\d_]*)")
+_BRACES = re.compile(r"\{\{|\}\}")
+_INNER_TEMPLATE = re.compile(r"\{\{((?:(?!\{\{|\}\}).)*)\}\}", re.DOTALL)
+_ARGUMENT_BREAK = re.compile(r"\|(?![^\[\]]*\]\])")
+_NAMED_ARGUMENT = re.compile(r"^\s*([^\W\d][\w ]*?)\s*=\s*(.*)$", re.DOTALL)
+_ORDINAL = re.compile(r"^(?:\d+|[ivxlc]+)(?:e|er|re)(?: siècle)?$")
+_INNER_LINK = re.compile(r"\[\[((?:(?!\[\[|\]\]).)*)\]\]([^\W\d_]*)", re.DOTALL)
 _WEB_LINK = re.compile(r"\[(?:https?:)?//[^\s\]]+\s*([^\]]*)\]")
 _QUOTES = re.compile(r"'{2,}")
 _HEADING = re.compile(r"^(={2,6})\s*(.+?)\s*\1\s*$")
@@ -81,6 +87,9 @@ OTHER_NAMESPACES = frozenset(
         "category",
     ]
 )
+MAX_TEMPLATE_NESTING = 20
+APOSTROPHE_AND_BOLD = 4
+BOLD_AND_ITALIC = 5
 # File captions hold links inside a link, which are read from the inside out.
 MAX_LINK_NESTING = 4
 
@@ -112,22 +121,123 @@ def redirect_target(wikitext: str) -> str | None:
     return normalize_title(match.group(1)) if match else None
 
 
+# What a template shows, given its plain arguments and its named ones.
+_Words = Callable[[list[str], dict[str, str]], str]
+
+
+def _first(shown: list[str], named: dict[str, str]) -> str:
+    return shown[0] if shown else ""
+
+
+def _all(shown: list[str], named: dict[str, str]) -> str:
+    return " ".join(shown)
+
+
+def _first_as_link(shown: list[str], named: dict[str, str]) -> str:
+    return f"[[{shown[0]}]]" if shown else ""
+
+
+def _foreign_words(shown: list[str], named: dict[str, str]) -> str:
+    """{{langue|en|big}}: the language code comes first."""
+    return named.get("texte") or " ".join(shown[1:2])
+
+
+def _untranslated_link(shown: list[str], named: dict[str, str]) -> str:
+    """{{lien}}: the article exists only in another language, so its name is plain text."""
+    return named.get("texte") or named.get("fr") or _first(shown, named)
+
+
+def _number(shown: list[str], named: dict[str, str]) -> str:
+    return f"n° {_first(shown, named)}"
+
+
+def _century(ending: str, linked: bool) -> _Words:
+    def words(shown: list[str], named: dict[str, str]) -> str:
+        if not shown:
+            return ""
+        century = f"{shown[0]}e siècle{ending}"
+        return f"[[{century}]]" if linked else century
+
+    return words
+
+
+def _fixed(words: str) -> _Words:
+    return lambda shown, named: words
+
+
+# Templates that stand for words in a sentence. Every other template shows nothing.
+WORD_TEMPLATES: dict[str, _Words] = {
+    **dict.fromkeys(
+        (
+            "citation",
+            "citation étrangère",
+            "nobr",
+            "incise",
+            "terme défini",
+            "centrer",
+            "japonais",
+            "grec ancien",
+            "page h'",
+            "noble-",
+            "souverain-",
+            "exp",
+        ),
+        _first,
+    ),
+    **dict.fromkeys(("date", "date-", "date+", "unité", "nombre", "nb", "tmp"), _all),
+    **dict.fromkeys(("noble", "souverain", "souverain2"), _first_as_link),
+    **dict.fromkeys(("langue", "lang"), _foreign_words),
+    **dict.fromkeys(("n°", "numéro"), _number),
+    "lien": _untranslated_link,
+    "s": _century("", linked=True),
+    "s-": _century("", linked=False),
+    "-s": _century(" av. J.-C.", linked=True),
+    "-s-": _century(" av. J.-C.", linked=False),
+    "'": _fixed("'"),
+    "!": _fixed("|"),
+    "etc.": _fixed("etc."),
+    "av jc": _fixed("av. J.-C."),
+    "co2": _fixed("CO2"),
+}
+
+
+def _template_words(match: re.Match[str]) -> str:
+    """The words a template shows in a sentence; nothing for boxes, notes and banners."""
+    raw_name, *arguments = _ARGUMENT_BREAK.split(match.group(1))
+    name = raw_name.strip()
+    named: dict[str, str] = {}
+    shown: list[str] = []
+    for argument in arguments:
+        pair = _NAMED_ARGUMENT.match(argument)
+        if pair:
+            named[pair.group(1).lower()] = pair.group(2).strip()
+        elif argument.strip():
+            shown.append(argument.strip())
+    if _ORDINAL.match(name.lower()):  # {{2e|étape}}, {{XIXe siècle}}
+        return " ".join([name, *shown[:1]])
+    words = WORD_TEMPLATES.get(name.lower())
+    return words(shown, named) if words else ""
+
+
 def _without_templates(text: str) -> str:
-    kept: list[str] = []
-    depth = 0
-    for piece in _BRACES.split(text):
-        if piece == "{{":
-            depth += 1
-        elif piece == "}}":
-            depth = max(0, depth - 1)
-        elif depth == 0:
-            kept.append(piece)
-    return "".join(kept)
+    for _ in range(MAX_TEMPLATE_NESTING):
+        text, replaced = _INNER_TEMPLATE.subn(_template_words, text)
+        if not replaced:
+            break
+    return _BRACES.sub("", text)
+
+
+def _without_quotes(match: re.Match[str]) -> str:
+    """Two, three or five marks are italic, bold or both; any other mark is an apostrophe."""
+    count = len(match.group())
+    if count == APOSTROPHE_AND_BOLD:
+        return "'"
+    return "'" * max(0, count - BOLD_AND_ITALIC)
 
 
 def _plain(text: str) -> str:
     """Text with tags, bold and italic marks and character references resolved."""
-    return html.unescape(_QUOTES.sub("", _TAG.sub("", text)))
+    return html.unescape(_QUOTES.sub(_without_quotes, _TAG.sub("", text)))
 
 
 class _Links:
@@ -201,7 +311,7 @@ def parse_article(title: str, wikitext: str) -> Article:
         if not replaced:
             break
     text = _WEB_LINK.sub(r"\1", text)
-    text = _BEHAVIOUR_SWITCH.sub("", _QUOTES.sub("", _TAG.sub("", text)))
+    text = _BEHAVIOUR_SWITCH.sub("", _QUOTES.sub(_without_quotes, _TAG.sub("", text)))
     shown = [(name, html.unescape(content)) for name, content in _blocks(text)]
     body = "\n".join(f"<{name}>{links.write(content)}</{name}>" for name, content in shown)
     used = [int(m) for _, content in shown for m in _LINK_MARK.findall(content)]
