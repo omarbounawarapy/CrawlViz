@@ -1,10 +1,12 @@
 import { StrictMode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, act } from "@testing-library/react";
+import { render, renderHook, act } from "@testing-library/react";
 import { useCrawlStream } from "./useCrawlStream";
 
 const sockets = [];
 class FakeSocket {
+  static CLOSED = 3;
+  readyState = 0;
   constructor(url) {
     this.url = url;
     this.closed = false;
@@ -12,6 +14,7 @@ class FakeSocket {
   }
   close() {
     this.closed = true;
+    this.readyState = FakeSocket.CLOSED;
     queueMicrotask(() => this.onclose?.());
   }
 }
@@ -62,5 +65,26 @@ describe("useCrawlStream under StrictMode", () => {
     expect(sockets).toHaveLength(1);
     expect(sockets[0].closed).toBe(true);
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("tries every second for the feed of a crawl that was just started", async () => {
+    const refuse = () => sockets.at(-1).close();
+    const { result } = renderHook(() => useCrawlStream(vi.fn(), "ws://test"));
+    // Idle long enough for the wait between tries to grow to its longest.
+    for (let i = 0; i < 6; i++) {
+      refuse();
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+    }
+    refuse();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const idle = sockets.length;
+
+    act(() => result.current());
+    expect(sockets).toHaveLength(idle + 1);
+    for (let i = 1; i <= 4; i++) {
+      refuse();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(sockets).toHaveLength(idle + 1 + i);
+    }
   });
 });

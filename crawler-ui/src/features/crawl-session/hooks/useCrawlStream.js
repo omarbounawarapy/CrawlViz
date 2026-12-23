@@ -1,11 +1,23 @@
 import { useRef, useEffect, useCallback } from "react";
 import { normalizeEvent } from "../model/eventNormalizer";
 
-/** Feeds the crawl's live messages to `dispatch`, reconnecting with backoff. A null URL opens nothing. */
+const FIRST_RETRY_MS = 1000;
+const LONGEST_RETRY_MS = 15000;
+// How long a started crawl may take to open its feed: it loads its models first.
+const FEED_EXPECTED_MS = 180_000;
+
+/**
+ * Feeds the crawl's live messages to `dispatch`, reconnecting with backoff. A null URL opens nothing.
+ *
+ * Returns `expectFeed`, to call when a crawl was started: the feed exists only while a crawl runs,
+ * and after an idle hour the next try is 15 seconds away, longer than a short crawl lives. It tries
+ * at once and then every second until the feed opens.
+ */
 export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
   const wsRef = useRef(null);
   const retryTimer = useRef(0);
-  const retryDelay = useRef(1000);
+  const retryDelay = useRef(FIRST_RETRY_MS);
+  const expectedUntil = useRef(0);
   const alive = useRef(true);
   // Reconnect-with-backoff calls connect() from within connect()'s own
   // onclose handler. Holding the latest connect in a ref (rather than
@@ -20,7 +32,8 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
       wsRef.current = ws;
 
       ws.onopen = () => {
-        retryDelay.current = 1000;
+        retryDelay.current = FIRST_RETRY_MS;
+        expectedUntil.current = 0;
         dispatch({ type: "__WS_CONNECTED" });
       };
 
@@ -37,7 +50,8 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
         if (!alive.current || wsRef.current !== ws) return;
         dispatch({ type: "__WS_DISCONNECTED" });
         retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
-        retryDelay.current = Math.min(retryDelay.current * 2, 15000);
+        retryDelay.current =
+          Date.now() < expectedUntil.current ? FIRST_RETRY_MS : Math.min(retryDelay.current * 2, LONGEST_RETRY_MS);
       };
 
       ws.onerror = () => ws.close();
@@ -61,4 +75,12 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
       ws?.close();
     };
   }, [connect]);
+
+  return useCallback(() => {
+    expectedUntil.current = Date.now() + FEED_EXPECTED_MS;
+    retryDelay.current = FIRST_RETRY_MS;
+    clearTimeout(retryTimer.current);
+    // An open or opening socket is left alone; its onclose carries on from here.
+    if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) connectRef.current?.();
+  }, []);
 }
