@@ -4,6 +4,15 @@ from urllib.parse import quote, urldefrag, urljoin, urlparse, urlunparse
 
 from lxml import etree, html
 
+# An XHTML page may open with <?xml ... encoding="..."?>. lxml refuses such a declaration in
+# text that is already decoded, so it is dropped before parsing.
+_XML_DECLARATION = re.compile(r"^\s*<\?xml[^>]*\?>")
+
+
+def parse_html(page: str) -> html.HtmlElement:
+    """The element tree of a page."""
+    return html.fromstring(_XML_DECLARATION.sub("", page.removeprefix("\ufeff"), count=1))
+
 
 def apply_selector(context: Any, selector: str) -> list:
     """Run an XPath `selector` against `context` (HTML string or lxml element).
@@ -13,7 +22,7 @@ def apply_selector(context: Any, selector: str) -> list:
     into a plain list every caller can iterate uniformly.
     """
     if isinstance(context, str):
-        context = html.fromstring(context)
+        context = parse_html(context)
 
     result = context.xpath(selector)
 
@@ -97,7 +106,7 @@ def document_text(page: str) -> str:
     if not page or not page.strip():
         return ""
     try:
-        tree = html.fromstring(page)
+        tree = parse_html(page)
     except (ValueError, etree.ParserError):
         return ""
     for junk in tree.xpath("//script|//style|//noscript"):

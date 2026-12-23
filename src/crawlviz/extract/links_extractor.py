@@ -1,13 +1,14 @@
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
-from lxml import html as lxml_html
-
-from crawlviz.shared import Link, build_url, is_relative_url
+from crawlviz.shared import Link, PageText, build_url, normalize_url, parse_html
 
 logger = logging.getLogger(__name__)
 
 MAX_CONTEXT_LEN = 100
+# Links to anything else (mailto:, javascript:, ftp:) lead to no page.
+PAGE_SCHEMES = ("http", "https")
 
 
 class LinkExtractor:
@@ -23,19 +24,27 @@ class LinkExtractor:
         limit = MAX_CONTEXT_LEN if max_context_len is None else max_context_len
         link_selector = node.get_link_selector()
         if isinstance(html_content, str):
-            tree = lxml_html.fromstring(html_content)
+            tree = parse_html(html_content)
         else:
             tree = html_content
         link_nodes = tree.xpath(link_selector)
-        base_url = node.get_domain_base_url()
+        page_url = html_content.url if isinstance(html_content, PageText) else node.get_full_url()
+        base_url = LinkExtractor._links_start_at(tree, page_url)
+        # The filter drops links back to the page by the address the crawl knows it under. After
+        # a redirect it also has another one, which only this method sees.
+        landed_on = normalize_url(page_url)
+        redirected = landed_on != normalize_url(node.get_full_url())
         results = []
         for link_node in link_nodes:
             try:
                 href = link_node.get("href", "").strip()
                 if not href:
                     continue
-                if is_relative_url(href):
-                    href = build_url(base_url, href)
+                href = build_url(base_url, href)
+                if urlsplit(href).scheme not in PAGE_SCHEMES:
+                    continue
+                if redirected and normalize_url(href) == landed_on:
+                    continue
                 anchor = "".join(link_node.itertext()).strip()
                 if not anchor:
                     anchor = href.split("/")[-1].replace("-", " ")
@@ -62,6 +71,12 @@ class LinkExtractor:
 
         logger.debug("Extracted %d links from %s", len(results), node.get_url())
         return results
+
+    @staticmethod
+    def _links_start_at(tree: Any, page_url: str) -> str:
+        """The address relative links resolve against: the page's own, or its ``<base href>``."""
+        declared = tree.xpath("//base/@href")
+        return build_url(page_url, declared[0].strip()) if declared else page_url
 
     @staticmethod
     def _extract_sentence(context_text: str, anchor: str) -> str:
