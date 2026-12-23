@@ -136,15 +136,15 @@ export function ClusterExample({ eps, minSamples }) {
 export function ContextExample({ length }) {
   const { text: full, anchor } = sample.context;
   const n = Math.max(1, Number(length) || 1);
-  const kept = full.slice(0, n);
   const used = linkContext(full, anchor, n);
-  const anchorCut = !kept.toLowerCase().includes(anchor.toLowerCase());
+  const start = full.indexOf(used);
+  const anchorCut = !used.includes(anchor);
   return (
     <ExplainerFrame
       title="How much of the text around a link is kept"
       summary={
         anchorCut
-          ? `Only ${Math.min(n, full.length)} characters are kept, and the link text “${anchor}” falls outside them, so the scorer sees the cut text as it is.`
+          ? `${n} characters are too few for the link text “${anchor}”, so the scorer sees only “${used}”.`
           : `The scorer sees: “${used}”`
       }
     >
@@ -152,14 +152,15 @@ export function ContextExample({ length }) {
         A paragraph on the shop's page, with the link “{anchor}” inside it:
       </p>
       <p style={{ fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+        <span style={{ color: text.muted }}>{full.slice(0, start)}</span>
         <mark style={{ background: "color-mix(in srgb, var(--color-ink) 12%, transparent)", color: text.primary }}>
-          {kept}
+          {used}
         </mark>
-        <span style={{ color: text.muted }}>{full.slice(n)}</span>
+        <span style={{ color: text.muted }}>{full.slice(start + used.length)}</span>
       </p>
       <p style={{ fontSize: 13, color: text.muted, margin: "6px 0 0" }}>
-        The highlighted part is kept ({Math.min(n, full.length)} of {full.length} characters). The text is cut from the
-        start of the surrounding element, then trimmed to the sentence that holds the link text.
+        The highlighted part is kept. It is the sentence that holds the link; a sentence longer than {n} characters is
+        cut to the words nearest the link.
       </p>
     </ExplainerFrame>
   );

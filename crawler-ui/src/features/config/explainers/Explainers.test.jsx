@@ -110,7 +110,7 @@ describe("NLP examples", () => {
     expect(screen.getByRole("status").textContent).toMatch(/2 clusters and 0 stray/);
   });
   it("context example warns when the anchor is cut off", () => {
-    render(<ContextExample length={20} />);
-    expect(screen.getByRole("status").textContent).toContain("falls outside");
+    render(<ContextExample length={10} />);
+    expect(screen.getByRole("status").textContent).toContain("too few for the link text");
   });
 });
