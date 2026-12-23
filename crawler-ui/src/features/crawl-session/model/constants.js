@@ -39,6 +39,11 @@ export const TYPE_BADGE = {
     fg: "var(--color-plum-error)",
     label: "You stopped it",
   },
+  __CRAWL_ENDED: {
+    bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
+    fg: "var(--color-plum-error)",
+    label: "Ended",
+  },
   __WS_DISCONNECTED: {
     bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
     fg: "var(--color-plum-error)",

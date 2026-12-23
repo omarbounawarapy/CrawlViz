@@ -52,6 +52,9 @@ export function eventSummary(ev) {
       return `${ev.nodes?.length ?? 0} nodes`;
     case "CRAWL_STOPPED":
       return ev.reason ? stopReasonWords(ev.reason) : "";
+    case "__CRAWL_ENDED":
+      if (ev.crawl_state === "failed") return "the crawl failed";
+      return ev.crawl_state === "idle" ? "cut off when the backend restarted" : "";
     // V2 additions
     case "PIPELINE_EVENT":
       return `${ev.stage} ${ev.phase}${ev.detail ? ": " + ev.detail : ""}`;

@@ -23,6 +23,13 @@ function StatusMark({ status }) {
       </svg>
     );
   }
+  if (status === "FAILED") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M1.5 1.5 8.5 8.5M8.5 1.5 1.5 8.5" stroke={theme.colors.accent.red} strokeWidth="2" />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
       <circle cx="5" cy="5" r="3.5" fill="none" stroke={theme.colors.text.muted} strokeWidth="1.5" />

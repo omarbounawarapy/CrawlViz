@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A crawl that crashes while its live feed is open shows as failed in the header, and the Run page can start the next one without a reload.
 - Dark theme: choose Light, Dark or System in the header. The choice is remembered in the browser.
 - On a phone, the open event list takes the place of the graph instead of squeezing it.
 - The graph and Run pages say why the last crawl failed, also when it ended before its live feed opened.

@@ -330,3 +330,30 @@ describe("crawlReducer batching", () => {
     expect(seeked._replayIndex).toBe(target);
   });
 });
+
+describe("crawlReducer: a crawl that ended without CRAWL_STOPPED", () => {
+  const cutOff = [{ type: "SNAPSHOT_FULL", nodes: [], status: "RUNNING" }, { type: "__WS_DISCONNECTED" }].reduce(
+    crawlReducer,
+    INITIAL_STATE,
+  );
+  const ended = (state, crawlState) => crawlReducer(state, { type: "__CRAWL_ENDED", crawl_state: crawlState });
+
+  it.each([
+    ["failed", "FAILED", false],
+    ["idle", "FAILED", false], // the backend restarted and knows no crawl
+    ["finished", "STOPPED", false],
+    ["stopped", "STOPPED", true],
+  ])("the backend's %s becomes %s", (crawlState, status, stoppedByUser) => {
+    expect(ended(cutOff, crawlState)).toMatchObject({ status, stopped_by_user: stoppedByUser });
+  });
+
+  it("a late answer changes nothing once the next crawl's feed is open", () => {
+    const next = crawlReducer(cutOff, { type: "__WS_CONNECTED" });
+    expect(ended(next, "failed").status).toBe("RUNNING");
+  });
+
+  it("does not replace a stop that was already reported", () => {
+    const stopped = crawlReducer(cutOff, { type: "CRAWL_STOPPED", reason: "MAX_NODES_REACHED" });
+    expect(ended(stopped, "failed").status).toBe("STOPPED");
+  });
+});

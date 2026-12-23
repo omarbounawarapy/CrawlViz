@@ -1,5 +1,9 @@
 import { INITIAL_STATE, SNAPSHOT_INTERVAL, MAX_CANDIDATES, MAX_ERRORS, MAX_CHECKPOINTS } from "./initialState";
 
+// The backend's end states for a crawl that ran to its end. Any other answer means it was cut
+// off: "failed", or "idle" from a backend that restarted and no longer knows the crawl.
+const COMPLETED_STATES = new Set(["finished", "stopped"]);
+
 // ─────────────────────────────────────────────────────────────
 // Pure event application (NO metrics, NO derived state)
 //
@@ -239,6 +243,18 @@ export function applyEvent(state, event) {
     // "stopped by you" and not "finished": the backend's CRAWL_STOPPED does not say who asked.
     case "__USER_STOPPED":
       return { ...state, stopped_by_user: true };
+
+    // Raised by this client when the feed closed without a CRAWL_STOPPED and the backend says no
+    // crawl is running: a crash closes the feed before it can say anything. Ignored once the feed
+    // is open again or the stop is already known, so a late answer cannot end the next crawl.
+    case "__CRAWL_ENDED": {
+      if (state.status !== "RUNNING" || state.connectionStatus !== "DISCONNECTED") return state;
+      return {
+        ...state,
+        status: COMPLETED_STATES.has(event.crawl_state) ? "STOPPED" : "FAILED",
+        stopped_by_user: state.stopped_by_user || event.crawl_state === "stopped",
+      };
+    }
 
     default:
       return state;

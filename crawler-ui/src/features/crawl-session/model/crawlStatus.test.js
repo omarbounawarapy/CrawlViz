@@ -22,6 +22,10 @@ describe("crawlStatusWords", () => {
     });
   });
 
+  it("says a crashed crawl failed", () => {
+    expect(crawlStatusWords({ status: "FAILED" })).toEqual({ word: "Failed", reason: null });
+  });
+
   it("does not report a stop reason while the crawl is running", () => {
     expect(crawlStatusWords({ status: "RUNNING", stop_reason: "MAX_NODES" }).reason).toBeNull();
   });

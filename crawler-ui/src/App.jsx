@@ -4,6 +4,7 @@ import {
   crawlReducer,
   deriveMetrics,
   useBatchedDispatch,
+  useCrawlEndCheck,
   useCrawlStream,
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
@@ -95,6 +96,7 @@ export default function App() {
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
   useCrawlStream(demoMode ? () => {} : liveDispatch, wsUrl);
+  useCrawlEndCheck(state, liveDispatch, { enabled: !demoMode });
   useDemoMode(liveDispatch, demoMode);
 
   // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
