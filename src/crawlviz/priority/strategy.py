@@ -36,11 +36,14 @@ from typing import Any
 
 
 def _nlp(link, key: str, default: float = 0.0) -> float:
-    """Safe accessor for nlp_vector entries."""
+    """A feature of the link on the 0-1 scale the weights assume.
+
+    Clamped here and not where it is computed, so the cascade's cut-offs still see how far
+    below 0 a similarity is."""
     vec = getattr(link, "nlp_vector", None)
     if not vec:
         return default
-    return float(vec.get(key, default))
+    return max(0.0, min(1.0, float(vec.get(key, default))))
 
 
 def _llm(link) -> float:

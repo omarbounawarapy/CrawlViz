@@ -248,3 +248,14 @@ def test_a_trusted_link_and_a_scored_link_share_one_scale(strategy, depth):
 def test_weights_that_are_all_zero_leave_the_llm_score():
     only_llm = get_strategy("balanced", {"target_similarity": 0.0})
     assert only_llm(FakeNode(0), _uniform_link(0.9, 50), 0.6, 0.4) == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize("strategy", [aggressive, balanced, exploration])
+def test_a_feature_beyond_its_scale_counts_as_its_end(strategy):
+    """Cosine distances reach 2 and similarities -1, but every weight assumes 0 to 1."""
+    beyond = {**dict.fromkeys(ALL_FEATURES, 0.5), "semantic_delta": 1.6, "target_similarity": -0.4}
+    at_the_end = {**beyond, "semantic_delta": 1.0, "target_similarity": 0.0}
+    node = FakeNode(2)
+    assert strategy(node, FakeLink(nlp_vector=beyond, score=None), 1, 0) == strategy(
+        node, FakeLink(nlp_vector=at_the_end, score=None), 1, 0
+    )
