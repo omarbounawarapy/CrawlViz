@@ -21,8 +21,8 @@ export function BackendDownBanner() {
       }}
     >
       <span>
-        The backend is not answering. Pages that load data will show errors until it is back; start it with{" "}
-        <code>uv run crawlviz-api</code> from the repository root.
+        The backend is not answering. Start it with <code>uv run crawlviz-api</code> from the repository root; this page
+        loads its data as soon as the backend is up.
       </span>
       <button
         type="button"

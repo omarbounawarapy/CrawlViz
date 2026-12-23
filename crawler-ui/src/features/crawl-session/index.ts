@@ -4,6 +4,7 @@
  */
 export { fetchCrawlStatus, type CrawlStatus, type LlmCallCount } from "./api";
 export { useBatchedDispatch } from "./hooks/useBatchedDispatch";
+export { useCrawlEndCheck } from "./hooks/useCrawlEndCheck";
 export { useCrawlStream } from "./hooks/useCrawlStream";
 export { TYPE_BADGE } from "./model/constants";
 export { crawlStatusWords } from "./model/crawlStatus";

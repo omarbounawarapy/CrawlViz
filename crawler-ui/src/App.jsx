@@ -4,11 +4,11 @@ import {
   crawlReducer,
   deriveMetrics,
   useBatchedDispatch,
+  useCrawlEndCheck,
   useCrawlStream,
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
 import { useRoute } from "./hooks/useRoute";
-import { API_STATUS_EVENT } from "./shared/api";
 import { getTheme } from "./theme";
 import { pathOf } from "./utils/formatters";
 
@@ -18,6 +18,7 @@ import MeasuresDrawer from "./app/MeasuresDrawer";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
+import useApiDown from "./app/useApiDown";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
 import { GraphView } from "./features/graph";
@@ -84,17 +85,12 @@ export default function App() {
 
   const replayIndex = state._replayIndex ?? null;
 
-  // The REST client announces whether the last request reached the backend.
-  const [apiDown, setApiDown] = useState(false);
-  useEffect(() => {
-    const on = (e) => setApiDown(!e.detail.reachable);
-    window.addEventListener(API_STATUS_EVENT, on);
-    return () => window.removeEventListener(API_STATUS_EVENT, on);
-  }, []);
+  const apiDown = useApiDown();
 
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
-  useCrawlStream(demoMode ? () => {} : liveDispatch, wsUrl);
+  const expectFeed = useCrawlStream(liveDispatch, demoMode ? null : wsUrl);
+  useCrawlEndCheck(state, liveDispatch, { enabled: !demoMode });
   useDemoMode(liveDispatch, demoMode);
 
   // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
@@ -107,6 +103,15 @@ export default function App() {
       })
       .catch(() => {});
   }, [handleUserStopped]);
+
+  // A real crawl started while the sample plays takes over from it, also after a reload.
+  const handleCrawlStarted = useCallback(() => {
+    expectFeed();
+    if (!demoMode) return;
+    setDemoMode(false);
+    dispatch({ type: "__RESET" });
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  }, [demoMode, expectFeed]);
 
   const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
   const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
@@ -152,7 +157,7 @@ export default function App() {
         navigate("/graph");
         setMeasuresOpen(true);
       }}
-      onStop={handleStop}
+      onStop={demoMode ? undefined : handleStop}
       banner={
         <>
           {banner}
@@ -222,7 +227,13 @@ export default function App() {
 
       <PageSlot section={activeSection}>
         {activeSection === "run" && (
-          <RunPage onNavigate={navigateSection} state={state} metrics={metrics} onUserStopped={handleUserStopped} />
+          <RunPage
+            onNavigate={navigateSection}
+            state={demoMode ? null : state}
+            metrics={metrics}
+            onStarted={handleCrawlStarted}
+            onUserStopped={handleUserStopped}
+          />
         )}
         {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
         {activeSection === "data" && (

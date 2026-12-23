@@ -3,6 +3,7 @@ export {
   API_BASE_URL,
   API_STATUS_EVENT,
   ApiError,
+  UnreachableError,
   isAbortError,
   request,
   type ErrorParam,

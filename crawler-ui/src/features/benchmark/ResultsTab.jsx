@@ -46,7 +46,7 @@ function Body({ d }) {
     <>
       <SectionTitle>Harvest@k</SectionTitle>
       <p style={{ fontSize: 13, color: text.muted, marginBottom: 10 }}>
-        <Explain text="Share of the first k fetched pages that are relevant, mean over repeats (n in brackets). Band: cascade 95% CI." />
+        <Explain text="Share of the first k fetched pages that are relevant, mean over repeats (n in brackets). Band: cascade 95% CI." />{" "}
         "Short" counts runs that stopped well under their budget; check them on the Runs tab before averaging.
       </p>
       <HarvestChart series={d.series} />

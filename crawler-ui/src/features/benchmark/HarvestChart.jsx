@@ -7,7 +7,7 @@ import { formatDecimal } from "../../shared/lib";
 const { text, background } = getTheme().colors;
 const W = 640,
   H = 300,
-  M = { l: 44, r: 110, t: 12, b: 34 };
+  M = { l: 44, r: 110, t: 12, b: 42 };
 
 export default function HarvestChart({ series }) {
   const policies = POLICY_ORDER.filter((p) => series[p]).concat(
@@ -71,11 +71,11 @@ export default function HarvestChart({ series }) {
         </g>
       ))}
       {xt.map((k) => (
-        <text key={k} x={x(k)} y={H - 12} textAnchor="middle" fontSize="11" fill={text.muted}>
+        <text key={k} x={x(k)} y={H - M.b + 18} textAnchor="middle" fontSize="11" fill={text.muted}>
           {k}
         </text>
       ))}
-      <text x={(M.l + W - M.r) / 2} y={H - 0} textAnchor="middle" fontSize="11" fill={text.muted}>
+      <text x={(M.l + W - M.r) / 2} y={H - 5} textAnchor="middle" fontSize="11" fill={text.muted}>
         pages fetched (k)
       </text>
       <text

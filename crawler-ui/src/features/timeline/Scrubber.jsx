@@ -52,7 +52,7 @@ export default function Scrubber({ total, position, types, describe, onSeek, onL
       const t = types[i];
       const b = out[Math.min(n - 1, Math.floor((i * n) / Math.max(total, 1)))];
       if (t === "NODE_ERROR") b.error = true;
-      else if (t === "CRAWL_STOPPED") b.stop = true;
+      else if (t === "CRAWL_STOPPED" || t === "__CRAWL_ENDED") b.stop = true;
       if (t !== "PIPELINE_EVENT") {
         b.count += 1;
         if (b.count > max) max = b.count;

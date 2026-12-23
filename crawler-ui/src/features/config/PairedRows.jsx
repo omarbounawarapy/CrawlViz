@@ -84,7 +84,7 @@ export function SplitRow({ nlp, llm, draft, defaults, saved, onChange, errors })
         onChange(llm.path, getIn(defaults, llm.path));
       }}
       control={(labelId, descId) => (
-        <div style={{ width: "min(300px, 100%)" }}>
+        <div style={{ width: 250, maxWidth: "100%" }}>
           <input
             type="range"
             min={0}
@@ -106,10 +106,13 @@ export function SplitRow({ nlp, llm, draft, defaults, saved, onChange, errors })
             }}
           >
             <span>Pure NLP</span>
-            <span className="num" style={{ color: theme.colors.text.primary, fontWeight: 600 }}>
-              NLP {100 - share} % · LLM {share} %
-            </span>
             <span>Pure LLM</span>
+          </div>
+          <div
+            className="num"
+            style={{ fontSize: 13, fontWeight: 600, textAlign: "center", color: theme.colors.text.primary }}
+          >
+            NLP {100 - share} % · LLM {share} %
           </div>
         </div>
       )}

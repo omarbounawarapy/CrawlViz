@@ -105,3 +105,10 @@ def test_the_crawl_bootstrapper_reads_a_versioned_blueprint(tmp_path: Path) -> N
     template = bootstrapper.load_template()
     assert "schema_version" not in template
     assert template["scoring"] == GOOD["scoring"]
+
+
+def test_blueprints_are_listed_by_name(client: tuple[TestClient, Path]) -> None:
+    c, directory = client
+    for name in ("m", "z", "a", "k"):
+        (directory / f"{name}.json").write_text("{}", encoding="utf-8")
+    assert c.get("/templates").json() == {"templates": ["a.json", "k.json", "m.json", "z.json"]}

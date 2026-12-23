@@ -51,7 +51,7 @@ def _write_template(path: str, content: Any) -> None:
 
 @router.get("")
 def list_templates():
-    files = [f for f in os.listdir(TEMPLATES_DIR) if f.endswith(".json")]
+    files = sorted(f for f in os.listdir(TEMPLATES_DIR) if f.endswith(".json"))
     return {"templates": files}
 
 
