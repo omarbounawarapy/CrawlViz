@@ -2,6 +2,7 @@ import asyncio
 import logging
 import re
 import time
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -22,6 +23,9 @@ FAILED_READ_RETRY_SECONDS = 60.0
 # or mistaken file cannot stall the crawl.
 MAX_CRAWL_DELAY_SECONDS = 60.0
 FALLBACK_PRODUCT_TOKEN = "CrawlViz"
+# The error type of a page refused here: the site's rule, or no rules to go by.
+ROBOTS_DISALLOWED = "RobotsDisallowed"
+ROBOTS_UNREADABLE = "RobotsUnreadable"
 
 _PRODUCT_TOKEN = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -31,6 +35,20 @@ def product_token(user_agent: str) -> str:
     so ``CrawlViz/1.0 (+contact)`` is matched as ``CrawlViz``."""
     match = _PRODUCT_TOKEN.match(user_agent.strip())
     return match.group(0) if match else FALLBACK_PRODUCT_TOKEN
+
+
+@dataclass(frozen=True)
+class RobotsRefusal:
+    """Why a page may not be fetched."""
+
+    error_type: str
+    message: str
+
+
+DISALLOWED = RobotsRefusal(ROBOTS_DISALLOWED, "disallowed by robots.txt")
+UNREADABLE = RobotsRefusal(
+    ROBOTS_UNREADABLE, "the site's robots.txt could not be read, so its pages are not fetched"
+)
 
 
 class RobotsPolicy:
@@ -60,8 +78,15 @@ class RobotsPolicy:
         self._locks: dict[str, asyncio.Lock] = {}
 
     async def allowed(self, url: str) -> bool:
+        return await self.refusal(url) is None
+
+    async def refusal(self, url: str) -> RobotsRefusal | None:
+        """Why this page may not be fetched, None when it may."""
         parser = await self._parser_for(url)
-        return parser.can_fetch(self.token, url)
+        if parser.can_fetch(self.token, url):
+            return None
+        # A robots.txt that was read holds rules; only a failed read closes the whole site.
+        return UNREADABLE if parser.disallow_all else DISALLOWED
 
     async def crawl_delay(self, url: str) -> float | None:
         """Seconds the site asks between requests, capped; None when it names none."""

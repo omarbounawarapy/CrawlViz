@@ -31,6 +31,10 @@ const BY_TYPE: Record<string, StageFailureText> = {
     summary: "The site's robots.txt does not allow this page.",
     advice: "The page is skipped on purpose; nothing to do.",
   },
+  RobotsUnreadable: {
+    summary: "The site's robots.txt could not be read, so its rules are unknown.",
+    advice: "Its pages are skipped for now; check that the site is up, then crawl it again.",
+  },
   TimeoutError: { summary: "The request took too long to answer.", advice: RETRY_ADVICE },
   ServerTimeoutError: { summary: "The site took too long to answer.", advice: RETRY_ADVICE },
   LlmTimeoutError: { summary: "The language model took too long to answer.", advice: RETRY_ADVICE },

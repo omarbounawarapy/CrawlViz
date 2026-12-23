@@ -18,7 +18,6 @@ from crawlviz.fetch.robots import RobotsPolicy
 from crawlviz.fetch.settings import DEFAULT_USER_AGENT
 from crawlviz.shared import BackgroundTasks, FrontierQueue, bind_node, describe_error
 
-ROBOTS_DISALLOWED = "RobotsDisallowed"
 # Content types the extraction can parse; anything else is refused unread.
 PAGE_CONTENT_TYPES = ("text/html", "application/xhtml+xml")
 
@@ -310,13 +309,14 @@ class FetchStage:
                     )
                 )
 
-                if self.robots and not await self.robots.allowed(node.get_full_url()):
+                refusal = await self.robots.refusal(node.get_full_url()) if self.robots else None
+                if refusal is not None:
                     await self.event_broker.emit(
                         RequestFailedEvent(
                             correlation_id=str(node.get_id()),
                             node=node,
-                            error_type=ROBOTS_DISALLOWED,
-                            error_message="disallowed by robots.txt",
+                            error_type=refusal.error_type,
+                            error_message=refusal.message,
                         )
                     )
                     continue
