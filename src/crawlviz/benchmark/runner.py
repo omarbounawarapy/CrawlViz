@@ -617,6 +617,17 @@ async def _run(
     )
 
 
+def _with_llm_weight(strategy, llm_weight: float):
+    """The strategy with another share of the LLM's score; a link without one ranks as before."""
+
+    def weighed(node, link, nlp_bias, llm_bias) -> float:
+        if link.score is None:
+            return strategy(node, link, nlp_bias, llm_bias)
+        return strategy(node, link, 1 - llm_weight, llm_weight)
+
+    return weighed
+
+
 async def run_cascade(
     graph: CrawlSite,
     budget: int,
@@ -637,6 +648,8 @@ async def run_cascade(
     extra_components: Sequence[ExtraComponent] = (),
     allow_empty_topic: bool = True,
     embedding_model: str | None = None,
+    llm_weight: float | None = None,
+    scoring_task: str | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -669,6 +682,10 @@ async def run_cascade(
 
     ``embedding_model`` replaces the model of the default settings, for a site whose
     language that model does not know.
+
+    ``llm_weight`` (0 to 1) replaces the share of the LLM's score in the priority of a link
+    the LLM scored; the embeddings have the rest. With 1 the LLM decides alone.
+    ``scoring_task`` replaces what the scoring prompt asks for (``PromptBuilder.task``).
 
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
@@ -707,6 +724,8 @@ async def run_cascade(
     # committed after every `flush_every` scored nodes instead.
     nlp = _CountedFlush(nlp, updater, flush_every)
     llm_service = ScoringService(llm, graph.topic, scoring_strategy, *model)
+    if scoring_task is not None:
+        llm_service.prompt_builder.task = scoring_task
     c = cfg.scoring_cascade
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
@@ -757,6 +776,7 @@ async def run_cascade(
             max_llm_links=None,
         )
         llm_service = _NoLlm()
+    strategy = get_strategy(c.default_priority_strategy)
     return await _run(
         graph,
         arm,
@@ -764,7 +784,7 @@ async def run_cascade(
         seed,
         (llm_service, nlp),
         kwargs,
-        get_strategy(c.default_priority_strategy),
+        strategy if llm_weight is None else _with_llm_weight(strategy, llm_weight),
         list(extra_components),
         extraction,
         retry_base_delay=RETRY_BASE_DELAY,

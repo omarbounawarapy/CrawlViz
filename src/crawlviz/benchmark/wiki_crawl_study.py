@@ -27,14 +27,31 @@ from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, l
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
-from crawlviz.benchmark.wiki_rank_study import EMBEDDING_MODEL, EXPANSION, MODEL, PROVIDER
+from crawlviz.benchmark.wiki_rank_study import (
+    EMBEDDING_MODEL,
+    EXPANSION,
+    MODEL,
+    PATH_TASK,
+    PROVIDER,
+)
 from crawlviz.benchmark.wiki_site import WikiSite
 from crawlviz.events import LlmSender
 
 logger = logging.getLogger(__name__)
 
 BREADTH_FIRST = "bfs"
-ARMS = (BREADTH_FIRST, "no_llm", "cascade", "llm_all")
+# The other arms, as settings of ``run_cascade``. ``path`` asks the LLM whether a link leads to
+# the topic and not only whether it is about it. The number is the LLM's share of the priority,
+# in percent; the names without one blend with the crawler's default weights.
+CASCADE_ARMS: dict[str, dict[str, Any]] = {  # Any: keyword arguments
+    "no_llm": {"arm": "no_llm"},
+    "cascade": {"arm": "cascade"},
+    "cascade_path": {"arm": "cascade", "scoring_task": PATH_TASK},
+    "cascade_path_90": {"arm": "cascade", "scoring_task": PATH_TASK, "llm_weight": 0.9},
+    "llm_all": {"arm": "llm_all"},
+    "llm_only_path": {"arm": "llm_all", "scoring_task": PATH_TASK, "llm_weight": 1.0},
+}
+ARMS = (BREADTH_FIRST, *CASCADE_ARMS)
 SCORING_STRATEGY = "PATHFINDING"
 HARVEST_AT = (100, 200, 500)
 EXTRACTION = {
@@ -108,7 +125,7 @@ async def crawl(
             SCORING_STRATEGY,
             (PROVIDER, MODEL),
             spaces,
-            arm=arm,
+            **CASCADE_ARMS[arm],
             extra_components=[log],
             allow_empty_topic=False,
             embedding_model=EMBEDDING_MODEL,
@@ -127,7 +144,6 @@ def record(
     choices = frontier_choices(result.visited, log.links, steps_left)
     return {
         "task": asdict(task),
-        "arm": result.policy,
         "budget": budget,
         "valid": result.health.valid,
         "status": result.health.status,
@@ -173,6 +189,7 @@ async def run_study(
             result = await crawl(prepared, arm, budget, llm, log)
             run = record(task, prepared, budget, result, log)
             run |= {
+                "arm": arm,
                 "llm_answers": llm.hits + llm.misses,
                 "input_tokens": llm.input_tokens,
                 "output_tokens": llm.output_tokens,

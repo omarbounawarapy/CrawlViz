@@ -50,11 +50,12 @@ def _no_model_download(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_each_arm_is_run_once_and_its_choices_are_recorded(
     graph: WikiGraph, tmp_path: Path
 ) -> None:
-    plan = Plan(tmp_path / "study", budget=5)
+    arms = ("bfs", "no_llm", "cascade", "llm_all", "llm_only_path")
+    plan = Plan(tmp_path / "study", budget=5, arms=arms)
     asyncio.run(run_study(graph, [TASK], plan, ScriptedLlm()))
     files = sorted((tmp_path / "study" / "runs").iterdir())
     runs = {run["arm"]: run for run in (json.loads(file.read_text("utf-8")) for file in files)}
-    assert set(runs) == {"bfs", "no_llm", "cascade", "llm_all"}
+    assert set(runs) == set(arms)
     for run in runs.values():
         assert run["valid"], run["problems"]
         assert run["start_steps"] == run["visited_steps"][0] == 2

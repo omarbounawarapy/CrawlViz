@@ -659,3 +659,35 @@ async def test_a_cascade_run_embeds_with_the_model_it_is_given(tmp_path, monkeyp
         await _arm(tmp_path, "cascade", None, embedding_model=asked)
 
     assert str(started.value) == (asked or default_runtime_config().embeddings.model_name)
+
+
+@pytest.mark.slow
+async def test_a_run_can_let_the_llm_decide_alone_and_ask_it_something_else(tmp_path, monkeypatch):
+    from crawlviz.benchmark.frontier_choices import FrontierLog
+    from crawlviz.offline.scripted_llm import ScriptedLlm
+
+    _hashing_config(monkeypatch)
+    prompts = []
+
+    class Listening(ScriptedLlm):
+        async def send(self, context):
+            prompts.append(context.get_prompt())
+            return await super().send(context)
+
+    async def priorities(name, **settings):
+        records = []
+
+        class Log(FrontierLog):
+            async def _note(self, event):
+                records.extend(event.records)
+
+        await _arm(tmp_path / name, "llm_all", Listening(), extra_components=[Log()], **settings)
+        return records
+
+    alone = await priorities("alone", llm_weight=1.0, scoring_task="TASK:\nFind the way.")
+    assert all("Find the way." in prompt for prompt in prompts if "CANDIDATES" in prompt)
+    # Every link hangs off the start page, so the order is the LLM's own.
+    by_score = sorted(alone, key=lambda record: record["score"])
+    assert [r["priority"] for r in by_score] == sorted(r["priority"] for r in alone)
+    blended = await priorities("blended")
+    assert [r["priority"] for r in blended] != [r["priority"] for r in alone]
