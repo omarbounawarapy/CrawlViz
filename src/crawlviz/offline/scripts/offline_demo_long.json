@@ -2,7 +2,7 @@
   "schema_version": 1,
   "site": {
     "n_pages": 600,
-    "out_degree": 8,
+    "out_degree": 12,
     "relevant_fraction": 0.15,
     "seed": 7
   },

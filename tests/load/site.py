@@ -4,13 +4,13 @@ The site is ``SiteScript`` data (``crawlviz.offline.site_script``), the same syn
 graph the long offline demo serves, only larger. Its blueprint is the long demo's with a
 page budget of ``page_count`` and limits that cannot stop the crawl first.
 
-Why ``OUT_DEGREE`` is 12 and not the demo's 8: the scoring cascade buckets a page's links
+Why ``OUT_DEGREE`` is 12, as in the demo: the scoring cascade buckets a page's links
 by percentile only when the page has ``percentile_min_links`` (10) links or more. With
 fewer it uses fixed cut-offs, and on this site every link of the seed page scores under the
 low cut-off. Low links are dropped except for a 1% sample, which keeps none of 8. The
-frontier is then empty after the first page and the crawl waits for its no-progress
-timeout. The harness therefore uses a degree that stays on the percentile path, and it
-fails a crawl that ends before its page budget (``tests.load.crawl.CrawlEndedEarlyError``).
+frontier is then empty after the first page and the crawl ends. The harness therefore uses
+a degree that stays on the percentile path, and it fails a crawl that ends before its page
+budget (``tests.load.crawl.CrawlEndedEarlyError``).
 """
 
 import json
