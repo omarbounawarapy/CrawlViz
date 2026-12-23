@@ -181,3 +181,17 @@ class TestFieldNormalizer:
     def test_unknown_type_raises(self):
         with pytest.raises(ValueError, match="Unknown field type"):
             FieldNormalizer.normalize(["a"], "not_a_real_type")
+
+
+@pytest.mark.parametrize("tag", ["style", "script"])
+def test_text_leaves_out_styles_and_scripts(tag: str) -> None:
+    page = f"<div id='m'>Black <{tag}>.x {{ top: 0 }}</{tag}>hole <b>text</b></div>"
+    fields = {"text": {"selector": "//div[@id='m']", "type": "scalar"}}
+    item = ItemExtractor({"fields": fields}).extract_items(page, None)[0]
+    assert item == {"text": "Black hole text"}
+
+
+def test_a_script_chosen_by_its_selector_is_read() -> None:
+    page = """<body><script type="application/ld+json">{"a": 1}</script></body>"""
+    fields = {"data": {"selector": "//script[@type='application/ld+json']", "type": "scalar"}}
+    assert ItemExtractor({"fields": fields}).extract_items(page, None)[0] == {"data": '{"a": 1}'}
