@@ -69,7 +69,7 @@ function Proposal({ proposal, onAdd }) {
         </fieldset>
       )}
       {proposal.left_out.length > 0 && (
-        <details className={styles.leftOut}>
+        <details className={styles.skipped}>
           <summary>
             {formatCount(proposal.left_out.length)} {plural(proposal.left_out.length, "field", "fields")} left out
           </summary>

@@ -28,12 +28,11 @@
 .note,
 .sample,
 .selector,
-.leftOut {
+.skipped {
   margin: 0;
-  font-family: var(--type-annotation-family);
-  font-size: var(--type-annotation-size);
-  line-height: var(--type-annotation-line-height);
-  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 
