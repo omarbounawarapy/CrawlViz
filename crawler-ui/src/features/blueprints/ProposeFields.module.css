@@ -1,0 +1,42 @@
+.proposal {
+  margin: var(--space-md) 0;
+  padding: 0;
+  border: none;
+}
+
+.proposal legend,
+.name {
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: 1.5rem;
+}
+
+.note,
+.sample,
+.selector,
+.leftOut {
+  margin: 0;
+  font-family: var(--type-annotation-family);
+  font-size: var(--type-annotation-size);
+  line-height: var(--type-annotation-line-height);
+  color: var(--color-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.selector {
+  font-family: var(--type-data-family);
+}

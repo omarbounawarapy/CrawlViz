@@ -272,3 +272,15 @@ export function formToBlueprint(form) {
     },
   };
 }
+
+/** The form's fields with `added` after them. Untouched blank ones go, and a taken name gets a number. */
+export function withAddedFields(fields, added) {
+  const result = fields.filter((f) => f.name.trim() || f.selector.trim());
+  for (const field of added) {
+    const taken = new Set(result.map((f) => f.name));
+    let name = field.name;
+    for (let number = 2; taken.has(name); number += 1) name = `${field.name}_${number}`;
+    result.push({ ...field, name });
+  }
+  return result;
+}

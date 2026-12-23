@@ -42,3 +42,32 @@ export const deleteTemplate = (name: string) => request<unknown>("DELETE", templ
 
 export const fetchProviderModels = (provider: string, signal?: AbortSignal) =>
   request<ProviderModels>("GET", `/config/providers/${encodeURIComponent(provider)}/models`, { signal });
+
+/** An extraction field a model proposed, with what its selector found on the sample pages. */
+export interface ProposedField {
+  name: string;
+  selector: string;
+  type: "scalar" | "list";
+  export_type: "text" | "real" | "int" | "json";
+  description: string;
+  samples: string[];
+  pages_matched: number;
+}
+
+export interface ExtractionProposal {
+  fields: ProposedField[];
+  left_out: { name: string; reason: string }[];
+  pages: string[];
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface ProposalRequest {
+  urls: string[];
+  provider: string;
+  model: string;
+  wanted: string;
+}
+
+export const proposeExtraction = (body: ProposalRequest) =>
+  request<ExtractionProposal>("POST", "/blueprints/propose-extraction", { body });

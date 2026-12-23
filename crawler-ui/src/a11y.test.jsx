@@ -41,6 +41,7 @@ vi.mock("./features/run/api", () => {
 vi.mock("./features/blueprints/api", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {
+    proposeExtraction: ok({ fields: [], left_out: [], pages: [] }),
     fetchProviderModels: vi.fn((provider) => Promise.resolve({ provider, models: [] })),
     fetchTemplates: vi.fn(templateApi.fetchTemplates),
     fetchTemplate: vi.fn(templateApi.fetchTemplate),
