@@ -38,6 +38,7 @@ EXPANSION = {
     "style": "rich",
     "num_descriptions": 20,
 }
+QUESTIONS_AT_ONCE = 4
 # Below every real score (0 to 100): a link the model left out is ranked last, not at 0.
 UNANSWERED = -1.0
 # Judging the way to a page by the topic of the next one would score every stepping stone low.
@@ -90,47 +91,55 @@ class Methods:
         return found
 
 
+async def _methods(topic: str, out_dir: Path, llm: LlmSender, embedding_model: str) -> Methods:
+    spaces = str(out_dir / "spaces")
+    nlp = NLPService(
+        topic, topic, llm, EXPANSION, model_name=embedding_model, store_base_dir=spaces
+    )
+    await nlp.start()
+    return Methods(topic, llm, nlp)
+
+
+def _answered(answers_file: Path) -> set[tuple[str, str]]:
+    if not answers_file.exists():
+        return set()
+    answers = map(json.loads, answers_file.read_text("utf-8").splitlines())
+    return {(answer["topic"], answer["page"]) for answer in answers}
+
+
 async def run_study(
     questions: Iterable[RankingQuestion], out_dir: Path, llm: LlmSender, embedding_model: str
 ) -> None:
     """Ask every method every question; a question already in ``answers.jsonl`` is skipped."""
     answers_file = out_dir / "answers.jsonl"
-    done = set()
-    if answers_file.exists():
-        for line in answers_file.read_text("utf-8").splitlines():
-            answer = json.loads(line)
-            done.add((answer["topic"], answer["page"], answer["steps"]))
-    methods: dict[str, Methods] = {}
-    with answers_file.open("a", encoding="utf-8") as answers:
-        for question in questions:
-            if (question.topic, question.page, question.steps) in done:
-                continue
-            if question.topic not in methods:
-                nlp = NLPService(
-                    question.topic,
-                    question.topic,
-                    llm,
-                    EXPANSION,
-                    model_name=embedding_model,
-                    store_base_dir=str(out_dir / "spaces"),
-                )
-                await nlp.start()
-                methods[question.topic] = Methods(question.topic, llm, nlp)
+    done = _answered(answers_file)
+    todo = [question for question in questions if (question.topic, question.page) not in done]
+    methods = {
+        topic: await _methods(topic, out_dir, llm, embedding_model)
+        for topic in dict.fromkeys(question.topic for question in todo)
+    }
+    free = asyncio.Semaphore(QUESTIONS_AT_ONCE)
+
+    async def ask(question: RankingQuestion) -> None:
+        async with free:
             try:
                 scores = await methods[question.topic].scores(question)
             except Exception:
                 # The question stays out of the file, so the next run asks it again.
                 logger.exception("No answer for %s", question.page)
-                continue
-            record = {
-                "topic": question.topic,
-                "page": question.page,
-                "steps": question.steps,
-                "option_steps": [option.steps for option in question.options],
-                "scores": scores,
-            }
-            answers.write(json.dumps(record, ensure_ascii=False) + "\n")
-            answers.flush()
+                return
+        record = {
+            "topic": question.topic,
+            "page": question.page,
+            "steps": question.steps,
+            "option_steps": [option.steps for option in question.options],
+            "scores": scores,
+        }
+        answers.write(json.dumps(record, ensure_ascii=False) + "\n")
+        answers.flush()
+
+    with answers_file.open("a", encoding="utf-8") as answers:
+        await asyncio.gather(*(ask(question) for question in todo))
 
 
 def summary(answers_file: Path) -> str:
@@ -162,7 +171,9 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
+    tunnel = ClaudeTunnel(
+        parallel_calls=QUESTIONS_AT_ONCE, calls_file=args.out_dir / "llm_calls.jsonl"
+    )
     llm = CachedLlm(tunnel, args.out_dir / "llm_cache.jsonl")
     asyncio.run(run_study(load_questions(args.questions), args.out_dir, llm, EMBEDDING_MODEL))
     print(summary(args.out_dir / "answers.jsonl"))
