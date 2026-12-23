@@ -4,10 +4,11 @@ Each prompt the crawler sends to a language model lives here as one file,
 `prompts/<id>.md`, read by `PromptRegistry`
 (`src/crawlviz/llm/prompt_registry.py`).
 
-The prompts in use today are still in `src/crawlviz/llm/prompts.py` and
+The prompts of a crawl are still in `src/crawlviz/llm/prompts.py` and
 `src/crawlviz/nlp/expansion_prompt_builder.py`. They move here one at a time.
 A move changes how the prompt is rendered, so it needs a golden replay and a
-method review. Nothing in this folder is sent yet.
+method review. `extraction_proposal.md` is sent when the blueprint editor
+proposes extraction fields; no crawl uses it.
 
 ## File format
 

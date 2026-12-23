@@ -15,6 +15,7 @@ from .item_extractor import (
     ItemExtractor,
 )
 from .links_extractor import LinkExtractor
+from .schema_proposal import ExtractionProposal, FieldProposer
 from .settings import UrlConfig
 from .transform_stage import MAX_REGEX_INPUT_CHARS, TransformStage
 
@@ -24,8 +25,10 @@ __all__ = [
     "ContainerStrategy",
     "DocumentStrategy",
     "ExtractStage",
+    "ExtractionProposal",
     "FieldExtractor",
     "FieldNormalizer",
+    "FieldProposer",
     "FilterStage",
     "ItemExtractor",
     "LinkExtractor",
