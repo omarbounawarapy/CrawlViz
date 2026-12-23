@@ -322,6 +322,8 @@ class ScoreStage(BasePipeline):
 
         - "low" links are mostly dropped, keeping a small random sample
           for exploration (report section 0.15.2's bias-correction idea).
+          With percentile bucketing, a page with fewer links than
+          ``percentile_min_links`` has none.
         - "mid" links always go to the LLM (the NLP signal is ambiguous).
         - "high" links are confident enough to mostly skip the LLM; only
           a budgeted mix of top-ranked + random ones are re-checked.
@@ -333,10 +335,15 @@ class ScoreStage(BasePipeline):
         high, low, mid = [], [], []
 
         low_threshold, high_threshold = self.low_threshold, self.high_threshold
-        if self.percentile_bucketing and len(links) >= self.percentile_min_links:
-            scores = [_ranking_score(link) for link in links]
-            low_threshold = _rounded(np.percentile(scores, self.low_percentile))
-            high_threshold = _rounded(np.percentile(scores, self.high_percentile))
+        if self.percentile_bucketing:
+            if len(links) >= self.percentile_min_links:
+                scores = [_ranking_score(link) for link in links]
+                low_threshold = _rounded(np.percentile(scores, self.low_percentile))
+                high_threshold = _rounded(np.percentile(scores, self.high_percentile))
+            else:
+                # Every link of an off-topic page can be below a fixed cut-off, and dropping
+                # them all ends the crawl there. Asking about so few links is one small call.
+                low_threshold = -math.inf
 
         for link in links:
             score = _ranking_score(link)

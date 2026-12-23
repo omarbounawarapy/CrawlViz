@@ -116,9 +116,9 @@
         0.95, 0.97
       ],
       "expected": {
-        "toLlm": 27,
+        "toLlm": 34,
         "trusted": 6,
-        "dropped": 7
+        "dropped": 0
       }
     },
     {

@@ -23,15 +23,19 @@ export function cascadeCounts(scores, cfg) {
   let lowCut = cfg.low_threshold;
   let highCut = cfg.high_threshold;
   const usedPercentiles = Boolean(cfg.percentile_bucketing) && scores.length >= (cfg.percentile_min_links ?? 10);
+  // A small page has no low links: a fixed cut-off could drop them all and end the crawl there.
+  const dropsNone = Boolean(cfg.percentile_bucketing) && !usedPercentiles;
   if (usedPercentiles) {
     lowCut = percentile(scores, cfg.low_percentile);
     highCut = percentile(scores, cfg.high_percentile);
+  } else if (dropsNone) {
+    lowCut = 0;
   }
   let low = 0,
     mid = 0,
     high = 0;
   scores.forEach((s) => {
-    if (s < lowCut) low += 1;
+    if (s < lowCut && !dropsNone) low += 1;
     else if (s > highCut) high += 1;
     else mid += 1;
   });

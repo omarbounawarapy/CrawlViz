@@ -11,9 +11,8 @@ from tests.load.crawl import REACHED_PAGE_BUDGET, CrawlEndedEarlyError, LoadOpti
 
 SMALL_SITE_PAGES = 30
 CRAWL_TIMEOUT_SECONDS = 60.0
-# Pages with fewer links than the cascade's percentile minimum (10) are bucketed by fixed
-# cut-offs, which drop every link of the seed page on this site (see tests/load/site.py).
-STARVING_OUT_DEGREE = 8
+# A site with half as many pages as the budget: the frontier empties before the budget is met.
+TOO_SMALL_SITE = 0.5
 
 
 async def test_a_small_site_is_crawled_to_its_page_budget(tmp_path: Path) -> None:
@@ -27,7 +26,7 @@ async def test_a_small_site_is_crawled_to_its_page_budget(tmp_path: Path) -> Non
 
 
 async def test_a_site_that_runs_out_of_links_fails_with_the_stop_reason(tmp_path: Path) -> None:
-    """Before the harness checked the stop reason, this crawl sat idle after its first page
+    """Before the harness checked the stop reason, this crawl sat idle after its last page
     until the 600 s no-progress timeout and printed nothing. Now it ends as soon as the
     frontier is empty and nothing is in flight."""
     with pytest.raises(CrawlEndedEarlyError, match=r"FRONTIER_EXHAUSTED after \d+ of 30 pages"):
@@ -35,5 +34,5 @@ async def test_a_site_that_runs_out_of_links_fails_with_the_stop_reason(tmp_path
             SMALL_SITE_PAGES,
             tmp_path,
             CRAWL_TIMEOUT_SECONDS,
-            LoadOptions(out_degree=STARVING_OUT_DEGREE),
+            LoadOptions(site_headroom=TOO_SMALL_SITE),
         )

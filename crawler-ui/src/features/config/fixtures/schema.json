@@ -1066,13 +1066,13 @@
         },
         "percentile_min_links": {
           "default": 10,
-          "description": "Fewer links than this on a page fall back to the absolute thresholds.",
+          "description": "A page with fewer links than this drops none and keeps the absolute high threshold.",
           "minimum": 1,
           "title": "Percentile Min Links",
           "type": "integer",
           "ui_advanced": false,
           "ui_apply": "next_run",
-          "ui_effect": "Raising it makes small pages use the fixed cut-offs instead of percentiles.",
+          "ui_effect": "Raising it makes more pages count as small: none of their links is dropped, so the LLM judges more.",
           "ui_section": "Scoring cascade",
           "ui_unit": "links",
           "ui_widget": "number"

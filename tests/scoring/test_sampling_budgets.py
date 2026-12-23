@@ -40,6 +40,18 @@ def test_small_pages_are_sampled_at_the_configured_share(
     assert sent / (PAGES * count) == pytest.approx(share, abs=0.03)
 
 
+def test_a_page_with_few_links_drops_none_when_cut_offs_come_from_the_page() -> None:
+    """Nothing on an off-topic page looks relevant, so a fixed cut-off would drop its every link
+    and end the crawl there. Asking about a handful of links costs one small call."""
+    scoring = stage()
+    scoring.percentile_bucketing, scoring.percentile_min_links = True, 10
+    page = links(9, 0.05)
+    assert scoring.bucket_links(page) == (page, [], [])
+    ten = [link for rank in range(10) for link in links(1, 0.01 * rank)]
+    scoring.low_score_sample_fraction = 0.0
+    assert scoring.bucket_links(ten)[2] == ten[:2]  # a page with enough links still drops
+
+
 def test_every_link_ends_up_in_one_place() -> None:
     scoring = stage()
     for count in range(1, 30):
