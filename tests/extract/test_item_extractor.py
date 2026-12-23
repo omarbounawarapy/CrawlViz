@@ -12,7 +12,9 @@ from crawlviz.extract import (
     FieldExtractor,
     FieldNormalizer,
     ItemExtractor,
+    item_extractor,
 )
+from crawlviz.shared import parse_html
 
 DOCUMENT_HTML = """
 <html><body>
@@ -72,6 +74,21 @@ class TestDocumentStrategy:
         }
         items = DocumentStrategy.run(DOCUMENT_HTML, blueprint)
         assert items == [{"title": "Page Title", "tags": ["python", "testing"]}]
+
+    def test_a_page_is_parsed_once_however_many_fields_it_has(self, monkeypatch):
+        parsed = []
+        monkeypatch.setattr(
+            item_extractor, "parse_html", lambda page: parsed.append(page) or parse_html(page)
+        )
+        fields = {name: {"selector": "//h1", "type": "scalar"} for name in ("a", "b", "c")}
+
+        items = DocumentStrategy.run("<h1>Title</h1>", {"fields": fields})
+
+        assert items == [{"a": "Title", "b": "Title", "c": "Title"}]
+        assert len(parsed) == 1
+
+    def test_a_blueprint_without_selectors_needs_no_page(self):
+        assert DocumentStrategy.run("", {"fields": {"a": {"type": "list"}}}) == [{"a": []}]
 
     def test_always_returns_exactly_one_item(self):
         blueprint = {"fields": {}}

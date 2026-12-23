@@ -1,6 +1,6 @@
 from typing import Any
 
-from crawlviz.shared import apply_selector
+from crawlviz.shared import apply_selector, parse_html
 
 
 class ItemExtractor:
@@ -35,11 +35,14 @@ class DocumentStrategy:
     @staticmethod
     def run(html: str, extraction_blueprint: dict) -> list[dict]:
         fields = extraction_blueprint.get("fields", {})
+        # Parsed once here: a selector run on the HTML string would parse it again.
+        reads_page = any(field_spec.get("selector") for field_spec in fields.values())
+        page = parse_html(html) if reads_page else None
 
         item = {}
         for field_name, field_spec in fields.items():
             item[field_name] = FieldExtractor.extract(
-                context=html,
+                context=page,
                 field_spec=field_spec,
             )
 
