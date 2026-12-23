@@ -11,13 +11,13 @@ from .fetch_errors import (
     TooManyRedirectsError,
     UnsupportedContentTypeError,
 )
+from .text_encoding import DEFAULT_TEXT_ENCODING, decode_page
 from .url_guard import PublicAddressResolver, ensure_public_url
 
 MAX_REDIRECTS = 5
 DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 READ_CHUNK_BYTES = 64 * 1024
 JSON_CONTENT_TYPE = "application/json"
-DEFAULT_TEXT_ENCODING = "utf-8"
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 
 
@@ -107,12 +107,8 @@ class GetRequestStrategy(RequestStrategy):
                 f"{response.url} is {response.content_type!r}, not one of "
                 f"{', '.join(content_types)}; it was not read."
             )
-        body = await self._read_body(response)
-        try:
-            text = body.decode(response.charset or DEFAULT_TEXT_ENCODING, errors="replace")
-        except LookupError:  # a charset name Python does not know
-            text = body.decode(DEFAULT_TEXT_ENCODING, errors="replace")
-        return PageText(text, url=str(response.url))
+        body = bytes(await self._read_body(response))
+        return PageText(decode_page(body, response.charset), url=str(response.url))
 
 
 class PostRequestStrategy(RequestStrategy):
