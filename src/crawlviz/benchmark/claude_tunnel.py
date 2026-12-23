@@ -108,19 +108,21 @@ class ClaudeTunnel:
         arguments = ["-p", "--model", model, "--effort", self.effort, "--tools", ""]
         arguments += ["--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"]
         arguments += ["--system-prompt", SYSTEM_PROMPT, "--output-format", "json"]
-        with tempfile.TemporaryDirectory() as empty_folder:
+        # The prompt is a file and not a pipe: the command gives up on a pipe that stays empty
+        # for 3 s, and this program can be busy for longer than that before it writes.
+        with tempfile.TemporaryDirectory() as empty_folder, tempfile.TemporaryFile() as prompt_file:
+            prompt_file.write(prompt.encode())
+            prompt_file.seek(0)
             process = await asyncio.create_subprocess_exec(
                 self.command,
                 *arguments,
-                stdin=asyncio.subprocess.PIPE,
+                stdin=prompt_file,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=empty_folder,
             )
             try:
-                output, errors = await asyncio.wait_for(
-                    process.communicate(prompt.encode()), CALL_TIMEOUT_SECONDS
-                )
+                output, errors = await asyncio.wait_for(process.communicate(), CALL_TIMEOUT_SECONDS)
             except TimeoutError:
                 raise TunnelError(f"claude gave no answer in {CALL_TIMEOUT_SECONDS:g} s") from None
             finally:

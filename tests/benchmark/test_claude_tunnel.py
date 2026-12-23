@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -94,3 +95,23 @@ def test_a_usage_limit_is_waited_out(tmp_path: Path) -> None:
 def test_a_failed_call_is_an_error(tmp_path: Path, answer: object) -> None:
     with pytest.raises(TunnelError):
         _send(ClaudeTunnel(command=_command(tmp_path, answer)))
+
+
+def test_the_prompt_is_there_at_once_even_when_the_program_is_busy(tmp_path: Path) -> None:
+    """``claude`` gives up on a prompt after 3 s, and embedding a page can take longer."""
+    (tmp_path / "answer").write_text(json.dumps(_answer()))
+    impatient = tmp_path / "claude"
+    impatient.write_text(
+        f'#!/bin/bash\nread -r -t 0.3 line || [ -n "$line" ] || exit 1\ncat {tmp_path}/answer\n'
+    )
+    impatient.chmod(0o755)
+    tunnel = ClaudeTunnel(command=str(impatient))
+
+    async def send_while_busy() -> dict[str, object]:
+        call = asyncio.create_task(tunnel.send(LlmContext("claude", "claude-haiku-5-5", "Note")))
+        while not call.done():
+            time.sleep(0.6)  # blocks the loop on purpose
+            await asyncio.sleep(0)
+        return await call
+
+    assert asyncio.run(send_while_busy()) == {"results": []}
