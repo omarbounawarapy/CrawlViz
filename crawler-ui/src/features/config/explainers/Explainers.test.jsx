@@ -24,7 +24,7 @@ describe("CascadeFunnel", () => {
   it("states what happens to the example page", () => {
     render(<CascadeFunnel cfg={CASCADE} />);
     expect(screen.getByRole("status").textContent).toBe(
-      "Of 40 links: 8 dropped, 25 sent to the LLM, 7 trusted without one.",
+      "Of 40 links: 7 dropped, 27 sent to the LLM, 6 trusted without one.",
     );
   });
   it("re-flows when a cut-off moves", () => {
@@ -34,7 +34,7 @@ describe("CascadeFunnel", () => {
   });
   it("mentions the per-page cap when it bites", () => {
     render(<CascadeFunnel cfg={{ ...CASCADE, max_llm_links_per_node: 12 }} />);
-    expect(screen.getByRole("status").textContent).toContain("13 more were held back");
+    expect(screen.getByRole("status").textContent).toContain("15 more were held back");
   });
 });
 

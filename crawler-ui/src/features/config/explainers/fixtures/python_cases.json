@@ -14,9 +14,9 @@
         0.95, 0.97
       ],
       "expected": {
-        "toLlm": 25,
-        "trusted": 7,
-        "dropped": 8
+        "toLlm": 27,
+        "trusted": 6,
+        "dropped": 7
       }
     },
     {
@@ -93,9 +93,9 @@
         0.95, 0.97
       ],
       "expected": {
-        "toLlm": 25,
+        "toLlm": 26,
         "trusted": 7,
-        "dropped": 8
+        "dropped": 7
       }
     },
     {
@@ -116,9 +116,9 @@
         0.95, 0.97
       ],
       "expected": {
-        "toLlm": 25,
-        "trusted": 7,
-        "dropped": 8
+        "toLlm": 27,
+        "trusted": 6,
+        "dropped": 7
       }
     },
     {
@@ -137,8 +137,8 @@
       ],
       "expected": {
         "toLlm": 12,
-        "trusted": 20,
-        "dropped": 8
+        "trusted": 21,
+        "dropped": 7
       }
     },
     {
@@ -157,8 +157,8 @@
       ],
       "expected": {
         "toLlm": 5,
-        "trusted": 27,
-        "dropped": 8
+        "trusted": 28,
+        "dropped": 7
       }
     },
     {

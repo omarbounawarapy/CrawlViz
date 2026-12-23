@@ -2,6 +2,7 @@ import asyncio
 
 import numpy as np
 import logging
+import math
 import random
 
 from crawlviz.shared import redact_bounded_text, safe_error_message
@@ -42,6 +43,16 @@ def link_records(links) -> list[dict]:
     ]
 
 
+def rounded_budget(count: int, fraction: float, rng: random.Random) -> int:
+    """``count * fraction`` as a whole number that is right on average.
+
+    Rounding down would never sample from a page with fewer links than ``1 / fraction``;
+    here the part left over is the chance of one more."""
+    exact = count * fraction
+    whole = math.floor(exact)
+    return min(count, whole + (rng.random() < exact - whole))
+
+
 class ScoreStage(BasePipeline):
     """Runs the two-stage NLP -> LLM relevance cascade for a node's links.
 
@@ -70,10 +81,13 @@ class ScoreStage(BasePipeline):
         max_llm_links=None,
         llm_batch_size=None,
         rng: random.Random | None = None,
+        budget_rng: random.Random | None = None,
         call_budget: CallBudget | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.rng = rng if rng is not None else random.Random()
+        # Its own stream, so how budgets round never changes which links are drawn.
+        self.budget_rng = budget_rng if budget_rng is not None else random.Random()
         self.percentile_bucketing = percentile_bucketing
         self.low_percentile = low_percentile
         self.high_percentile = high_percentile
@@ -320,10 +334,11 @@ class ScoreStage(BasePipeline):
             else:
                 mid.append(link)
 
-        low_budget = min(int(len(low) * self.low_score_sample_fraction), len(low))
-        high_budget = min(int(len(high) * self.high_score_llm_fraction), len(high))
-
-        high_random_budget = int(high_budget * self.high_score_random_fraction)
+        low_budget = rounded_budget(len(low), self.low_score_sample_fraction, self.budget_rng)
+        high_budget = rounded_budget(len(high), self.high_score_llm_fraction, self.budget_rng)
+        high_random_budget = rounded_budget(
+            high_budget, self.high_score_random_fraction, self.budget_rng
+        )
         high_top_budget = max(high_budget - high_random_budget, 0)
 
         # Low bucket: keep a random sample, drop the rest.

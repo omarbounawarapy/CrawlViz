@@ -40,6 +40,13 @@ class _L:
         self._nlp_score = score
 
 
+class _TypicalRounding(random.Random):
+    """Rounds a budget to the nearest whole number, which is what the calculator shows."""
+
+    def random(self):
+        return 0.5
+
+
 CASCADE_BASE = dict(
     low_threshold=0.2,
     high_threshold=0.75,
@@ -76,7 +83,7 @@ def cascade_cases() -> list[dict]:
     cases = []
     for extra in variants:
         cfg = {**CASCADE_BASE, **extra}
-        p = ScoreStage(None, None, None, rng=random.Random(0), **cfg)
+        p = ScoreStage(None, None, None, budget_rng=_TypicalRounding(), **cfg)
         links = [_L(s) for s in scores]
         sampled, skipped, dropped = p.bucket_links(links)
         cases.append(

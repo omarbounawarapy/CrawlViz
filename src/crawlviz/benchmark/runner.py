@@ -520,6 +520,7 @@ async def _run(
         high_percentile=percentiles[1],
         percentile_min_links=PERCENTILE_MIN_LINKS,
         rng=random.Random(f"{seed}:scoring"),
+        budget_rng=random.Random(f"{seed}:scoring_budget"),
         **scoring_kwargs,
     )
     retry = RetryStage(
