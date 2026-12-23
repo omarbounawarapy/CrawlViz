@@ -16,8 +16,8 @@ class FakeSocket {
   }
 }
 
-function Harness({ dispatch }) {
-  useCrawlStream(dispatch, "ws://test");
+function Harness({ dispatch, url = "ws://test" }) {
+  useCrawlStream(dispatch, url);
   return null;
 }
 
@@ -50,5 +50,17 @@ describe("useCrawlStream under StrictMode", () => {
     for (const s of sockets) s.onmessage?.({ data: msg });
     const pipeline = dispatch.mock.calls.filter(([e]) => e.type === "PIPELINE_EVENT");
     expect(pipeline).toHaveLength(1);
+  });
+
+  it("opens nothing for a null URL, and drops the open socket when the URL becomes null", async () => {
+    const dispatch = vi.fn();
+    const { rerender } = render(<Harness dispatch={dispatch} />);
+    expect(sockets).toHaveLength(1);
+
+    rerender(<Harness dispatch={dispatch} url={null} />);
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0].closed).toBe(true);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

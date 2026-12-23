@@ -93,6 +93,9 @@ function bigTree(n) {
 const STAGES = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
 const url = (slug) => `/wiki/${slug}`;
 
+// 0 to 1, as the crawler's priorities are; a link the LLM never rated ranks below the rated ones.
+const samplePriority = (llm, nlp) => (llm != null ? llm / 100 : nlp * 0.375);
+
 export function useDemoMode(dispatch, enabled) {
   useEffect(() => {
     if (!enabled) return;
@@ -138,7 +141,7 @@ export function useDemoMode(dispatch, enabled) {
             node_id: id,
             url: id,
             depth: parent ? 1 + (i % 3) : 0,
-            priority: llm != null ? llm * 1.6 : nlp * 60,
+            priority: samplePriority(llm, nlp),
             llm_score: llm,
             parent_id: parent ? url(parent) : null,
             state: "CREATED",
@@ -166,7 +169,7 @@ export function useDemoMode(dispatch, enabled) {
             node_id: id,
             nlp_score: nlp,
             llm_score: llm,
-            priority: llm != null ? llm * 1.6 : nlp * 60,
+            priority: samplePriority(llm, nlp),
             priority_strategy: "PATHFINDING",
             nlp_breakdown: {
               target_similarity: nlp,

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The sample no longer offers Stop, blocks the Run page or keeps opening the live feed. A real crawl started while it plays takes its place.
 - Blueprints are listed by name, so the Run page starts on the same one on every machine.
 - A page opened while the backend is down loads its data by itself once the backend is up.
 - A crawl that crashes while its live feed is open shows as failed in the header, and the Run page can start the next one without a reload.

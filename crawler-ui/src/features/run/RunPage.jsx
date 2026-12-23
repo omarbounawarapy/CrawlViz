@@ -76,7 +76,8 @@ function SessionSummary({ state, metrics }) {
   );
 }
 
-export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
+/** `state` is the crawl session being watched, or null while the graph plays the sample. */
+export default function RunPage({ onNavigate, state, metrics, onStarted, onUserStopped }) {
   const { templates, templatesError, selected, setSelected, blueprint, status, refetchStatus } = useRunPageData();
   const [msg, setMsg] = useState(null); // { ok, text }
   const [loading, setLoading] = useState(false);
@@ -91,6 +92,7 @@ export default function RunPage({ onNavigate, state, metrics, onUserStopped }) {
     setMsg(null);
     try {
       await startCrawl(selected, overrides);
+      onStarted?.();
       refetchStatus();
       setMsg({ ok: true, text: `Started "${selected}".` });
       if (onNavigate) setTimeout(() => onNavigate("graph"), 900);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import App from "./App";
 
 // jsdom has no real WebSocket transport; this fake never connects, which is
@@ -53,6 +53,27 @@ describe("App — smoke render", () => {
     fireEvent.click(screen.getByRole("button", { name: "Measurements" }));
     expect(screen.getByLabelText("Measurements")).toBeTruthy();
     expect(screen.getByText(/What is this crawl doing right now/)).toBeTruthy();
+    cleanup();
+  });
+
+  it("the sample opens no live feed and offers no Stop for a crawl it is not", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal(
+      "WebSocket",
+      class extends FakeWebSocket {
+        constructor() {
+          super();
+          opened();
+        }
+      },
+    );
+    render(<App />);
+    opened.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Load a synthetic sample" }));
+    expect(screen.getByText("Sample playback")).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("g.node-group")).not.toBeNull(), { timeout: 5000 });
+    expect(opened).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Stop crawl" })).toBeNull();
     cleanup();
   });
 

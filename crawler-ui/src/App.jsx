@@ -89,7 +89,7 @@ export default function App() {
 
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
-  useCrawlStream(demoMode ? () => {} : liveDispatch, wsUrl);
+  useCrawlStream(liveDispatch, demoMode ? null : wsUrl);
   useCrawlEndCheck(state, liveDispatch, { enabled: !demoMode });
   useDemoMode(liveDispatch, demoMode);
 
@@ -103,6 +103,14 @@ export default function App() {
       })
       .catch(() => {});
   }, [handleUserStopped]);
+
+  // A real crawl started while the sample plays takes over from it, also after a reload.
+  const handleCrawlStarted = useCallback(() => {
+    if (!demoMode) return;
+    setDemoMode(false);
+    dispatch({ type: "__RESET" });
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  }, [demoMode]);
 
   const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
   const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
@@ -148,7 +156,7 @@ export default function App() {
         navigate("/graph");
         setMeasuresOpen(true);
       }}
-      onStop={handleStop}
+      onStop={demoMode ? undefined : handleStop}
       banner={
         <>
           {banner}
@@ -218,7 +226,13 @@ export default function App() {
 
       <PageSlot section={activeSection}>
         {activeSection === "run" && (
-          <RunPage onNavigate={navigateSection} state={state} metrics={metrics} onUserStopped={handleUserStopped} />
+          <RunPage
+            onNavigate={navigateSection}
+            state={demoMode ? null : state}
+            metrics={metrics}
+            onStarted={handleCrawlStarted}
+            onUserStopped={handleUserStopped}
+          />
         )}
         {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
         {activeSection === "data" && (

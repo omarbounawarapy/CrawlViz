@@ -335,6 +335,9 @@ function replayTo(state, index) {
 // ─────────────────────────────────────────────────────────────
 
 export function crawlReducer(state, action) {
+  // ── Forget this session: the sample gives way to a real crawl ──
+  if (action.type === "__RESET") return INITIAL_STATE;
+
   // ── Several live events applied in one render ──────────────
   if (action.type === "__BATCH") {
     let working = ownedCopy(state);

@@ -1,8 +1,10 @@
 import { useRef, useEffect, useCallback } from "react";
 import { normalizeEvent } from "../model/eventNormalizer";
 
+/** Feeds the crawl's live messages to `dispatch`, reconnecting with backoff. A null URL opens nothing. */
 export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
   const wsRef = useRef(null);
+  const retryTimer = useRef(0);
   const retryDelay = useRef(1000);
   const alive = useRef(true);
   // Reconnect-with-backoff calls connect() from within connect()'s own
@@ -12,7 +14,7 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
   const connectRef = useRef(null);
 
   const connect = useCallback(() => {
-    if (!alive.current) return;
+    if (!alive.current || wsUrl === null) return;
     try {
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -34,13 +36,13 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
         // dispatch or reconnect, or every event would arrive twice.
         if (!alive.current || wsRef.current !== ws) return;
         dispatch({ type: "__WS_DISCONNECTED" });
-        setTimeout(() => connectRef.current?.(), retryDelay.current);
+        retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
         retryDelay.current = Math.min(retryDelay.current * 2, 15000);
       };
 
       ws.onerror = () => ws.close();
     } catch {
-      setTimeout(() => connectRef.current?.(), retryDelay.current);
+      retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
     }
   }, [dispatch, wsUrl]);
 
@@ -53,7 +55,10 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
     connect();
     return () => {
       alive.current = false;
-      wsRef.current?.close();
+      clearTimeout(retryTimer.current);
+      const ws = wsRef.current;
+      wsRef.current = null; // its onclose must not reconnect
+      ws?.close();
     };
   }, [connect]);
 }
