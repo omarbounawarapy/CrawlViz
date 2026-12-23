@@ -28,7 +28,7 @@ MORE_PAGES = [
 ]
 
 
-def _write_dump(path: Path, pages: list[tuple[str, int, str]]) -> None:
+def write_dump(path: Path, pages: list[tuple[str, int, str]]) -> None:
     body = "".join(
         f"<page><title>{title}</title><ns>{space}</ns><id>1</id>"
         f"<revision><id>1</id><text>{escape(text)}</text></revision></page>"
@@ -41,8 +41,8 @@ def _write_dump(path: Path, pages: list[tuple[str, int, str]]) -> None:
 def test_the_graph_is_closed_and_follows_redirects(tmp_path: Path) -> None:
     dump, out = tmp_path / "dump", tmp_path / "out"
     dump.mkdir()
-    _write_dump(dump / "w-articles1.xml-p1p9.bz2", PAGES)
-    _write_dump(dump / "w-articles2.xml-p10p19.bz2", MORE_PAGES)
+    write_dump(dump / "w-articles1.xml-p1p9.bz2", PAGES)
+    write_dump(dump / "w-articles2.xml-p10p19.bz2", MORE_PAGES)
     counts = build(dump, out, processes=1)
     assert counts == {"articles": 3, "redirects": 3, "links": 3, "links_to_missing_articles": 1}
 
@@ -71,7 +71,7 @@ def test_the_graph_is_closed_and_follows_redirects(tmp_path: Path) -> None:
 def test_a_finished_part_is_not_built_again(tmp_path: Path) -> None:
     dump, out = tmp_path / "dump", tmp_path / "out"
     dump.mkdir()
-    _write_dump(dump / "w-articles1.xml-p1p9.bz2", PAGES)
+    write_dump(dump / "w-articles1.xml-p1p9.bz2", PAGES)
     build(dump, out, processes=1)
     built = (out / "part00.sqlite").stat().st_mtime_ns
     build(dump, out, processes=1)

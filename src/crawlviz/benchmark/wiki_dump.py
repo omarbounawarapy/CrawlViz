@@ -142,6 +142,7 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
     """Write the link graph: ``offsets[i]:offsets[i + 1]`` of ``targets`` are article i's links.
 
     Article ids count through the parts in order; ``part_starts.npy`` holds each part's first id.
+    ``title_hashes.npy`` and ``redirects.npy`` let a reader find an article by its title.
     """
     hashes, redirects, part_starts = [], [], [0]
     for part in part_files:
@@ -151,7 +152,10 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
             pairs = database.execute("SELECT title_hash, target_hash FROM redirect").fetchall()
             redirects.append(np.array(pairs, dtype=np.int64).reshape(-1, 2))
         part_starts.append(part_starts[-1] + len(rows))
-    index = TitleIndex(np.concatenate(hashes), np.concatenate(redirects))
+    title_hashes, all_redirects = np.concatenate(hashes), np.concatenate(redirects)
+    np.save(out_dir / "title_hashes.npy", title_hashes)
+    np.save(out_dir / "redirects.npy", all_redirects)
+    index = TitleIndex(title_hashes, all_redirects)
 
     offsets = [0]
     dropped = 0
@@ -171,7 +175,7 @@ def join_parts(part_files: list[Path], out_dir: Path) -> dict[str, int]:
     np.save(out_dir / "part_starts.npy", np.array(part_starts, dtype=np.int64))
     return {
         "articles": part_starts[-1],
-        "redirects": sum(len(r) for r in redirects),
+        "redirects": len(all_redirects),
         "links": offsets[-1],
         "links_to_missing_articles": int(dropped),
     }

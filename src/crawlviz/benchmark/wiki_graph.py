@@ -1,0 +1,111 @@
+"""Reads the offline Wikipedia graph that ``wiki_dump`` builds: pages, links and distances."""
+
+import json
+import sqlite3
+import zlib
+from collections.abc import Iterable
+from pathlib import Path
+
+import numpy as np
+
+from crawlviz.benchmark.wiki_dump import NO_ARTICLE, TitleIndex, title_hash
+from crawlviz.benchmark.wikitext import normalize_title
+
+UNREACHABLE = -1
+# Links looked at in one go when measuring distances: 16 million ids are 64 MB.
+LINKS_PER_BLOCK = 16_000_000
+
+
+class WikiGraph:
+    """Articles are numbered from 0; every method takes and returns these ids."""
+
+    def __init__(self, folder: Path) -> None:
+        self.offsets: np.ndarray = np.load(folder / "offsets.npy")
+        self.targets: np.ndarray = (
+            np.memmap(folder / "targets.bin", dtype=np.int32, mode="r")
+            if self.offsets[-1]
+            else np.zeros(0, dtype=np.int32)
+        )
+        self._part_starts: np.ndarray = np.load(folder / "part_starts.npy")
+        self._index = TitleIndex(
+            np.load(folder / "title_hashes.npy"), np.load(folder / "redirects.npy")
+        )
+        self._parts = [
+            sqlite3.connect(f"file:{folder / f'part{i:02}.sqlite'}?mode=ro", uri=True)
+            for i in range(len(self._part_starts) - 1)
+        ]
+
+    def __len__(self) -> int:
+        return len(self.offsets) - 1
+
+    def close(self) -> None:
+        for part in self._parts:
+            part.close()
+
+    def find(self, title: str) -> int:
+        """The article with this title, redirects followed."""
+        article = int(self._index.ids(np.array([title_hash(normalize_title(title))]))[0])
+        if article == NO_ARTICLE:
+            raise KeyError(f"No article is called {title!r}.")
+        return article
+
+    def _row(self, article: int, column: str) -> str | bytes | int:
+        if not 0 <= article < len(self):
+            raise IndexError(f"No article {article}: the graph has {len(self)}.")
+        part = int(np.searchsorted(self._part_starts, article, side="right")) - 1
+        row = article - int(self._part_starts[part]) + 1  # SQLite counts rows from 1
+        query = f"SELECT {column} FROM article WHERE row = ?"
+        value: str | bytes | int = self._parts[part].execute(query, (row,)).fetchone()[0]
+        return value
+
+    def title(self, article: int) -> str:
+        return str(self._row(article, "title"))
+
+    def html(self, article: int) -> str:
+        page = self._row(article, "page")
+        assert isinstance(page, bytes)
+        return zlib.decompress(page).decode()
+
+    def categories(self, article: int) -> list[str]:
+        names: list[str] = json.loads(str(self._row(article, "categories")))
+        return names
+
+    def is_disambiguation(self, article: int) -> bool:
+        return bool(self._row(article, "is_disambiguation"))
+
+    def links(self, article: int) -> np.ndarray:
+        """The articles this one links to, in reading order."""
+        return self.targets[self.offsets[article] : self.offsets[article + 1]]
+
+    def steps_to(self, goals: Iterable[int]) -> np.ndarray:
+        """For each article, the fewest links to follow to reach a goal."""
+        steps, frontier = self._start(goals)
+        step = 0
+        while frontier.any():
+            step += 1
+            reached = np.zeros(len(self), dtype=bool)
+            for start in range(0, len(self.targets), LINKS_PER_BLOCK):
+                block = self.targets[start : start + LINKS_PER_BLOCK]
+                places = np.flatnonzero(frontier[block]) + start
+                reached[np.searchsorted(self.offsets, places, side="right") - 1] = True
+            frontier = reached & (steps == UNREACHABLE)
+            steps[frontier] = step
+        return steps
+
+    def steps_from(self, starts: Iterable[int]) -> np.ndarray:
+        """For each article, the fewest links to follow from one of ``starts`` to it."""
+        steps, frontier = self._start(starts)
+        step = 0
+        while frontier.any():
+            step += 1
+            reached = np.zeros(len(self), dtype=bool)
+            for article in np.flatnonzero(frontier):
+                reached[self.links(int(article))] = True
+            frontier = reached & (steps == UNREACHABLE)
+            steps[frontier] = step
+        return steps
+
+    def _start(self, articles: Iterable[int]) -> tuple[np.ndarray, np.ndarray]:
+        steps = np.full(len(self), UNREACHABLE, dtype=np.int16)
+        steps[list(articles)] = 0
+        return steps, steps == 0
