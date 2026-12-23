@@ -19,6 +19,8 @@ DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 READ_CHUNK_BYTES = 64 * 1024
 JSON_CONTENT_TYPE = "application/json"
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+# Headers that carry a key: sent to the server they were meant for and to no other.
+CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key", "x-goog-api-key", "cookie"})
 
 
 class PageText(str):
@@ -74,25 +76,33 @@ class RequestStrategy(ABC):
         return body
 
 
+def _without_credentials(headers: dict[str, str] | None) -> dict[str, str]:
+    return {k: v for k, v in (headers or {}).items() if k.lower() not in CREDENTIAL_HEADERS}
+
+
 class GetRequestStrategy(RequestStrategy):
     async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
         """GET `params["url"]`, following at most `MAX_REDIRECTS` redirects
         itself so each target is checked before it is connected to.
         """
         url = params["url"]
+        headers = params.get("headers")
         for _ in range(MAX_REDIRECTS + 1):
             if self.check_addresses:
                 ensure_public_url(url)
             async with session.get(
                 url=url,
-                headers=params.get("headers"),
+                headers=headers,
                 allow_redirects=False,
             ) as response:
                 location = response.headers.get("Location")
                 if response.status not in REDIRECT_STATUSES or not location:
                     response.raise_for_status()
                     return await self._read_text(response, params.get("content_types"))
-                url = str(response.url.join(URL(location)))
+                target = response.url.join(URL(location))
+                if target.origin() != response.url.origin():
+                    headers = _without_credentials(headers)
+                url = str(target)
         raise TooManyRedirectsError(
             f"More than {MAX_REDIRECTS} redirects from {params['url']}; the page was not fetched."
         )
