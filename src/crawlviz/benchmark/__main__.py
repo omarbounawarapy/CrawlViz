@@ -13,11 +13,12 @@ import statistics
 import tempfile
 from pathlib import Path
 
+from crawlviz.benchmark.frozen_run import RunResult
 from crawlviz.benchmark.graph import FrozenGraph, synthetic_graph
 from crawlviz.benchmark.policies import POLICIES
 from crawlviz.benchmark.provenance import manifest
 from crawlviz.benchmark.results import ResultSink, RunRecord
-from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
+from crawlviz.benchmark.runner import run_cascade, run_policy
 from crawlviz.shared import configure_logging
 
 

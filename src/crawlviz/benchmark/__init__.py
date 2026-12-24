@@ -29,13 +29,14 @@ from crawlviz.benchmark.experiment_report import (
     page_view,
     token_estimate,
 )
+from crawlviz.benchmark.frozen_run import RunResult
 from crawlviz.benchmark.graph import FrozenGraph, synthetic_graph
 from crawlviz.benchmark.graph_stats import stats as graph_stats
 from crawlviz.benchmark.graph_view import seed_subgraph
 from crawlviz.benchmark.policies import POLICIES
 from crawlviz.benchmark.protocol_summary import read_protocol
 from crawlviz.benchmark.results import RunRecord
-from crawlviz.benchmark.runner import RunResult, run_policy
+from crawlviz.benchmark.runner import run_policy
 
 __all__ = [
     "HUMAN_LABELS",

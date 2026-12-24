@@ -235,8 +235,9 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
     """A page with a thousand links takes many LLM calls, one after the other."""
     import asyncio
 
-    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, LlmActivity, RunSettings
     from crawlviz.benchmark.policies import AnchorLexical
+    from crawlviz.benchmark.runner import NoLlm, rank_by_nlp_score
 
     answers = {"given": 0}
 
@@ -249,23 +250,12 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
             return await super().score_links(links, parent)
 
     graph = synthetic_graph(n_pages=100, seed=1)
-    run = await runner._run(
+    run = await FrozenRun(
         graph,
-        "x",
-        15,
-        0,
-        (runner._NoLlm(), ManyCalls(graph, 0)),
-        dict(
-            low_threshold=-1.0,
-            high_threshold=2.0,
-            high_score_llm_fraction=0.0,
-            low_score_sample_fraction=0.0,
-            high_score_random_fraction=0.0,
-        ),
-        runner._passthrough,
-        [],
-        answers=lambda: answers["given"],
-    )
+        RunSettings("x", 15),
+        LinkRanking(NoLlm(), ManyCalls(graph, 0), rank_by_nlp_score),
+        LlmActivity(answers=lambda: answers["given"]),
+    ).run()
     assert run.health.valid and len(run.visited) == 15
 
 
@@ -273,8 +263,9 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
 async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     import asyncio
 
-    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, LlmActivity, RunSettings
     from crawlviz.benchmark.policies import AnchorLexical
+    from crawlviz.benchmark.runner import NoLlm, rank_by_nlp_score
 
     state = {"waiting": False, "slept": False}
 
@@ -286,30 +277,12 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
                 state["waiting"] = False
             return await super().score_links(links, parent)
 
-    kwargs = dict(
-        low_threshold=-1.0,
-        high_threshold=2.0,
-        high_score_llm_fraction=0.0,
-        low_score_sample_fraction=0.0,
-        high_score_random_fraction=0.0,
-        percentile_bucketing=False,
-        max_llm_links=None,
-    )
     graph = synthetic_graph(n_pages=100, seed=1)
 
-    def run(**extra):
+    def run(**llm):
         state.update(waiting=False, slept=False)
-        return runner._run(
-            graph,
-            "x",
-            15,
-            0,
-            (runner._NoLlm(), RateLimited(graph, 0)),
-            kwargs,
-            runner._passthrough,
-            [],
-            **extra,
-        )
+        ranking = LinkRanking(NoLlm(), RateLimited(graph, 0), rank_by_nlp_score)
+        return FrozenRun(graph, RunSettings("x", 15), ranking, LlmActivity(**llm)).run()
 
     stalled = await run()
     assert len(stalled.visited) < 15  # without the signal the same wait ends the run
@@ -684,7 +657,7 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
 @pytest.mark.parametrize("asked", [None, HashingEmbeddingEngine()])
 async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkeypatch, asked):
     """A site in another language needs its own model; without one the settings decide."""
-    import crawlviz.nlp
+    from crawlviz.benchmark import runner
 
     class StartedError(Exception):
         pass
@@ -692,7 +665,7 @@ async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkey
     def service(**settings):
         raise StartedError(settings["engine"])
 
-    monkeypatch.setattr(crawlviz.nlp, "NLPService", service)
+    monkeypatch.setattr(runner, "NLPService", service)
     with pytest.raises(StartedError) as started:
         await _arm(tmp_path, "cascade", None, engine=asked)
 

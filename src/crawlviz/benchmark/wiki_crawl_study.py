@@ -24,8 +24,9 @@ import numpy as np
 
 from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, lost_best_links
+from crawlviz.benchmark.frozen_run import RunResult
 from crawlviz.benchmark.llm_cache import CachedLlm
-from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
+from crawlviz.benchmark.runner import run_cascade, run_policy
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
 from crawlviz.benchmark.wiki_rank_study import (

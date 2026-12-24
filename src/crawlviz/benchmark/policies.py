@@ -1,7 +1,7 @@
 """Link-scoring policies. Each one is a ``RelevanceScorer`` (see
 src/crawlviz/events/stage_contracts.py): it writes ``_nlp_score`` and ``nlp_vector`` on every
 link. The benchmark ranks the frontier by ``_nlp_score`` alone (strategy
-``passthrough``), so a policy is judged on its own scores, not on the
+``rank_by_nlp_score``), so a policy is judged on its own scores, not on the
 depth penalty and weights in src/crawlviz/priority/strategy.py.
 
 Equal scores keep first-in-first-out order, so a constant score is BFS.
@@ -9,13 +9,12 @@ Equal scores keep first-in-first-out order, so a constant score is BFS.
 
 import random
 
-from crawlviz.benchmark.graph import BASE_URL, TOPIC_TERMS, FrozenGraph
+from crawlviz.benchmark.graph import BASE_URL, TOPIC_TERMS, CrawlSite, FrozenGraph
 from crawlviz.shared import Link, Node
 
 
 class _Policy:
-    def __init__(self, graph: FrozenGraph, seed: int):
-        self.graph = graph
+    def __init__(self, graph: CrawlSite, seed: int):
         self.rng = random.Random(f"policy:{seed}")
         self.terms = set(graph.terms or TOPIC_TERMS)
 
@@ -55,10 +54,21 @@ class Oracle(_Policy):
     """Knows the graded label of every target and ranks by it: direct targets
     before neighbourhood pages before the rest. A ceiling, not a contender."""
 
+    def __init__(self, graph: CrawlSite, seed: int):
+        super().__init__(graph, seed)
+        if not isinstance(graph, FrozenGraph):
+            raise TypeError("the oracle ranks by a recorded graph's labels; give it a FrozenGraph")
+        self.graph = graph
+
     def score(self, link: Link, parent: Node) -> float:
         name = link.url.rsplit("/", 1)[1]
         return self.graph.label(name) / 2 if name in self.graph.pages else 0.0
 
 
-POLICIES = {"bfs": Bfs, "random": RandomOrder, "anchor_lexical": AnchorLexical, "oracle": Oracle}
+POLICIES: dict[str, type[_Policy]] = {
+    "bfs": Bfs,
+    "random": RandomOrder,
+    "anchor_lexical": AnchorLexical,
+    "oracle": Oracle,
+}
 assert BASE_URL  # policies see URLs under graph.BASE_URL

@@ -1,68 +1,49 @@
 """Runs one policy, or the cascade, on one frozen graph through the real stages.
 
-Wired like the crawler's stage registry (crawlviz.crawl.stages.build_stages) at
-concurrency 1, so the visit order is deterministic for a seed. Only the stages
-a visit order needs are built: fetch, extract, filter, transform, storage,
-score, prioritize and retry. In ``run_policy`` the score stage's LLM call is a
-no-op and there are no embeddings, so every link is ranked by the policy's own
-score. ``run_cascade`` runs the embeddings, the topic expansion and the LLM
-scoring as a crawl would.
+In ``run_policy`` the score stage's LLM call is a no-op and there are no
+embeddings, so every link is ranked by the policy's own score. ``run_cascade``
+runs the embeddings, the topic expansion and the LLM scoring as a crawl would.
+``frozen_run`` holds the run itself, ``lockstep`` what makes it repeatable and
+``run_health`` whether it counts.
 """
 
-import asyncio
-import logging
-import random
 import re
-import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import Any, Protocol
+from collections.abc import Sequence
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
 
-from crawlviz.benchmark.graph import BASE_URL, CrawlSite
-from crawlviz.benchmark.lockstep import (
-    BudgetGate,
-    CountedFlush,
-    LockstepFetcher,
-    NoJitter,
-    ParkingScoring,
-    QuietQueue,
-    ScoringQueue,
+from crawlviz.benchmark.frozen_run import (
+    ABOVE_EVERY_SCORE,
+    BELOW_EVERY_SCORE,
+    Buckets,
+    ExtraComponent,
+    FrozenRun,
+    LinkRanking,
+    LlmActivity,
+    RunResult,
+    RunSettings,
 )
+from crawlviz.benchmark.graph import CrawlSite
+from crawlviz.benchmark.lockstep import BudgetGate, CountedFlush
 from crawlviz.benchmark.policies import POLICIES
-from crawlviz.benchmark.run_health import HealthMonitor, RunHealth, assess
 from crawlviz.config import (
     MAX_LLM_LINKS_PER_NODE,
     NLP_HIGH_PERCENTILE,
     NLP_LOW_PERCENTILE,
     NLP_PERCENTILE_BUCKETING,
-    PERCENTILE_MIN_LINKS,
+    runtime_config,
 )
-from crawlviz.crawl import EventBroker
-from crawlviz.events import (
-    NodeAddedEvent,
-    StopCrawlEvent,
-)
-from crawlviz.extract import ExtractStage, FilterStage, TransformStage
-from crawlviz.fetch import FetchStage, RetryStage
-from crawlviz.nlp import BaseEmbeddingEngine
-from crawlviz.priority import PrioritizeStage
-from crawlviz.shared import Domain, Node
-from crawlviz.storage import Storage, StorageSink
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.events import Annotator, LlmSender, RelevanceScorer
+from crawlviz.nlp import BaseEmbeddingEngine, BufferManager, NLPService, SpaceUpdater
+from crawlviz.priority import StrategyFn, get_strategy
+from crawlviz.scoring import ScoringService
+from crawlviz.shared import Link, Node
 
-EXTRACTION = {"mode": "document", "fields": {}}
-
+MAX_PERCENTILE = 100
 
 ARMS = ("cascade", "llm_all", "no_llm")
-
-
-def _passthrough(node, link, nlp_bias, llm_bias) -> float:
-    return link._nlp_score
-
-
-class _NoLlm:
-    async def score_links(self, node, links):
-        return links
-
 
 # The cascade runs with the production retry stage's own backoff
 # (RetryStage default: 2s, doubling, 3 scoring retries). Rate limits are
@@ -74,46 +55,15 @@ RETRY_BASE_DELAY = 2.0
 IDLE_LIMIT = 120.0
 
 
-class ExtraComponent(Protocol):
-    """A component a run subscribes like a pipeline (an observer, a test listener): it is
-    started with the stages and hears the events its ``handlers`` name."""
-
-    # Any: each component handles its own event types.
-    @property
-    def handlers(self) -> Mapping[type, Callable[[Any], Awaitable[None]]]: ...
-
-    async def start(self) -> None: ...
-
-    async def put(self, event: Any) -> None: ...
+def rank_by_nlp_score(node: Node, link: Link, nlp_bias: float, llm_bias: float) -> float:
+    return link._nlp_score
 
 
-@dataclass
-class RunResult:
-    policy: str
-    visited: list[str]  # page names in fetch order
-    labels: list[int]  # graded label (0/1/2) of each visited page
-    health: RunHealth = field(default_factory=RunHealth)
-    wall_seconds: float = 0.0
-    rate_limit_seconds: float = 0.0  # wall time spent waiting on pacing or a 429; not idle time
-    thresholds: dict = field(
-        default_factory=dict
-    )  # bucketing in force: mode, absolute and percentile values
-    absent_page_hits: int = (
-        0  # requests for pages outside the frozen graph (graph.ABSENT_PAGE_HITS)
-    )
+class NoLlm:
+    """Scoring service that leaves every link without an LLM score."""
 
-    def harvest(self, k: int) -> float:
-        """Share of the first k fetched pages that are relevant (label >= 1)."""
-        labels = self.labels[:k]
-        return self.found(k) / len(labels) if labels else 0.0
-
-    def found(self, k: int) -> int:
-        """Relevant pages (label >= 1) among the first k fetched."""
-        return sum(1 for v in self.labels[:k] if v >= 1)
-
-    def found_direct(self, k: int) -> int:
-        """Direct targets (label 2) among the first k fetched."""
-        return sum(1 for v in self.labels[:k] if v == 2)
+    async def score_links(self, node: Node, links: list[Link]) -> list[Link]:
+        return links
 
 
 TOPIC_WORD = re.compile(r"\w")
@@ -134,23 +84,6 @@ def require_topic(topic: str, allow_empty: bool = False) -> None:
     )
 
 
-def _thresholds(kwargs: dict, percentiles) -> dict:
-    """The bucketing a run used, absolute and percentile values both."""
-    if kwargs.get("percentile_bucketing"):
-        mode = "percentile"
-    elif kwargs["low_threshold"] <= -1.0 and kwargs["high_threshold"] >= 2.0:
-        mode = "none"  # every link is admitted (baselines, llm_all)
-    else:
-        mode = "absolute"
-    return {
-        "mode": mode,
-        "low": kwargs["low_threshold"],
-        "high": kwargs["high_threshold"],
-        "low_percentile": percentiles[0],
-        "high_percentile": percentiles[1],
-    }
-
-
 async def run_policy(
     graph: CrawlSite,
     policy: str,
@@ -162,181 +95,22 @@ async def run_policy(
     """Fetch up to `budget` pages (the seed counts) starting from graph.seed.
 
     ``extra_components`` are subscribed like pipelines, after the stage pipelines
-    and before the health monitor (see ``_run``); observers such as the behaviour
-    pins use it.
+    and before the health monitor (see ``frozen_run.FrozenRun``); observers such as
+    the behaviour pins use it.
     """
-    scoring_args = (
-        _NoLlm(),
-        POLICIES[policy](graph, seed),
-        # Admit every link: a ranking baseline must not inherit the cascade's
-        # bucketing, which drops low-NLP links before they reach the frontier.
+    settings = RunSettings(
+        policy, budget, seed, lockstep=lockstep, extra_components=extra_components
     )
-    scoring_kwargs = {
-        "low_threshold": -1.0,
-        "high_threshold": 2.0,
-        "high_score_llm_fraction": 0.0,
-        "low_score_sample_fraction": 0.0,
-        "high_score_random_fraction": 0.0,
-        "percentile_bucketing": False,
-        "max_llm_links": None,
-    }
-    return await _run(
-        graph,
-        policy,
-        budget,
-        seed,
-        scoring_args,
-        scoring_kwargs,
-        _passthrough,
-        list(extra_components),
-        lockstep=lockstep,
-    )
+    # The default buckets admit every link: a ranking baseline must not inherit the
+    # cascade's bucketing, which drops low-NLP links before they reach the frontier.
+    ranking = LinkRanking(NoLlm(), POLICIES[policy](graph, seed), rank_by_nlp_score)
+    return await FrozenRun(graph, settings, ranking).run()
 
 
-async def _run(
-    graph,
-    label,
-    budget,
-    seed,
-    scoring_args,
-    scoring_kwargs,
-    strategy,
-    extra,
-    extraction=EXTRACTION,
-    retry_base_delay=0.01,
-    idle_limit=0.5,
-    lockstep=True,
-    rate_limited=None,
-    answers=lambda: 0,
-    budget_gate=None,
-    percentiles=(NLP_LOW_PERCENTILE, NLP_HIGH_PERCENTILE),
-) -> RunResult:
-    """One lockstep run. Each component in ``extra`` has ``handlers`` (event
-    type to coroutine), ``start`` and ``put``, and is subscribed to the events
-    its ``handlers`` name, after the stage pipelines and before the health
-    monitor. An extra component is an observer: it does not change the pages the
-    run visits. ``answers`` counts the LLM answers so far: a new one is progress,
-    like a new page."""
-    fetcher = graph.fetcher()
-    if budget_gate is not None:
-        budget_gate.fetched = lambda: len(fetcher.fetched)
-    broker, storage = EventBroker(), Storage()
-    domain = Domain("frozen", BASE_URL, ".//a")
-    storage.add_domain(domain)
-
-    gated = LockstepFetcher(fetcher, lambda: len(fetcher.fetched), budget) if lockstep else fetcher
-    requests = FetchStage(
-        broker,
-        max_concurrency=1,
-        fetcher=gated,
-        min_delay=0,
-        rng=NoJitter(),
-    )
-    scoring = ParkingScoring(
-        *scoring_args,
-        broker,
-        low_percentile=percentiles[0],
-        high_percentile=percentiles[1],
-        percentile_min_links=PERCENTILE_MIN_LINKS,
-        rng=random.Random(f"{seed}:scoring"),
-        budget_rng=random.Random(f"{seed}:scoring_budget"),
-        **scoring_kwargs,
-    )
-    retry = RetryStage(broker, requests_pipeline=requests, retry_base_delay=retry_base_delay)
-    processing = ExtractStage(broker, extraction)
-    filtering = FilterStage(broker, storage)
-    transformation = TransformStage(broker, extraction)
-    store = StorageSink(storage, broker)
-    priority = PrioritizeStage(broker)
-    if strategy is not None:
-        priority.strategy = strategy  # not registered: the registry is global
-    pipelines = [requests, processing, filtering, transformation, store, scoring, priority, retry]
-    monitor = HealthMonitor()
-    pipelines += extra
-
-    # Each stage is subscribed to the events it names, in this
-    # order: the stages, the extra components, the health monitor, then retry.
-    for stage in (requests, processing, filtering, transformation, store, scoring, priority):
-        broker.subscribe(stage, stage.event_types)
-    for component in extra:
-        broker.subscribe(component, list(component.handlers))
-    broker.subscribe(monitor, monitor.event_types)
-    broker.subscribe(retry, retry.event_types)
-
-    if lockstep:
-        idle_pipelines = [processing, filtering, transformation, store, priority, retry]
-
-        def others_idle() -> bool:
-            return (
-                broker.event_bus.empty()
-                and not broker.active_tasks
-                and all(p.queue._unfinished_tasks == 0 for p in idle_pipelines)
-                and not retry._pending
-            )
-
-        gated.quiet = lambda: (
-            others_idle() and (scoring.queue._unfinished_tasks == 0 or scoring.parked)
-        )
-        scoring.queue = ScoringQueue(others_idle)
-        requests.queue = QuietQueue(gated.quiet)
-    logging.getLogger().addHandler(monitor.errors)
-    started = time.monotonic()
-    tasks = [asyncio.create_task(broker.start())] + [
-        asyncio.create_task(p.start()) for p in pipelines
-    ]
-    await asyncio.sleep(0.05)
-    seed_node = Node(
-        storage.next_id(), url=f"{BASE_URL}/{graph.seed}", domain=domain, priority=0.01
-    )
-    storage.add_node(seed_node)
-    await broker.emit(NodeAddedEvent(correlation_id=str(seed_node.get_id()), node=seed_node))
-
-    # Done when the budget is met, or nothing new has been fetched for a while.
-    def frontier_empty() -> bool:
-        return (
-            requests.queue.empty() and scoring.queue._unfinished_tasks == 0 and not retry._pending
-        )
-
-    last, idle, empty_for, rate_limit_wait = (0, 0), 0.0, 0.0, 0.0
-    while len(fetcher.fetched) < budget and idle < idle_limit and empty_for < 0.5:
-        await asyncio.sleep(0.02)
-        if rate_limited is not None and rate_limited():
-            # Waiting out a rate limit is neither progress nor a stall: the
-            # idle clock stops and the time is counted on its own.
-            rate_limit_wait += 0.02
-        else:
-            idle = idle + 0.02 if (len(fetcher.fetched), answers()) == last else 0.0
-        last = (len(fetcher.fetched), answers())
-        # In lockstep an empty, quiet frontier is final (the next fetch would
-        # have to come from it). Stable for half a second to ride out the hop
-        # between a node leaving the queue and its fetch starting.
-        empty_for = empty_for + 0.02 if lockstep and gated.quiet() and frontier_empty() else 0.0
-
-    await broker.emit(StopCrawlEvent("NO_PROGRESS", len(storage.nodes), 0, 0.0))
-    _, pending = await asyncio.wait(tasks, timeout=2.0)
-    for task in pending:
-        task.cancel()
-    await asyncio.gather(*pending, return_exceptions=True)
-
-    logging.getLogger().removeHandler(monitor.errors)
-    wall = time.monotonic() - started
-    visited = fetcher.fetched[:budget]
-    return RunResult(
-        label,
-        visited,
-        [graph.label(p) for p in visited],
-        assess(budget, fetcher.fetched, monitor, retry, frontier_empty()),
-        wall_seconds=wall,
-        rate_limit_seconds=rate_limit_wait,
-        absent_page_hits=fetcher.absent_hits,
-        thresholds=_thresholds(scoring_kwargs, percentiles),
-    )
-
-
-def _with_llm_weight(strategy, llm_weight: float):
+def _with_llm_weight(strategy: StrategyFn, llm_weight: float) -> StrategyFn:
     """The strategy with another share of the LLM's score; a link without one ranks as before."""
 
-    def weighed(node, link, nlp_bias, llm_bias) -> float:
+    def weighed(node: Node, link: Link, nlp_bias: float, llm_bias: float) -> float:
         if link.score is None:
             return strategy(node, link, nlp_bias, llm_bias)
         return strategy(node, link, 1 - llm_weight, llm_weight)
@@ -344,16 +118,111 @@ def _with_llm_weight(strategy, llm_weight: float):
     return weighed
 
 
+def _cascade_buckets(
+    config: RuntimeConfig,
+    thresholds: tuple[float | None, float | None],
+    percentiles: tuple[float | None, float | None],
+) -> Buckets:
+    """The default settings' bucketing, with the thresholds or percentiles given instead."""
+    low, high = thresholds
+    low_pct, high_pct = percentiles
+    absolute = low is not None or high is not None
+    if absolute and (low_pct is not None or high_pct is not None):
+        raise ValueError(
+            "absolute thresholds and percentiles are different bucketing modes; give one"
+        )
+    cascade = config.scoring_cascade
+    buckets = Buckets(
+        low_threshold=cascade.low_threshold if low is None else low,
+        high_threshold=cascade.high_threshold if high is None else high,
+        high_score_llm_fraction=cascade.high_score_llm_fraction,
+        low_score_sample_fraction=cascade.low_score_sample_fraction,
+        high_score_random_fraction=cascade.high_score_random_fraction,
+        percentile_bucketing=NLP_PERCENTILE_BUCKETING and not absolute,
+        low_percentile=NLP_LOW_PERCENTILE if low_pct is None else low_pct,
+        high_percentile=NLP_HIGH_PERCENTILE if high_pct is None else high_pct,
+        max_llm_links=MAX_LLM_LINKS_PER_NODE,
+    )
+    if not 0 <= buckets.low_percentile < buckets.high_percentile <= MAX_PERCENTILE:
+        raise ValueError(
+            f"low_pct ({buckets.low_percentile}) must be below high_pct "
+            f"({buckets.high_percentile}), within 0..100"
+        )
+    if buckets.low_threshold >= buckets.high_threshold:
+        raise ValueError(
+            f"low ({buckets.low_threshold}) must be below high ({buckets.high_threshold})"
+        )
+    return buckets
+
+
+def _arm_buckets(arm: str, cascade: Buckets) -> Buckets:
+    """The cascade's buckets as the arm changes them (the arms: see ``run_cascade``)."""
+    if arm == "cascade":
+        return cascade
+    no_sampling = replace(
+        cascade,
+        high_score_llm_fraction=0.0,
+        low_score_sample_fraction=0.0,
+        high_score_random_fraction=0.0,
+        max_llm_links=None,
+    )
+    if arm == "no_llm":
+        return no_sampling
+    return replace(
+        no_sampling,
+        low_threshold=BELOW_EVERY_SCORE,
+        high_threshold=ABOVE_EVERY_SCORE,
+        percentile_bucketing=False,
+        llm_batch_size=MAX_LLM_LINKS_PER_NODE,
+    )
+
+
+async def _start_embeddings(
+    config: RuntimeConfig,
+    topic: str,
+    llm: LlmSender,
+    expansion: dict[str, Any],  # Any: blueprint JSON
+    store_dir: str | Path,
+    engine: BaseEmbeddingEngine | None,
+    flush_every: int,
+) -> RelevanceScorer:
+    embeddings = config.embeddings
+    buffer_manager = BufferManager(max_size=embeddings.buffer_max_size)
+    nlp = NLPService(
+        blueprint_id="benchmark",
+        target_topic=topic,
+        llm_handler=llm,
+        expansion_config=expansion,
+        embedding_backend=embeddings.backend,
+        model_name=embeddings.model_name,
+        engine=engine,
+        store_base_dir=str(store_dir),
+        persist_space=False,
+        buffer_manager=buffer_manager,
+    )
+    await nlp.start()
+    # SpaceUpdater is never started: its wall-clock timer would change the
+    # semantic space at a moment that depends on machine speed. Growth is
+    # committed after every `flush_every` scored nodes instead.
+    updater = SpaceUpdater(
+        nlp_service=nlp,
+        buffer_manager=buffer_manager,
+        flush_interval=embeddings.flush_interval_seconds,
+        flush_threshold=embeddings.flush_threshold,
+    )
+    return CountedFlush(nlp, updater, flush_every)
+
+
 async def run_cascade(
     graph: CrawlSite,
     budget: int,
     seed: int,
-    llm,
-    extraction: dict,
-    expansion: dict,
+    llm: LlmSender,
+    extraction: dict[str, Any],  # Any: blueprint JSON
+    expansion: dict[str, Any],
     scoring_strategy: str,
     model: tuple[str, str],
-    store_dir,
+    store_dir: str | Path,
     flush_every: int = 8,
     lockstep: bool = True,
     arm: str = "cascade",
@@ -393,7 +262,7 @@ async def run_cascade(
     nodes with enough links, so giving either switches it off.
 
     ``extra_components`` are subscribed like pipelines, after the stage pipelines
-    and before the health monitor (see ``_run``); observers such as the behaviour
+    and before the health monitor (see ``frozen_run.FrozenRun``); observers such as the behaviour
     pins use it.
 
     ``engine`` replaces the embedding engine of the default settings, for a site whose
@@ -409,106 +278,40 @@ async def run_cascade(
     passes it explicitly; then the default becomes False.
     """
     require_topic(graph.topic, allow_empty=allow_empty_topic)
-    from crawlviz.config.runtime_config import default_runtime_config
-    from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
-    from crawlviz.priority import get_strategy
-    from crawlviz.scoring import ScoringService
-
-    cfg = default_runtime_config()
-    llm = gate = BudgetGate(llm, budget)
-    buffer_manager = BufferManager(max_size=cfg.embeddings.buffer_max_size)
-    nlp = NLPService(
-        blueprint_id="benchmark",
-        target_topic=graph.topic,
-        llm_handler=llm,
-        expansion_config=expansion,
-        embedding_backend=cfg.embeddings.backend,
-        model_name=cfg.embeddings.model_name,
-        engine=engine,
-        store_base_dir=str(store_dir),
-        persist_space=False,
-        buffer_manager=buffer_manager,
-    )
-    await nlp.start()
-    updater = SpaceUpdater(
-        nlp_service=nlp,
-        buffer_manager=buffer_manager,
-        flush_interval=cfg.embeddings.flush_interval_seconds,
-        flush_threshold=cfg.embeddings.flush_threshold,
-    )
-    # SpaceUpdater is never started: its wall-clock timer would change the
-    # semantic space at a moment that depends on machine speed. Growth is
-    # committed after every `flush_every` scored nodes instead.
-    nlp = CountedFlush(nlp, updater, flush_every)
-    llm_service = ScoringService(llm, graph.topic, scoring_strategy, *model)
-    if scoring_task is not None:
-        llm_service.prompt_builder.task = scoring_task
-    c = cfg.scoring_cascade
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
-    pct_given = low_pct is not None or high_pct is not None
-    if arm != "cascade" and (low is not None or high is not None or pct_given):
+    if arm != "cascade" and any(cut is not None for cut in (low, high, low_pct, high_pct)):
         raise ValueError("low/high and low_pct/high_pct only apply to the cascade arm")
-    if pct_given and (low is not None or high is not None):
-        raise ValueError(
-            "absolute thresholds and percentiles are different bucketing modes; give one"
-        )
-    percentiles = (
-        NLP_LOW_PERCENTILE if low_pct is None else low_pct,
-        NLP_HIGH_PERCENTILE if high_pct is None else high_pct,
+    config = runtime_config.default_runtime_config()
+    buckets = _arm_buckets(arm, _cascade_buckets(config, (low, high), (low_pct, high_pct)))
+
+    gate = BudgetGate(llm, budget)
+    scorer = await _start_embeddings(
+        config, graph.topic, gate, expansion, store_dir, engine, flush_every
     )
-    if not 0 <= percentiles[0] < percentiles[1] <= 100:
-        raise ValueError(
-            f"low_pct ({percentiles[0]}) must be below high_pct ({percentiles[1]}), within 0..100"
-        )
-    kwargs = {
-        "low_threshold": c.low_threshold if low is None else low,
-        "high_threshold": c.high_threshold if high is None else high,
-        "high_score_llm_fraction": c.high_score_llm_fraction,
-        "low_score_sample_fraction": c.low_score_sample_fraction,
-        "high_score_random_fraction": c.high_score_random_fraction,
-        "percentile_bucketing": NLP_PERCENTILE_BUCKETING and low is None and high is None,
-        "max_llm_links": MAX_LLM_LINKS_PER_NODE,
-    }
-    if kwargs["low_threshold"] >= kwargs["high_threshold"]:
-        raise ValueError(
-            f"low ({kwargs['low_threshold']}) must be below high ({kwargs['high_threshold']})"
-        )
-    if arm == "llm_all":
-        kwargs.update(
-            low_threshold=-1.0,
-            high_threshold=2.0,
-            percentile_bucketing=False,
-            high_score_llm_fraction=0.0,
-            low_score_sample_fraction=0.0,
-            high_score_random_fraction=0.0,
-            max_llm_links=None,
-            llm_batch_size=MAX_LLM_LINKS_PER_NODE,
-        )
-    elif arm == "no_llm":
-        kwargs.update(
-            high_score_llm_fraction=0.0,
-            low_score_sample_fraction=0.0,
-            high_score_random_fraction=0.0,
-            max_llm_links=None,
-        )
-        llm_service = _NoLlm()
-    strategy = get_strategy(c.default_priority_strategy)
-    return await _run(
-        graph,
+    annotator: Annotator = NoLlm()
+    if arm != "no_llm":
+        service = ScoringService(gate, graph.topic, scoring_strategy, *model)
+        if scoring_task is not None:
+            service.prompt_builder.task = scoring_task
+        annotator = service
+    strategy = get_strategy(config.scoring_cascade.default_priority_strategy)
+    if llm_weight is not None:
+        strategy = _with_llm_weight(strategy, llm_weight)
+    settings = RunSettings(
         arm,
         budget,
         seed,
-        (llm_service, nlp),
-        kwargs,
-        strategy if llm_weight is None else _with_llm_weight(strategy, llm_weight),
-        list(extra_components),
-        extraction,
+        extraction=extraction,
+        lockstep=lockstep,
         retry_base_delay=RETRY_BASE_DELAY,
         idle_limit=IDLE_LIMIT,
-        lockstep=lockstep,
+        extra_components=extra_components,
+    )
+    activity = LlmActivity(
         rate_limited=lambda: bool(getattr(llm, "waiting", False)),
         answers=lambda: getattr(llm, "hits", 0) + getattr(llm, "misses", 0),
         budget_gate=gate,
-        percentiles=percentiles,
     )
+    ranking = LinkRanking(annotator, scorer, strategy, buckets)
+    return await FrozenRun(graph, settings, ranking, activity).run()

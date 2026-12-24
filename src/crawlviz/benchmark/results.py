@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from crawlviz.benchmark.runner import RunResult
+from crawlviz.benchmark.frozen_run import RunResult
 
 FORMAT = 1
 
