@@ -1,3 +1,4 @@
+import { formatScore } from "../../shared/lib";
 import { SCORE_MIN } from "./graphConstants";
 import { LABEL, edgeCurve, labelCapacity } from "./layout";
 import { labelText, radiusOf, textWidth } from "./pageText";
@@ -110,7 +111,7 @@ function placeScores(top, slots, k, { clearance, place }, keep) {
     if (nScores >= slots) break;
     const rel = p.d.__rel;
     if (rel == null || rel < SCORE_MIN) continue;
-    const txt = String(Math.round(rel * 100));
+    const txt = formatScore("nlp", rel);
     const tw = textWidth(txt, true);
     const dx = p.R + 9,
       dy = -p.R - 4;

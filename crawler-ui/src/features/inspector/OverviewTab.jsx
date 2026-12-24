@@ -1,21 +1,15 @@
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { hostnameOf, pathOf, shortId } from "../../utils/formatters";
-import { formatScore } from "../../shared/lib";
+import { MISSING, formatRelativeTime, formatScore } from "../../shared/lib";
 import { subhead, linkBtnStyle } from "./inspectorStyles";
 import Row from "./Row";
 import StateBadge from "./StateBadge";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
-
-function relativeAge(createdAt) {
-  if (!createdAt) return "—";
-  const seconds = Date.now() / 1000 - createdAt;
-  if (seconds < 60) return `${Math.round(seconds)}s ago`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)}m ago`;
-  return `${Math.round(seconds / 3600)}h ago`;
-}
+// The backend sends times in Unix seconds.
+const MS_PER_SECOND = 1000;
 
 /** What the page is, where it came from and what it led to. */
 export default function OverviewTab({ node, children, onSelectNode }) {
@@ -47,7 +41,10 @@ export default function OverviewTab({ node, children, onSelectNode }) {
             )
           }
         />
-        <Row label="Discovered" value={relativeAge(node.created_at)} />
+        <Row
+          label="Discovered"
+          value={node.created_at ? formatRelativeTime(node.created_at * MS_PER_SECOND) : MISSING}
+        />
         <Row
           label="Links found"
           value={
