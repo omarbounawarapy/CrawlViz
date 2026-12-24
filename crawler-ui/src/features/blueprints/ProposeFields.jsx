@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useApiMutation } from "../../shared/api";
 import { formatCount, plural } from "../../shared/lib/format";
-import { Button, Field, Group, Status, TextInput } from "../common";
+import { Button, Field, TextInput } from "../common";
+import { Group, Status } from "../../shared/ui";
 import { proposeExtraction } from "./api";
 import styles from "./ProposeFields.module.css";
 
@@ -125,7 +126,7 @@ export default function ProposeFields({ seedUrl, provider, model, onAdd }) {
       <div role="status">
         {proposal && !proposal.fields.length && <p>No proposed field worked on these pages. Try another page.</p>}
       </div>
-      {error && <Status>{error.message}</Status>}
+      {error && <Status ok={false}>{error.message}</Status>}
       {proposal && <Proposal proposal={proposal} onAdd={add} />}
     </Group>
   );

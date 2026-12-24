@@ -1,0 +1,19 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-ink);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-nav-weight);
+}
+
+.failed {
+  color: var(--color-plum-error);
+}
+
+.mark {
+  flex: none;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  fill: currentcolor;
+}

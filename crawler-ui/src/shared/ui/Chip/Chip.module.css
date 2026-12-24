@@ -1,0 +1,23 @@
+.chip {
+  min-block-size: 1.75rem;
+  padding-block: 0;
+  padding-inline: var(--space-sm);
+  border: var(--stroke-hairline) solid var(--color-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-nav-weight);
+
+  &[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-block-size: var(--size-target-touch);
+  }
+}

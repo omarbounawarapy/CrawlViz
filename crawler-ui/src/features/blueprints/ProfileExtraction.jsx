@@ -1,5 +1,6 @@
 import { getTheme } from "../../theme";
-import { Button, Chip, Field, Select } from "../common";
+import { Button, Field, Select } from "../common";
+import { Chip } from "../../shared/ui";
 import { PROFILES } from "./blueprintModel";
 
 const { text } = getTheme().colors;

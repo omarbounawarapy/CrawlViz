@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { RunSettingsInUse } from "./RunSettingsInUse";
-import { Button, Chip, Select, TextInput } from "../common";
+import { Button, Select, TextInput } from "../common";
+import { Chip } from "../../shared/ui";
 import {
   SettingsEditor,
   buildFields,

@@ -4,6 +4,7 @@
  */
 export const sharedUiMessages = {
   required: "required",
+  remove: "Remove",
   numberExpected: "Enter a number, like 0.5.",
   wholeNumberExpected: "Enter a whole number, like 12.",
 } as const;

@@ -1,4 +1,5 @@
-import { Button, Field, Grid, SectionTitle, Select, TextInput } from "../common";
+import { Button, Field, SectionTitle, Select, TextInput } from "../common";
+import { Grid } from "../../shared/ui";
 import { EXPANSION_STYLES, LOCAL_PROVIDER, STRATEGIES } from "./blueprintModel";
 import ConnectionTest from "./ConnectionTest";
 import FormNumberField from "./FormNumberField";

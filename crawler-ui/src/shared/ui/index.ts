@@ -6,10 +6,14 @@
  * asking which one is on.
  */
 export { Button, type ButtonProps, type ButtonVariant } from "./Button/Button";
+export { Chip, type ChipProps } from "./Chip/Chip";
 export { Field, TextInput, type FieldControlProps, type FieldProps, type TextInputProps } from "./Field/Field";
+export { Grid, Group, type GroupProps } from "./Layout/Layout";
 export { NumberField, type NumberFieldProps } from "./NumberField/NumberField";
 export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberText";
 export { Explain, type ExplainProps } from "./Term/Explain";
 export { GlossaryProvider, Term, type GlossaryProviderProps, type TermProps } from "./Term/Term";
 export type { GlossaryDefinitions } from "./Term/glossaryContext";
 export { StageFailure, type StageFailureProps } from "./StageFailure/StageFailure";
+export { Status, type StatusProps } from "./Status/Status";
+export { TabPanel, Tabs, type TabPanelProps, type TabsProps } from "./Tabs/Tabs";

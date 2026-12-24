@@ -1,4 +1,5 @@
-import { Field, Grid, SectionTitle, TextInput } from "../common";
+import { Field, SectionTitle, TextInput } from "../common";
+import { Grid } from "../../shared/ui";
 import FormNumberField from "./FormNumberField";
 import { bpId, fieldWith } from "./formField";
 
