@@ -1,5 +1,6 @@
 import asyncio
 
+from typing import Any
 from crawlviz.events import (
     ContentExtractedEvent,
     ExtractionInputSnapshotEvent,
@@ -12,7 +13,7 @@ from crawlviz.events import (
 from crawlviz.extract.item_extractor import ItemExtractor
 from crawlviz.extract.links_extractor import LinkExtractor
 
-from crawlviz.shared import bind_node, describe_error
+from crawlviz.shared import bind_node, describe_error, EventEmitter
 
 from crawlviz.events import BasePipeline
 
@@ -22,8 +23,8 @@ class ExtractStage(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
-        extraction_blueprint,
+        event_broker: EventEmitter,
+        extraction_blueprint: dict[str, Any],
         max_concurrency: int = 1,
         max_queue_size: int = 0,
         link_context_length: int | None = None,
@@ -32,7 +33,7 @@ class ExtractStage(BasePipeline):
         self.event_broker = event_broker
         self.link_context_length = link_context_length
 
-        self.queue: asyncio.PriorityQueue = asyncio.PriorityQueue(maxsize=max_queue_size)
+        self.queue = asyncio.PriorityQueue(maxsize=max_queue_size)
 
         self.handlers = {
             PageFetchedEvent: self._on_page_fetched,
@@ -63,7 +64,7 @@ class ExtractStage(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED (node, content) PAIR
     # =========================================================
-    async def _process(self, item, worker_id: int) -> None:
+    async def _process(self, item: Any, worker_id: int) -> None:
         node, content = item
         bind_node(str(node.get_id()))
 

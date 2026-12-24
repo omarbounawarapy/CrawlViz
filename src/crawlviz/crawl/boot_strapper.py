@@ -7,6 +7,7 @@ Node per seed URL, and emits the NodeAddedEvent that starts the crawl.
 """
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from crawlviz.config import TEMPLATES_DIR
@@ -15,7 +16,8 @@ from crawlviz.config.blueprint_schema import validate_blueprint
 from crawlviz.config.extraction_profiles import resolve_extraction_profile
 from crawlviz.config.template_names import resolve_template_path
 from crawlviz.events import NodeAddedEvent
-from crawlviz.shared import Domain, Node
+from crawlviz.shared import Domain, EventEmitter, Node
+from crawlviz.storage import Storage
 
 logger = logging.getLogger(__name__)
 
@@ -29,10 +31,10 @@ class BootStrapper:
 
     def __init__(
         self,
-        event_broker,
-        storage,
+        event_broker: EventEmitter,
+        storage: Storage,
         template_file: str,
-        templates_dir=TEMPLATES_DIR,
+        templates_dir: Path = TEMPLATES_DIR,
         blueprint: dict[str, Any] | None = None,  # Any: a blueprint is JSON
     ):
         self.event_broker = event_broker
@@ -40,7 +42,7 @@ class BootStrapper:
         self.template_file = resolve_template_path(templates_dir, template_file)
         self.template = blueprint
 
-    async def bootstrap(self) -> dict:
+    async def bootstrap(self) -> dict[str, Any]:
         template = self.load_template()
 
         self.inject_domains(template.get("domains", {}))
@@ -49,7 +51,7 @@ class BootStrapper:
         logger.info("Bootstrapped crawl from %s", self.template_file.name)
         return template
 
-    def load_template(self) -> dict:
+    def load_template(self) -> dict[str, Any]:
         if self.template is None:
             if not self.template_file.exists():
                 raise FileNotFoundError(f"Blueprint template not found: {self.template_file}")
@@ -66,7 +68,7 @@ class BootStrapper:
         self.template["extraction"] = resolve_extraction_profile(self.template["extraction"])
         return self.template
 
-    def inject_domains(self, domains: dict) -> None:
+    def inject_domains(self, domains: dict[str, Any]) -> None:
         for name, params in domains.items():
             domain = Domain(
                 name=name,
@@ -76,7 +78,7 @@ class BootStrapper:
             )
             self.storage.add_domain(domain)
 
-    async def inject_seeds(self, seeds: list) -> None:
+    async def inject_seeds(self, seeds: list[dict[str, Any]]) -> None:
         for seed in seeds:
             node_id = self.storage.next_id()
             domain = self.storage.get_domain(seed["domain"])

@@ -46,6 +46,9 @@ class _Feed:
     async def broadcast(self, message: dict[str, Any]) -> None:
         self.sent.append(message)
 
+    async def stop(self) -> None:
+        pass
+
 
 @pytest.fixture
 def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RuntimePaths:

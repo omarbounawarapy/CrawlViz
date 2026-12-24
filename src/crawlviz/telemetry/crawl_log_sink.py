@@ -1,5 +1,8 @@
 import asyncio
 import os
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 from urllib.parse import unquote
 
 from crawlviz.events import (
@@ -29,10 +32,10 @@ class CrawlLogSink(BasePipeline):
 
     def __init__(
         self,
-        crawl_id,
+        crawl_id: str,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
-        log_root="logs",
+        log_root: str | Path = "logs",
     ):
         super().__init__(max_concurrency=max_concurrency)
 
@@ -43,10 +46,10 @@ class CrawlLogSink(BasePipeline):
 
         self.log_writer = LogWriter(path)
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         # Maps each event type to the formatter method that renders its log line.
-        self.state_map = {
+        self.state_map: dict[type, Callable[[Any], dict[str, Any]]] = {
             NodeAddedEvent: self._created,
             PageFetchedEvent: self._fetched,
             ContentFilteredEvent: self._filtered,
@@ -73,12 +76,12 @@ class CrawlLogSink(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED EVENT
     # =========================================================
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         try:
             handler = self.state_map.get(type(event))
 
             if handler:
-                await self.log_writer.write_record(handler(event, worker_id))
+                await self.log_writer.write_record(handler(event))
 
         except Exception as e:
             await self.log_writer.write_record(
@@ -93,7 +96,7 @@ class CrawlLogSink(BasePipeline):
     # STATE FORMATTERS (CORE)
     # =========================================================
 
-    def _created(self, e, w):
+    def _created(self, e: Any) -> dict[str, Any]:
         node = e.node
         return {
             "event": "node_created",
@@ -102,10 +105,10 @@ class CrawlLogSink(BasePipeline):
             "depth": node.get_depth(),
         }
 
-    def _fetched(self, e, w):
+    def _fetched(self, e: Any) -> dict[str, Any]:
         return {"event": "node_fetched", "node_id": e.node.get_id()}
 
-    def _filtered(self, e, w):
+    def _filtered(self, e: Any) -> dict[str, Any]:
         return {
             "event": "node_filtered",
             "node_id": e.node.get_id(),
@@ -113,20 +116,20 @@ class CrawlLogSink(BasePipeline):
             "items": len(e.items),
         }
 
-    def _transformed(self, e, w):
+    def _transformed(self, e: Any) -> dict[str, Any]:
         return {
             "event": "node_transformed",
             "node_id": e.node.get_id(),
             "items": len(e.transformed_items),
         }
 
-    def _scored(self, e, w):
+    def _scored(self, e: Any) -> dict[str, Any]:
         return {"event": "node_scored", "node_id": e.node.get_id(), "links": len(e.scored_links)}
 
-    def _expanded(self, e, w):
+    def _expanded(self, e: Any) -> dict[str, Any]:
         return {"event": "node_expanded", "node_id": e.parent.get_id(), "children": len(e.links)}
 
-    def _exported(self, e, w):
+    def _exported(self, e: Any) -> dict[str, Any]:
         return {
             "event": "export_completed",
             "table": e.table,
@@ -134,14 +137,14 @@ class CrawlLogSink(BasePipeline):
             "duration_ms": round(e.duration_ms, 2),
         }
 
-    def _rescheduled_score(self, e, w):
+    def _rescheduled_score(self, e: Any) -> dict[str, Any]:
         return {
             "event": "score_rescheduled",
             "node_id": e.node.get_id(),
             "new_priority": e.node.get_priority(),
         }
 
-    def _stopped(self, e, w):
+    def _stopped(self, e: Any) -> dict[str, Any]:
         return {
             "event": "crawl_stopped",
             "reason": e.reason,

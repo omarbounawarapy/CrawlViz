@@ -21,6 +21,9 @@ class _Gateway:
     async def broadcast(self, message: dict[str, Any]) -> None:  # a wire message (JSON)
         pass
 
+    async def stop(self) -> None:
+        pass
+
 
 def _bridge() -> TelemetryBridge:
     return TelemetryBridge(CrawlStateSnapshot(), _Gateway())

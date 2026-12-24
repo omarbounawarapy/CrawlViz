@@ -19,7 +19,7 @@ def test_wikimd_transforms_are_applied():
 
     pipeline = TransformStage(event_broker=None, extraction_blueprint=extraction)
     item = {name: "  MiXeD Case  " for name in lowered}
-    [(out, h)] = pipeline._transform_items([(item, "h")], node=None)
+    [(out, h)] = pipeline._transform_items([(item, "h")])
 
     for name in lowered:
         assert out[name] == out[name].lower()

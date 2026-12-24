@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 import crawlviz.api.run as run_routes
 import crawlviz.api.templates as template_routes
 from crawlviz.api import crawl_launcher
-from crawlviz.crawl import BootStrapper
+from crawlviz.crawl import BootStrapper, EventBroker
+from crawlviz.storage import Storage
 
 NEWER_VERSION = 99
 
@@ -101,7 +102,7 @@ def test_a_newer_blueprint_is_refused_by_run_and_names_the_file(
 def test_the_crawl_bootstrapper_reads_a_versioned_blueprint(tmp_path: Path) -> None:
     path = tmp_path / "versioned.json"
     path.write_text(json.dumps({**GOOD, "schema_version": 1}), encoding="utf-8")
-    bootstrapper = BootStrapper(None, None, "versioned.json", templates_dir=tmp_path)
+    bootstrapper = BootStrapper(EventBroker(), Storage(), "versioned.json", templates_dir=tmp_path)
     template = bootstrapper.load_template()
     assert "schema_version" not in template
     assert template["scoring"] == GOOD["scoring"]

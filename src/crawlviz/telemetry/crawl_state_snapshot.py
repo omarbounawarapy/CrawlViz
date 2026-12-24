@@ -39,7 +39,7 @@ from __future__ import annotations
 import time
 from collections import deque
 from dataclasses import asdict, dataclass, field
-from typing import Deque, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional
 
 from crawlviz.telemetry.settings import SNAPSHOT_MAX_CANDIDATES, SNAPSHOT_MAX_ERRORS
 
@@ -60,7 +60,7 @@ class NodeRecord:
     state: str  # CREATED | FETCHED | FILTERED | SCORED | EXPANDED
     created_at: float = field(default_factory=time.time)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -76,7 +76,7 @@ class CrawlMetrics:
     start_time: float = field(default_factory=time.time)
     elapsed_seconds: float = 0.0
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -89,7 +89,7 @@ class CrawlMetrics:
 # always receives a stable, fully-populated set of stages even before any
 # events have arrived for a given one -- one fewer "is this key present yet"
 # check on the client.
-PIPELINE_STAGES: tuple = (
+PIPELINE_STAGES: tuple[str, ...] = (
     "request",
     "extraction",
     "filtering",
@@ -113,7 +113,7 @@ class StageStats:
     _total_duration_ms: float = field(default=0.0, repr=False)
     _duration_samples: int = field(default=0, repr=False)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         avg = self._total_duration_ms / self._duration_samples if self._duration_samples else None
         return {
             "started": self.started,
@@ -138,7 +138,7 @@ class CandidateRecord:
     nlp_breakdown: Dict[str, float] = field(default_factory=dict)
     ts: float = field(default_factory=time.time)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -155,7 +155,7 @@ class NodeDetailRecord:
     priority: Optional[float] = None
     priority_strategy: Optional[str] = None
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -167,7 +167,7 @@ class ErrorRecord:
     error_message: str
     ts: float = field(default_factory=time.time)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -346,10 +346,10 @@ class CrawlStateSnapshot:
     # Reads
     # ------------------------------------------------------------------
 
-    def node_list(self) -> List[dict]:
+    def node_list(self) -> List[dict[str, Any]]:
         return [n.to_dict() for n in self._nodes.values()]
 
-    def to_full_snapshot(self) -> dict:
+    def to_full_snapshot(self) -> dict[str, Any]:
         """Called by UIWebSocketGateway when a new client connects."""
         self.metrics.elapsed_seconds = time.time() - self.metrics.start_time
         return {

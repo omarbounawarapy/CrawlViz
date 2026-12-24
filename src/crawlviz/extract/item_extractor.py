@@ -15,10 +15,10 @@ class ItemExtractor:
             or ContainerStrategy below.
     """
 
-    def __init__(self, extraction_blueprint: dict):
+    def __init__(self, extraction_blueprint: dict[str, Any]):
         self.extraction_blueprint = extraction_blueprint
 
-    def extract_items(self, html: str, node: Any) -> list[dict]:
+    def extract_items(self, html: str, node: Any) -> list[dict[str, Any]]:
         extraction_blueprint = self.extraction_blueprint
         mode = extraction_blueprint.get("mode", "document")
 
@@ -36,7 +36,7 @@ class DocumentStrategy:
     """Extracts exactly one item from the whole page."""
 
     @staticmethod
-    def run(html: str, extraction_blueprint: dict) -> list[dict]:
+    def run(html: str, extraction_blueprint: dict[str, Any]) -> list[dict[str, Any]]:
         fields = extraction_blueprint.get("fields", {})
         # Parsed once here: a selector run on the HTML string would parse it again.
         reads_page = any(field_spec.get("selector") for field_spec in fields.values())
@@ -56,7 +56,7 @@ class ContainerStrategy:
     """Extracts one item per repeated container element on the page."""
 
     @staticmethod
-    def run(html: str, extraction_blueprint: dict) -> list[dict]:
+    def run(html: str, extraction_blueprint: dict[str, Any]) -> list[dict[str, Any]]:
         container_selector = extraction_blueprint.get("container")
         fields = extraction_blueprint.get("fields", {})
 
@@ -82,7 +82,7 @@ class FieldExtractor:
     """Extracts and normalizes a single field's value from one context node."""
 
     @staticmethod
-    def extract(context: Any, field_spec: dict) -> Any:
+    def extract(context: Any, field_spec: dict[str, Any]) -> Any:
         selector = field_spec.get("selector")
         field_type = field_spec.get("type", "list")
 
@@ -100,7 +100,8 @@ class FieldExtractor:
         if hasattr(value, "text_content"):
             is_code = value.tag in CODE_TAGS  # chosen by the selector itself, such as JSON-LD
             if is_code or next(value.iter(*CODE_TAGS), None) is None:
-                return value.text_content()
+                text: str = value.text_content()
+                return text
             return "".join(value.xpath(READABLE_TEXT))
 
         # attribute or string

@@ -1,13 +1,13 @@
 """A failed export flush keeps its rows so the next flush can write them."""
 
 import sqlite3
-import types
 from pathlib import Path
 
 import pytest
 
 from crawlviz.contracts import ExportFacts
 from crawlviz.crawl import EventBroker
+from crawlviz.shared import Domain, Node
 from crawlviz.storage import ExportSink
 from crawlviz.telemetry import StatusBoard
 
@@ -21,7 +21,7 @@ def _pipeline(db_path: str, board: StatusBoard | None = None) -> ExportSink:
 
 
 def _buffer_row(pipe: ExportSink, table: str, item_hash: str) -> None:
-    node = types.SimpleNamespace(get_full_url=lambda: "https://example.com/a")
+    node = Node(1, url="/a", domain=Domain("site", "https://example.com", "a"))
     pipe._buffer.append((table, node, {"title": "kept"}, BLUEPRINT["extraction"], item_hash))
 
 

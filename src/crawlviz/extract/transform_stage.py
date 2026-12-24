@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import re
+from collections.abc import Callable
+from typing import Any
 
 from crawlviz.events import (
     BasePipeline,
@@ -9,13 +11,16 @@ from crawlviz.events import (
     TransformationFailedEvent,
     TransformationStartedEvent,
 )
-from crawlviz.shared import describe_error
+from crawlviz.shared import EventEmitter, describe_error
 
 logger = logging.getLogger(__name__)
 
 # A blueprint pattern runs against page text we do not control. Beyond this many
 # characters the transform is skipped, so a backtracking pattern cannot stall a worker.
 MAX_REGEX_INPUT_CHARS = 100_000
+
+# An extracted item, and the hash that tells it from the items seen before.
+ItemWithHash = tuple[dict[str, Any], str]
 
 
 class TransformStage(BasePipeline):
@@ -28,18 +33,18 @@ class TransformStage(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
-        extraction_blueprint,
+        event_broker: EventEmitter,
+        extraction_blueprint: dict[str, Any],
         max_queue_size: int = 0,
         max_concurrency: int = 3,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
         self.extraction_blueprint = extraction_blueprint
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         # Transform registry
-        self.transforms = {
+        self.transforms: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
             "regex": self._regex,
             "regex_extract": self._regex_extract,
             "lowercase": self._lowercase,
@@ -56,7 +61,7 @@ class TransformStage(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED EVENT
     # =========================================================
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: ContentFilteredEvent, worker_id: int) -> None:
         node = event.node
 
         try:
@@ -69,7 +74,7 @@ class TransformStage(BasePipeline):
                 )
             )
 
-            transformed_items = self._transform_items(event.items, node)
+            transformed_items = self._transform_items(event.items)
 
             await self.event_broker.emit(
                 TransformationCompletedEvent(
@@ -95,7 +100,7 @@ class TransformStage(BasePipeline):
     # =========================================================
     # CORE TRANSFORM ENGINE
     # =========================================================
-    def _transform_items(self, items, node) -> list:
+    def _transform_items(self, items: list[ItemWithHash]) -> list[ItemWithHash]:
         field_specs = (self.extraction_blueprint or {}).get("fields", {})
 
         transformed = []
@@ -140,7 +145,7 @@ class TransformStage(BasePipeline):
         )
         return False
 
-    def _regex(self, value, config):
+    def _regex(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "regex", "pattern": ...}``: first match (or its first
         capture group, if the pattern has one), else None.
         """
@@ -162,19 +167,19 @@ class TransformStage(BasePipeline):
 
         return match.group(1) if match.groups() else match.group(0)
 
-    def _lowercase(self, value, config):
+    def _lowercase(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "lowercase"}``: lowercase a string value; other types pass through."""
         if isinstance(value, str):
             return value.lower()
         return value
 
-    def _strip(self, value, config):
+    def _strip(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "strip"}``: strip whitespace from a string value; other types pass through."""
         if isinstance(value, str):
             return value.strip()
         return value
 
-    def _regex_extract(self, value, config):
+    def _regex_extract(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "regex_extract", "pattern": ...}``: every match of `pattern`."""
         pattern = config.get("pattern")
 
@@ -187,7 +192,7 @@ class TransformStage(BasePipeline):
 
         return re.findall(pattern, text)
 
-    def _deduplicate(self, value, config):
+    def _deduplicate(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "deduplicate"}``: drop case/whitespace-insensitive duplicates from a list."""
         if not isinstance(value, list):
             return value
@@ -203,7 +208,7 @@ class TransformStage(BasePipeline):
 
         return result
 
-    def _truncate(self, value, config):
+    def _truncate(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "truncate", "max_len": ...}``: cap the stringified
         value's length (default 300).
         """
@@ -214,7 +219,7 @@ class TransformStage(BasePipeline):
 
         return str(value)[:max_len]
 
-    def _join(self, value, config):
+    def _join(self, value: Any, config: dict[str, Any]) -> Any:
         """``{"type": "join", "sep": ...}``: join a list into one string
         (default separator: space).
         """

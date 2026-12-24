@@ -1,6 +1,8 @@
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Iterable
 from typing import Any
+
+from crawlviz.events import EventConsumer
 
 
 class EventRegistry:
@@ -10,19 +12,19 @@ class EventRegistry:
     EventBroker.subscribe() rather than touching this directly.
     """
 
-    def __init__(self):
-        self.registry: dict[type[Any], list[Callable]] = defaultdict(list)
+    def __init__(self) -> None:
+        self.registry: dict[type[Any], list[EventConsumer]] = defaultdict(list)
 
-    def subscribe(self, pipeline, event_types: list[type[Any]]) -> None:
+    def subscribe(self, pipeline: EventConsumer, event_types: Iterable[type[Any]]) -> None:
         """Register `pipeline` as a consumer of each event type in `event_types`."""
         for event_type in event_types:
             self.registry[event_type].append(pipeline)
 
-    def event_consumers(self, event: Any) -> list[Callable]:
+    def event_consumers(self, event: Any) -> list[EventConsumer]:
         """Return every pipeline subscribed to `event`'s type."""
         return self.registry[type(event)]
 
-    def all_consumers(self) -> list[Any]:
+    def all_consumers(self) -> list[EventConsumer]:
         """Return every unique pipeline subscribed to *any* event type,
         in first-subscribed order. Used by EventBroker to broadcast
         shutdown to every pipeline once the crawl ends, regardless of
@@ -30,7 +32,7 @@ class EventRegistry:
         StopCrawlEvent -- see EventBroker._shutdown().
         """
         seen: set[int] = set()
-        consumers: list[Any] = []
+        consumers: list[EventConsumer] = []
         for subscribers in self.registry.values():
             for consumer in subscribers:
                 if id(consumer) not in seen:
