@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from crawlviz.benchmark import wiki_rank_study
 from crawlviz.benchmark.wiki_questions import LinkOption, RankingQuestion
 from crawlviz.benchmark.wiki_rank_study import UNANSWERED, run_study, summary
 from crawlviz.llm import LlmContext
+from crawlviz.nlp import NLPService
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 
 ANCHORS = {"But": 0, "Pont": 1, "Mur": 3, "Oubli": 2}
@@ -45,11 +47,10 @@ class Model:
 
 @pytest.fixture(autouse=True)
 def _no_model_download(monkeypatch: pytest.MonkeyPatch) -> None:
-    real = wiki_rank_study.NLPService
     monkeypatch.setattr(
         wiki_rank_study,
         "NLPService",
-        lambda *args, **kwargs: real(*args, engine=HashingEmbeddingEngine(), **kwargs),
+        partial(NLPService, engine=HashingEmbeddingEngine()),
     )
 
 
