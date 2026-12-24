@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { hostnameOf, pathOf } from "../../utils/formatters";
-import { formatDecimal } from "../../shared/lib";
+import { formatScore } from "../../shared/lib";
 import { Tabs, TabPanel } from "../common";
 import OverviewTab from "./OverviewTab";
 import ScoringTab from "./ScoringTab";
 import ActivityTab from "./ActivityTab";
+import { WhyTab } from "./WhyTab";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
@@ -16,18 +17,18 @@ const S = createComponentStyles(theme);
 function whySentence(node, detail) {
   if (!node.parent_id) return "Seed page: the crawl starts here, without scoring.";
   if (!detail) return "No scoring was recorded for this page.";
-  const nlp = typeof detail.nlp_score === "number" ? `NLP similarity ${formatDecimal(detail.nlp_score, 2)}` : null;
+  const nlp = typeof detail.nlp_score === "number" ? `NLP score ${formatScore("nlp", detail.nlp_score)} of 100` : null;
   if (detail.llm_score == null) {
     return `Followed on NLP alone${nlp ? ` (${nlp})` : ""}; the LLM was not asked.`;
   }
-  return `The LLM rated this link ${detail.llm_score}/100${nlp ? `, after ${nlp}` : ""}.`;
+  return `The LLM rated this link ${formatScore("llm", detail.llm_score)} of 100${nlp ? `, after ${nlp}` : ""}.`;
 }
 
 /**
  * Docked Node Inspector. Persists across sections (not just Graph) so
  * selecting a node in one view keeps it visible while browsing another.
  */
-export default function NodeInspector({ node, detail, allNodes, errors, eventLog, onSelectNode, onClose }) {
+export default function NodeInspector({ node, detail, allNodes, errors, eventLog, source, onSelectNode, onClose }) {
   const [tab, setTab] = useState("overview");
 
   const children = useMemo(() => {
@@ -124,6 +125,7 @@ export default function NodeInspector({ node, detail, allNodes, errors, eventLog
           onChange={setTab}
           options={[
             ["overview", "Overview"],
+            ["why", "Why"],
             ["scoring", "Scoring"],
             ["activity", `Activity${nodeErrors.length > 0 ? ` (${nodeErrors.length})` : ""}`],
           ]}
@@ -133,6 +135,7 @@ export default function NodeInspector({ node, detail, allNodes, errors, eventLog
       <div style={S.panelScroll}>
         <TabPanel tabsId="inspector" value={tab}>
           {tab === "overview" && <OverviewTab node={node} children={children} onSelectNode={onSelectNode} />}
+          {tab === "why" && <WhyTab page={node} source={source} />}
           {tab === "scoring" && <ScoringTab detail={detail} />}
           {tab === "activity" && <ActivityTab history={history} errors={nodeErrors} />}
         </TabPanel>

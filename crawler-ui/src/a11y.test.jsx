@@ -404,6 +404,7 @@ describe("panels", () => {
         allNodes={nodes}
         errors={[]}
         eventLog={[]}
+        source={{ kind: "sample" }}
         onSelectNode={() => {}}
         onClose={() => {}}
       />,

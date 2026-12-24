@@ -62,6 +62,7 @@ make dev-frontend  # cd crawler-ui && npm run dev
 |---|---|
 | Templates | `GET /templates`, `GET /templates/{name}`, `POST /templates?name=`, `PUT /templates/{name}`, `DELETE /templates/{name}` |
 | Crawl control | `POST /run`, `POST /stop`, `GET /status` |
+| Recorded runs | `GET /api/v2/runs`, `GET /api/v2/runs/{run_id}`, `GET /api/v2/runs/{run_id}/events`, `GET /api/v2/runs/{run_id}/nodes/{node_id}/explanation`, `DELETE /api/v2/runs/{run_id}`, `POST /api/v2/runs/{run_id}/restore` |
 | Extracted records (read-only) | `GET /api/v2/datasets`, `GET /api/v2/datasets/{dataset_id}/records`, `GET /api/v2/datasets/{dataset_id}/export?format=csv\|jsonl&run_id=` |
 | Config | schema, values, save, presets, live apply, keys over `RuntimeConfig`, see note below |
 
@@ -74,6 +75,8 @@ make dev-frontend  # cd crawler-ui && npm run dev
 - Trace events and scoring failure events record an error's class and HTTP status, not its text. Network trace URLs drop user info, query and fragment. The scoring failure log line keeps the error text with secrets masked. The masking rules are in `config/redaction.py`.
 - The benchmark job log masks secrets (Authorization and Cookie headers, Bearer and Basic tokens, key-like names and query values) before it is shown or saved, and cuts a line over 4096 characters with a ` ...[cut]` mark. A job ends even if its output cannot be read.
 - A request validation error (422) from any route returns `{"detail": {"errors": [{"path", "message"}]}}` and never echoes the submitted value. `GET /config` returns 422 with a `message` when the stored settings are invalid, instead of 500.
+
+**Recorded LLM calls.** A run folder holds `llm_calls.jsonl`: one line for each LLM call, with the prompt, the reply, the model, tokens, time, attempts and outcome. The "Why" tab reads it to show how a page was scored. Prompts hold text of the crawled pages, so only the owner may read the file, keys are masked, and a prompt or reply is cut at 200,000 characters. An offline run records its scripted answers under the provider `offline`.
 
 **Exported records.** A dataset holds the records of one site and blueprint. Its export has the extracted fields first, then these columns:
 
