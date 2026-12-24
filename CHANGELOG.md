@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- With a gap set between uses of an API key, a call now waits for a key when all were used lately. Before, one key was used over and over.
 - A crawl is refused at once, with what to do, when the provider that describes its topic has no key. Before, it failed after the model had loaded.
 - A crawl can be limited by LLM tokens and by estimated cost, beside the limit on calls. Prices come from `llm_prices.json`; with them the app shows what a crawl has cost so far.
 - The event list names the page each event is about, shows priorities from 0 to 100 like the graph, and gives times in your time zone instead of UTC.
