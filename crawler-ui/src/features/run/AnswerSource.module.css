@@ -24,6 +24,7 @@
 .choice {
   display: grid;
   grid-template-columns: 1.5rem 1fr;
+  column-gap: var(--space-xs);
   align-items: center;
   min-block-size: 1.5rem;
 }

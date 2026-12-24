@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A recorded run can start again on its recorded LLM answers, so a changed setting can be tried without new calls ("Edit and run" on the Runs page).
 - `robots.txt` is read with the `protego` library: wildcards (`*`), end anchors (`$`), the longest matching rule and groups repeated for one agent now count, so pages a site forbids that way are no longer fetched. Run `make install` after updating.
 - Links are followed to the address a browser would open: relative links start from the page they are on (or its `<base>`, or where a redirect ended) instead of the site's root.
 - Pages that open with an XML encoding declaration are read. Before, their extraction failed and scoring saw them as empty.

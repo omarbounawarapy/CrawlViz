@@ -64,7 +64,7 @@ crawl starts and "random seed" for the number.
 | bucket | | Where the cascade put a link: **dropped** (too low to follow), **sampled** (low, but kept to explore), **sent to the LLM** (uncertain) or **trusted** (high enough to follow on the NLP score alone). | tier, band (except "middle band") |
 | cut-off | `low_threshold`, `high_threshold` | A score that separates two buckets. The low cut-off drops links below it; the high cut-off trusts links above it. | threshold (in the UI) |
 | priority strategy | `default_priority_strategy` | The rule that turns signals and scores into a priority. | algorithm, mode |
-| run mode | `mode` | How the crawl gets its LLM answers: **offline** (scripted answers, no network, for demos and tests), **cached** (answers recorded by an earlier run, no new calls) or **live** (a real provider and model, which costs requests). | demo (for offline), environment |
+| run mode | `mode` | How the crawl gets its LLM answers: **offline** (scripted answers, no network, for demos and tests), **cached** (answers recorded by an earlier run; the model is asked only for missing ones, and only if you chose that) or **live** (a real provider and model, which costs requests). | demo (for offline), environment |
 | sample | | The UI-only demo crawl that never contacts the backend. It is not the offline run mode and its results are not real. | demo mode, offline |
 
 ### Score scale
