@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from "react";
-import type { CrawlDispatch } from "../model/crawlEvents";
+import type { EventDispatch } from "../model/crawlEvents";
 import { normalizeEvent } from "../model/normalizeEvent";
 
 const FIRST_RETRY_MS = 1000;
@@ -18,7 +18,7 @@ const FEED_EXPECTED_MS = 180_000;
  * and after an idle hour the next try is 15 seconds away, longer than a short crawl lives. It tries
  * at once and then every second until the feed opens.
  */
-export function useCrawlStream(dispatch: CrawlDispatch, findUrl: (() => Promise<string>) | null): () => void {
+export function useCrawlStream(dispatch: EventDispatch, findUrl: (() => Promise<string>) | null): () => void {
   const wsRef = useRef<WebSocket | null>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const retryDelay = useRef(FIRST_RETRY_MS);

@@ -11,7 +11,7 @@ import {
 import { stopCrawl } from "../features/run";
 import { fetchCrawlMode, modeLabel } from "../features/run-mode";
 import { useRecordedRun } from "../features/runs";
-import { useDemoMode } from "../hooks/useDemoMode";
+import { useSampleCrawl } from "./sample/useSampleCrawl";
 import { useApiResource } from "../shared/api";
 
 // A build made for another address opens that one; otherwise the backend says where the feed is.
@@ -55,7 +55,7 @@ export function useShownCrawl() {
   const expectFeed = useCrawlStream(liveDispatch, live ? findStreamUrl : null);
   useCrawlEndCheck(state, liveDispatch, { enabled: live });
   useStatusBoard(state.connectionStatus, liveDispatch, { enabled: live });
-  useDemoMode(liveDispatch, demoMode);
+  useSampleCrawl(liveDispatch, demoMode);
 
   // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
   // API banner (the client announces an unreachable backend); the crawl then simply keeps running.

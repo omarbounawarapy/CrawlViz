@@ -1,6 +1,7 @@
 /** The recorded runs in the API: `/api/v2/runs`. */
 import { request, requestText } from "../../shared/api";
 import type { CrawlEvent } from "../crawl-session";
+import type { RunMode } from "../run-mode";
 
 /** Why a run cannot be opened. */
 export type RunProblem = "no_recording" | "newer_format" | "unreadable";
@@ -12,7 +13,7 @@ export interface RunSummary {
   topic: string | null;
   /** Unix seconds. */
   started_at: number;
-  mode: string | null;
+  mode: RunMode | null;
   model: string | null;
   /** The run this one repeats. */
   rerun_of: string | null;

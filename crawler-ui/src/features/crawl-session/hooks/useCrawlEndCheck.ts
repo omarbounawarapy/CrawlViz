@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { fetchCrawlStatus } from "../api";
-import type { CrawlDispatch } from "../model/crawlEvents";
+import type { EventDispatch } from "../model/crawlEvents";
 import type { CrawlState } from "../model/crawlState";
 
 const CHECK_INTERVAL_MS = 3000;
@@ -14,7 +14,7 @@ const CHECK_INTERVAL_MS = 3000;
  */
 export function useCrawlEndCheck(
   state: Pick<CrawlState, "status" | "connectionStatus" | "_replayIndex">,
-  dispatch: CrawlDispatch,
+  dispatch: EventDispatch,
   { enabled = true }: { enabled?: boolean } = {},
 ): void {
   const waiting =

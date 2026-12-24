@@ -26,4 +26,7 @@ export type CrawlAction =
   | { type: "__REPLAY_SEEK"; index: number }
   | { type: "__REPLAY_EXIT" };
 
+/** Takes the events of a crawl; the replay controls need a CrawlDispatch. */
+export type EventDispatch = (event: CrawlEvent) => void;
+
 export type CrawlDispatch = (action: CrawlAction) => void;
