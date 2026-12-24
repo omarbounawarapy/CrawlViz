@@ -4,7 +4,12 @@ import asyncio
 
 import pytest
 
-from crawlviz.benchmark.frontier_choices import FrontierLog, RankedLink, frontier_choices
+from crawlviz.benchmark.frontier_choices import (
+    FrontierLog,
+    RankedLink,
+    frontier_choices,
+    lost_best_links,
+)
 from crawlviz.benchmark.graph import FrozenGraph
 from crawlviz.benchmark.runner import run_policy
 
@@ -52,3 +57,17 @@ def test_the_log_of_a_real_run_explains_every_fetch() -> None:
     choices = frontier_choices(result.visited, log.links, steps.__getitem__)
     assert len(result.visited) == 5
     assert choices[0].best_waiting == 1
+
+
+def test_a_page_whose_best_links_were_all_dropped_is_counted() -> None:
+    steps = {"s": 3, "a": 2, "b": 1, "c": 4, "d": 0, "e": 5}
+    offered = {"s": ["a", "b", "c"], "a": ["d", "e"], "c": ["e"], "e": ["d"]}
+    links = [RankedLink("s", "a", 0.9), RankedLink("s", "c", 0.5), RankedLink("a", "e", 0.4)]
+
+    def lost(visited: list[str], *more: RankedLink) -> list[bool]:
+        return lost_best_links(visited, [*links, *more], offered.__getitem__, steps.__getitem__)
+
+    # s dropped b and a dropped d; c offers one link, so it had nothing to choose.
+    assert lost(["s", "a", "c", "e"]) == [True, True]
+    assert lost(["s", "a", "c", "e"], RankedLink("e", "d", 0.1)) == [True, False]
+    assert lost(["s", "a"]) == [True]  # the run may have ended before a's links were ranked

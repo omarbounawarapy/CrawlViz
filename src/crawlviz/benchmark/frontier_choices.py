@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import numpy as np
 
 from crawlviz.benchmark.ranking import RankingQuality, ranking_quality
+from crawlviz.benchmark.wiki_graph import UNREACHABLE
 from crawlviz.events import PriorityCalculatedEvent
 
 
@@ -85,3 +86,29 @@ def frontier_choices(
             choices.append(FrontierChoice(fetch, steps[page], int(reachable.min()), quality))
         del waiting[page]
     return choices
+
+
+def lost_best_links(
+    visited: Sequence[str],
+    links: Sequence[RankedLink],
+    offered: Callable[[str], Sequence[str]],
+    steps_left: Callable[[str], int],
+) -> list[bool]:
+    """Per visited page, whether every one of its closest links was thrown away for good.
+
+    Some methods drop links that look bad, and a dropped link never waits in the frontier, so
+    ``frontier_choices`` cannot see that mistake. ``offered`` gives all links of a page. A page
+    dropped here and queued from elsewhere is not lost. The last page is left out, because a run
+    may end before its links are ranked, and so are pages whose links are all equally good.
+    """
+    known = {link.page for link in links} | set(visited)
+    lost = []
+    for page in visited[:-1]:
+        steps = {name: steps_left(name) for name in offered(page)}
+        reachable = [left for left in steps.values() if left != UNREACHABLE]
+        if not reachable or len(set(steps.values())) == 1:
+            continue
+        fewest = min(reachable)
+        best = [name for name, left in steps.items() if left == fewest]
+        lost.append(not known.intersection(best))
+    return lost

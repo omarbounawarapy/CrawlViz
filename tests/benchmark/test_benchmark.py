@@ -3,6 +3,7 @@
 import pytest
 
 from crawlviz.benchmark import POLICIES, run_policy, synthetic_graph
+from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.offline import ScriptedLlm, candidate_urls
 
 
@@ -228,6 +229,45 @@ async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
     saved = json.loads((tmp_path / "seq.json").read_text())
     assert set(saved) == {f"g.json:{p}:rep{r}" for p in ("bfs", "oracle") for r in (0, 1)}
     assert saved["g.json:oracle:rep1"] == first.sequence
+
+
+@pytest.mark.slow
+async def test_a_page_still_being_answered_does_not_count_as_a_stall():
+    """A page with a thousand links takes many LLM calls, one after the other."""
+    import asyncio
+
+    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.policies import AnchorLexical
+
+    answers = {"given": 0}
+
+    class ManyCalls(AnchorLexical):
+        async def score_links(self, links, parent):
+            if not answers["given"]:  # together longer than the 0.5s idle limit
+                for _ in range(4):
+                    await asyncio.sleep(0.25)
+                    answers["given"] += 1
+            return await super().score_links(links, parent)
+
+    graph = synthetic_graph(n_pages=100, seed=1)
+    run = await runner._run(
+        graph,
+        "x",
+        15,
+        0,
+        (runner._NoLlm(), ManyCalls(graph, 0)),
+        dict(
+            low_threshold=-1.0,
+            high_threshold=2.0,
+            high_score_llm_fraction=0.0,
+            low_score_sample_fraction=0.0,
+            high_score_random_fraction=0.0,
+        ),
+        runner._passthrough,
+        [],
+        answers=lambda: answers["given"],
+    )
+    assert run.health.valid and len(run.visited) == 15
 
 
 @pytest.mark.slow
@@ -642,20 +682,51 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
         )
 
 
-@pytest.mark.parametrize("asked", [None, "a-multilingual-model"])
-async def test_a_cascade_run_embeds_with_the_model_it_is_given(tmp_path, monkeypatch, asked):
+@pytest.mark.parametrize("asked", [None, HashingEmbeddingEngine()])
+async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkeypatch, asked):
     """A site in another language needs its own model; without one the settings decide."""
     import crawlviz.nlp
-    from crawlviz.config.runtime_config import default_runtime_config
 
     class StartedError(Exception):
         pass
 
     def service(**settings):
-        raise StartedError(settings["model_name"])
+        raise StartedError(settings["engine"])
 
     monkeypatch.setattr(crawlviz.nlp, "NLPService", service)
     with pytest.raises(StartedError) as started:
-        await _arm(tmp_path, "cascade", None, embedding_model=asked)
+        await _arm(tmp_path, "cascade", None, engine=asked)
 
-    assert str(started.value) == (asked or default_runtime_config().embeddings.model_name)
+    assert started.value.args == (asked,)
+
+
+@pytest.mark.slow
+async def test_a_run_can_let_the_llm_decide_alone_and_ask_it_something_else(tmp_path, monkeypatch):
+    from crawlviz.benchmark.frontier_choices import FrontierLog
+    from crawlviz.offline.scripted_llm import ScriptedLlm
+
+    _hashing_config(monkeypatch)
+    prompts = []
+
+    class Listening(ScriptedLlm):
+        async def send(self, context):
+            prompts.append(context.get_prompt())
+            return await super().send(context)
+
+    async def priorities(name, **settings):
+        records = []
+
+        class Log(FrontierLog):
+            async def _note(self, event):
+                records.extend(event.records)
+
+        await _arm(tmp_path / name, "llm_all", Listening(), extra_components=[Log()], **settings)
+        return records
+
+    alone = await priorities("alone", llm_weight=1.0, scoring_task="TASK:\nFind the way.")
+    assert all("Find the way." in prompt for prompt in prompts if "CANDIDATES" in prompt)
+    # Every link hangs off the start page, so the order is the LLM's own.
+    by_score = sorted(alone, key=lambda record: record["score"])
+    assert [r["priority"] for r in by_score] == sorted(r["priority"] for r in alone)
+    blended = await priorities("blended")
+    assert [r["priority"] for r in blended] != [r["priority"] for r in alone]

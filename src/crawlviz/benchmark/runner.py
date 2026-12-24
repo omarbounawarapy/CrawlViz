@@ -41,6 +41,7 @@ from crawlviz.events import (
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.nlp import BaseEmbeddingEngine
 from crawlviz.priority import PrioritizeStage
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Domain, FrontierQueue, Node
@@ -488,6 +489,7 @@ async def _run(
     idle_limit=0.5,
     lockstep=True,
     rate_limited=None,
+    answers=lambda: 0,
     budget_gate=None,
     percentiles=(NLP_LOW_PERCENTILE, NLP_HIGH_PERCENTILE),
 ) -> RunResult:
@@ -495,7 +497,8 @@ async def _run(
     type to coroutine), ``start`` and ``put``, and is subscribed to the events
     its ``handlers`` name, after the stage pipelines and before the health
     monitor. An extra component is an observer: it does not change the pages the
-    run visits."""
+    run visits. ``answers`` counts the LLM answers so far: a new one is progress,
+    like a new page."""
     fetcher = graph.fetcher()
     if budget_gate is not None:
         budget_gate.fetched = lambda: len(fetcher.fetched)
@@ -581,7 +584,7 @@ async def _run(
             requests.queue.empty() and scoring.queue._unfinished_tasks == 0 and not retry._pending
         )
 
-    last, idle, empty_for, rate_limit_wait = 0, 0.0, 0.0, 0.0
+    last, idle, empty_for, rate_limit_wait = (0, 0), 0.0, 0.0, 0.0
     while len(fetcher.fetched) < budget and idle < idle_limit and empty_for < 0.5:
         await asyncio.sleep(0.02)
         if rate_limited is not None and rate_limited():
@@ -589,8 +592,8 @@ async def _run(
             # idle clock stops and the time is counted on its own.
             rate_limit_wait += 0.02
         else:
-            idle = idle + 0.02 if len(fetcher.fetched) == last else 0.0
-        last = len(fetcher.fetched)
+            idle = idle + 0.02 if (len(fetcher.fetched), answers()) == last else 0.0
+        last = (len(fetcher.fetched), answers())
         # In lockstep an empty, quiet frontier is final (the next fetch would
         # have to come from it). Stable for half a second to ride out the hop
         # between a node leaving the queue and its fetch starting.
@@ -617,6 +620,17 @@ async def _run(
     )
 
 
+def _with_llm_weight(strategy, llm_weight: float):
+    """The strategy with another share of the LLM's score; a link without one ranks as before."""
+
+    def weighed(node, link, nlp_bias, llm_bias) -> float:
+        if link.score is None:
+            return strategy(node, link, nlp_bias, llm_bias)
+        return strategy(node, link, 1 - llm_weight, llm_weight)
+
+    return weighed
+
+
 async def run_cascade(
     graph: CrawlSite,
     budget: int,
@@ -636,7 +650,9 @@ async def run_cascade(
     high_pct: float | None = None,
     extra_components: Sequence[ExtraComponent] = (),
     allow_empty_topic: bool = True,
-    embedding_model: str | None = None,
+    engine: BaseEmbeddingEngine | None = None,
+    llm_weight: float | None = None,
+    scoring_task: str | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -667,8 +683,12 @@ async def run_cascade(
     and before the health monitor (see ``_run``); observers such as the behaviour
     pins use it.
 
-    ``embedding_model`` replaces the model of the default settings, for a site whose
+    ``engine`` replaces the embedding engine of the default settings, for a site whose
     language that model does not know.
+
+    ``llm_weight`` (0 to 1) replaces the share of the LLM's score in the priority of a link
+    the LLM scored; the embeddings have the rest. With 1 the LLM decides alone.
+    ``scoring_task`` replaces what the scoring prompt asks for (``PromptBuilder.task``).
 
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
@@ -690,7 +710,8 @@ async def run_cascade(
         llm_handler=llm,
         expansion_config=expansion,
         embedding_backend=cfg.embeddings.backend,
-        model_name=embedding_model or cfg.embeddings.model_name,
+        model_name=cfg.embeddings.model_name,
+        engine=engine,
         store_base_dir=str(store_dir),
         persist_space=False,
         buffer_manager=buffer_manager,
@@ -707,6 +728,8 @@ async def run_cascade(
     # committed after every `flush_every` scored nodes instead.
     nlp = _CountedFlush(nlp, updater, flush_every)
     llm_service = ScoringService(llm, graph.topic, scoring_strategy, *model)
+    if scoring_task is not None:
+        llm_service.prompt_builder.task = scoring_task
     c = cfg.scoring_cascade
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
@@ -757,6 +780,7 @@ async def run_cascade(
             max_llm_links=None,
         )
         llm_service = _NoLlm()
+    strategy = get_strategy(c.default_priority_strategy)
     return await _run(
         graph,
         arm,
@@ -764,13 +788,14 @@ async def run_cascade(
         seed,
         (llm_service, nlp),
         kwargs,
-        get_strategy(c.default_priority_strategy),
+        strategy if llm_weight is None else _with_llm_weight(strategy, llm_weight),
         list(extra_components),
         extraction,
         retry_base_delay=RETRY_BASE_DELAY,
         idle_limit=IDLE_LIMIT,
         lockstep=lockstep,
         rate_limited=lambda: bool(getattr(llm, "waiting", False)),
+        answers=lambda: getattr(llm, "hits", 0) + getattr(llm, "misses", 0),
         budget_gate=gate,
         percentiles=percentiles,
     )
