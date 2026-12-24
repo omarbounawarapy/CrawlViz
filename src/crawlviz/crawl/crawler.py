@@ -149,6 +149,12 @@ class Crawler:
         steps after it."""
         async with AsyncExitStack() as cleanup:
             self._load_blueprint_config(blueprint)
+            # First, so the UI follows the slow steps below: the model and the semantic space.
+            ui_gateway = self._build_ui_layer()
+            live_feed = asyncio.ensure_future(ui_gateway.start())
+            cleanup.push_async_callback(self._close_live_feed, live_feed)
+            self._watch_status()
+
             tracer, traced_network, traced_llm = self._setup_traceability()
             if traced_network is not None:
                 cleanup.push_async_callback(traced_network.close)
@@ -166,15 +172,18 @@ class Crawler:
 
             pipelines = self._build_pipelines(blueprint, nlp_service, scoring_service, fetcher)
             self._wire_subscriptions(pipelines, space_updater)
-            ui_gateway = self._build_ui_layer()
-            cleanup.push_async_callback(ui_gateway.stop)
-            self._watch_status()
 
             await self._run_until_stopped(
-                [self.event_broker.start(), ui_gateway.start()],
+                [self.event_broker.start(), live_feed],
                 self._collect_stage_tasks(pipelines, space_updater),
                 grace=self.config.run.shutdown_grace,
             )
+
+    async def _close_live_feed(self, live_feed: asyncio.Future[None]) -> None:
+        """Send the last status, free the port and wait for the feed to end. Its own error
+        was raised by `_run_until_stopped`, or gives way to the one that ended the crawl."""
+        await self._telemetry.close()
+        await asyncio.gather(live_feed, return_exceptions=True)
 
     async def request_stop(self) -> bool:
         """Ask a running crawl to stop the way a stop condition does, so every
@@ -380,17 +389,16 @@ class Crawler:
         return self._pipelines
 
     def _wire_subscriptions(self, p: dict, space_updater: SpaceUpdater) -> None:
-        """Subscribe every stage, then the space updater, to the events it
-        names in `event_types` (crawlviz.events.EventConsumer). This
+        """Subscribe every stage, then the space updater, then the UI bridge, to the
+        events it names in `event_types` (crawlviz.events.EventConsumer). This
         order is the order consumers receive an event in."""
-        for consumer in (*p.values(), space_updater):
+        for consumer in (*p.values(), space_updater, self._telemetry):
             self.event_broker.subscribe(consumer, consumer.event_types)
 
     def _build_ui_layer(self) -> RecordingGateway:
         layer = build_ui_layer(
             config=self.config,
             ui_port=self.ui_port,
-            event_broker=self.event_broker,
             priority_strategy=priority_strategy_name(self.blueprint, self.config),
             record=RunRecord(self._run_dir, self._run_manifest()),
         )

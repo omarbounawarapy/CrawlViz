@@ -9,7 +9,6 @@ from typing import Any
 from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
-from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.runs import EventRecorder, RecordingGateway, redact_manifest
 from crawlviz.telemetry import (
     CrawlStateSnapshot,
@@ -51,12 +50,11 @@ def build_ui_layer(
     *,
     config: RuntimeConfig,
     ui_port: int,
-    event_broker: EventBroker,
     priority_strategy: str,
     record: RunRecord,
 ) -> UiLayer:
     """Build the UI bridge: the WebSocket gateway, the event recorder
-    and the TelemetryBridge, subscribed to every event it translates."""
+    and the TelemetryBridge. The caller subscribes the bridge to `telemetry.event_types`."""
     obs = config.observability
     snapshot = CrawlStateSnapshot(
         max_candidates=obs.snapshot_max_candidates, max_errors=obs.snapshot_max_errors
@@ -76,7 +74,6 @@ def build_ui_layer(
             snapshot, recording_gateway, priority_strategy_name=priority_strategy
         )
         telemetry.register_handlers()
-        event_broker.subscribe(telemetry, telemetry.event_types)
     except BaseException:
         # Nothing owns the open event log yet, so nothing else would close it.
         _close_after_failure(recorder)

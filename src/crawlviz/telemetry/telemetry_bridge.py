@@ -185,12 +185,15 @@ class TelemetryBridge:
             log.exception("Translation failed for event %s", type(event).__name__)
 
         if type(event).__name__ == "StopCrawlEvent":
-            # The final CRAWL_STOPPED has been sent. Send the last status changes the
-            # observer still holds, then close the server so gateway.start() returns and
-            # Crawler.start() can finish.
-            if self._status_observer is not None:
-                await self._status_observer.stop()
-            await self.gateway.stop()
+            # The final CRAWL_STOPPED has been sent, so Crawler.start() can finish.
+            await self.close()
+
+    async def close(self) -> None:
+        """Send the last status changes the observer still holds, then close the server, so
+        gateway.start() returns."""
+        if self._status_observer is not None:
+            await self._status_observer.stop()
+        await self.gateway.stop()
 
     # ==================================================================
     # Helpers the translators call (translation_context.TranslationContext)
