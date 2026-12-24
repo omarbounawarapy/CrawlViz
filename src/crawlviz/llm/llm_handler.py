@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 # Longest wait for one HTTP attempt; reasoning models can take tens of seconds.
 DEFAULT_TIMEOUT_SECONDS = 60.0
 MILLISECONDS_PER_SECOND = 1000
+# Where the translators put the key, in lower case.
+CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key", "x-goog-api-key"})
 
 
 @dataclass(frozen=True)
@@ -147,6 +149,15 @@ def retry_delay(
         "backoff" if retry_after is None else "Retry-After",
     )
     return delay
+
+
+def _drop_credentials(params: dict[str, Any]) -> None:  # Any: provider JSON
+    """Without a key the translators write "Bearer None": such a header must not be sent."""
+    params["headers"] = {
+        name: value
+        for name, value in params["headers"].items()
+        if name.lower() not in CREDENTIAL_HEADERS
+    }
 
 
 class HandlerContext(PromptContext, Protocol):
@@ -356,6 +367,29 @@ class LlmHandler:
             )
         return result
 
+    def _request(
+        self,
+        context: HandlerContext,
+        llm_type: str,
+        translator_cls: LegacyTranslator,
+        key: str | None,
+    ) -> dict[str, Any]:  # Any: provider JSON
+        """The request to send. Without a key only the operator's own server is asked.
+
+        Raises:
+            LlmMissingKeyError: If the provider needs a key and none is stored.
+        """
+        if key is not None:
+            context.set_key(key)
+        elif llm_type not in self.endpoints:
+            raise LlmMissingKeyError(llm_type)
+        params = translator_cls.translate_request(context)
+        if key is None:
+            _drop_credentials(params)
+        self._apply_endpoint(llm_type, params, context)
+        self._apply_options(llm_type, params)
+        return params
+
     async def _exchange(
         self,
         context: HandlerContext,
@@ -367,13 +401,7 @@ class LlmHandler:
         retries = 0
         while True:
             key = await self.key_manager.next_key(llm_type)
-            if key is None:
-                # Never send a request with no credential ("Bearer None").
-                raise LlmMissingKeyError(llm_type)
-            context.set_key(key)
-            params = translator_cls.translate_request(context)
-            self._apply_endpoint(llm_type, params, context)
-            self._apply_options(llm_type, params)
+            params = self._request(context, llm_type, translator_cls, key)
             call.attempts += 1
             try:
                 response = await self._dispatch(params, call.name)
