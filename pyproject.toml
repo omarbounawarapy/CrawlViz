@@ -106,7 +106,6 @@ max-complexity = 10
 "src/crawlviz/priority/strategy.py" = ["PLR0913"]
 "src/crawlviz/shared/html_utils.py" = ["PLW0603"]
 "src/crawlviz/shared/node.py" = ["PLR0913"]
-"src/crawlviz/api/benchmark.py" = ["E501"]
 "src/crawlviz/api/run.py" = ["N815"]
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
@@ -230,7 +229,6 @@ module = [
     "crawlviz.storage.storage_sink",
     "crawlviz.extract.transform_stage",
     "crawlviz.priority.strategy",
-    "crawlviz.api.benchmark",
     "crawlviz.llm.llm_contracts",
     "crawlviz.scoring.results_mapper",
     "crawlviz.scoring.scoring_service",

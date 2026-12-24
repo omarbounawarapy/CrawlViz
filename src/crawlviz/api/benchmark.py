@@ -13,6 +13,19 @@ from pydantic import BaseModel
 
 from crawlviz.api.benchmark_jobs import router as jobs_router
 from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR
+from crawlviz.api.schemas import (
+    AuditLabelReply,
+    AuditReply,
+    AuditScoreReply,
+    BenchmarkGraphReply,
+    BenchmarkOverviewReply,
+    BenchmarkPageReply,
+    BenchmarkRunReply,
+    BenchmarkRunSummary,
+    CurvesReply,
+    JsonObject,
+    TokenEstimateReply,
+)
 from crawlviz.benchmark import (
     HUMAN_LABELS,
     ExperimentFileError,
@@ -59,13 +72,13 @@ def _records() -> list[RunRecord]:
     return [record for _, record in load_named_records(RESULTS_DIR)]
 
 
-@router.get("/runs")
-def list_runs():
+@router.get("/runs", response_model=list[BenchmarkRunSummary])
+def list_runs() -> list[JsonObject]:
     return [run_summary(n, r) for n, r in load_named_records(RESULTS_DIR)]
 
 
-@router.get("/runs/{name}")
-def get_run(name: str):
+@router.get("/runs/{name}", response_model=BenchmarkRunReply)
+def get_run(name: str) -> JsonObject:
     try:
         record = load_record(RESULTS_DIR, name)
     except ExperimentFileError as exc:
@@ -81,18 +94,18 @@ def get_run(name: str):
     }
 
 
-@router.get("/curves")
+@router.get("/curves", response_model=CurvesReply)
 def get_curves(
     min_grade: int = Query(1, ge=1, le=2),
     max_k: int = Query(100, ge=1, le=500),
     budget: int | None = None,
-):
+) -> JsonObject:
     records = [r for r in _records() if budget is None or r.budget == budget]
     return harvest_curves(records, DATA_DIR, min_grade, max_k)
 
 
-@router.get("/overview")
-def overview():
+@router.get("/overview", response_model=BenchmarkOverviewReply)
+def overview() -> JsonObject:
     graphs = {}
     for name in graph_names(DATA_DIR):
         try:
@@ -109,27 +122,27 @@ def overview():
     }
 
 
-@router.get("/graph")
+@router.get("/graph", response_model=BenchmarkGraphReply)
 def get_graph(
     name: str = "isi.json",
     max_depth: int = Query(1, ge=0, le=6),
     limit: int = Query(400, ge=10, le=3000),
-):
+) -> JsonObject:
     """Seed-centred subgraph of a frozen graph, relevant pages first."""
     return seed_subgraph(_graph(name), name, max_depth, limit)
 
 
-@router.get("/page")
-def get_page(name: str, graph: str = "isi.json"):
+@router.get("/page", response_model=BenchmarkPageReply)
+def get_page(name: str, graph: str = "isi.json") -> JsonObject:
     page = page_view(_graph(graph), name)
     if page is None:
         raise HTTPException(status_code=404, detail="page not in graph")
     return page
 
 
-@router.get("/estimate")
-def estimate(budget: int = Query(50, ge=1)):
-    """Tokens per fetched page of each recorded LLM arm, from the result files (none if never run)."""
+@router.get("/estimate", response_model=TokenEstimateReply)
+def estimate(budget: int = Query(50, ge=1)) -> JsonObject:
+    """Tokens per fetched page of each recorded LLM arm (none if never run)."""
     return token_estimate(_records(), budget)
 
 
@@ -146,8 +159,8 @@ def _label_file(annotator: str) -> Path:
 NO_SAMPLE_DETAIL = "no audit sample; run `crawlviz.benchmark.audit sample`"
 
 
-@router.get("/audit")
-def get_audit(annotator: str = "1"):
+@router.get("/audit", response_model=AuditReply)
+def get_audit(annotator: str = "1") -> JsonObject:
     """The sample for a human. The judge's label is never sent (blind audit)."""
     _label_file(annotator)
     try:
@@ -166,7 +179,7 @@ class LabelBody(BaseModel):
 
 
 @router.put("/audit/{item_id}")
-def put_audit(item_id: str, body: LabelBody, annotator: str = "1"):
+def put_audit(item_id: str, body: LabelBody, annotator: str = "1") -> AuditLabelReply:
     if body.human_label is not None and body.human_label not in HUMAN_LABELS:
         raise HTTPException(status_code=422, detail="human_label must be 0, 1, 2 or null")
     _label_file(annotator)
@@ -176,11 +189,11 @@ def put_audit(item_id: str, body: LabelBody, annotator: str = "1"):
         raise HTTPException(status_code=404, detail=NO_SAMPLE_DETAIL) from exc
     except UnknownAuditItemError as exc:
         raise HTTPException(status_code=404, detail="unknown item id") from exc
-    return {"id": item_id, "human_label": body.human_label, "done": done}
+    return AuditLabelReply(id=item_id, human_label=body.human_label, done=done)
 
 
-@router.post("/audit/score")
-def score_audit(annotator: str = "1", source: str = "ui"):
+@router.post("/audit/score", response_model=AuditScoreReply)
+def score_audit(annotator: str = "1", source: str = "ui") -> JsonObject:
     """Judge against a human. ``source=filled`` scores the original audit_filled.tsv."""
     key = DATA_DIR / "audit_key.json"
     if not key.is_file():

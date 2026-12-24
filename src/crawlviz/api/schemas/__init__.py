@@ -1,6 +1,19 @@
 """Request and reply models of the HTTP API (CONTRACT-2). Routers declare them as
 ``response_model``; the OpenAPI document and the generated UI client are built from them."""
 
+from .benchmark import (
+    AuditLabelReply,
+    AuditReply,
+    AuditScoreReply,
+    BenchmarkGraphReply,
+    BenchmarkJobReply,
+    BenchmarkOverviewReply,
+    BenchmarkPageReply,
+    BenchmarkRunReply,
+    BenchmarkRunSummary,
+    CurvesReply,
+    TokenEstimateReply,
+)
 from .blueprints import BlueprintList, BlueprintSummary
 from .config import (
     AddKeyReply,
@@ -49,6 +62,15 @@ from .ui_config import RunModeReply, ScoreScales, UiConfigReply
 __all__ = [
     "AddKeyReply",
     "ApplyPresetReply",
+    "AuditLabelReply",
+    "AuditReply",
+    "AuditScoreReply",
+    "BenchmarkGraphReply",
+    "BenchmarkJobReply",
+    "BenchmarkOverviewReply",
+    "BenchmarkPageReply",
+    "BenchmarkRunReply",
+    "BenchmarkRunSummary",
     "BlueprintList",
     "BlueprintSummary",
     "ChangeSettingsReply",
@@ -57,6 +79,7 @@ __all__ = [
     "CrawlLimitReply",
     "CrawlOutcomeReply",
     "CrawlStatusReply",
+    "CurvesReply",
     "DeleteRunReply",
     "DeleteTemplateReply",
     "ErrorBody",
@@ -97,5 +120,6 @@ __all__ = [
     "StopCrawlReply",
     "StopReply",
     "TemplateListReply",
+    "TokenEstimateReply",
     "UiConfigReply",
 ]
