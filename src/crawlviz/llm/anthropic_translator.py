@@ -1,11 +1,17 @@
-import json
-import logging
-import re
 from typing import Any
 
+from .llm_context import LlmContext
+from .reply_object import read_reply_object
 from .token_usage import anthropic_usage
 
-logger = logging.getLogger(__name__)
+
+def _blocks_text(response: Any) -> str:  # Any: provider JSON
+    """The text blocks joined; a model can split its answer across several."""
+    return "".join(
+        block.get("text", "")
+        for block in response["content"]
+        if isinstance(block, dict) and block.get("type") == "text"
+    )
 
 
 class AnthropicTranslator:
@@ -31,7 +37,7 @@ class AnthropicTranslator:
     DEFAULT_MAX_TOKENS = 4096
 
     @staticmethod
-    def translate_request(context) -> dict:
+    def translate_request(context: LlmContext) -> dict[str, Any]:  # Any: provider JSON
         return {
             "method": "POST",
             "url": "https://api.anthropic.com/v1/messages",
@@ -51,38 +57,5 @@ class AnthropicTranslator:
     translate_usage = staticmethod(anthropic_usage)
 
     @staticmethod
-    def translate_response(response: Any) -> dict:
-        """Extract and parse the JSON payload from an Anthropic response.
-
-        ``response["content"]`` is a list of content blocks (typically one,
-        but a model can split its answer across several); this joins the
-        text of every ``type == "text"`` block before parsing, then applies
-        the same defensive fence-stripping/JSON-parsing as the other
-        translators. Never raises -- a malformed response yields an empty
-        dict rather than crashing the pipeline that's scoring it.
-        """
-        try:
-            blocks = response["content"]
-            raw = "".join(
-                block.get("text", "")
-                for block in blocks
-                if isinstance(block, dict) and block.get("type") == "text"
-            )
-
-            cleaned = re.sub(r"^```(?:json)?\s*", "", raw.strip())
-            cleaned = re.sub(r"\s*```$", "", cleaned)
-
-            data = json.loads(cleaned)
-
-            if not isinstance(data, dict):
-                raise ValueError(f"Expected dict, got {type(data).__name__}")
-
-            return data
-
-        except Exception as e:
-            logger.warning(
-                "Failed to parse Anthropic response: %s. Raw response: %.300s",
-                e,
-                response,
-            )
-            return {}
+    def translate_response(response: Any) -> dict[str, Any]:  # Any: provider JSON
+        return read_reply_object(response, _blocks_text, "Anthropic")
