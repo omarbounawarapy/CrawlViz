@@ -157,6 +157,10 @@ class LlmCallLog:
         written, since the totals count it all the same."""
         try:
             return await self.recorder.record(record)
+        except OSError:
+            if self.status is not None:
+                self.status.record_not_saved()
+            raise
         finally:
             if self.status is not None:
                 self.status.call_finished(record, self.recorder.totals, http_status)

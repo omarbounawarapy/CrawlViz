@@ -278,6 +278,7 @@ export interface LlmFacts {
   estimated_cost_usd: number | null;
   in_flight:          number;
   outcomes:           Record<string, number>;   // keyed by call outcome code
+  unsaved_records:    number;                   // calls whose record could not be written
 }
 
 export interface FetchFacts {

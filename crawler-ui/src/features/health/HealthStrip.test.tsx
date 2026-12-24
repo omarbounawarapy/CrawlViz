@@ -63,6 +63,16 @@ describe("HealthStrip", () => {
     ).toBeTruthy();
   });
 
+  it("announces that LLM calls are not saved, in words that stay the same as more are lost", () => {
+    const lost = (count: number) => ({ llm: entry("llm", "ready", null, { ...LLM_FACTS, unsaved_records: count }) });
+    const { rerender } = render(<HealthStrip subsystems={lost(1)} running />);
+    const said = screen.getByRole("status").textContent;
+    expect(said).toMatch(/Some LLM calls could not be saved.*free disk space/);
+
+    rerender(<HealthStrip subsystems={lost(2)} running />);
+    expect(screen.getByRole("status").textContent).toBe(said);
+  });
+
   it("keeps failures and the LLM use after the crawl, and drops the rest", () => {
     const subsystems = {
       embedder: entry("embedder", "failed", "model_missing"),

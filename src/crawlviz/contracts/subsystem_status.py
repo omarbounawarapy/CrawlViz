@@ -77,6 +77,7 @@ class LlmFacts(_Contract):
     the same thing in the call records, the board and the UI (NAME-5). ``budget_calls`` is
     null when calls are not capped, and ``estimated_cost_usd`` while no call has a known
     price. ``outcomes`` counts calls by how they ended, keyed by the outcome code.
+    ``unsaved_records`` counts calls whose record could not be written to the run's folder.
     """
 
     provider: str | None = None
@@ -91,6 +92,7 @@ class LlmFacts(_Contract):
     estimated_cost_usd: float | None = Field(default=None, ge=0)
     in_flight: NonNegativeInt = 0
     outcomes: dict[SnakeCaseCode, NonNegativeInt] = Field(default_factory=dict)
+    unsaved_records: NonNegativeInt = 0
 
 
 class FetchFacts(_Contract):

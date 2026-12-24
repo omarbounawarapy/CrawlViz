@@ -146,6 +146,7 @@ class LlmStatusTracker:
         self._totals = LlmCallTotals()
         self._recent = RecentCalls()
         self._in_flight = 0
+        self._unsaved_records = 0
         self._provider: str | None = None
         self._model: str | None = None
 
@@ -182,6 +183,10 @@ class LlmStatusTracker:
         self._recent = self._recent.after(record.outcome, http_status)
         self.refresh()
 
+    def record_not_saved(self) -> None:
+        """The run's folder could not take a call's record; `call_finished` reports it."""
+        self._unsaved_records += 1
+
     def refresh(self) -> None:
         """Report the state as it is now, for example after the budget refused calls."""
         exhausted = self.budget is not None and self.budget.exhausted
@@ -194,5 +199,5 @@ class LlmStatusTracker:
             provider=self._provider,
             model=self._model,
             in_flight=self._in_flight,
-        )
+        ).model_copy(update={"unsaved_records": self._unsaved_records})
         self.reporter.report(SUBSYSTEM, state.state, state.reason, facts, retry_at=retry_at)
