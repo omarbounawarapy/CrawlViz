@@ -41,6 +41,7 @@ from crawlviz.crawl import (
     resolve_run_mode,
 )
 from crawlviz.llm import AnswerReplay
+from crawlviz.nlp import has_saved_space
 from crawlviz.offline import build_offline_session, is_offline
 from crawlviz.shared import CrawlvizError, ErrorCode
 
@@ -241,10 +242,14 @@ async def find_start_problems(
         model=scoring.model_information,
         replays_answers=llm_answers != ASK_MODEL,
     )
+    expansion = blueprint.expansion
+    topic_is_known = await asyncio.to_thread(
+        has_saved_space, paths.space_store_dir, blueprint.blueprint_id, config.embeddings.model_name
+    )
     problems = await asyncio.to_thread(
         find_preflight_problems,
         ModelChoice(scoring.scoring_type, scoring.model_information),
-        ModelChoice(blueprint.expansion.llm_type, blueprint.expansion.llm_model),
+        None if topic_is_known else ModelChoice(expansion.llm_type, expansion.llm_model),
         config,
         paths,
         run_mode.mode == "offline" or llm_answers == RECORDED_ONLY,

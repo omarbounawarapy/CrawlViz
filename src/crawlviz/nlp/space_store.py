@@ -72,3 +72,9 @@ class SpaceStore:
 
     def get_metadata(self, blueprint_id: str) -> dict | None:
         return self._index.get(self._key(blueprint_id))
+
+
+def has_saved_space(base_dir: Path, blueprint_id: str, model_name: str) -> bool:
+    """Whether a crawl of the blueprint starts from a saved space. Looks without creating
+    the folder, which ``SpaceStore`` does."""
+    return base_dir.is_dir() and SpaceStore(str(base_dir), model_name).exists(blueprint_id)

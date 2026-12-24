@@ -26,13 +26,16 @@ class ModelChoice(NamedTuple):
     model: str
 
 
-def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> str | None:
-    """Why the blueprint's scoring provider cannot be called, or None when it can."""
+def _provider_problem(
+    provider: str, use: str, config: RuntimeConfig, keys_file: Path
+) -> str | None:
+    """Why a provider of the blueprint cannot be called, or None when it can. ``use`` says what
+    it does there, as in "scores pages"."""
     if provider not in LLM_DEFAULT_ENDPOINTS:
         supported = ", ".join(sorted(LLM_DEFAULT_ENDPOINTS))
         return (
-            f"The blueprint scores pages with '{provider}', which CrawlViz does not support. "
-            f"Choose one of {supported} in the blueprint's scoring settings."
+            f"The blueprint {use} with '{provider}', which CrawlViz does not support. "
+            f"Choose one of {supported} in the blueprint."
         )
     if provider in KEYLESS_PROVIDERS:
         return None
@@ -49,7 +52,7 @@ def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> 
     if registry.get(provider) or own_server:
         return None
     return (
-        f"The blueprint scores pages with {provider}, but no {provider} API key is saved. "
+        f"The blueprint {use} with {provider}, but no {provider} API key is saved. "
         f"Add one on the Configuration page, or choose the provider 'local' in the blueprint to "
         "use a model on your own machine."
     )
@@ -103,14 +106,15 @@ def _port_problem(port: int) -> str | None:
 
 def find_preflight_problems(
     scoring: ModelChoice,
-    expansion: ModelChoice,
+    expansion: ModelChoice | None,
     config: RuntimeConfig,
     paths: RuntimePaths,
     asks_no_model: bool,
 ) -> list[str]:
     """Every reason the crawl cannot start right now, each in plain words.
 
-    ``scoring`` judges the links and ``expansion`` describes the topic at the start.
+    ``scoring`` judges the links. ``expansion`` describes the topic at the start; None when a
+    saved semantic space makes that needless.
 
     A crawl that ``asks_no_model`` (offline, or on recorded answers alone) needs no key and
     costs nothing.
@@ -118,7 +122,12 @@ def find_preflight_problems(
     """
     problems = []
     if not asks_no_model:
-        problems.append(_provider_problem(scoring.provider, config, paths.keys_file))
-        problems.append(_price_problem((scoring, expansion), config, paths.llm_prices_file))
+        uses = {scoring.provider: "scores pages"}
+        if expansion is not None:
+            uses.setdefault(expansion.provider, "describes its topic")
+        for provider, use in uses.items():
+            problems.append(_provider_problem(provider, use, config, paths.keys_file))
+        models = [scoring] if expansion is None else [scoring, expansion]
+        problems.append(_price_problem(models, config, paths.llm_prices_file))
     problems.append(_port_problem(config.observability.ui_port))
     return [problem for problem in problems if problem is not None]
