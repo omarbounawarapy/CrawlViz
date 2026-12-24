@@ -208,6 +208,12 @@ describe("crawlReducer — SNAPSHOT_FULL", () => {
     expect([...joined.edges].sort()).toEqual([...live.edges].sort());
   });
 
+  it("forgets how long the last crawl took, which a crawl that is cut off would otherwise show as its own", () => {
+    const ended = crawlReducer(INITIAL_STATE, { type: "CRAWL_STOPPED", reason: "MAX_NODES", duration: 65 });
+    const next = crawlReducer(ended, { type: "SNAPSHOT_FULL", status: "RUNNING", nodes: [] });
+    expect(next.duration_seconds).toBeNull();
+  });
+
   it("drops the edges of an earlier crawl when a new snapshot arrives", () => {
     const first = crawlReducer(INITIAL_STATE, add("a"));
     const withEdge = crawlReducer(first, add("b", "a"));

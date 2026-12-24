@@ -66,6 +66,7 @@ function showSnapshot(draft: CrawlDraft, message: Loose<SnapshotFullMsg>): void 
     status: message.status ?? "RUNNING",
     stop_reason: message.stop_reason ?? null,
     stop_detail: null,
+    duration_seconds: null,
     stopped_by_user: false,
     metrics: message.metrics ?? draft.state.metrics,
     pipelineStats: Object.fromEntries(stages.map(([stage, stat]) => [stage, stageFromSnapshot(stat)])),
