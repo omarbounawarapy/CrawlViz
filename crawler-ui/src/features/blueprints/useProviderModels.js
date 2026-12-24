@@ -1,15 +1,18 @@
 import { useApiResource } from "../../shared/api";
 import { formatCount, plural } from "../../shared/lib/format";
 import { fetchProviderModels } from "./api";
-import { BACKENDS } from "./blueprintModel";
+import { BACKENDS, LOCAL_PROVIDER } from "./blueprintModel";
 
 /** What the line under the model field says about the provider's list. */
 function hintFor(provider, models, error) {
   if (!provider) return undefined;
+  const name = provider === LOCAL_PROVIDER ? "your local server" : provider;
+  if (error && provider === LOCAL_PROVIDER) return "No local server answers yet. Test the model to see what to do.";
   if (error) return error.message;
-  if (!models) return `Loading the models ${provider} offers.`;
+  if (!models) return `Loading the models ${name} offers.`;
+  if (!models.length && provider === LOCAL_PROVIDER) return "Your local server has no model yet.";
   const count = `${formatCount(models.length)} ${plural(models.length, "model", "models")}`;
-  return `Type a name, or pick from the ${count} ${provider} offers.`;
+  return `Type a name, or pick from the ${count} ${name} offers.`;
 }
 
 /** The models `provider` offers now, and a hint for the field that chooses one. */

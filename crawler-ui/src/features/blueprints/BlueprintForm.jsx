@@ -1,5 +1,5 @@
 import AboutStep from "./AboutStep";
-import { BACKENDS } from "./blueprintModel";
+import { BACKENDS, LOCAL_PROVIDER } from "./blueprintModel";
 import ExtractionStep from "./ExtractionStep";
 import LimitsStep from "./LimitsStep";
 import RelevanceStep from "./RelevanceStep";
@@ -9,7 +9,9 @@ function BackendList() {
   return (
     <datalist id="bp-backends">
       {BACKENDS.map((b) => (
-        <option key={b} value={b} />
+        <option key={b} value={b}>
+          {b === LOCAL_PROVIDER ? "a model on your machine: Ollama, LM Studio, vLLM, llama.cpp" : undefined}
+        </option>
       ))}
     </datalist>
   );

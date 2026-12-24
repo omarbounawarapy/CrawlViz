@@ -61,7 +61,9 @@ export default function KeysPanel() {
           <h3 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
             {name}{" "}
             <span style={{ fontWeight: 400, color: theme.colors.text.muted }}>
-              {(keys[name] ?? []).length} key{(keys[name] ?? []).length === 1 ? "" : "s"}
+              {providers[name].needs_key === false && !keys[name]?.length
+                ? "no key needed"
+                : `${(keys[name] ?? []).length} key${(keys[name] ?? []).length === 1 ? "" : "s"}`}
               {providers[name].models.length > 0 && ` · used with ${providers[name].models.join(", ")}`}
             </span>
           </h3>

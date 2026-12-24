@@ -8,7 +8,9 @@
 // ─── STRICT CONSTANTS ─────────────────────────────────────────────────────────
 
 // The provider ids of LlmHandler.translators in src/crawlviz/llm/llm_handler.py.
-export const BACKENDS = ["openrouter", "openai", "anthropic", "gemini", "nvidia", "groq", "huggingface"];
+export const BACKENDS = ["openrouter", "openai", "anthropic", "gemini", "nvidia", "groq", "huggingface", "local"];
+/** The provider for a model on the user's own machine; it needs no key. */
+export const LOCAL_PROVIDER = "local";
 
 export const STRATEGIES = [
   "TOPICAL",
