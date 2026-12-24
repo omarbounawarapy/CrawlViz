@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CrawlDispatch } from "../crawl-session";
 import { fetchRunEvents, type RecordedEvent, type RunSummary } from "./api";
-
-type Dispatch = (action: { type: string; [key: string]: unknown }) => void;
 
 interface OpenedRun {
   run: RunSummary;
@@ -23,7 +22,7 @@ const MS_PER_SECOND = 1000;
 function atRecordedTimes(run: RunSummary, events: RecordedEvent[]): RecordedEvent[] {
   let sentAt = run.started_at;
   return events.map((event) => {
-    if (typeof event.ts === "number") sentAt = event.ts;
+    if ("ts" in event) sentAt = event.ts;
     return { ...event, _receivedAt: sentAt * MS_PER_SECOND };
   });
 }
@@ -34,7 +33,7 @@ function atRecordedTimes(run: RunSummary, events: RecordedEvent[]): RecordedEven
  * While `run` is set the app must keep the live feed closed. The messages go in one frame after
  * that, behind any live message that was still queued, so the two crawls never mix.
  */
-export function useRecordedRun(dispatch: Dispatch): RecordedRun {
+export function useRecordedRun(dispatch: CrawlDispatch): RecordedRun {
   const [opened, setOpened] = useState<OpenedRun | null>(null);
 
   useEffect(() => {

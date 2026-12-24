@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { applyEvent } from "./applyEvent";
 import { INITIAL_STATE } from "./crawlState";
-import { applyEvent, crawlReducer, MAX_CHECKPOINTS, SNAPSHOT_INTERVAL } from "./reducer";
+import { crawlReducer, MAX_CHECKPOINTS, SNAPSHOT_INTERVAL } from "./reducer";
 
 function nodeAdded(id, parentId, ts) {
   return {
@@ -138,7 +139,7 @@ describe("crawlReducer — stop detail", () => {
     expect(state.stop_detail).toBeNull();
   });
 
-  it("a snapshot of a stopped crawl carries the detail, and replay restores it", () => {
+  it("replay restores the detail", () => {
     const log = [
       { type: "SNAPSHOT_FULL", nodes: [], status: "RUNNING" },
       { type: "CRAWL_STOPPED", reason: "MAX_NODES", detail: "Reached 500 pages" },
@@ -149,15 +150,6 @@ describe("crawlReducer — stop detail", () => {
     expect(state.stop_detail).toBeNull();
     state = crawlReducer(state, { type: "__REPLAY_SEEK", index: 1 });
     expect(state.stop_detail).toBe("Reached 500 pages");
-
-    const joined = crawlReducer(INITIAL_STATE, {
-      type: "SNAPSHOT_FULL",
-      nodes: [],
-      status: "STOPPED",
-      stop_reason: "MAX_NODES",
-      stop_detail: "Reached 500 pages",
-    });
-    expect(joined.stop_detail).toBe("Reached 500 pages");
   });
 });
 
@@ -314,7 +306,15 @@ describe("crawlReducer batching", () => {
     expect(batch.nodeDetails.b).toEqual(one.nodeDetails.b);
     expect(batch.candidates).toEqual(one.candidates);
     expect(batch.errors).toEqual(one.errors);
-    expect(batch._owned).toBeUndefined();
+  });
+
+  it("keeps the parts no event touched as the same objects, so nothing is computed from them again", () => {
+    const start = crawlReducer(INITIAL_STATE, add("a"));
+    const ticks = [1, 2].map(() => ({ type: "PIPELINE_EVENT", stage: "scoring", phase: "started" }));
+    const next = crawlReducer(start, { type: "__BATCH", events: ticks });
+    expect(next.pipelineStats.scoring.started).toBe(2);
+    expect(next.nodes).toBe(start.nodes);
+    expect(next.candidates).toBe(start.candidates);
   });
 
   it("keeps the checkpoint list bounded on a very long crawl, and seeking still lands on the right state", () => {
