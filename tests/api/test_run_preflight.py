@@ -74,9 +74,7 @@ def test_a_provider_pointed_at_your_own_server_needs_no_key(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
     config.providers.endpoints[PROVIDER] = "http://localhost:11434/v1/chat/completions"
-    assert (
-        _problems(tmp_path, config) == []
-    )
+    assert _problems(tmp_path, config) == []
 
 
 def test_an_unknown_provider_lists_the_supported_ones(
@@ -122,9 +120,7 @@ def test_a_broken_price_file_is_a_problem_even_without_a_limit(
 
 
 def test_offline_crawls_need_no_key(tmp_path: Path, config: RuntimeConfig) -> None:
-    assert (
-        _problems(tmp_path, config, asks_no_model=True) == []
-    )
+    assert _problems(tmp_path, config, asks_no_model=True) == []
 
 
 def test_a_busy_port_is_reported_with_what_to_do(tmp_path: Path, config: RuntimeConfig) -> None:
