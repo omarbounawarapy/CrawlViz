@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./src/main.jsx"
+    "./src/main.tsx"
   ],
   "scripts": {
     "dev": "vite",
