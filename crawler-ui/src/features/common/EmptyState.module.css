@@ -1,0 +1,6 @@
+.empty {
+  padding: var(--space-xl) var(--space-lg);
+  color: var(--color-muted);
+  font-size: var(--type-body-size);
+  text-align: center;
+}

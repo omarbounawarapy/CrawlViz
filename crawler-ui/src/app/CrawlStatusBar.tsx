@@ -1,7 +1,6 @@
-import { Hint } from "../features/common";
 import { crawlStatusWords, type CrawlLifecycle, type CrawlState } from "../features/crawl-session";
 import { formatCount } from "../shared/lib";
-import { Button, ConfirmButton } from "../shared/ui";
+import { Button, ConfirmButton, Hint } from "../shared/ui";
 import styles from "./CrawlStatusBar.module.css";
 import { appMessages } from "./messages";
 

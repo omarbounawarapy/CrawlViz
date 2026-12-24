@@ -3,7 +3,7 @@ import { GraphView } from "../features/graph";
 import { HealthStrip } from "../features/health";
 import { LiveSettingsDrawer } from "../features/live-settings";
 import { RunSummaryCard } from "../features/run-summary";
-import { TimelinePage as TimelineDock } from "../features/timeline";
+import { TimelineDock } from "../features/timeline";
 import { Button, classNames } from "../shared/ui";
 import { pathOf } from "../utils/formatters";
 import EmptyCanvas from "./EmptyCanvas";
@@ -92,8 +92,7 @@ export default function GraphPage(props: GraphPageProps) {
   const { state, metrics, recorded, measuresOpen, eventsOpen, settingsOpen } = props;
   const { onSeek, onExitReplay, onToggleEvents, onToggleSettings } = props;
   return (
-    // "events-open" is read by the timeline's own rules in global.css.
-    <div className={classNames(styles.page, eventsOpen && "events-open")}>
+    <div className={styles.page}>
       <CrawlReport {...props} />
       <div className={classNames(styles.area, eventsOpen ? styles.covered : styles.roomy)}>
         <Plate {...props} />

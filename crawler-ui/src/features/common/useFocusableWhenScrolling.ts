@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 /**
  * Ref for a scrolling box (a wide table, a log, a code block). A scrolling box must be keyboard
@@ -7,8 +7,8 @@ import { useEffect, useRef } from "react";
  * when the box or one of its children changes size. The attribute is set on the node rather than
  * in JSX because it follows layout, which React does not know.
  */
-export default function useFocusableWhenScrolling() {
-  const ref = useRef(null);
+export default function useFocusableWhenScrolling<Box extends HTMLElement = HTMLDivElement>(): RefObject<Box | null> {
+  const ref = useRef<Box>(null);
 
   // A ResizeObserver reports once when it starts observing, then on every size change.
   useEffect(() => {
@@ -20,8 +20,10 @@ export default function useFocusableWhenScrolling() {
     };
     const observer = new ResizeObserver(sync);
     observer.observe(el);
-    Array.from(el.children).forEach((child) => observer.observe(child));
-    return () => observer.disconnect();
+    for (const child of el.children) observer.observe(child);
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   return ref;

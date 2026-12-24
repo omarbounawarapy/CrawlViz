@@ -19,16 +19,18 @@ describe("Hint", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("toggles on click, which is how touch reaches it", () => {
+  it("stays open through a tap, whose emulated hover and focus come before its click", () => {
     render(
       <Hint text="Explained.">
         <span>Term</span>
       </Hint>,
     );
     const trigger = screen.getByRole("button", { name: "Term" });
+    fireEvent.mouseEnter(trigger);
+    fireEvent.focus(trigger);
     fireEvent.click(trigger);
     expect(screen.getByRole("tooltip").textContent).toBe("Explained.");
-    fireEvent.click(trigger);
+    fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 });

@@ -5,6 +5,14 @@
   border-block-start: var(--stroke-hairline) solid var(--color-rule);
 }
 
+/* Alone on a phone, where the graph gives it its place. */
+@media (width <= 600px) {
+  .panel {
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+}
+
 .types {
   display: flex;
   flex-wrap: wrap;

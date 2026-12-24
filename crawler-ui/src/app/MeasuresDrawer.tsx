@@ -13,7 +13,7 @@ export interface MeasuresDrawerProps {
 
 /** The panel beside the graph: what the crawl is doing, then each pipeline stage. Focusable while it scrolls. */
 export default function MeasuresDrawer({ state, metrics }: MeasuresDrawerProps) {
-  const ref = useFocusableWhenScrolling();
+  const ref = useFocusableWhenScrolling<HTMLElement>();
   return (
     <aside ref={ref} aria-label={appMessages.status.measurements} className={classNames("focus-box", styles.drawer)}>
       <OverviewPage state={state} metrics={metrics} />

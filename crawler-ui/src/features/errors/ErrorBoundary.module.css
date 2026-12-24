@@ -1,0 +1,60 @@
+.crashed {
+  display: grid;
+  place-items: center;
+  min-block-size: 100vh;
+  padding: var(--space-xl);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--type-body-family);
+}
+
+.text {
+  max-inline-size: 32.5rem;
+}
+
+.title {
+  margin: 0 0 0.625rem;
+  font-family: var(--type-display-stat-family);
+  font-size: var(--type-display-stat-size);
+  font-weight: var(--type-display-stat-weight);
+}
+
+.lead {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.detail {
+  margin: 0 0 1.125rem;
+  padding: 0.625rem;
+  border: var(--stroke-hairline) solid var(--color-rule);
+  background: var(--color-sheet);
+  font-family: var(--type-data-family);
+  font-size: var(--type-data-size);
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.action {
+  block-size: var(--size-field);
+  padding-inline: 0.875rem;
+  border: var(--stroke-hairline) solid var(--color-ink);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.main {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}

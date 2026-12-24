@@ -1,0 +1,108 @@
+.dock {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-block-start: var(--stroke-hairline) solid var(--color-rule);
+  background: var(--color-sheet);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  block-size: 3.5rem;
+  padding-inline: 1.25rem;
+}
+
+.mode {
+  flex-shrink: 0;
+  inline-size: 7.5rem;
+  color: var(--color-ink);
+  font-size: var(--type-strong-size);
+  font-weight: var(--type-strong-weight);
+}
+
+.transport {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.control {
+  flex-shrink: 0;
+  min-inline-size: var(--size-control);
+  padding-inline: 0;
+}
+
+.icon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speed {
+  min-inline-size: 2.375rem;
+  padding-inline: 0.375rem;
+  border-color: var(--color-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.scrub {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.count {
+  flex-shrink: 0;
+  inline-size: 10.625rem;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  text-align: end;
+  white-space: nowrap;
+}
+
+@media (width <= 900px) {
+  .bar {
+    gap: var(--space-md);
+    padding-inline: var(--space-md);
+  }
+
+  .mode,
+  .count {
+    inline-size: auto;
+  }
+
+  .control {
+    min-inline-size: 2rem;
+  }
+
+  .speed {
+    display: none;
+  }
+}
+
+/* The bar wraps: the scrubber takes a line of its own rather than shrinking to nothing. */
+@media (width <= 600px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+    block-size: auto;
+    padding-block: 0.375rem;
+  }
+
+  .scrub {
+    flex-basis: 100%;
+    order: 5;
+  }
+
+  /* The open event list has the page to itself. */
+  .expanded {
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+}

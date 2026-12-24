@@ -6,7 +6,6 @@
  * this index shrinks as they do.
  */
 export { default as EmptyState } from "./EmptyState";
-export { Hint } from "./Hint";
 export { Page, Row, SectionTitle } from "./Page";
 export { default as ScrollRegion } from "./ScrollRegion";
 export { nextChoice } from "./choiceKeys";
