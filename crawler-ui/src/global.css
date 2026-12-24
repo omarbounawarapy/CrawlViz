@@ -342,6 +342,7 @@ g[role="button"]:focus-visible circle:first-of-type {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 16px;
+  align-items: end;
 }
 
 @media (width <= 900px) {

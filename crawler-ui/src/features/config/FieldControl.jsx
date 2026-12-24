@@ -1,5 +1,5 @@
 import { getTheme } from "../../theme";
-import { TextInput, Select } from "../common";
+import { Select, TextInput } from "../../shared/ui";
 import Stepper from "./Stepper";
 import NumberInput from "./NumberInput";
 import Slider from "./Slider";

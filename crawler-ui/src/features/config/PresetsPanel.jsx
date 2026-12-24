@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Field, TextInput, SectionTitle } from "../common";
-import { Button, ConfirmButton } from "../../shared/ui";
+import { SectionTitle } from "../common";
+import { Button, ConfirmButton, Field, TextInput } from "../../shared/ui";
 import {
   deletePreset,
   exportConfig,
@@ -197,7 +197,7 @@ export default function PresetsPanel({ onMerge, dirty, saved, draft, fields = []
             <TextInput placeholder="e.g. polite-wiki" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
         </div>
-        <Button onClick={save} disabled={!name.trim()} style={{ marginBottom: 14 }}>
+        <Button onClick={save} disabled={!name.trim()} style={{ marginBlockEnd: "var(--space-md)" }}>
           Save stored settings as preset
         </Button>
         <span style={{ flex: 1 }} />

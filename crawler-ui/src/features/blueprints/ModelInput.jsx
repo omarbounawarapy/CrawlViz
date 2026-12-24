@@ -1,5 +1,5 @@
 import { formatCost, formatTokens } from "../../shared/lib/format";
-import { TextInput } from "../common";
+import { TextInput } from "../../shared/ui";
 
 /** What tells one model from another in the list: its size and price, where known. */
 function detailsOf(model) {

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useApiMutation } from "../../shared/api";
 import { formatCount, plural } from "../../shared/lib/format";
-import { Field, TextInput } from "../common";
-import { Button, Group, Status } from "../../shared/ui";
+import { Button, Field, Group, Status, TextInput } from "../../shared/ui";
 import { proposeExtraction } from "./api";
 import styles from "./ProposeFields.module.css";
 

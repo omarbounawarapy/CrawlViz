@@ -15,6 +15,7 @@ export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberTex
 export { Explain, type ExplainProps } from "./Term/Explain";
 export { GlossaryProvider, Term, type GlossaryProviderProps, type TermProps } from "./Term/Term";
 export type { GlossaryDefinitions } from "./Term/glossaryContext";
+export { Select, type SelectProps } from "./Select/Select";
 export { StageFailure, type StageFailureProps } from "./StageFailure/StageFailure";
 export { Status, type StatusProps } from "./Status/Status";
 export { TabPanel, Tabs, type TabPanelProps, type TabsProps } from "./Tabs/Tabs";

@@ -1,5 +1,5 @@
-import { Field, SectionTitle, Select, TextInput } from "../common";
-import { Button, Grid } from "../../shared/ui";
+import { SectionTitle } from "../common";
+import { Button, Field, Grid, Select, TextInput } from "../../shared/ui";
 import { EXPANSION_STYLES, LOCAL_PROVIDER, STRATEGIES } from "./blueprintModel";
 import ConnectionTest from "./ConnectionTest";
 import FormNumberField from "./FormNumberField";
@@ -13,7 +13,7 @@ function LocalModelChoice({ form, set }) {
   const choose = () =>
     set({ scoringType: LOCAL_PROVIDER, modelInformation: "", llmType: LOCAL_PROVIDER, llmModel: "" });
   return (
-    <p>
+    <p style={{ marginBlockEnd: "var(--space-md)", lineHeight: 1.8 }}>
       <Button onClick={choose}>Use a model on this machine</Button> No API key, no daily limit, and no page leaves the
       machine. It needs a server such as Ollama.
     </p>

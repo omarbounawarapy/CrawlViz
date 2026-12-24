@@ -1,5 +1,4 @@
-import { Field, Select, TextInput } from "../common";
-import { Button, Grid, Group } from "../../shared/ui";
+import { Button, Field, Grid, Group, Select, TextInput } from "../../shared/ui";
 import { EXPORT_TYPES, FIELD_TYPES } from "./blueprintModel";
 import { bpId } from "./formField";
 import TransformPipeline from "./TransformPipeline";

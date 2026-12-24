@@ -57,7 +57,9 @@
   }
 }
 
+/* Set as text, so it starts nearly where the text around it does. */
 .quiet {
+  padding-inline: var(--space-xs);
   border-color: transparent;
   color: var(--color-ink-2);
   text-decoration: underline;

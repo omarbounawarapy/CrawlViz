@@ -1,6 +1,5 @@
 import { getTheme } from "../../theme";
-import { Select, TextInput } from "../common";
-import { Button } from "../../shared/ui";
+import { Button, Select, TextInput } from "../../shared/ui";
 import { ALL_TRANSFORMS, TRANSFORMS_WITH_CONFIG } from "./blueprintModel";
 
 const { text } = getTheme().colors;

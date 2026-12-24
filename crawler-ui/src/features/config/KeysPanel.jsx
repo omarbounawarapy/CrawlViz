@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Field, Select, TextInput, SectionTitle } from "../common";
-import { Button, ConfirmButton } from "../../shared/ui";
+import { SectionTitle } from "../common";
+import { Button, ConfirmButton, Field, Select, TextInput } from "../../shared/ui";
 import { addKey, fetchKeys, fetchProviders, removeKey } from "./api";
 
 const theme = getTheme();
@@ -109,7 +109,12 @@ export default function KeysPanel() {
             />
           </Field>
         </div>
-        <Button variant="primary" disabled={!secret.trim() || busy} onClick={add} style={{ marginBottom: 14 }}>
+        <Button
+          variant="primary"
+          disabled={!secret.trim() || busy}
+          onClick={add}
+          style={{ marginBlockEnd: "var(--space-md)" }}
+        >
           Add key
         </Button>
       </div>

@@ -12,8 +12,8 @@ import { fetchDatasets, fetchRecords } from "./api";
 import { ExportRow } from "./ExportRow";
 import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
-import { Page, Field, Select } from "../common";
-import { Button } from "../../shared/ui";
+import { Page } from "../common";
+import { Button, Field, Select } from "../../shared/ui";
 import Specimen from "./Specimen";
 import { plural, when } from "./storedRecord";
 

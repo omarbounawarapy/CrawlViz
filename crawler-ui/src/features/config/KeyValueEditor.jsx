@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { getTheme } from "../../theme";
-import { TextInput } from "../common";
-import { Button } from "../../shared/ui";
+import { Button, TextInput } from "../../shared/ui";
 
 const theme = getTheme();
 const { text } = theme.colors;

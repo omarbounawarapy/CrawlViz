@@ -2,6 +2,9 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--space-lg);
+
+  /* The control comes last in a field, so boxes line up although only one has a hint. */
+  align-items: end;
 }
 
 .group {

@@ -5,7 +5,7 @@ import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row } from "../common";
-import { Button } from "../../shared/ui";
+import { Button, Select } from "../../shared/ui";
 import { AnswerSource } from "./AnswerSource";
 import BlueprintPreview from "./BlueprintPreview";
 import { llmOf } from "./llmOf";
@@ -157,21 +157,11 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
       )}
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         {!repeat && (
-          <select
+          <Select
             id="blueprint"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            style={{
-              minHeight: 38,
-              minWidth: "min(260px, 100%)",
-              maxWidth: "min(480px, 100%)",
-              padding: "0 10px",
-              fontSize: 14,
-              background: theme.colors.background.panel,
-              border: `1px solid ${theme.colors.text.muted}`,
-              borderRadius: theme.radii.md,
-              color: theme.colors.text.primary,
-            }}
+            style={{ width: "auto", minWidth: "min(260px, 100%)", maxWidth: "min(480px, 100%)" }}
           >
             {blueprints.length === 0 && <option value="">No blueprints found</option>}
             {blueprints.map(({ file, name, topic }) => (
@@ -179,7 +169,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
                 {topic ? `${name}: ${topic}` : name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <Button variant="primary" onClick={handleRun} disabled={blocked}>
           {loading && !isRunning ? "Starting…" : "Start crawl"}
