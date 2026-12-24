@@ -6,14 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from crawlviz.contracts import ExportFacts
 from crawlviz.crawl import EventBroker
 from crawlviz.storage import ExportSink
+from crawlviz.telemetry import StatusBoard
 
 BLUEPRINT = {"extraction": {"fields": {"title": {"export_type": "text"}}}}
 
 
-def _pipeline(db_path: str) -> ExportSink:
-    pipe = ExportSink("c1", "bp", BLUEPRINT, EventBroker(), db_path=db_path)
+def _pipeline(db_path: str, board: StatusBoard | None = None) -> ExportSink:
+    pipe = ExportSink("c1", "bp", BLUEPRINT, EventBroker(), db_path=db_path, status_reporter=board)
     pipe._init_db()
     return pipe
 
@@ -48,5 +50,23 @@ def test_failed_final_flush_raises_and_keeps_the_rows(tmp_path: Path) -> None:
         pipe._flush()
 
     assert len(pipe._buffer) == 1
+    assert pipe.conn is not None
+    pipe.conn.close()
+
+
+def test_the_board_counts_rows_written_and_rows_that_could_not_be(tmp_path: Path) -> None:
+    board = StatusBoard()
+    pipe = _pipeline(str(tmp_path / "items.db"), board)
+    _buffer_row(pipe, "t", "h1")
+
+    pipe._flush_with_events("t")  # no table yet
+    shown = board.snapshot().subsystems["export"]
+    assert (shown.state, shown.reason) == ("failed", "write_failed")
+    assert shown.facts == ExportFacts(rows_failed=1)
+
+    pipe._ensure_table("t", BLUEPRINT["extraction"])
+    pipe._write_buffer()
+    shown = board.snapshot().subsystems["export"]
+    assert (shown.state, shown.facts) == ("ready", ExportFacts(rows_written=1))
     assert pipe.conn is not None
     pipe.conn.close()

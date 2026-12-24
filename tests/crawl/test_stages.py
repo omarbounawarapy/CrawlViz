@@ -6,7 +6,7 @@ from typing import Any
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import PipelinesConfig, RuntimeConfig, default_runtime_config
 from crawlviz.crawl import STAGES, EventBroker, StageInputs, build_stages, priority_strategy_name
-from crawlviz.events import CrawlStage
+from crawlviz.events import CrawlStage, NullStatusReporter
 from crawlviz.extract import FilterStage
 from crawlviz.fetch import RetryStage
 from crawlviz.llm import CallBudget
@@ -58,6 +58,7 @@ def inputs(tmp_path: Path, config: RuntimeConfig | None = None) -> StageInputs:
         scoring_concurrency=1,
         seed=3,
         fetcher=Inert(),
+        status_reporter=NullStatusReporter(),
     )
 
 

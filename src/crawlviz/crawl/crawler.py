@@ -374,6 +374,7 @@ class Crawler:
                 scoring_concurrency=self.scoring_concurrency,
                 seed=self.seed,
                 fetcher=fetcher,
+                status_reporter=self.status_reporter,
             )
         )
         return self._pipelines

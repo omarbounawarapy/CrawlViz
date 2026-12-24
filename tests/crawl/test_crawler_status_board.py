@@ -53,15 +53,16 @@ async def test_a_change_on_the_board_reaches_the_ui_event_log(tmp_path: Path) ->
         await asyncio.sleep(POLL_SECONDS)
 
     assert crawler.status_board is not None
-    crawler.status_board.report("fetch", "waiting", "backing_off")
+    # robots.txt is off in this crawl, so no stage reports over this entry.
+    crawler.status_board.report("robots", "waiting", "rules_unavailable")
     await asyncio.wait_for(run, CRAWL_TIMEOUT_SECONDS)
 
     log = crawler.paths.export_dir / crawler.crawl_id / "events.jsonl"
     messages = [json.loads(line) for line in log.read_text().splitlines()]
     sent = [message["entry"] for message in messages if message["type"] == "SUBSYSTEM_STATUS"]
     assert any(
-        entry["subsystem"] == "fetch"
+        entry["subsystem"] == "robots"
         and entry["state"] == "waiting"
-        and entry["reason"] == "backing_off"
+        and entry["reason"] == "rules_unavailable"
         for entry in sent
     )

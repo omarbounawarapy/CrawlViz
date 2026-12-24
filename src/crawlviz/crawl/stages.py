@@ -9,14 +9,21 @@ builder.
 import random
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from crawlviz.config import RuntimePaths
 from crawlviz.config.blueprint_schema import stop_condition_defaults
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.crawl.stop_controller import StopConditions, StopController
-from crawlviz.events import Annotator, CrawlStage, Fetcher, RelevanceScorer, WorkTracker
+from crawlviz.events import (
+    Annotator,
+    CrawlStage,
+    Fetcher,
+    RelevanceScorer,
+    StatusReporter,
+    WorkTracker,
+)
 from crawlviz.extract import CanonicalizeStage, ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchConfig, FetchStage, RetryStage
 from crawlviz.llm import CallBudget
@@ -48,6 +55,7 @@ class StageInputs:
     # The page transport the composition root built: the HTTP client, or a frozen site
     # for offline runs. The crawler owns it and closes it.
     fetcher: Fetcher
+    status_reporter: StatusReporter
 
     @property
     def stop_conditions(self) -> dict[str, Any]:
@@ -159,6 +167,7 @@ def _requests(inputs: StageInputs, built: Built) -> CrawlStage:
         accept_encoding=fetch.accept_encoding,
         accept_language=fetch.accept_language,
         page_budget=inputs.stop_conditions["max_nodes"],
+        status_reporter=inputs.status_reporter,
     )
 
 
@@ -177,6 +186,7 @@ def _retry(inputs: StageInputs, built: Built) -> CrawlStage:
         retry_growth=retries.growth,
         empty_score_demotion=retries.empty_score_demotion,
         fetch_retry_demotion=retries.fetch_retry_demotion,
+        fetch_status=cast(FetchStage, built["requests"]).status,
     )
 
 
@@ -260,6 +270,7 @@ def _exporting(inputs: StageInputs, built: Built) -> CrawlStage:
         inputs.broker,
         db_path=inputs.paths.items_db,
         batch_size=inputs.config.export.batch_size,
+        status_reporter=inputs.status_reporter,
     )
 
 

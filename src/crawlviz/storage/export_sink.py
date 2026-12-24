@@ -5,9 +5,12 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 
+from crawlviz.contracts import ExportFacts
 from crawlviz.events import (
     SHUTDOWN,
     ExportBatchCompletedEvent,
+    NullStatusReporter,
+    StatusReporter,
     StopCrawlEvent,
     TransformationCompletedEvent,
 )
@@ -35,7 +38,11 @@ class ExportSink:
         *,
         db_path,
         batch_size: int = 50,
+        status_reporter: StatusReporter | None = None,
     ) -> None:
+        self._status = status_reporter or NullStatusReporter()
+        self._rows_written = 0
+        self._rows_lost = 0
         self.event_broker = event_broker
         self.db_path = db_path
         self.batch_size = batch_size
@@ -101,7 +108,12 @@ class ExportSink:
     # START
     # =========================================================
     async def start(self) -> None:
-        self._init_db()
+        try:
+            self._init_db()
+        except Exception:
+            self._report(failed=True)
+            raise
+        self._report()
         await self.worker()
 
     # =========================================================
@@ -113,6 +125,7 @@ class ExportSink:
         try:
             while self.running or not self.queue.empty():
                 event = await self.queue.get()
+                buffered = 0
 
                 try:
                     if event is SHUTDOWN:
@@ -129,6 +142,7 @@ class ExportSink:
                         self._buffer.append(
                             (table, node, normalized_item, extraction_blueprint, item_hash)
                         )
+                        buffered += 1
 
                     if len(self._buffer) >= self.batch_size:
                         self._flush_with_events(table)
@@ -136,6 +150,8 @@ class ExportSink:
 
                 except Exception:
                     logger.exception("Failed to process export batch")
+                    self._rows_lost += len(event.transformed_items) - buffered
+                    self._report(failed=True)
 
                 finally:
                     self.queue.task_done()
@@ -144,6 +160,16 @@ class ExportSink:
                 self._finalize()
             finally:
                 await self._background.cancel_all()
+
+    def _report(self, *, failed: bool = False, unwritten: int = 0) -> None:
+        """``unwritten`` rows are still held and are tried again with the next batch."""
+        facts = ExportFacts(
+            rows_written=self._rows_written, rows_failed=self._rows_lost + unwritten
+        )
+        if failed:
+            self._status.report("export", "failed", "write_failed", facts)
+        else:
+            self._status.report("export", "ready", None, facts)
 
     def _finalize(self) -> None:
         try:
@@ -172,9 +198,12 @@ class ExportSink:
             self.conn.commit()
         except Exception:
             self.conn.rollback()
+            self._report(failed=True, unwritten=len(self._buffer))
             raise
         inserted = len(self._buffer)
         self._buffer.clear()
+        self._rows_written += inserted
+        self._report(failed=self._rows_lost > 0)
         return inserted
 
     def _flush_with_events(self, table: str) -> None:
