@@ -18,6 +18,7 @@ from .run_store import (
 )
 from .run_summary import RunProblem, RunSummary
 from .score_explanation import ScoreExplanation
+from .skipped_links import SkippedLinks
 
 __all__ = [
     "RUN_TRASH_TTL_SECONDS",
@@ -35,5 +36,6 @@ __all__ = [
     "RunSummary",
     "RunUnreadableError",
     "ScoreExplanation",
+    "SkippedLinks",
     "redact_manifest",
 ]

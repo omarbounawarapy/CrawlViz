@@ -13,7 +13,13 @@ from .http_failure import (
     status_of,
 )
 from .retry_stage import RetryStage
-from .robots import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
+from .robots import (
+    MAX_CRAWL_DELAY_SECONDS,
+    ROBOTS_DISALLOWED,
+    ROBOTS_UNREADABLE,
+    RobotsPolicy,
+    product_token,
+)
 from .settings import (
     DEFAULT_USER_AGENT,
     MAX_RESPONSE_BYTES,
@@ -30,6 +36,8 @@ __all__ = [
     "MAX_RESPONSE_BYTES",
     "MAX_RETRY_AFTER_SECONDS",
     "RESPECT_ROBOTS",
+    "ROBOTS_DISALLOWED",
+    "ROBOTS_UNREADABLE",
     "USER_AGENT",
     "FetchConfig",
     "FetchStage",

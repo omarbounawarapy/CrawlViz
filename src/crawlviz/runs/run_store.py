@@ -18,6 +18,7 @@ from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.runs.event_recorder import EVENTS_FILE_NAME
 from crawlviz.runs.run_summary import RunSummary, read_manifest, started_at, summarize_run
 from crawlviz.runs.score_explanation import ScoreExplanation, explain_score
+from crawlviz.runs.skipped_links import SkippedLinks, skipped_links
 from crawlviz.shared import CrawlvizError, ErrorCode
 
 TRASH_DIR_NAME = ".trash"
@@ -128,11 +129,23 @@ class RunStore:
         manifest = self.load_run(run_id).manifest
         explanation = explain_score(self._events_path(run_id).parent, node_id, manifest)
         if explanation is None:
-            raise PageNotFoundError(
-                "This run has no such page. Choose a page in the graph.",
-                params={"run_id": run_id, "node_id": node_id},
-            )
+            raise _no_such_page(run_id, node_id)
         return explanation
+
+    def skipped_links(self, run_id: str, node_id: str) -> SkippedLinks:
+        """Which links of the page were not followed, and why.
+
+        Raises:
+            RunNotFoundError, RunUnreadableError: If the run cannot be read.
+            PageNotFoundError: If the run has no such page.
+        """
+        manifest = self.load_run(run_id).manifest
+        run_dir = self._events_path(run_id).parent
+        running = run_id == self._recording_id
+        skipped = skipped_links(run_dir, node_id, manifest, running=running)
+        if skipped is None:
+            raise _no_such_page(run_id, node_id)
+        return skipped
 
     def delete_run(self, run_id: str) -> float:
         """Move the run to the trash; returns when it is removed for good, in Unix seconds.
@@ -213,6 +226,13 @@ class RunStore:
             if separator and deleted_at.isdigit():
                 trashed.append((int(deleted_at), run_id, folder))
         return trashed
+
+
+def _no_such_page(run_id: str, node_id: str) -> PageNotFoundError:
+    return PageNotFoundError(
+        "This run has no such page. Choose a page in the graph.",
+        params={"run_id": run_id, "node_id": node_id},
+    )
 
 
 def _read_chunks(path: Path, size: int) -> Iterator[bytes]:

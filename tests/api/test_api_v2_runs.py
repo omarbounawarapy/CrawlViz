@@ -76,3 +76,19 @@ def test_a_page_of_a_run_is_explained_or_named_as_missing(
 
     assert (explained["step"], explained["url"]) == ("seed", "https://x.org/")
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "page_not_found")
+
+
+def test_the_skipped_links_of_a_page_are_served(client: TestClient, tmp_path: Path) -> None:
+    run_dir = RuntimePaths.under(tmp_path).export_dir / OLD_STYLE_ID
+    seed = {"node_id": "0", "url": "https://x.org/", "parent_id": None, "depth": 0}
+    child = {"node_id": "1", "url": "https://x.org/a", "parent_id": "0", "depth": 1}
+    messages = [{"type": "NODE_ADDED", "node": node} for node in (seed, child)]
+    (run_dir / "events.jsonl").write_text("".join(json.dumps(m) + "\n" for m in messages))
+
+    reply = client.get(f"/api/v2/runs/{OLD_STYLE_ID}/nodes/0/skipped-links").json()
+    missing = client.get(f"/api/v2/runs/{OLD_STYLE_ID}/nodes/9/skipped-links")
+
+    assert [(link["url"], link["reason"]) for link in reply["links"]] == [
+        ("https://x.org/a", "unfetched_at_stop")
+    ]
+    assert (missing.status_code, missing.json()["error"]["code"]) == (404, "page_not_found")
