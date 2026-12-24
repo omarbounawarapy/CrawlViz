@@ -13,6 +13,9 @@ logger = logging.getLogger(__name__)
 
 # What every table has beside the blueprint's fields.
 RECORD_COLUMNS = ("id", "crawl_id", "url", "created_at")
+# The LLM's relevance score of the page, 0 to 100; null when it was not asked. Tables made
+# before it was stored gain it with the next crawl.
+SCORE_COLUMN = "llm_score"
 
 
 def quoted(name: str) -> str:
@@ -29,7 +32,11 @@ def table_name_for(base_url: str, blueprint_id: str) -> str:
 def column_for(field_name: str) -> str:
     """The column of a blueprint field. A field called like one of the record's own columns
     gets another name, so it cannot replace the page's address or the crawl's id."""
-    return f"{field_name}_field" if field_name.lower() in RECORD_COLUMNS else field_name
+    return (
+        f"{field_name}_field"
+        if field_name.lower() in (*RECORD_COLUMNS, SCORE_COLUMN)
+        else field_name
+    )
 
 
 def map_export_type(export_type: str) -> str:
@@ -52,6 +59,7 @@ def ensure_table(
         column_for(name): map_export_type(spec.get("export_type", "text"))
         for name, spec in extraction_blueprint.get("fields", {}).items()
     }
+    fields = {SCORE_COLUMN: "REAL", **fields}
     columns = [f"{quoted(name)} TEXT" for name in RECORD_COLUMNS]
     columns += [f"{quoted(name)} {sql_type}" for name, sql_type in fields.items()]
     columns.append("PRIMARY KEY (crawl_id, id)")

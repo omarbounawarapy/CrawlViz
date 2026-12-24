@@ -38,6 +38,7 @@ class ErrorCode(StrEnum):
     RUN_NOT_FOUND = "run_not_found"
     RUN_IN_PROGRESS = "run_in_progress"
     RUN_UNREADABLE = "run_unreadable"
+    DATASET_NOT_FOUND = "dataset_not_found"
 
 
 class CrawlvizError(Exception):
