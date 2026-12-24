@@ -6,17 +6,19 @@ from crawlviz.shared.async_file_handler import AsyncFileHandler
 
 
 class LogWriter(AsyncFileHandler):
-    """Session log writer: every line goes to both the console and the
-    per-session log file on disk (report section 0.18.3/0.27.9 -- the
-    real-time terminal trace plus a persisted, browsable log per run).
+    """Session log writer: every line goes to the per-session log file on disk and, through
+    ``logging``, to the console, so the log level and secret redaction hold there too.
     """
 
     async def create_log_file(self) -> None:
         await super().create_file()
 
     async def write_log(self, log: str) -> None:
-        print(log)  # console sink
-        await super().write_line(log + "\n")  # file sink
+        """One line as it is, to the file and the ``crawlviz.trace`` logger (console).
+
+        stdout stays free for what a command prints as its result."""
+        logging.getLogger("crawlviz.trace").info(log)
+        await super().write_line(log + "\n")
 
     async def write_record(self, record: dict) -> None:
         """One JSON object per line, UTC timestamp first, to the file and

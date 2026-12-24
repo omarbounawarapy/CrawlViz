@@ -21,6 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
+crawlviz = "crawlviz.cli:main"
 crawlviz-api = "crawlviz.app.cli:main"
 
 # torch from the CPU-only index on Linux and Windows: crawls embed on the CPU, and the default
@@ -299,7 +300,7 @@ root_packages = [
 name = "Backend layers import downwards only"
 type = "layers"
 layers = [
-    "crawlviz.app",
+    "crawlviz.app | crawlviz.cli",
     "crawlviz.api",
     "crawlviz.offline",
     "crawlviz.benchmark",

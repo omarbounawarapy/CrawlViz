@@ -44,7 +44,7 @@ from .llm_trace_events import (
     LLM_ResponseReceived,
 )
 from .log_writer import LogWriter
-from .logging_setup import configure_logging, log_context
+from .logging_setup import LOG_FORMAT_ENV_VAR, LOG_LEVEL_ENV_VAR, configure_logging, log_context
 from .network_client import MAX_REDIRECTS, GetRequestStrategy, NetworkClient, PageText
 from .network_trace_events import (
     NET_RequestCreated,
@@ -78,6 +78,8 @@ from .traced_network_client import TracedNetworkClient
 from .url_guard import PublicAddressResolver, ensure_public_url, is_blocked_address
 
 __all__ = [
+    "LOG_FORMAT_ENV_VAR",
+    "LOG_LEVEL_ENV_VAR",
     "MAX_BOUNDED_TEXT_CHARS",
     "MAX_REDIRECTS",
     "MIN_SECRET_LENGTH",

@@ -56,6 +56,19 @@ make dev-frontend  # cd crawler-ui && npm run dev
 3. Watch it live in the UI, or query `GET /status` from the REST API.
 4. `POST /stop` to end early. This cancels the crawl task. The exporter flushes its buffer when cancelled, so rows already collected are kept. The graceful `StopCrawlEvent` path (stop conditions) takes the same flush.
 
+### From the command line
+
+`crawlviz` runs a crawl and reads the results without the browser or the API server. It uses the same checks, settings and folders as they do.
+
+```bash
+uv run crawlviz run offline_demo --set fetch.min_delay=2 --seed 5   # crawl a blueprint, print the run's id
+uv run crawlviz runs                                                # list the recorded runs
+uv run crawlviz export <run id> --format jsonl --output records.jsonl
+uv run crawlviz status                                              # ask a running backend about its crawl
+```
+
+Only results go to stdout; progress and errors go to stderr. Ctrl-C stops a crawl the way the Stop button does, and a second Ctrl-C quits at once. The exit code is 0 when the command did its work, 1 when the crawl failed after it started, 2 when it was refused (wrong arguments, an invalid setting, no key) and 3 when the crawl was stopped early. `CRAWLVIZ_OFFLINE=1` works here too. A crawl started this way opens the live feed on its usual port, so do not run it beside a crawl of the API server.
+
 ## Backend API surface
 
 | Group | Endpoints |
@@ -245,6 +258,7 @@ Dependency audits run in `.github/workflows/audit.yml`, daily and on pull reques
 
 | Path | Contents |
 |---|---|
+| `src/crawlviz/cli/` | The `crawlviz` command, over the same services as the API |
 | `src/crawlviz/app/` | FastAPI app (`crawlviz.app:app`) and the console script that serves it |
 | `src/crawlviz/api/` | REST routers: templates, run control, extracted records, config, keys, benchmark jobs |
 | `src/crawlviz/crawl/` | Crawl controller, composition root, stage registry (`STAGES`), event broker and registry, bootstrap, stop controller |
