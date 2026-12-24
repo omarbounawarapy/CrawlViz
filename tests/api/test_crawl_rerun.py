@@ -128,7 +128,7 @@ async def test_a_repeated_crawl_records_the_same_inputs_and_the_run_it_repeats(
     controller = CrawlController()
     first_id, second_id = "offline_demo-2026-12-01_10-00-00", "offline_demo-2026-12-01_10-01-00"
 
-    first = await prepare_crawl(controller, CrawlRequest(template.name, overrides, seed=5))
+    first = await prepare_crawl(controller, CrawlRequest(template.name, overrides))
     first.config.observability.ui_port = 0  # the saved port may be taken where tests run
     await _run(build_crawler(first, first_id))
     template.unlink()
@@ -138,6 +138,7 @@ async def test_a_repeated_crawl_records_the_same_inputs_and_the_run_it_repeats(
 
     was, now = (_manifest(paths, run_id) for run_id in (first_id, second_id))
     assert (was["rerun_of"], now["rerun_of"]) == (None, first_id)
+    assert was["seed"] is not None, "no seed was given, so one had to be drawn to repeat the run"
     for part in ("blueprint", "runtime_config", "seed", "stop_conditions", "run_mode"):
         assert now[part] == was[part], part
 

@@ -12,6 +12,7 @@ outside (the manual STOP endpoint in ``crawlviz.api.run``).
 
 import asyncio
 import logging
+import secrets
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from datetime import datetime
@@ -55,6 +56,9 @@ from crawlviz.storage import Storage
 from crawlviz.telemetry import StatusBoard
 
 logger = logging.getLogger(__name__)
+
+# Drawn random seeds are below this, short enough to read and copy.
+SEED_LIMIT = 2**31
 
 # Crawl ids name directories under logs, debug and export, so they use only
 # letters, digits, hyphens and underscores (no colons).
@@ -103,7 +107,9 @@ class Crawler:
         )
         # Explicit arguments win over the config, which wins over defaults.
         self.ui_port = ui_port if ui_port is not None else self.config.observability.ui_port
-        self.seed = seed if seed is not None else self.config.run.seed
+        chosen_seed = seed if seed is not None else self.config.run.seed
+        # Drawn when none was chosen, so the manifest holds what it takes to repeat the run.
+        self.seed = chosen_seed if chosen_seed is not None else secrets.randbelow(SEED_LIMIT)
         self.fetch_concurrency = (
             fetch_concurrency
             if fetch_concurrency is not None

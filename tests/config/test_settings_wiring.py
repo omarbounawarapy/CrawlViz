@@ -182,7 +182,13 @@ def test_defaults_keep_the_previous_behaviour(tmp_path):
     assert (p["transformation"].max_concurrency, p["debug"].max_concurrency) == (3, 2)
     assert p["requests"].max_concurrency == 4 and p["scoring"].max_concurrency == 1
     assert p["requests"].min_delay == 1.0 and p["requests"].max_backoff == 10.0
-    assert crawler.ui_port == 8765 and crawler.seed is None
+    assert crawler.ui_port == 8765
+
+
+def test_a_run_without_a_seed_draws_its_own(tmp_path):
+    first, _ = build(tmp_path / "a", {})
+    second, _ = build(tmp_path / "b", {})
+    assert isinstance(first.seed, int) and first.seed != second.seed
 
 
 def test_explicit_ctor_args_beat_config(tmp_path):
