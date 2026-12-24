@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getTheme } from "../../theme";
 import { nextChoice } from "../common";
-import { Button } from "../../shared/ui";
+import { Button, TextArea } from "../../shared/ui";
 import { previewPrompt } from "./api";
 import { STRATEGY_HELP, estimateTokens, lineDiff } from "./promptModel";
 
 const theme = getTheme();
 const { text, background, accent } = theme.colors;
 
-const boxStyle = {
+// Read-only text: no control boundary.
+const readBox = {
   width: "100%",
-  minHeight: 96,
   font: "13px/1.5 ui-monospace, monospace",
   padding: 10,
-  resize: "vertical",
   color: text.primary,
   background: background.primary,
-  border: `1px solid ${theme.colors.control}`,
+  border: `1px solid ${background.border}`,
   borderRadius: theme.radii.md,
 };
-const readBox = { ...boxStyle, border: `1px solid ${background.border}` }; // read-only text: no control boundary
 
 function Diff({ before, after }) {
   const lines = lineDiff(before, after);
@@ -30,7 +28,7 @@ function Diff({ before, after }) {
       <figcaption className="sr-only">
         Difference from the built-in wording. Added lines start with plus, removed lines with minus.
       </figcaption>
-      <pre style={{ ...readBox, minHeight: 0, whiteSpace: "pre-wrap", margin: 0 }}>
+      <pre style={{ ...readBox, whiteSpace: "pre-wrap", margin: 0 }}>
         {lines.map((l, i) => (
           <div
             key={i}
@@ -57,11 +55,12 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
       <p id={`${id}-note`} style={{ fontSize: 13, color: text.secondary, margin: "2px 0 6px" }}>
         {note}
       </p>
-      <textarea
+      <TextArea
+        code
+        rows={5}
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={boxStyle}
         aria-describedby={`${id}-note ${id}-size`}
       />
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
@@ -231,7 +230,6 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
                 key={b.id}
                 style={{
                   ...readBox,
-                  minHeight: 0,
                   whiteSpace: "pre-wrap",
                   margin: "0 0 6px",
                   background:

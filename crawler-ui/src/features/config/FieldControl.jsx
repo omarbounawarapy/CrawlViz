@@ -1,14 +1,10 @@
-import { getTheme } from "../../theme";
-import { Select, TextInput } from "../../shared/ui";
+import { Select, TextArea, TextInput } from "../../shared/ui";
 import Stepper from "./Stepper";
 import NumberInput from "./NumberInput";
 import Slider from "./Slider";
 import LimitControl from "./LimitControl";
 import Segmented from "./Segmented";
 import KeyValueEditor from "./KeyValueEditor";
-
-const theme = getTheme();
-const { text } = theme.colors;
 
 function Toggle({ value, onChange, id, labelledBy, describedBy }) {
   // The row's label names the box; "On"/"Off" repeats its checked state for the eye only.
@@ -105,26 +101,15 @@ export default function FieldControl({ field, value, onChange, id, error, labell
       );
     case "textarea":
       return (
-        <textarea
+        <TextArea
           id={id}
           value={value ?? ""}
           rows={6}
-          aria-invalid={invalid || undefined}
+          invalid={invalid}
           aria-describedby={describedBy}
           aria-label={field.ariaLabel}
           onChange={(e) => onChange(e.target.value)}
-          style={{
-            width: 420,
-            maxWidth: "100%",
-            font: "inherit",
-            fontSize: 13,
-            padding: 8,
-            border: `1px solid ${invalid ? theme.colors.accent.red : theme.colors.control}`,
-            borderRadius: 4,
-            background: "transparent",
-            color: text.primary,
-            resize: "vertical",
-          }}
+          style={{ width: "min(420px, 100%)" }}
         />
       );
     case "weights":
