@@ -1,4 +1,4 @@
-import { Hint } from "../common";
+import { Hint } from "../../shared/ui";
 import { UNSAVED, type ChangedWords } from "./changedWords";
 import { sameValue } from "./configModel";
 import { shown } from "./presetModel";

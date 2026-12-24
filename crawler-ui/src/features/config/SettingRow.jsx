@@ -1,8 +1,7 @@
 import { useId } from "react";
 import { getTheme } from "../../theme";
-import { Hint } from "../common";
 import FieldControl from "./FieldControl";
-import { Button, Explain } from "../../shared/ui";
+import { Button, Explain, Hint } from "../../shared/ui";
 import { ValueSource } from "./ValueSource";
 import { badgeStyle } from "./settingsStyle";
 import { sameValue } from "./configModel";

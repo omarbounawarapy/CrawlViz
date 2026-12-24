@@ -1,4 +1,4 @@
-.term {
+.hint {
   position: relative;
   display: inline-block;
   max-inline-size: 100%;
@@ -46,7 +46,7 @@
   white-space: normal;
 
   /* Bridges the gap above the note, so the pointer can move from the word onto the note
-     without leaving the term and closing it (WCAG 1.4.13, hoverable). */
+     without leaving the hint and closing it (WCAG 1.4.13, hoverable). */
   &::before {
     position: absolute;
     inset-block-end: 100%;
