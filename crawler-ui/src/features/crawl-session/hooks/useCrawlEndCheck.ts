@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { fetchCrawlStatus } from "../api";
+import type { CrawlDispatch } from "../model/crawlEvents";
+import type { CrawlState } from "../model/crawlState";
 
 const CHECK_INTERVAL_MS = 3000;
 
@@ -10,9 +12,13 @@ const CHECK_INTERVAL_MS = 3000;
  * It waits during replay, where the state shown is a past one. Turn it off for the sample, which
  * plays with no backend crawl behind it.
  */
-export function useCrawlEndCheck(state, dispatch, { enabled = true } = {}) {
+export function useCrawlEndCheck(
+  state: Pick<CrawlState, "status" | "connectionStatus" | "_replayIndex">,
+  dispatch: CrawlDispatch,
+  { enabled = true }: { enabled?: boolean } = {},
+): void {
   const waiting =
-    enabled && state.status === "RUNNING" && state.connectionStatus === "DISCONNECTED" && state._replayIndex == null;
+    enabled && state.status === "RUNNING" && state.connectionStatus === "DISCONNECTED" && state._replayIndex === null;
 
   useEffect(() => {
     if (!waiting) return undefined;
@@ -26,8 +32,8 @@ export function useCrawlEndCheck(state, dispatch, { enabled = true } = {}) {
         // An unreachable backend is announced by the API client's banner; the next check retries.
         () => {},
       );
-    check();
-    const id = setInterval(check, CHECK_INTERVAL_MS);
+    void check();
+    const id = setInterval(() => void check(), CHECK_INTERVAL_MS);
     return () => {
       controller.abort();
       clearInterval(id);

@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback } from "react";
-import { normalizeEvent } from "../model/eventNormalizer";
+import type { CrawlDispatch } from "../model/crawlEvents";
+import { normalizeEvent } from "../model/normalizeEvent";
 
 const FIRST_RETRY_MS = 1000;
 const LONGEST_RETRY_MS = 15000;
@@ -17,9 +18,9 @@ const FEED_EXPECTED_MS = 180_000;
  * and after an idle hour the next try is 15 seconds away, longer than a short crawl lives. It tries
  * at once and then every second until the feed opens.
  */
-export function useCrawlStream(dispatch, findUrl) {
-  const wsRef = useRef(null);
-  const retryTimer = useRef(0);
+export function useCrawlStream(dispatch: CrawlDispatch, findUrl: (() => Promise<string>) | null): () => void {
+  const wsRef = useRef<WebSocket | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const retryDelay = useRef(FIRST_RETRY_MS);
   const expectedUntil = useRef(0);
   const alive = useRef(true);
@@ -29,14 +30,14 @@ export function useCrawlStream(dispatch, findUrl) {
   // onclose handler. Holding the latest connect in a ref (rather than
   // referencing the `connect` binding directly) keeps that recursive call
   // from being a static reference-before-declaration.
-  const connectRef = useRef(null);
+  const connectRef = useRef<(() => Promise<void>) | null>(null);
 
   const connect = useCallback(async () => {
     if (!alive.current || findUrl === null) return;
     const thisAttempt = ++attempt.current;
     const isCurrent = () => alive.current && thisAttempt === attempt.current;
     const retryLater = () => {
-      retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
+      retryTimer.current = setTimeout(() => void connectRef.current?.(), retryDelay.current);
       retryDelay.current =
         Date.now() < expectedUntil.current ? FIRST_RETRY_MS : Math.min(retryDelay.current * 2, LONGEST_RETRY_MS);
     };
@@ -52,7 +53,7 @@ export function useCrawlStream(dispatch, findUrl) {
         dispatch({ type: "__WS_CONNECTED" });
       };
 
-      ws.onmessage = ({ data }) => {
+      ws.onmessage = ({ data }: MessageEvent<string>) => {
         if (wsRef.current !== ws) return;
         const event = normalizeEvent(data);
         if (event) dispatch(event);
@@ -67,7 +68,9 @@ export function useCrawlStream(dispatch, findUrl) {
         retryLater();
       };
 
-      ws.onerror = () => ws.close();
+      ws.onerror = () => {
+        ws.close();
+      };
     } catch {
       // No address (the API client announces a backend that is down) or one that cannot be opened.
       if (isCurrent()) retryLater();
@@ -80,7 +83,7 @@ export function useCrawlStream(dispatch, findUrl) {
 
   useEffect(() => {
     alive.current = true;
-    connect();
+    void connect();
     return () => {
       alive.current = false;
       attempt.current += 1;
@@ -96,6 +99,6 @@ export function useCrawlStream(dispatch, findUrl) {
     retryDelay.current = FIRST_RETRY_MS;
     clearTimeout(retryTimer.current);
     // An open or opening socket is left alone; its onclose carries on from here.
-    if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) connectRef.current?.();
+    if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) void connectRef.current?.();
   }, []);
 }
