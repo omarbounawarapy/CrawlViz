@@ -1,0 +1,86 @@
+import { useMemo } from "react";
+import { formatCount, formatDuration, formatScore, formatTokens, MISSING } from "../../shared/lib";
+import { Button } from "../../shared/ui";
+import { pathOf } from "../../utils/formatters";
+import { crawlStatusWords, type LlmFacts, type Subsystems } from "../crawl-session";
+import { bestPages, type SummaryPage } from "./bestPages";
+import { summaryMessages as copy } from "./messages";
+import styles from "./RunSummaryCard.module.css";
+
+const PAGES_SHOWN = 5;
+const MS_PER_SECOND = 1000;
+
+export interface RunSummaryCardProps {
+  state: {
+    status: string;
+    stop_reason: string | null;
+    stopped_by_user: boolean;
+    duration_seconds: number | null;
+    nodes: ReadonlyMap<string, SummaryPage>;
+    nodeDetails: Readonly<Record<string, { priority?: number | null }>>;
+    subsystems: Subsystems;
+  };
+  metrics: { nodes_fetched: number; stateCounts: { EXPANDED: number } };
+  onSelectPage: (page: SummaryPage) => void;
+}
+
+function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metrics">): [string, string][] {
+  const llm = state.subsystems.llm;
+  const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
+  const seconds = state.duration_seconds;
+  return [
+    [copy.figures.fetched, copy.ofFound(formatCount(metrics.nodes_fetched), formatCount(state.nodes.size))],
+    [copy.figures.followed, formatCount(metrics.stateCounts.EXPANDED)],
+    [copy.figures.calls, used ? formatCount(used.calls) : MISSING],
+    [copy.figures.tokens, used ? formatTokens(used.input_tokens + used.output_tokens) : MISSING],
+    [copy.figures.duration, seconds === null ? MISSING : formatDuration(seconds * MS_PER_SECOND)],
+  ];
+}
+
+/** What a crawl that has ended achieved: its figures, why it ended and its best pages. */
+export function RunSummaryCard({ state, metrics, onSelectPage }: RunSummaryCardProps) {
+  const best = useMemo(() => bestPages(state.nodes, state.nodeDetails, PAGES_SHOWN), [state.nodes, state.nodeDetails]);
+  const { word, reason } = crawlStatusWords(state);
+  return (
+    <details className={styles.card} open>
+      <summary className={styles.heading}>
+        <h2 className={styles.title}>{copy.title}</h2>
+        <span>{reason ? `${word}: ${reason}` : word}</span>
+      </summary>
+      <div className={styles.body}>
+        <dl className={styles.figures}>
+          {figuresOf({ state, metrics }).map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {best.length === 0 ? (
+          <p className={styles.note}>{copy.noScores}</p>
+        ) : (
+          <section>
+            <h3 className={styles.title}>{copy.best(best.length)}</h3>
+            <p className={styles.note}>{copy.bestNote}</p>
+            <ol className={styles.pages}>
+              {best.map(({ page, priority }) => (
+                <li key={page.node_id}>
+                  <Button
+                    variant="quiet"
+                    title={page.url}
+                    onClick={() => {
+                      onSelectPage(page);
+                    }}
+                  >
+                    {pathOf(page.url) || page.url}
+                  </Button>{" "}
+                  <span className={styles.note}>{copy.priority(formatScore("priority", priority))}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+    </details>
+  );
+}
