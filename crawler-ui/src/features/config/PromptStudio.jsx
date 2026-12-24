@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getTheme } from "../../theme";
-import { nextChoice } from "../common";
-import { Button, TextArea } from "../../shared/ui";
+import { Button, TabPanel, Tabs, TextArea } from "../../shared/ui";
 import { previewPrompt } from "./api";
 import { STRATEGY_HELP, estimateTokens, lineDiff } from "./promptModel";
 
@@ -18,6 +17,8 @@ const readBox = {
   border: `1px solid ${background.border}`,
   borderRadius: theme.radii.md,
 };
+
+const focusName = (strategy) => strategy.replace(/_/g, " ").toLowerCase();
 
 function Diff({ before, after }) {
   const lines = lineDiff(before, after);
@@ -92,7 +93,6 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
 export default function PromptStudio({ prompts, defaults, onChange, preview = previewPrompt, target = "bananas" }) {
   const strategies = Object.keys(prompts.strategy_contexts);
   const [strategy, setStrategy] = useState(strategies[0]);
-  const focusRefs = useRef([]);
   const [view, setView] = useState({ state: "loading" });
   const [showFull, setShowFull] = useState(false);
   const draftKey = JSON.stringify([prompts, strategy, target]);
@@ -139,51 +139,23 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
           One sentence per scoring focus that tilts how the model scores. These are the LLM's focuses, not the priority
           strategies on the Priority page. Each blueprint picks one focus with its scoring strategy (scoring.strategy).
         </p>
-        <div role="tablist" aria-label="Scoring focuses" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {strategies.map((s, i) => (
-            <button
-              key={s}
-              role="tab"
-              type="button"
-              aria-selected={s === strategy}
-              tabIndex={s === strategy ? 0 : -1}
-              id={`prompt-focus-tab-${s}`}
-              aria-controls={s === strategy ? "prompt-focus-panel" : undefined}
-              ref={(el) => {
-                focusRefs.current[i] = el;
-              }}
-              onKeyDown={(e) => {
-                const n = nextChoice(e, i, strategies.length);
-                if (n === null) return;
-                setStrategy(strategies[n]);
-                focusRefs.current[n]?.focus();
-              }}
-              onClick={() => setStrategy(s)}
-              style={{
-                font: "inherit",
-                fontSize: 13,
-                padding: "4px 10px",
-                cursor: "pointer",
-                color: text.primary,
-                background: s === strategy ? "color-mix(in srgb, var(--color-ink) 6%, transparent)" : "transparent",
-                border: `${s === strategy ? 2 : 1}px solid ${s === strategy ? text.primary : theme.colors.control}`,
-                borderRadius: theme.radii.md,
-              }}
-            >
-              {s.replace(/_/g, " ").toLowerCase()}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id="prompt-focus-panel" aria-labelledby={`prompt-focus-tab-${strategy}`}>
+        <Tabs
+          id="prompt-focus"
+          label="Scoring focuses"
+          value={strategy}
+          onChange={setStrategy}
+          options={strategies.map((name) => [name, focusName(name)])}
+        />
+        <TabPanel tabsId="prompt-focus" value={strategy}>
           <EditableBlock
             id="prompt-strategy"
-            title={`Wording for the ${strategy.replace(/_/g, " ").toLowerCase()} focus`}
+            title={`Wording for the ${focusName(strategy)} focus`}
             note={STRATEGY_HELP[strategy] ?? "Soft bias added to the context block."}
             value={contextValue}
             builtin={builtinContext}
             onChange={(v) => onChange("prompts.strategy_contexts", { ...prompts.strategy_contexts, [strategy]: v })}
           />
-        </div>
+        </TabPanel>
       </div>
       <EditableBlock
         id="prompt-rules"
