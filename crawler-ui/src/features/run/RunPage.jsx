@@ -4,7 +4,8 @@ import useRunPageData from "./useRunPageData";
 import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
-import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
+import { Page, SectionTitle, Row } from "../common";
+import { Button } from "../../shared/ui";
 import { AnswerSource } from "./AnswerSource";
 import BlueprintPreview from "./BlueprintPreview";
 import { llmOf } from "./llmOf";
@@ -173,17 +174,12 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             ))}
           </select>
         )}
-        <button type="button" onClick={handleRun} disabled={blocked} style={buttonPrimary(blocked)}>
+        <Button variant="primary" onClick={handleRun} disabled={blocked}>
           {loading && !isRunning ? "Starting…" : "Start crawl"}
-        </button>
-        <button
-          type="button"
-          onClick={handleStop}
-          disabled={loading || !isRunning}
-          style={buttonOutline(loading || !isRunning)}
-        >
+        </Button>
+        <Button onClick={handleStop} disabled={loading || !isRunning}>
           Stop crawl
-        </button>
+        </Button>
       </div>
 
       {shownMsg && (
@@ -196,7 +192,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             color: shownMsg.ok ? theme.colors.text.primary : theme.colors.accent.red,
           }}
         >
-          {shownMsg.ok ? shownMsg.text : shownMsg.text}
+          {shownMsg.text}
         </p>
       )}
 

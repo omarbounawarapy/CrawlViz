@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { getTheme } from "../../theme";
-import { Button, nextChoice } from "../common";
+import { nextChoice } from "../common";
+import { Button } from "../../shared/ui";
 import { HEADER_PRESETS, activePreset } from "./headerPresets";
 import { presetChanges, shown } from "./presetModel";
 

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Button, ConfirmButton, Field, TextInput, SectionTitle } from "../common";
+import { Field, TextInput, SectionTitle } from "../common";
+import { Button, ConfirmButton } from "../../shared/ui";
 import {
   deletePreset,
   exportConfig,

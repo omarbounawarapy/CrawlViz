@@ -1,6 +1,7 @@
 import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
-import { Button, ConfirmButton, Row, SectionTitle } from "../common";
+import { Row, SectionTitle } from "../common";
+import { Button, ConfirmButton } from "../../shared/ui";
 import { useCrawlCost } from "../config";
 
 const theme = getTheme();

@@ -1,6 +1,6 @@
 import { getTheme } from "../../../theme";
 import { FEATURES, weightTotal } from "./strategyModel";
-import { Button } from "../../common";
+import { Button } from "../../../shared/ui";
 import { formatDecimal } from "../../../shared/lib";
 
 const theme = getTheme();

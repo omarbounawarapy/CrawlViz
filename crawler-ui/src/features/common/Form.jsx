@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, isValidElement, cloneElement } from "react";
+import { useId, isValidElement, cloneElement } from "react";
 import { getTheme } from "../../theme";
 
 const theme = getTheme();
@@ -63,84 +63,5 @@ export function Select({ invalid, style, children, ...rest }) {
     <select {...rest} style={{ ...control, cursor: "pointer", ...(invalid ? invalidBorder : null), ...style }}>
       {children}
     </select>
-  );
-}
-
-const BTN = {
-  minHeight: 30,
-  padding: "0 12px",
-  fontSize: 13,
-  fontWeight: 600,
-  borderRadius: theme.radii.md,
-  whiteSpace: "nowrap",
-};
-
-/** variant: outline (default) | primary | danger | quiet */
-export function Button({ variant = "outline", armed, style, ...rest }) {
-  const v = {
-    outline: { background: "transparent", color: text.primary, border: `1px solid ${text.primary}` },
-    primary: { background: text.primary, color: background.panel, border: `1px solid ${text.primary}` },
-    // Plum is for the armed, about-to-destroy state only (same as Stop crawl).
-    danger: {
-      background: armed ? accent.red : "transparent",
-      color: armed ? "var(--color-on-plum)" : text.primary,
-      border: `1px solid ${armed ? accent.red : text.primary}`,
-    },
-    quiet: {
-      background: "transparent",
-      color: text.secondary,
-      border: "1px solid transparent",
-      textDecoration: "underline",
-      padding: "0 4px",
-    },
-  }[variant];
-  const off = rest.disabled
-    ? {
-        color: text.muted,
-        border: `1px solid ${background.border}`,
-        background: "transparent",
-        cursor: "not-allowed",
-        textDecoration: "none",
-      }
-    : null;
-  return <button type="button" {...rest} style={{ ...BTN, ...v, ...off, ...style }} />;
-}
-
-/**
- * A destructive action that needs two presses: the first arms it and says what the second
- * will do, the second runs it (WCAG 3.3.4). It stays armed until it is pressed, loses
- * focus, or Escape is pressed; there is no timer to race (2.2.1).
- */
-export function ConfirmButton({ label, confirmLabel, onConfirm, ...rest }) {
-  const [armed, setArmed] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (armed) ref.current?.focus();
-  }, [armed]);
-  return (
-    <Button
-      {...rest}
-      ref={ref}
-      variant="danger"
-      armed={armed}
-      aria-label={armed ? `${confirmLabel}. Press again to confirm, Escape to cancel` : rest["aria-label"]}
-      onClick={() => {
-        if (!armed) {
-          setArmed(true);
-          return;
-        }
-        setArmed(false);
-        onConfirm();
-      }}
-      onBlur={() => setArmed(false)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && armed) {
-          e.preventDefault();
-          setArmed(false);
-        }
-      }}
-    >
-      {armed ? confirmLabel : label}
-    </Button>
   );
 }

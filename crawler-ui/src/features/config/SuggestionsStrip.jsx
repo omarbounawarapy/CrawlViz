@@ -1,5 +1,5 @@
 import { getTheme } from "../../theme";
-import { Button } from "../common";
+import { Button } from "../../shared/ui";
 
 const theme = getTheme();
 

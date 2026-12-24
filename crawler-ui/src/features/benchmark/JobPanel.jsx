@@ -2,8 +2,8 @@ import { useState } from "react";
 import { fetchBenchmarkEstimate } from "./api";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { SectionTitle, Button, Field, Select, TextInput, useFocusableWhenScrolling } from "../common";
-import { Grid, NumberField, Status } from "../../shared/ui";
+import { SectionTitle, Field, Select, TextInput, useFocusableWhenScrolling } from "../common";
+import { Button, Grid, NumberField, Status } from "../../shared/ui";
 import { formatCount, formatPercent } from "../../shared/lib";
 import { armName } from "./arms";
 import useBenchmarkJob from "./useBenchmarkJob";
@@ -119,7 +119,7 @@ export default function JobPanel() {
         <Button disabled={running || pending} onClick={() => start("analyze", {})}>
           Run analysis
         </Button>
-        <Button variant="danger" armed disabled={!running || pending} onClick={stop}>
+        <Button variant="danger" disabled={!running || pending} onClick={stop}>
           Stop
         </Button>
         {error && <Status ok={false}>{error.message}</Status>}

@@ -6,10 +6,9 @@
  * this index shrinks as they do.
  */
 export { default as EmptyState } from "./EmptyState";
-export { Button, ConfirmButton, Field, Select, TextInput } from "./Form";
+export { Field, Select, TextInput } from "./Form";
 export { Hint } from "./Hint";
 export { Page, Row, SectionTitle } from "./Page";
 export { default as ScrollRegion } from "./ScrollRegion";
-export { buttonOutline, buttonPrimary } from "./buttons";
 export { nextChoice } from "./choiceKeys";
 export { default as useFocusableWhenScrolling } from "./useFocusableWhenScrolling";

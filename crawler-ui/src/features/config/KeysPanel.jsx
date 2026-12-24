@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Button, ConfirmButton, Field, Select, TextInput, SectionTitle } from "../common";
+import { Field, Select, TextInput, SectionTitle } from "../common";
+import { Button, ConfirmButton } from "../../shared/ui";
 import { addKey, fetchKeys, fetchProviders, removeKey } from "./api";
 
 const theme = getTheme();

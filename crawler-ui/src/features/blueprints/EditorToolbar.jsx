@@ -1,6 +1,6 @@
 import { getTheme } from "../../theme";
-import { Button, TextInput } from "../common";
-import { Status, Tabs } from "../../shared/ui";
+import { TextInput } from "../common";
+import { Button, Status, Tabs } from "../../shared/ui";
 
 const { text, background } = getTheme().colors;
 

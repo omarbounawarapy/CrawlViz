@@ -1,6 +1,6 @@
 import { getTheme } from "../../theme";
-import { Button, TextInput } from "../common";
-import { Chip } from "../../shared/ui";
+import { TextInput } from "../common";
+import { Button, Chip } from "../../shared/ui";
 
 const theme = getTheme();
 

@@ -7,6 +7,7 @@
  */
 export { Button, type ButtonProps, type ButtonVariant } from "./Button/Button";
 export { Chip, type ChipProps } from "./Chip/Chip";
+export { ConfirmButton, type ConfirmButtonProps } from "./ConfirmButton/ConfirmButton";
 export { Field, TextInput, type FieldControlProps, type FieldProps, type TextInputProps } from "./Field/Field";
 export { Grid, Group, type GroupProps } from "./Layout/Layout";
 export { NumberField, type NumberFieldProps } from "./NumberField/NumberField";

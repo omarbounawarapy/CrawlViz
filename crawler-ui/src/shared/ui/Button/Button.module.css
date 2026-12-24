@@ -75,6 +75,17 @@
   }
 }
 
+.danger {
+  border-color: var(--color-plum-error);
+  background: var(--color-plum-error);
+  color: var(--color-on-plum);
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
 /* Touch and stylus: every button reaches the 44px target (A11Y-1). */
 @media (pointer: coarse) {
   .button {
