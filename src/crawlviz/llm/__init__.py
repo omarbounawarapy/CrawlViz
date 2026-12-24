@@ -9,6 +9,7 @@ from .anthropic_translator import AnthropicTranslator
 from .call_budget import CallBudget
 from .call_log import LlmCallLog
 from .call_recorder import LLM_CALLS_FILE_NAME, LlmCallRecorder, LlmCallTotals
+from .connection_check import ConnectionCheck, ConnectionProblem, ConnectionReport
 from .cost_table import CostTable, ModelPrice, load_cost_table
 from .endpoints import KEYLESS_PROVIDERS, default_llm_endpoints
 from .gemini_translator import GeminiTranslator
@@ -75,6 +76,9 @@ __all__ = [
     "CallBudget",
     "CallOutcome",
     "ChatRole",
+    "ConnectionCheck",
+    "ConnectionProblem",
+    "ConnectionReport",
     "CostTable",
     "ExpansionSeeds",
     "GeminiTranslator",

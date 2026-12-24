@@ -15,6 +15,7 @@ from crawlviz.api.datasets import router as datasets_router
 from crawlviz.api.error_handlers import install_error_handlers
 from crawlviz.api.extraction_proposal import router as proposal_router
 from crawlviz.api.health import router as health_router
+from crawlviz.api.llm_connection import router as llm_connection_router
 from crawlviz.api.request_guards import RequestGuardMiddleware
 from crawlviz.api.run import router as run_router
 from crawlviz.api.runs import router as runs_router
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
         runs_router,
         datasets_router,
         ui_config_router,
+        llm_connection_router,
         config_router,
         benchmark_router,
     ):
