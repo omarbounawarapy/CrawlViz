@@ -72,12 +72,13 @@ function llmMeasures(llm) {
     ["LLM calls", formatCount(facts.calls), `${cap}${refused}`],
     [
       "LLM tokens",
-      formatTokens(facts.input_tokens + facts.output_tokens),
+      formatTokens(facts.input_tokens + facts.output_tokens, facts.budget_tokens),
       `${formatTokens(facts.input_tokens)} in, ${formatTokens(facts.output_tokens)} out`,
     ],
     ["Answers from the cache", formatCount(facts.cache_hits), null],
   ];
-  if (facts.estimated_cost_usd !== null) rows.push(["LLM cost", formatCost(facts.estimated_cost_usd), null]);
+  if (facts.estimated_cost_usd !== null)
+    rows.push(["LLM cost", formatCost(facts.estimated_cost_usd, facts.budget_cost_usd), null]);
   return rows;
 }
 

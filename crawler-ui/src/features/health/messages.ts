@@ -67,7 +67,7 @@ const NOTICES: Record<SubsystemName, Record<string, Notice>> = {
       next: "The crawl goes on by itself. More keys or fewer scoring workers help.",
     },
     budget_exhausted: {
-      happened: "The crawl has used all its LLM calls.",
+      happened: "The crawl has reached its LLM limit.",
       next: "The other links are ranked without the LLM. Raise the limit under Configuration for the next crawl.",
     },
     provider_error: {

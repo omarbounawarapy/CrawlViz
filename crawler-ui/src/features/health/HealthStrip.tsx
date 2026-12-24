@@ -55,13 +55,13 @@ function Notices({ entries }: { entries: SubsystemEntry[] }) {
 function LlmUse({ facts }: { facts: LlmFacts }) {
   const parts = [
     copy.calls(formatCount(facts.calls), facts.budget_calls === null ? null : formatCount(facts.budget_calls)),
-    formatTokens(facts.input_tokens + facts.output_tokens),
+    formatTokens(facts.input_tokens + facts.output_tokens, facts.budget_tokens),
   ];
   if (facts.cache_hits > 0) parts.push(copy.fromCache(formatCount(facts.cache_hits)));
   const notRecorded = facts.outcomes?.not_recorded ?? 0;
   if (notRecorded > 0) parts.push(copy.notRecorded(formatCount(notRecorded)));
   if (facts.calls_refused > 0) parts.push(copy.refused(formatCount(facts.calls_refused)));
-  if (facts.estimated_cost_usd !== null) parts.push(formatCost(facts.estimated_cost_usd));
+  if (facts.estimated_cost_usd !== null) parts.push(formatCost(facts.estimated_cost_usd, facts.budget_cost_usd));
   return (
     <p className={styles.usage}>
       <span className="sr-only">{copy.usage}: </span>

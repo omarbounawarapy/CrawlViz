@@ -89,6 +89,8 @@ describe("RunPage", () => {
         { name: "max_depth", value: 5, safe_value: 5 },
       ],
       llm_call_limit: null,
+      llm_token_limit: null,
+      llm_cost_limit_usd: null,
       problems: ["No groq API key is saved. Add one on the Configuration page."],
     });
 

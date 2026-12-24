@@ -24,6 +24,8 @@ export interface CrawlLimit {
 export interface StartCheck {
   limits: CrawlLimit[];
   llm_call_limit: number | null;
+  llm_token_limit: number | null;
+  llm_cost_limit_usd: number | null;
   problems: string[];
 }
 

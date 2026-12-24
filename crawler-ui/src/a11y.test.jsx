@@ -38,6 +38,8 @@ vi.mock("./features/run/api", () => {
     checkCrawlStart: ok({
       limits: [{ name: "max_nodes", value: 120000, safe_value: 500 }],
       llm_call_limit: 10,
+      llm_token_limit: null,
+      llm_cost_limit_usd: null,
       problems: ["No groq API key is saved."],
     }),
     fetchTemplate: vi.fn(templateApi.fetchTemplate),
