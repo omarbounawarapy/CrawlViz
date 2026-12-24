@@ -1,15 +1,5 @@
-import { useState, useReducer, useCallback, useMemo, useEffect } from "react";
-import {
-  INITIAL_STATE,
-  crawlReducer,
-  deriveMetrics,
-  fetchStreamUrl,
-  useBatchedDispatch,
-  useCrawlEndCheck,
-  useCrawlStream,
-  useStatusBoard,
-} from "./features/crawl-session";
-import { useDemoMode } from "./hooks/useDemoMode";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { deriveMetrics } from "./features/crawl-session";
 import { useRoute } from "./hooks/useRoute";
 
 import FailedCrawlBanner from "./app/FailedCrawlBanner";
@@ -18,17 +8,11 @@ import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
 import useApiDown from "./app/useApiDown";
+import { useShownCrawl } from "./app/useShownCrawl";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage, RunsPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
-import { fetchCrawlMode, modeLabel } from "./features/run-mode";
-import { useApiResource } from "./shared/api";
-import { stopCrawl } from "./features/run";
-import { RecordedRunBanner, useRecordedRun } from "./features/runs";
+import { RecordedRunBanner } from "./features/runs";
 import { NotFoundPage } from "./features/errors";
-
-// A build made for another address opens that one; otherwise the backend says where the feed is.
-const BUILT_IN_STREAM_URL = import.meta.env.VITE_WS_URL;
-const findStreamUrl = BUILT_IN_STREAM_URL ? async () => BUILT_IN_STREAM_URL : fetchStreamUrl;
 
 // Routes. The graph is home. The old #/overview, #/pipeline and #/timeline
 // links still work: they land on the graph with the matching panel open.
@@ -44,22 +28,14 @@ const SECTION_TITLES = {
   benchmark: "Benchmark",
 };
 
-function initialDemo() {
-  try {
-    return new URLSearchParams(window.location.search).has("demo");
-  } catch {
-    return false;
-  }
-}
-
 export default function App() {
   const { path, navigate } = useRoute();
   const route = path.replace(/^\//, "").split("/")[0] || "graph";
   const notFound = !PAGE_ROUTES.has(route) && !LEGACY_ROUTES.has(route);
   const activeSection = PAGE_ROUTES.has(route) ? route : notFound ? "none" : "graph";
 
-  const [state, dispatch] = useReducer(crawlReducer, INITIAL_STATE);
-  const [demoMode, setDemoMode] = useState(initialDemo);
+  const crawl = useShownCrawl();
+  const { state, demoMode, recordedRun, live } = crawl;
 
   const [measuresOpen, setMeasuresOpen] = useState(route === "overview" || route === "pipeline");
   const [settingsWanted, setSettingsWanted] = useState(false);
@@ -92,43 +68,17 @@ export default function App() {
 
   const apiDown = useApiDown();
 
-  // Live events are applied once per frame; replay controls dispatch directly.
-  const liveDispatch = useBatchedDispatch(dispatch);
   // The recorded run the Run page starts again with changes, or null for a blueprint file.
   const [repeatedRun, setRepeatedRun] = useState(null);
-  const { run: recordedRun, open: openRun, close: closeRun } = useRecordedRun(dispatch);
-  const live = !demoMode && !recordedRun;
-  const expectFeed = useCrawlStream(liveDispatch, live ? findStreamUrl : null);
-  useCrawlEndCheck(state, liveDispatch, { enabled: live });
-  useStatusBoard(state.connectionStatus, liveDispatch, { enabled: live });
-  useDemoMode(liveDispatch, demoMode);
-
-  // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
-  // API banner (the client announces an unreachable backend); the crawl then simply keeps running.
-  const handleUserStopped = useCallback(() => liveDispatch({ type: "__USER_STOPPED" }), [liveDispatch]);
-  const handleStop = useCallback(() => {
-    stopCrawl()
-      .then((res) => {
-        if (res?.stopped) handleUserStopped();
-      })
-      .catch(() => {});
-  }, [handleUserStopped]);
-
-  // A real crawl started while the sample plays takes over from it, also after a reload.
+  const { openRun, crawlStarted } = crawl;
   const handleCrawlStarted = useCallback(() => {
-    if (recordedRun) closeRun();
     setRepeatedRun(null);
-    expectFeed();
-    if (!demoMode) return;
-    setDemoMode(false);
-    dispatch({ type: "__RESET" });
-    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-  }, [demoMode, expectFeed, recordedRun, closeRun]);
+    crawlStarted();
+  }, [crawlStarted]);
 
   const handleOpenRun = useCallback(
     async (run) => {
       await openRun(run);
-      setDemoMode(false);
       setSelectedNodeId(null);
       navigate("/graph");
     },
@@ -150,22 +100,10 @@ export default function App() {
   );
   const dropRepeat = useCallback(() => setRepeatedRun(null), []);
 
-  const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
-  const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
-
   const metrics = useMemo(() => deriveMetrics(state), [state]);
   const navigateSection = useCallback((id) => navigate(`/${id}`), [navigate]);
 
   const onGraph = activeSection === "graph";
-
-  // A recorded run states its own mode. The live feed closes with each crawl, so its state renews the question.
-  const crawlMode = useApiResource(live ? `crawl-mode:${state.connectionStatus}` : null, fetchCrawlMode).data;
-  const mode = state.nodes.size === 0 ? null : recordedRun ? recordedRun.mode : live ? crawlMode : null;
-  const llm = state.subsystems.llm?.facts ?? { provider: null, model: recordedRun?.model ?? null };
-
-  let crawlSource = { kind: "live" };
-  if (demoMode) crawlSource = { kind: "sample" };
-  else if (recordedRun) crawlSource = { kind: "recorded", runId: recordedRun.run_id };
 
   const inspector =
     onGraph && selectedNode ? (
@@ -175,7 +113,7 @@ export default function App() {
         allNodes={state.nodes}
         errors={state.errors}
         eventLog={state.eventLog}
-        source={crawlSource}
+        source={crawl.source}
         running={state.status === "RUNNING"}
         tab={inspectorTab}
         onTabChange={setInspectorTab}
@@ -194,7 +132,7 @@ export default function App() {
   let banner = null;
   if (demoMode) banner = <SampleBanner />;
   else if (apiDown) banner = <BackendDownBanner />;
-  else if (recordedRun && onGraph) banner = <RecordedRunBanner run={recordedRun} onClose={closeRun} />;
+  else if (recordedRun && onGraph) banner = <RecordedRunBanner run={recordedRun} onClose={crawl.closeRun} />;
   const feedClosed = live && state.connectionStatus !== "CONNECTED";
 
   return (
@@ -213,7 +151,7 @@ export default function App() {
         navigate("/graph");
         setMeasuresOpen(true);
       }}
-      onStop={live ? handleStop : undefined}
+      onStop={live ? crawl.stop : undefined}
       banner={
         <>
           {banner}
@@ -226,7 +164,7 @@ export default function App() {
         <GraphPage
           state={state}
           metrics={metrics}
-          mode={mode ? modeLabel(mode, llm) : null}
+          mode={crawl.modeLabel}
           recorded={recordedRun !== null}
           selectedNode={selectedNode}
           measuresOpen={measuresOpen}
@@ -234,11 +172,11 @@ export default function App() {
           onSelectNode={handleNodeClick}
           onShowSkipped={handleShowSkipped}
           onClearSelection={handleClearSelection}
-          onSeek={handleSeek}
-          onExitReplay={handleExitReplay}
+          onSeek={crawl.seek}
+          onExitReplay={crawl.exitReplay}
           onToggleEvents={() => setEventsOpen((o) => !o)}
           onRun={() => navigate("/run")}
-          onDemo={() => setDemoMode(true)}
+          onDemo={crawl.playSample}
           settingsOpen={settingsOpen}
           onToggleSettings={canChange ? toggleSettings : undefined}
         />
@@ -251,7 +189,7 @@ export default function App() {
             state={live ? state : null}
             metrics={metrics}
             onStarted={handleCrawlStarted}
-            onUserStopped={handleUserStopped}
+            onUserStopped={crawl.userStopped}
             repeat={repeatedRun}
             onRepeatDropped={dropRepeat}
           />

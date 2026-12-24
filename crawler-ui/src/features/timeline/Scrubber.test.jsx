@@ -61,4 +61,18 @@ describe("Scrubber", () => {
     expect(onSeek).not.toHaveBeenCalled();
     expect(slider.getAttribute("aria-valuetext")).toBe("No events yet");
   });
+
+  it("seeks where it is pressed and follows the drag until it ends", () => {
+    const { slider, onSeek } = setup();
+    slider.setPointerCapture = vi.fn();
+    slider.getBoundingClientRect = () => ({ left: 0, width: 116 });
+    fireEvent.pointerDown(slider, { clientX: 58 });
+    expect(onSeek).toHaveBeenLastCalledWith(50);
+    fireEvent.pointerMove(slider, { clientX: 500 });
+    expect(onSeek).toHaveBeenLastCalledWith(99);
+    fireEvent.pointerUp(slider);
+    fireEvent.pointerMove(slider, { clientX: 8 });
+    expect(onSeek).toHaveBeenLastCalledWith(99);
+    expect(screen.getByText("Event 1 of 100")).toBeTruthy();
+  });
 });

@@ -1,0 +1,116 @@
+.scrubber {
+  --band-inset: 8px;
+  --band-top: 9px;
+  --band-height: 22px;
+
+  position: relative;
+  block-size: 2.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+
+  &[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.band {
+  position: absolute;
+  inset-block-start: var(--band-top);
+  inset-inline: var(--band-inset);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  block-size: var(--band-height);
+}
+
+/* Unplayed bars keep 3:1 against the band (WCAG 1.4.11). */
+.bar {
+  position: relative;
+  flex: none;
+  inline-size: 3px;
+  border-radius: 1px;
+  background: var(--color-control);
+}
+
+.played {
+  background: var(--color-ink);
+}
+
+/* Capped with a notch, so an error is not told apart by hue alone (1.4.1). */
+.error {
+  background: var(--color-plum-error);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -5px;
+    inset-inline: -1px;
+    block-size: 3px;
+    background: var(--color-plum-error);
+  }
+}
+
+/* `--at` is the share of the record a mark stands at. */
+.pointer,
+.playhead,
+.note {
+  position: absolute;
+  inset-inline-start: calc(var(--band-inset) + (100% - 2 * var(--band-inset)) * var(--at));
+  transform: translateX(-50%);
+}
+
+.pointer {
+  inset-block-start: calc(var(--band-top) - 2px);
+  inline-size: 1px;
+  block-size: calc(var(--band-height) + 4px);
+  background: var(--color-muted);
+}
+
+.playhead {
+  --notch: 5px;
+
+  inset-block-start: 2px;
+  inline-size: 2px;
+  block-size: calc(var(--band-height) + 10px);
+  background: var(--color-ink);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-start: 50%;
+    border: var(--notch) solid transparent;
+    border-block-start: calc(var(--notch) + 2px) solid var(--color-ink);
+    border-block-end: 0;
+    transform: translateX(-50%);
+  }
+}
+
+.scrubber:focus .playhead {
+  --notch: 7px;
+
+  inline-size: 4px;
+}
+
+.note {
+  z-index: 6;
+  inset-block-end: 2.625rem;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.event {
+  margin-inline-end: var(--space-xs);
+  color: var(--color-ink);
+  font-weight: var(--type-strong-weight);
+}

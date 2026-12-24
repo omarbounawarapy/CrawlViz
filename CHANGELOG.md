@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A repeated run cannot be started before the settings it was recorded with are applied.
+- Buttons, form fields, tabs and status marks look and behave the same on every page: hints stand above the box, the main button is 44 px tall, and buttons, boxes and tabs reach 44 px on touch screens.
+- An error message shows the backend's own sentence, without the address and status of the call.
+- The replay scrubber shows the notch that marks an error, so errors do not rest on colour alone.
 - A redirect is checked against the robots.txt of the site it leads to, and waits its turn when that is another site. Before, only the address asked for was checked.
 - The number of followed pages counts each page once. A page whose links were ranked in several batches counted once per batch, so runs recorded before 2026-12-24 can show more pages followed than fetched.
 - The summary of a crawl that ended on its start page says why nothing was followed and what to check.
