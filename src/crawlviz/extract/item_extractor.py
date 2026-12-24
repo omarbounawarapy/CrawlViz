@@ -2,6 +2,9 @@ from typing import Any
 
 from crawlviz.shared import apply_selector, parse_html
 
+CODE_TAGS = ("script", "style")
+READABLE_TEXT = ".//text()[not(ancestor::script or ancestor::style)]"
+
 
 class ItemExtractor:
     """Extracts structured items from a page's HTML per its extraction blueprint.
@@ -95,7 +98,10 @@ class FieldExtractor:
     def _to_text(value: Any) -> str:
         # lxml element
         if hasattr(value, "text_content"):
-            return value.text_content()
+            is_code = value.tag in CODE_TAGS  # chosen by the selector itself, such as JSON-LD
+            if is_code or next(value.iter(*CODE_TAGS), None) is None:
+                return value.text_content()
+            return "".join(value.xpath(READABLE_TEXT))
 
         # attribute or string
         return str(value)

@@ -1,6 +1,8 @@
 import { SectionTitle, TabPanel, Tabs } from "../common";
 import ManualFields from "./ManualFields";
 import ProfileExtraction from "./ProfileExtraction";
+import ProposeFields from "./ProposeFields";
+import { withAddedFields } from "./blueprintModel";
 
 /** What is read from each page. */
 export default function ExtractionStep({ form, set, errorFor }) {
@@ -28,11 +30,19 @@ export default function ExtractionStep({ form, set, errorFor }) {
             onChecklistChange={(profileChecklist) => set({ profileChecklist })}
           />
         ) : (
-          <ManualFields
-            fields={form.manualFields}
-            onChange={(manualFields) => set({ manualFields })}
-            errorFor={errorFor}
-          />
+          <>
+            <ProposeFields
+              seedUrl={form.seeds[0]?.url}
+              provider={form.llmType}
+              model={form.llmModel}
+              onAdd={(added) => set({ manualFields: withAddedFields(form.manualFields, added) })}
+            />
+            <ManualFields
+              fields={form.manualFields}
+              onChange={(manualFields) => set({ manualFields })}
+              errorFor={errorFor}
+            />
+          </>
         )}
       </TabPanel>
     </section>

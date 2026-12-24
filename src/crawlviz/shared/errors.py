@@ -33,6 +33,8 @@ class ErrorCode(StrEnum):
     PREFLIGHT_FAILED = "preflight_failed"
     MODEL_LIST_NEEDS_KEY = "model_list_needs_key"
     MODEL_LIST_UNAVAILABLE = "model_list_unavailable"
+    SAMPLE_PAGE_UNAVAILABLE = "sample_page_unavailable"
+    PROPOSAL_FAILED = "proposal_failed"
 
 
 class CrawlvizError(Exception):

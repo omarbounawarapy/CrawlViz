@@ -1,0 +1,41 @@
+.proposal {
+  margin: var(--space-md) 0;
+  padding: 0;
+  border: none;
+}
+
+.proposal legend,
+.name {
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: 1.5rem;
+}
+
+.note,
+.sample,
+.selector,
+.skipped {
+  margin: 0;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.selector {
+  font-family: var(--type-data-family);
+}
