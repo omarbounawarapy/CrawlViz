@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The event list and the list of a page's children draw only the rows in view, so they stay quick for crawls with thousands of events. The event list also scrolls along with a replay.
 - A repeated run cannot be started before the settings it was recorded with are applied.
 - Buttons, form fields, tabs and status marks look and behave the same on every page: hints stand above the box, the main button is 44 px tall, and buttons, boxes and tabs reach 44 px on touch screens.
 - An error message shows the backend's own sentence, without the address and status of the call.

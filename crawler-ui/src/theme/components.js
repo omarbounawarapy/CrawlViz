@@ -62,52 +62,6 @@ export const createComponentStyles = (theme) => {
       maxWidth: "160px",
     },
 
-    // ── EventTimeline ────────────────────────────────────────────────────────
-    timelineList: {
-      flex: 1,
-      overflowY: "auto",
-      padding: `${spacing.xs} 0`,
-    },
-    timelineEntry: (isCurrent) => ({
-      display: "flex",
-      alignItems: "baseline",
-      gap: "8px",
-      minHeight: 24, // smallest target WCAG 2.5.8 allows
-      padding: `${spacing.xs} 14px`,
-      cursor: "pointer",
-      background: isCurrent ? colors.replay.currentRow : "transparent",
-      // Events after the replay point are told apart by the muted summary, not by fading the
-      // row: opacity would drop the text under 4.5:1 (WCAG 1.4.3).
-      borderLeft: isCurrent ? `2px solid ${colors.replay.text}` : "2px solid transparent",
-      transition: "background 0.15s",
-    }),
-    timelineTs: {
-      fontSize: typography.size.xxs,
-      fontFamily: typography.fontData,
-      color: colors.text.muted,
-      minWidth: "78px",
-      flexShrink: 0,
-    },
-    timelineBadge: (badge) => ({
-      fontSize: typography.size.xxs,
-      fontFamily: typography.fontMono,
-      background: badge.bg,
-      color: badge.fg,
-      padding: "1px 5px",
-      borderRadius: radii.sm,
-      minWidth: "44px",
-      textAlign: "center",
-      flexShrink: 0,
-    }),
-    timelineSummary: (isPast, isReplaying) => ({
-      fontSize: typography.size.xs,
-      color: isPast || !isReplaying ? colors.text.secondary : colors.text.muted,
-      fontFamily: typography.fontMono,
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    }),
-
     // ── GraphView ───────────────────────────────────────────────────────────
     graphWrap: {
       width: "100%",

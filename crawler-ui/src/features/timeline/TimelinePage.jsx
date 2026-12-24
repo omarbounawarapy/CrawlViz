@@ -212,8 +212,7 @@ export default function TimelineDock({
       {expanded && (
         <EventList
           eventLog={eventLog}
-          replayIndex={replayIndex}
-          isReplaying={isReplaying}
+          replayIndex={replayIndex ?? null}
           hidden={hidden}
           onToggleType={toggle}
           onSeek={onSeek}

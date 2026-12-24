@@ -107,7 +107,6 @@ const plate = {
       bg: "color-mix(in srgb, var(--color-ink) 6%, transparent)",
       border: "color-mix(in srgb, var(--color-ink) 45%, transparent)",
       text: ink,
-      currentRow: "color-mix(in srgb, var(--color-ink) 7%, transparent)",
     },
 
     edge: control,
