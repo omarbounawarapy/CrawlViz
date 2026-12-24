@@ -57,7 +57,9 @@
   }
 }
 
+/* Set as text, so it starts nearly where the text around it does. */
 .quiet {
+  padding-inline: var(--space-xs);
   border-color: transparent;
   color: var(--color-ink-2);
   text-decoration: underline;
@@ -72,6 +74,17 @@
   &:disabled {
     border-color: transparent;
     text-decoration: none;
+  }
+}
+
+.danger {
+  border-color: var(--color-plum-error);
+  background: var(--color-plum-error);
+  color: var(--color-on-plum);
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 

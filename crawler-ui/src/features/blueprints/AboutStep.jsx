@@ -1,4 +1,5 @@
-import { Grid, SectionTitle, TextInput } from "../common";
+import { SectionTitle } from "../common";
+import { Grid, TextInput } from "../../shared/ui";
 import { bpId, fieldWith } from "./formField";
 
 /** What the blueprint is called and what it looks for. */

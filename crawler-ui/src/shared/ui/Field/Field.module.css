@@ -5,6 +5,7 @@
   align-items: flex-start;
   gap: var(--space-xs);
   min-inline-size: 0;
+  margin-block-end: var(--space-md);
 }
 
 .label {

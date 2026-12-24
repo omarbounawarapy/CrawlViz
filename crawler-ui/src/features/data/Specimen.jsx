@@ -1,7 +1,7 @@
 import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import { hasScore } from "../../utils/formatters";
-import { Button } from "../common";
+import { Button } from "../../shared/ui";
 import FieldValue from "./FieldValue";
 import { censusOf, excerptOf, when } from "./storedRecord";
 

@@ -110,8 +110,10 @@ async function send(
   return res;
 }
 
-// Error text a person can act on: what was asked, and what to check.
-function describe(res: Response, path: string, detail: string | null): string {
+// Error text a person can act on: what was asked, and what to check. A version 2 message is
+// written for people; a version 1 detail can be bare, so it is told which call it answers.
+function describe(res: Response, path: string, detail: string | null, forPeople: boolean): string {
+  if (detail && forPeople) return detail;
   if (res.status === STATUS_NOT_FOUND && (!detail || detail === "Not Found")) {
     return `The backend has no endpoint ${path}. It may be running an older version; restart it from the repository root.`;
   }
@@ -142,7 +144,7 @@ function detailText(body: ErrorBody, problems: FieldProblem[] | undefined): stri
 async function failureOf(res: Response, path: string): Promise<ApiError> {
   const body = (await res.json().catch(() => ({}))) as ErrorBody;
   const problems = problemsOf(body.detail);
-  return new ApiError(describe(res, path, detailText(body, problems)), {
+  return new ApiError(describe(res, path, detailText(body, problems), typeof body.error?.message === "string"), {
     status: res.status,
     code: body.error?.code,
     field: body.error?.field,

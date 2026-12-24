@@ -3,7 +3,7 @@ import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { hostnameOf, pathOf } from "../../utils/formatters";
 import { formatScore } from "../../shared/lib";
-import { Tabs, TabPanel } from "../common";
+import { TabPanel, Tabs } from "../../shared/ui";
 import OverviewTab from "./OverviewTab";
 import ScoringTab from "./ScoringTab";
 import ActivityTab from "./ActivityTab";

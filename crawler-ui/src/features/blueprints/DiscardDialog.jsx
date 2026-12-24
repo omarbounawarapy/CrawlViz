@@ -1,5 +1,5 @@
 import { getTheme } from "../../theme";
-import { Button } from "../common";
+import { Button } from "../../shared/ui";
 
 const { text } = getTheme().colors;
 
@@ -25,9 +25,7 @@ export default function DiscardDialog({ onDiscard, onKeep }) {
       <span id="bp-discard-q" style={{ fontSize: 14, flex: "1 1 240px" }}>
         You have unsaved changes. Discard them?
       </span>
-      <Button variant="danger" onClick={onDiscard}>
-        Discard changes
-      </Button>
+      <Button onClick={onDiscard}>Discard changes</Button>
       <Button onClick={onKeep}>Keep editing</Button>
     </div>
   );

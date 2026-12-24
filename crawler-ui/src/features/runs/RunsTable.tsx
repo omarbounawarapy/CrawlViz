@@ -1,6 +1,6 @@
 import { formatCount, MISSING } from "../../shared/lib";
-import { Button } from "../../shared/ui";
-import { ConfirmButton, ScrollRegion } from "../common";
+import { Button, ConfirmButton } from "../../shared/ui";
+import { ScrollRegion } from "../common";
 import type { RunSummary } from "./api";
 import { runsMessages as copy } from "./messages";
 import { runName } from "./runName";

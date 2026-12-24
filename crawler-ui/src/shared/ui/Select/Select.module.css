@@ -1,0 +1,4 @@
+/* The box itself is the text input's, so the two line up in a form. */
+.select {
+  cursor: pointer;
+}

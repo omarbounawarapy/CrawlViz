@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { getTheme } from "../../theme";
-import { SectionTitle, Button, EmptyState } from "../common";
-import { Explain } from "../../shared/ui";
+import { SectionTitle, EmptyState } from "../common";
+import { Button, Explain } from "../../shared/ui";
 import { slug } from "./settingsStyle";
 import { getIn, groupBySection, isActive, matches, rangeOf, validateField } from "./configModel";
 import SettingRow from "./SettingRow";

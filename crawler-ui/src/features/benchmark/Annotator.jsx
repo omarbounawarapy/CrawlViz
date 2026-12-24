@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { putAuditLabel } from "./api";
 import { getTheme } from "../../theme";
-import { SectionTitle, Button, Chip, Status } from "../common";
+import { SectionTitle } from "../common";
+import { Button, Chip, Status } from "../../shared/ui";
 import AuditScore from "./AuditScore";
 import LabelChoice from "./LabelChoice";
 

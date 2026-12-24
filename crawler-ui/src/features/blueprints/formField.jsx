@@ -1,4 +1,4 @@
-import { Field } from "../common";
+import { Field } from "../../shared/ui";
 
 // Each field's DOM id, so validation errors can focus the field they name.
 export const bpId = (...parts) => ["bp", ...parts].join("-");

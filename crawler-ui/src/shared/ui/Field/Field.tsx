@@ -1,4 +1,4 @@
-import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { cloneElement, useId, type ComponentPropsWithRef, type ReactElement, type ReactNode } from "react";
 
 import { classNames } from "../classNames";
 import { sharedUiMessages } from "../messages";
@@ -23,8 +23,11 @@ export interface FieldProps {
   /** The control's id; one is made when absent. */
   id?: string;
   className?: string;
-  /** Renders the control with the props it needs: `{(control) => <TextInput {...control} />}`. */
-  children: (control: FieldControlProps) => ReactNode;
+  /**
+   * The control itself, which is handed the props it needs, or a function that renders it with
+   * them: `{(control) => <TextInput {...control} />}`.
+   */
+  children: ReactElement<Partial<FieldControlProps>> | ((control: FieldControlProps) => ReactNode);
 }
 
 /**
@@ -38,7 +41,12 @@ export function Field({ label, hint, error, required, id, className, children }:
   const hintId = `${controlId}-hint`;
   const errorId = `${controlId}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
-  const invalid = Boolean(error);
+  const control: FieldControlProps = {
+    id: controlId,
+    "aria-describedby": describedBy || undefined,
+    "aria-invalid": error ? true : undefined,
+    required,
+  };
 
   return (
     <div className={classNames(styles.field, className)}>
@@ -56,12 +64,9 @@ export function Field({ label, hint, error, required, id, className, children }:
           {error}
         </p>
       ) : null}
-      {children({
-        id: controlId,
-        "aria-describedby": describedBy || undefined,
-        "aria-invalid": invalid || undefined,
-        required,
-      })}
+      {typeof children === "function"
+        ? children(control)
+        : cloneElement(children, { ...control, required: required ?? children.props.required })}
     </div>
   );
 }

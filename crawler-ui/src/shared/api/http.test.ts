@@ -42,6 +42,18 @@ describe("request", () => {
     expect(error.field).toBe("blueprint_file");
   });
 
+  it.each([
+    ["version 2", { error: { code: "models_unavailable", message: "Groq did not answer." } }, "Groq did not answer."],
+    ["version 1", { detail: "boom" }, "The backend failed handling /config/x (502). boom"],
+  ])("words a %s server error for the person who reads it", async (_version, body, message) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(reply(502, body))),
+    );
+    const error = (await request("GET", "/config/x").catch((e: unknown) => e)) as ApiError;
+    expect(error.message).toBe(message);
+  });
+
   it("returns the parsed reply when it is ok", async () => {
     vi.stubGlobal(
       "fetch",

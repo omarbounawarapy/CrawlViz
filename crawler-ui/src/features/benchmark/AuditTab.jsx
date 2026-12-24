@@ -2,7 +2,7 @@ import { useState } from "react";
 import { fetchAudit } from "./api";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Tabs, TabPanel } from "../common";
+import { TabPanel, Tabs } from "../../shared/ui";
 import Annotator from "./Annotator";
 import Loading from "./Loading";
 

@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 import { axeViolations, orphanLabels } from "../../../test/axe";
 import { NumberField } from "../NumberField/NumberField";
+import { Select } from "../Select/Select";
 import { Field, TextInput } from "./Field";
 
 describe("Field", () => {
@@ -37,6 +38,19 @@ describe("Field", () => {
     const box = screen.getByRole("textbox", { name: /Seed page/ });
     expect((box as HTMLInputElement).required).toBe(true);
     expect(screen.getByText(/required/).textContent).toBe(" (required)");
+  });
+
+  it("hands the props to a control given as an element, which keeps its own required", () => {
+    render(
+      <Field label="Format" hint="How the file is written.">
+        <Select required defaultValue="csv">
+          <option>csv</option>
+        </Select>
+      </Field>,
+    );
+    const choice = screen.getByRole<HTMLSelectElement>("combobox", { name: "Format" });
+    expect(choice.getAttribute("aria-describedby")).toBe(screen.getByText("How the file is written.").id);
+    expect(choice.required).toBe(true);
   });
 
   it("keeps the id it is given", () => {

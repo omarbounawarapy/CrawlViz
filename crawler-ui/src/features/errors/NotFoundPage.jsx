@@ -1,4 +1,5 @@
-import { Page, Button } from "../common";
+import { Page } from "../common";
+import { Button } from "../../shared/ui";
 
 /** An address that matches no section. Shown inside the shell so the nav stays usable. */
 export default function NotFoundPage({ route, onNavigate }) {

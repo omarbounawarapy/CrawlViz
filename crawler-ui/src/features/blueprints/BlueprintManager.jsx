@@ -7,7 +7,8 @@
  */
 
 import { getTheme } from "../../theme";
-import { Page, Button, Status, TabPanel } from "../common";
+import { Page } from "../common";
+import { Button, Status, TabPanel } from "../../shared/ui";
 import BlueprintForm from "./BlueprintForm";
 import BlueprintList from "./BlueprintList";
 import BlueprintReview from "./BlueprintReview";

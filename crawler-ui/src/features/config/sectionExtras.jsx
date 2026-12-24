@@ -3,7 +3,7 @@
  * draft; the ones that edit a field own its plain row.
  */
 import { getTheme } from "../../theme";
-import { Button } from "../common";
+import { Button } from "../../shared/ui";
 import CostReadout from "./CostReadout";
 import HeaderPresets from "./HeaderPresets";
 import PipelineFlow from "./PipelineFlow";

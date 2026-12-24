@@ -1,4 +1,5 @@
-import { SectionTitle, TabPanel, Tabs } from "../common";
+import { SectionTitle } from "../common";
+import { TabPanel, Tabs } from "../../shared/ui";
 import ManualFields from "./ManualFields";
 import ProfileExtraction from "./ProfileExtraction";
 import ProposeFields from "./ProposeFields";

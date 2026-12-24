@@ -333,7 +333,7 @@ g[role="button"]:focus-visible circle:first-of-type {
   }
 }
 
-/* Shared form grid (common/Form.jsx): two-up, one column when narrow. */
+/* The data page's row of pickers; forms use Grid from shared/ui. */
 .config-section-select {
   display: none;
 }
@@ -342,6 +342,7 @@ g[role="button"]:focus-visible circle:first-of-type {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 16px;
+  align-items: end;
 }
 
 @media (width <= 900px) {

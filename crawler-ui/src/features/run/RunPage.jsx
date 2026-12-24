@@ -4,7 +4,8 @@ import useRunPageData from "./useRunPageData";
 import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
-import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
+import { Page, SectionTitle, Row } from "../common";
+import { Button, Select } from "../../shared/ui";
 import { AnswerSource } from "./AnswerSource";
 import BlueprintPreview from "./BlueprintPreview";
 import { llmOf } from "./llmOf";
@@ -36,6 +37,8 @@ function SessionSummary({ state, metrics }) {
     </section>
   );
 }
+
+const NO_CHANGES = Object.freeze({});
 
 const failureOf = (error) => ({
   ok: false,
@@ -75,8 +78,13 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   // The budget counts prompts, and a prompt answered from a recording is no call.
   const usesRecordedAnswers = (state?.subsystems.llm?.facts.cache_hits ?? 0) > 0;
 
-  const [overrides, setOverrides] = useState({});
-  const onPatch = useCallback((p) => setOverrides(p), []);
+  // The settings panel reports the changes after it has drawn. Until it has done so for this very
+  // run, a start would leave out the settings the run was recorded with, or send another run's.
+  const settingsOf = repeat?.run_id ?? "";
+  const [reported, setReported] = useState({ settingsOf: null, patch: NO_CHANGES });
+  const onPatch = useCallback((patch) => setReported({ settingsOf, patch }), [settingsOf]);
+  const settingsKnown = reported.settingsOf === settingsOf;
+  const overrides = settingsKnown ? reported.patch : NO_CHANGES;
 
   const estimate = useCrawlCost(blueprint?.stop_conditions?.max_nodes, overrides);
 
@@ -115,7 +123,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
   const crawlToCheck = repeat ? { run_id: repeat.run_id, llm_answers: llmAnswers } : { blueprint_file: selected };
-  const canCheck = !isRunning && (repeat || selected);
+  const canCheck = !isRunning && settingsKnown && (repeat || selected);
   const check = useApiResource(canCheck ? JSON.stringify({ ...crawlToCheck, overrides }) : null, (signal) =>
     checkCrawlStart({ ...crawlToCheck, overrides }, signal),
   );
@@ -125,7 +133,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   const loadError = repeat ? inputs.error : templatesError;
   const shownMsg = msg ?? (loadError ? failureOf(loadError) : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
-  const blocked = loading || isRunning || (repeat ? !inputs.data : !selected);
+  const blocked = loading || isRunning || !settingsKnown || (repeat ? !inputs.data : !selected);
 
   return (
     <Page
@@ -149,21 +157,11 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
       )}
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         {!repeat && (
-          <select
+          <Select
             id="blueprint"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            style={{
-              minHeight: 38,
-              minWidth: "min(260px, 100%)",
-              maxWidth: "min(480px, 100%)",
-              padding: "0 10px",
-              fontSize: 14,
-              background: theme.colors.background.panel,
-              border: `1px solid ${theme.colors.text.muted}`,
-              borderRadius: theme.radii.md,
-              color: theme.colors.text.primary,
-            }}
+            style={{ width: "auto", minWidth: "min(260px, 100%)", maxWidth: "min(480px, 100%)" }}
           >
             {blueprints.length === 0 && <option value="">No blueprints found</option>}
             {blueprints.map(({ file, name, topic }) => (
@@ -171,19 +169,14 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
                 {topic ? `${name}: ${topic}` : name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <button type="button" onClick={handleRun} disabled={blocked} style={buttonPrimary(blocked)}>
+        <Button variant="primary" onClick={handleRun} disabled={blocked}>
           {loading && !isRunning ? "Starting…" : "Start crawl"}
-        </button>
-        <button
-          type="button"
-          onClick={handleStop}
-          disabled={loading || !isRunning}
-          style={buttonOutline(loading || !isRunning)}
-        >
+        </Button>
+        <Button onClick={handleStop} disabled={loading || !isRunning}>
           Stop crawl
-        </button>
+        </Button>
       </div>
 
       {shownMsg && (
@@ -196,7 +189,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             color: shownMsg.ok ? theme.colors.text.primary : theme.colors.accent.red,
           }}
         >
-          {shownMsg.ok ? shownMsg.text : shownMsg.text}
+          {shownMsg.text}
         </p>
       )}
 
@@ -230,7 +223,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
 
       {(!repeat || inputs.data) && (
         <RunOverrides
-          key={repeat?.run_id ?? ""}
+          key={settingsOf}
           onPatch={onPatch}
           disabled={isRunning}
           initial={inputs.data?.overrides ?? null}

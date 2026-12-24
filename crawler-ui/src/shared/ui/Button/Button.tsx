@@ -7,8 +7,9 @@ import styles from "./Button.module.css";
  * - `outline`: the default plate control, a hairline ink edge on the ground.
  * - `primary`: the one main action of a page or form; ink filled and at least 44px tall.
  * - `quiet`: a secondary action set as text, for rows and toolbars that already have an outline button.
+ * - `danger`: plum filled, only for the press that stops or destroys something.
  */
-export type ButtonVariant = "outline" | "primary" | "quiet";
+export type ButtonVariant = "outline" | "primary" | "quiet" | "danger";
 
 export interface ButtonProps extends Omit<ComponentPropsWithRef<"button">, "children"> {
   variant?: ButtonVariant;

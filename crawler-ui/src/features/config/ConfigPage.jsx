@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { Page, Button, ConfirmButton } from "../common";
+import { Page } from "../common";
+import { Button, ConfirmButton } from "../../shared/ui";
 import { fetchCrawlStatus } from "../crawl-session";
 import PresetsPanel from "./PresetsPanel";
 import SuggestionsStrip from "./SuggestionsStrip";

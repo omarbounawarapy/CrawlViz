@@ -1,5 +1,5 @@
 import { getTheme } from "../../theme";
-import { Button, Status, Tabs, TextInput } from "../common";
+import { Button, Status, Tabs, TextInput } from "../../shared/ui";
 
 const { text, background } = getTheme().colors;
 

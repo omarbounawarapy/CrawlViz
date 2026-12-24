@@ -4,6 +4,8 @@
  */
 export const sharedUiMessages = {
   required: "required",
+  remove: "Remove",
+  pressAgain: (action: string) => `${action}. Press again to confirm, Escape to cancel`,
   numberExpected: "Enter a number, like 0.5.",
   wholeNumberExpected: "Enter a whole number, like 12.",
 } as const;
