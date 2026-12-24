@@ -35,6 +35,10 @@ class _FetchStage(BasePipeline):
         return None
 
 
+async def _until_cancelled() -> None:
+    await asyncio.Event().wait()
+
+
 class _Feed:
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
@@ -63,7 +67,7 @@ async def stage(crawl_controller: CrawlController, feed: _Feed) -> AsyncIterator
     crawler._pipelines = {"requests": stage}
     crawler._telemetry = TelemetryBridge(CrawlStateSnapshot(), feed)
     crawl_controller.crawl = crawler
-    crawl_controller.task = asyncio.create_task(asyncio.Event().wait())
+    crawl_controller.task = asyncio.create_task(_until_cancelled())
     yield stage
     crawl_controller.task.cancel()
 
