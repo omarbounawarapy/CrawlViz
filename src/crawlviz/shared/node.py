@@ -1,4 +1,3 @@
-import logging
 from asyncio import Future
 from functools import cached_property
 from typing import Any
@@ -6,8 +5,6 @@ from typing import Any
 from .domain import Domain
 from .html_utils import build_url
 from .link import Link
-
-logger = logging.getLogger(__name__)
 
 
 class Node:
@@ -42,7 +39,6 @@ class Node:
         priority: float = 0.01,
     ):
         self.id = node_id
-        self.link = link
         self.llm_score = llm_score
         self.priority = priority
 
@@ -56,17 +52,21 @@ class Node:
 
         # Domain resolution: seed nodes get their domain injected directly;
         # child nodes inherit it from their parent.
+        self.link: Link
+        self.domain: Domain
         if parent is None:
+            if url is None or domain is None:
+                raise ValueError(f"seed node {node_id} needs a url and a domain")
             self.domain = domain
             self.link = Link(url=url, anchor="", context="")
         else:
             if link is None:
-                logger.error("Node %s has a parent but no link (invariant violation)", node_id)
+                raise ValueError(f"node {node_id} has a parent but no link")
             self.link = link
             self.domain = parent.get_domain()
 
     @cached_property
-    def ready(self) -> Future:
+    def ready(self) -> Future[bool]:
         """Resolved once the page is fetched. Made on first use, as it needs a running loop
         and a node does not."""
         return Future()
@@ -129,13 +129,13 @@ class Node:
     # =========================================================
     # SCORING STATE
     # =========================================================
-    def get_llm_score(self) -> int:
+    def get_llm_score(self) -> int | None:
         return self.llm_score
 
-    def get_priority(self) -> int:
+    def get_priority(self) -> float:
         return self.priority
 
-    def decrease_priority(self, value: int) -> None:
+    def decrease_priority(self, value: float) -> None:
         self.priority -= value
 
     # =========================================================
@@ -145,7 +145,7 @@ class Node:
         return self.link.url
 
     def get_url(self) -> str:
-        return self.link.url if hasattr(self.link, "url") else str(self.link)
+        return self.link.url
 
     def get_full_url(self) -> str:
         return build_url(self.get_domain_base_url(), self.link.url)

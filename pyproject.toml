@@ -197,7 +197,6 @@ module = [
     "crawlviz.shared.html_utils",
     "crawlviz.shared.link",
     "crawlviz.shared.network_client",
-    "crawlviz.shared.node",
     "crawlviz.extract.item_extractor",
     "crawlviz.nlp.buffer_manager",
     "crawlviz.nlp.embedding_engine",
