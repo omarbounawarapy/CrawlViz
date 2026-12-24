@@ -46,6 +46,8 @@ class StatusObserver:
         self._last_sent: dict[SubsystemName, SubsystemStatus] = {}
         self._flushes: dict[SubsystemName, asyncio.TimerHandle] = {}
         self._sending: set[asyncio.Task[None]] = set()
+        # Changes on their way from the reporting thread to the loop.
+        self._handed_over: set[SubsystemName] = set()
 
     def start(self) -> None:
         """Begin watching the board. Call it on the event loop the sends should run on."""
@@ -55,8 +57,9 @@ class StatusObserver:
     async def stop(self) -> None:
         """Stop watching, send what is being held so the last state is not lost, and wait."""
         self._board.remove_listener(self._on_board_change)
-        for name in list(self._flushes):
-            self._flushes.pop(name).cancel()
+        for timer in self._flushes.values():
+            timer.cancel()
+        for name in {*self._flushes, *self._handed_over}:
             self._flush(name)
         if self._sending:
             await asyncio.gather(*self._sending)
@@ -66,10 +69,12 @@ class StatusObserver:
         loop = self._loop
         if loop is None or loop.is_closed():
             return
+        self._handed_over.add(entry.subsystem)
         with contextlib.suppress(RuntimeError):  # the loop closed between the check and here
             loop.call_soon_threadsafe(self._schedule, entry.subsystem)
 
     def _schedule(self, name: SubsystemName) -> None:
+        self._handed_over.discard(name)
         if name in self._flushes:
             return  # a send is already due; it reads the newest entry when it runs
         loop = asyncio.get_running_loop()

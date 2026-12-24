@@ -163,6 +163,23 @@ async def test_stopping_sends_the_change_that_was_being_held(
 
 
 @pytest.mark.asyncio
+async def test_a_change_in_the_moment_of_stopping_is_still_sent(
+    board: StatusBoard, sent: Sent
+) -> None:
+    """A model that fails to load reports it and ends the crawl in one step of the loop."""
+    observer = StatusObserver(board, sent, coalesce_ms=WINDOW_MS)
+    observer.start()
+    board.report("embedder", "failed", "model_missing")
+
+    await observer.stop()
+    await asyncio.sleep(0)
+
+    assert [(entry.subsystem, entry.reason) for entry in sent.entries] == [
+        ("embedder", "model_missing")
+    ]
+
+
+@pytest.mark.asyncio
 async def test_nothing_is_sent_after_stopping(board: StatusBoard, sent: Sent) -> None:
     observer = StatusObserver(board, sent, coalesce_ms=WINDOW_MS)
     observer.start()
