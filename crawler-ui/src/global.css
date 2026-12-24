@@ -477,3 +477,18 @@ svg .selection-ring {
     max-width: calc(100% - 32px) !important;
   }
 }
+
+@media (width <= 600px) {
+  /* The toolbar, the key and the zoom buttons need room besides the graph: the page scrolls instead of squeezing it. */
+  .graph-page {
+    overflow-y: auto;
+  }
+
+  .graph-page > * {
+    flex-shrink: 0;
+  }
+
+  .graph-page:not(.events-open) .graph-area {
+    min-height: 28rem !important;
+  }
+}
