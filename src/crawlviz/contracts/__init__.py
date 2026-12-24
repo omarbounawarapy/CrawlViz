@@ -15,6 +15,7 @@ from .status_messages import (
     SubsystemStatusMessage,
 )
 from .stored_formats import (
+    PRESETS_KEY,
     RERUN_OF_KEY,
     RUN_MODE_KEY,
     STORED_FORMATS,
@@ -69,6 +70,7 @@ __all__ = [
     "CRAWL_STATES",
     "PIPELINES_SECTION",
     "PIPELINE_SETTING_RENAMES",
+    "PRESETS_KEY",
     "PROTOCOL_KEY",
     "RERUN_OF_KEY",
     "RUN_MODE_KEY",

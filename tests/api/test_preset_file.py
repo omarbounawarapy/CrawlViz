@@ -166,3 +166,36 @@ def test_two_presets_saved_at_once_are_both_kept(
     monkeypatch.undo()
     saved = json.loads(_presets_file(paths).read_text(encoding="utf-8"))["presets"]
     assert set(saved) == {"one", "two"}
+
+
+def test_an_exported_preset_comes_back_under_a_name_that_is_free(
+    client: TestClient, paths: RuntimePaths
+) -> None:
+    client.put("/config/presets/mine", json={"values": PRESET_VALUES})
+    exported = client.get("/config/presets/mine/export").json()
+    assert exported == {"schema_version": 2, "presets": {"mine": PRESET_VALUES}}
+
+    names = [client.post("/config/presets/import", json=exported).json() for _ in range(2)]
+    builtin = client.get("/config/presets/polite/export").json()
+    names.append(client.post("/config/presets/import", json=builtin).json())
+
+    assert [reply["imported"] for reply in names] == [["mine 2"], ["mine 3"], ["polite 2"]]
+    saved = json.loads(_presets_file(paths).read_text(encoding="utf-8"))["presets"]
+    assert saved["mine"] == saved["mine 2"] == saved["mine 3"] == PRESET_VALUES
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        {"fetch": {"min_delay": 4.0}},
+        {"schema_version": 99, "presets": {"mine": PRESET_VALUES}},
+        {"schema_version": 2, "presets": {"mine": {"fetch": {"min_delay": -1}}}},
+        {"schema_version": 2, "presets": {"../mine": PRESET_VALUES}},
+        {"schema_version": 2, "presets": {"mine": [1]}},
+    ],
+)
+def test_a_file_without_usable_presets_is_refused_and_saves_nothing(
+    client: TestClient, paths: RuntimePaths, document: dict[str, object]
+) -> None:
+    assert client.post("/config/presets/import", json=document).status_code == 422
+    assert not _presets_file(paths).exists()

@@ -1,5 +1,6 @@
 """Built-in and saved presets, and the goal guide's starting points."""
 
+import itertools
 import json
 import logging
 import re
@@ -13,6 +14,7 @@ from crawlviz.api.config_support import ConfigPatch, get_paths, validation_http_
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.contracts import (
+    PRESETS_KEY,
     SchemaVersionError,
     StoredFormatError,
     dump_presets_document,
@@ -147,7 +149,8 @@ def goals() -> dict[str, dict[str, Any]]:
 PRESETS_FILE_MODE = 0o600
 PRESETS_FILE_INDENT = 2
 
-_PRESET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}")
+PRESET_NAME_MAX_LENGTH = 40
+_PRESET_NAME = re.compile(rf"[A-Za-z0-9][A-Za-z0-9 _.-]{{0,{PRESET_NAME_MAX_LENGTH - 1}}}")
 
 
 def _presets_file() -> Path:
@@ -237,6 +240,59 @@ def list_presets() -> dict[str, Any]:
         "user": _read_presets(),
         "goals": goals(),
     }
+
+
+@router.get("/config/presets/{name}/export")
+def export_preset(name: str) -> dict[str, Any]:
+    """The preset alone, in the format of the saved presets file."""
+    return dump_presets_document({name: _preset_values(name)})
+
+
+@router.post("/config/presets/import")
+def import_presets(document: dict[str, Any]) -> dict[str, Any]:
+    """Add the presets of a file. A preset whose name is taken gets a number after its name."""
+    added = _presets_in(document)
+    imported = []
+    with file_lock(_presets_file()):
+        presets = _read_presets()
+        for name, values in added.items():
+            free_name = _free_name(name, {*BUILTIN_PRESETS, *presets})
+            presets[free_name] = values
+            imported.append(free_name)
+        _write_presets(presets)
+    return {"imported": imported}
+
+
+def _presets_in(document: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The presets of an uploaded file, each checked as it would be when saved by hand."""
+    if not isinstance(document.get(PRESETS_KEY), dict):
+        raise HTTPException(
+            status_code=422,
+            detail="This file holds no presets. Choose a file made with Export on a preset.",
+        )
+    try:
+        presets = load_presets_document(document)
+    except (SchemaVersionError, StoredFormatError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    for name, values in presets.items():
+        if not _PRESET_NAME.fullmatch(name) or not isinstance(values, dict):
+            raise HTTPException(status_code=422, detail=f"The file has no usable preset '{name}'.")
+        try:
+            store.load_runtime_config(None, values)
+        except ValidationError as exc:
+            raise validation_http_error(exc) from exc
+    return presets
+
+
+def _free_name(name: str, taken: set[str]) -> str:
+    if name not in taken:
+        return name
+    for number in itertools.count(2):
+        ending = f" {number}"
+        numbered = name[: PRESET_NAME_MAX_LENGTH - len(ending)] + ending
+        if numbered not in taken:
+            return numbered
+    raise AssertionError("itertools.count never ends")
 
 
 @router.put("/config/presets/{name}")
