@@ -15,6 +15,7 @@ from .status_messages import (
     SubsystemStatusMessage,
 )
 from .stored_formats import (
+    RUN_MODE_KEY,
     STORED_FORMATS,
     dump_blueprint_document,
     dump_presets_document,
@@ -68,6 +69,7 @@ __all__ = [
     "PIPELINES_SECTION",
     "PIPELINE_SETTING_RENAMES",
     "PROTOCOL_KEY",
+    "RUN_MODE_KEY",
     "SCHEMA_VERSION_KEY",
     "STORED_FORMATS",
     "SUBSYSTEMS",

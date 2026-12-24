@@ -6,9 +6,16 @@ from pathlib import Path
 import pytest
 
 from crawlviz.api import crawl_launcher
-from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
+from crawlviz.api.crawl_launcher import (
+    CrawlRequest,
+    PreparedCrawl,
+    build_crawler,
+    launch_crawl,
+    prepare_crawl,
+)
 from crawlviz.config import RuntimePaths
-from crawlviz.crawl import CrawlController
+from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import CrawlController, Crawler, resolve_run_mode
 from crawlviz.shared import CrawlvizError, ErrorCode
 
 GOOD_BLUEPRINT = json.loads(Path("templates/wikiMD.json").read_text(encoding="utf-8"))
@@ -76,3 +83,12 @@ async def test_a_prepared_crawl_carries_its_run_mode(templates: Path) -> None:
     prepared = await prepare_crawl(CrawlController(), CrawlRequest("wikiMD.json"))
     assert prepared.run_mode.mode == "offline"
     assert not prepared.run_mode.calls_network
+
+
+@pytest.mark.parametrize("offline", [True, False])
+def test_the_crawl_records_whether_it_is_offline_or_live(offline: bool) -> None:
+    mode = resolve_run_mode(offline=offline, provider="openrouter", model="m")
+    prepared = PreparedCrawl("offline_demo.json", default_runtime_config(), None, mode)
+    crawler = build_crawler(prepared)
+    assert isinstance(crawler, Crawler)
+    assert crawler.run_mode == mode.mode

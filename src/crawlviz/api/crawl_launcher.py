@@ -104,8 +104,11 @@ def build_crawler(prepared: PreparedCrawl, crawl_id: str | None = None) -> Runna
             llm=session.llm,
             fetcher=session.fetcher,
             crawl_id=crawl_id,
+            run_mode=prepared.run_mode.mode,
         )
-    return Crawler(name, config=config, seed=seed, crawl_id=crawl_id)
+    return Crawler(
+        name, config=config, seed=seed, crawl_id=crawl_id, run_mode=prepared.run_mode.mode
+    )
 
 
 def refuse_endpoint_overrides(overrides: dict[str, Any] | None) -> None:

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from crawlviz.contracts import dump_run_manifest
+from crawlviz.contracts import RUN_MODE_KEY, dump_run_manifest
 from crawlviz.runs.event_recorder import EventRecorder
 from crawlviz.runs.manifest_redaction import redact_manifest
 
@@ -43,6 +43,8 @@ class RunManifestWriter:
     # What the crawl stops on, defaults and the priority strategy filled in, so a reader
     # does not have to know the defaults of the code revision that ran it.
     stop_conditions: dict[str, Any]
+    # "offline" or "live"; None when the caller of the crawl did not say.
+    run_mode: str | None = None
 
     def build(self) -> dict[str, Any]:
         return {
@@ -56,6 +58,7 @@ class RunManifestWriter:
             "fetch_concurrency": self.fetch_concurrency,
             "scoring_concurrency": self.scoring_concurrency,
             "stop_conditions": self.stop_conditions,
+            RUN_MODE_KEY: self.run_mode,
         }
 
     def write(self, recorder: EventRecorder) -> None:
