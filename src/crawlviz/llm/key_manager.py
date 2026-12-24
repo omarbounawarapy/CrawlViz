@@ -31,8 +31,8 @@ class KeyManager:
         self.keys_file = keys_file
         self.registry = self.load_keys()
         self.cooldown = cooldown
-        self.indexes = {p: 0 for p in self.registry}
-        self.timestamps = {p: {k: 0 for k in self.registry[p]} for p in self.registry}
+        self.indexes = dict.fromkeys(self.registry, 0)
+        self.timestamps = {p: dict.fromkeys(keys, 0.0) for p, keys in self.registry.items()}
         self.lock = asyncio.Lock()
 
     @classmethod
@@ -53,29 +53,27 @@ class KeyManager:
         return cls(keys_file=keys_file, cooldown=cooldown)
 
     async def next_key(self, provider_name: str) -> str | None:
-        """Return the next key due for `provider_name`, or None if it has no keys.
+        """The next key of `provider_name`, or None if it has none.
 
-        Cycles through the provider's keys in order, skipping any still
-        within `cooldown` seconds of its last use. Falls back to the
-        least-recently-used key if every key is still cooling down.
+        The keys take turns. A key used less than `cooldown` seconds ago is skipped; when all
+        were, the call waits for the one that is free first, so the gap always holds.
         """
         async with self.lock:
             keys = self.registry.get(provider_name, [])
             if not keys:
                 return None
-
-            start_idx = self.indexes[provider_name]
-            n = len(keys)
+            last_used = self.timestamps[provider_name]
             now = time.time()
-
-            for _ in range(n):
-                key = keys[self.indexes[provider_name]]
-                self.indexes[provider_name] = (self.indexes[provider_name] + 1) % n
-                if now - self.timestamps[provider_name][key] >= self.cooldown:
-                    self.timestamps[provider_name][key] = now
-                    return key
-
-            return keys[start_idx]
+            free_at_of = [max(last_used[key] + self.cooldown, now) for key in keys]
+            turn = self.indexes[provider_name]
+            in_turn = [*range(turn, len(keys)), *range(turn)]
+            position = min(in_turn, key=free_at_of.__getitem__)
+            key, free_at = keys[position], free_at_of[position]
+            last_used[key] = free_at  # taken from then on, so the next call plans around it
+            self.indexes[provider_name] = (position + 1) % len(keys)
+        if free_at > now:
+            await asyncio.sleep(free_at - now)
+        return key
 
     async def mark_invalid(self, provider_name: str, key: str | None) -> bool:
         """Drop a rejected (401/403) key from `provider_name`'s rotation.
