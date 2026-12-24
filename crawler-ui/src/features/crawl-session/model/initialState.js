@@ -34,4 +34,5 @@ export const INITIAL_STATE = {
   candidates: [], // flat, most-recent-last, bounded to MAX_CANDIDATES
   nodeDetails: {}, // node_id -> { nlp_score, nlp_breakdown, llm_score, priority, priority_strategy }
   errors: [], // flat, most-recent-last, bounded to MAX_ERRORS
+  subsystems: {}, // name -> the last status entry of that part of the crawl (see subsystems.ts)
 };

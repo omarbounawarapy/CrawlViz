@@ -1,0 +1,78 @@
+/* One quiet line above the graph; it grows a sentence only when something needs one. */
+.strip {
+  padding: var(--space-sm) var(--space-lg);
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  color: var(--color-ink-2);
+  font-family: var(--type-body-family);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.mark {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  flex: none;
+  fill: var(--color-ink);
+}
+
+.mark[data-state="failed"] {
+  color: var(--color-plum-error);
+}
+
+.mark[data-state="off"] {
+  color: var(--color-control);
+}
+
+.stroke {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.state {
+  color: var(--color-muted);
+}
+
+.usage {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.notices {
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line is there while the crawl runs, so a short wait does not resize the graph. */
+.waits {
+  min-block-size: calc(1lh + var(--space-xs));
+}
+
+.failure {
+  color: var(--color-plum-error);
+}

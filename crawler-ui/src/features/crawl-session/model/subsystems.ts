@@ -1,0 +1,42 @@
+/**
+ * What each part of a running crawl is doing, as the backend reports it: the payload of
+ * SUBSYSTEM_STATUS (docs/crawl_messages.ts) and of the board in GET /api/v2/status.
+ */
+export type SubsystemName = "embedder" | "space" | "llm" | "fetch" | "robots" | "export";
+export type SubsystemState = "off" | "starting" | "ready" | "waiting" | "failed";
+
+export interface LlmFacts {
+  provider: string | null;
+  model: string | null;
+  calls: number;
+  budget_calls: number | null;
+  calls_refused: number;
+  cache_hits: number;
+  failed_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  estimated_cost_usd: number | null;
+}
+
+export interface SubsystemEntry {
+  subsystem: SubsystemName;
+  state: SubsystemState;
+  reason: string | null;
+  /** Unix seconds. */
+  since: number;
+  /** Unix seconds; only while waiting, and only when the backend knows it. */
+  retry_at: number | null;
+  /** Counts and names that differ per subsystem; `LlmFacts` for "llm". */
+  facts: Record<string, unknown>;
+}
+
+export type Subsystems = Partial<Record<SubsystemName, SubsystemEntry>>;
+
+export interface StatusBoard {
+  subsystems: Record<SubsystemName, SubsystemEntry>;
+}
+
+/** The known entries plus those of `board` that no live message has brought yet. */
+export function withBoard(known: Subsystems, board: StatusBoard): Subsystems {
+  return { ...board.subsystems, ...known };
+}

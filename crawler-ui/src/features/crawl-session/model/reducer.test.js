@@ -357,3 +357,24 @@ describe("crawlReducer: a crawl that ended without CRAWL_STOPPED", () => {
     expect(ended(stopped, "failed").status).toBe("STOPPED");
   });
 });
+
+describe("the status of the crawl's parts", () => {
+  const entry = (subsystem, state) => ({ subsystem, state, reason: null, since: 1, retry_at: null, facts: {} });
+  const live = { type: "SUBSYSTEM_STATUS", ts: 1, entry: entry("fetch", "waiting") };
+  const board = {
+    type: "__STATUS_BOARD",
+    board: { subsystems: { embedder: entry("embedder", "ready"), fetch: entry("fetch", "ready") } },
+  };
+
+  it("keeps the last entry of each part, and the board only fills what live messages left open", () => {
+    const state = [live, board].reduce(crawlReducer, INITIAL_STATE);
+    expect(state.subsystems.fetch.state).toBe("waiting");
+    expect(state.subsystems.embedder.state).toBe("ready");
+  });
+
+  it("forgets the last crawl's parts when a new feed opens, and keeps them when it closes", () => {
+    const closed = [live, { type: "__WS_DISCONNECTED" }].reduce(crawlReducer, INITIAL_STATE);
+    expect(closed.subsystems.fetch.state).toBe("waiting");
+    expect(crawlReducer(closed, { type: "__WS_CONNECTED" }).subsystems).toEqual({});
+  });
+});

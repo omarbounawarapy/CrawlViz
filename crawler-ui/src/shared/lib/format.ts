@@ -106,6 +106,19 @@ export function formatDateTime(value: string | number | Date | null | undefined)
   return format.format(date);
 }
 
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** The time of day with seconds, in the reader's locale and time zone: "2:03:07 PM". */
+export function formatClock(value: number | Date): string {
+  const locale = currentLocale();
+  let format = clockFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { timeStyle: "medium" });
+    clockFormats.set(locale, format);
+  }
+  return format.format(value);
+}
+
 const RELATIVE_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400],
   ["hour", 3_600],

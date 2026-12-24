@@ -2,6 +2,7 @@
 export {
   MISSING,
   currentLocale,
+  formatClock,
   formatCost,
   formatCount,
   formatDateTime,
