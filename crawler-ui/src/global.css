@@ -30,10 +30,6 @@ body,
 
 /* Sticky toolbars must not hide the field that has focus. */
 html,
-.page-scroll {
-  scroll-padding-top: 72px;
-}
-
 body {
   font-family: var(--type-body-family);
   font-size: var(--type-body-size);
@@ -210,16 +206,6 @@ g[role="button"]:focus-visible circle:first-of-type {
 }
 
 @media (width <= 900px) {
-  .page-inner {
-    padding: 24px 16px 48px !important;
-    display: block !important;
-    width: auto !important;
-  }
-
-  .page-aside {
-    display: none;
-  }
-
   .bp-root {
     flex-direction: column;
   }
@@ -331,9 +317,4 @@ svg .selection-ring {
   .setting-control {
     width: 100%;
   }
-}
-
-/* Screen-reader-only text is positioned inside the page that scrolls, not past its end. */
-.page-scroll {
-  position: relative;
 }
