@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A crawl with a local model starts without a `keys.json`. Before, it failed until the file was made.
 - The crawl health strip says when LLM calls could not be saved with the run, for example on a full disk.
 - The graph follows a crawl whose live graph port was changed in the settings or for one run. Before, the page always listened on 8765.
 - The API document (`/openapi.json`) describes the replies of the settings, preset, key, template, run and benchmark routes. The replies themselves are unchanged.

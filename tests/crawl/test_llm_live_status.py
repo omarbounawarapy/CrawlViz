@@ -194,3 +194,13 @@ def test_the_crawler_gives_its_handler_the_call_log(
     assert call_log.recorder.path == paths.export_dir / crawler.crawl_id / LLM_CALLS_FILE_NAME
     assert call_log.recorder.budget is crawler.call_budget
     assert call_log.status.reporter is crawler.status_board
+
+
+def test_a_crawl_is_built_without_a_keys_file_as_a_local_model_needs_none(tmp_path: Path) -> None:
+    paths = RuntimePaths.under(tmp_path)
+    crawler = Crawler("wikiMD.json", paths=paths)
+
+    crawler._setup_traceability()
+
+    assert crawler.key_manager is not None
+    assert crawler.key_manager.registry == {}

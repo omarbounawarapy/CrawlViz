@@ -346,7 +346,8 @@ class Crawler:
         if replay is not None and not replay.ask_model_when_missing:
             return tracer, None, TracedLlmHandler(ReplayedLlm(replay.answers, call_log), tracer)
         if self.key_manager is None:
-            self.key_manager = KeyManager(
+            # Created when missing: a local model needs no key, so nobody may have made it.
+            self.key_manager = KeyManager.load_or_create(
                 cooldown=self.config.llm.key_cooldown_seconds,
                 keys_file=self.paths.keys_file,
             )
