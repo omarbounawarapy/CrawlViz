@@ -89,6 +89,6 @@ async def test_a_prepared_crawl_carries_its_run_mode(templates: Path) -> None:
 def test_the_crawl_records_whether_it_is_offline_or_live(offline: bool) -> None:
     mode = resolve_run_mode(offline=offline, provider="openrouter", model="m")
     prepared = PreparedCrawl("offline_demo.json", default_runtime_config(), None, mode)
-    crawler = build_crawler(prepared)
+    crawler = build_crawler(prepared, "crawl-1")
     assert isinstance(crawler, Crawler)
     assert crawler.run_mode == mode.mode

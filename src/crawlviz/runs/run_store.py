@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.runs.event_recorder import EVENTS_FILE_NAME
 from crawlviz.runs.run_summary import RunSummary, read_manifest, started_at, summarize_run
+from crawlviz.runs.score_explanation import ScoreExplanation, explain_score
 from crawlviz.shared import CrawlvizError, ErrorCode
 
 TRASH_DIR_NAME = ".trash"
@@ -45,6 +46,11 @@ class RunInProgressError(CrawlvizError):
 class RunUnreadableError(CrawlvizError):
     code = ErrorCode.RUN_UNREADABLE
     http_status = HTTPStatus.CONFLICT
+
+
+class PageNotFoundError(CrawlvizError):
+    code = ErrorCode.PAGE_NOT_FOUND
+    http_status = HTTPStatus.NOT_FOUND
 
 
 class RunPage(BaseModel):
@@ -109,13 +115,24 @@ class RunStore:
             RunNotFoundError, RunUnreadableError: Before the first chunk.
         """
         self.load_run(run_id)
-        events_path = self._run_dir(run_id) / EVENTS_FILE_NAME
-        if not events_path.is_file():
-            raise RunUnreadableError(
-                "This run recorded no events, so there is nothing to show.",
-                params={"run_id": run_id},
-            )
+        events_path = self._events_path(run_id)
         return _read_chunks(events_path, events_path.stat().st_size)
+
+    def explain_score(self, run_id: str, node_id: str) -> ScoreExplanation:
+        """Why the page got its score.
+
+        Raises:
+            RunNotFoundError, RunUnreadableError: If the run cannot be read.
+            PageNotFoundError: If the run has no such page.
+        """
+        manifest = self.load_run(run_id).manifest
+        explanation = explain_score(self._events_path(run_id).parent, node_id, manifest)
+        if explanation is None:
+            raise PageNotFoundError(
+                "This run has no such page. Choose a page in the graph.",
+                params={"run_id": run_id, "node_id": node_id},
+            )
+        return explanation
 
     def delete_run(self, run_id: str) -> float:
         """Move the run to the trash; returns when it is removed for good, in Unix seconds.
@@ -156,6 +173,15 @@ class RunStore:
         for deleted_at, _, folder in self._trashed():
             if deleted_at < oldest_kept:
                 shutil.rmtree(folder)
+
+    def _events_path(self, run_id: str) -> Path:
+        events_path = self._run_dir(run_id) / EVENTS_FILE_NAME
+        if not events_path.is_file():
+            raise RunUnreadableError(
+                "This run recorded no events, so there is nothing to show.",
+                params={"run_id": run_id},
+            )
+        return events_path
 
     def _summary(self, run_dir: Path) -> RunSummary:
         return summarize_run(run_dir, recording=run_dir.name == self._recording_id)

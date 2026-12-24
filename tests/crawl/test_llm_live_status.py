@@ -101,7 +101,10 @@ async def test_an_answered_call_reaches_the_board_and_the_run_folder(
     assert entry.facts.estimated_cost_usd is None  # no price is known for the model
     (line,) = live.calls_file.read_text().splitlines()
     record = json.loads(line)
-    assert (record["outcome"], record["rendered_prompt"]) == ("ok", None)
+    # Both are the evidence behind a page's score.
+    assert (record["outcome"], record["rendered_prompt"]) == ("ok", "[user]\npage text")
+    assert json.loads(record["raw_reply"]) == {"score": 80}
+    assert live.calls_file.stat().st_mode & 0o077 == 0  # only the owner may read it
 
 
 async def test_a_rate_limited_call_is_waiting_until_its_retry(

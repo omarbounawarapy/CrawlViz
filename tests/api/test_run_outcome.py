@@ -15,6 +15,8 @@ from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import CrawlController, RunMode, resolve_run_mode
 from crawlviz.telemetry import StatusBoard
 
+CRAWL_ID = "wikiMD-20261107"
+
 
 class _Crawler:
     """Stands in for Crawler: `start` runs `behaviour`."""
@@ -57,7 +59,7 @@ def _status() -> dict[str, Any]:  # the parsed /status JSON body
 async def _run(controller: CrawlController) -> None:
     live = resolve_run_mode(offline=False)
     prepared = PreparedCrawl("wikiMD.json", default_runtime_config(), None, live)
-    build = partial(crawl_launcher.build_crawler, prepared)
+    build = partial(crawl_launcher.build_crawler, prepared, CRAWL_ID)
     await controller.run("wikiMD.json", build)
 
 
@@ -99,7 +101,7 @@ async def test_the_crawl_id_and_final_board_are_kept_after_the_crawl_ends(
     class _ReportingCrawler(_Crawler):
         def __init__(self, template_name: str, **kwargs: Any) -> None:
             super().__init__(template_name, **kwargs)
-            self.crawl_id = "wikiMD-20261107"
+            self.crawl_id = CRAWL_ID
             self.status_board = StatusBoard()
 
         async def start(self) -> None:
@@ -110,5 +112,5 @@ async def test_the_crawl_id_and_final_board_are_kept_after_the_crawl_ends(
     await _run(crawl_controller)
 
     status = _status()
-    assert status["crawl_id"] == "wikiMD-20261107"
+    assert status["crawl_id"] == CRAWL_ID
     assert status["board"]["subsystems"]["fetch"]["reason"] == "backing_off"

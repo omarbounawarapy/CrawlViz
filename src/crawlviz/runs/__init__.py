@@ -8,6 +8,7 @@ from .manifest_redaction import redact_manifest
 from .run_manifest import ManifestConfig, RunManifestWriter
 from .run_store import (
     RUN_TRASH_TTL_SECONDS,
+    PageNotFoundError,
     RunDetail,
     RunInProgressError,
     RunNotFoundError,
@@ -16,11 +17,13 @@ from .run_store import (
     RunUnreadableError,
 )
 from .run_summary import RunProblem, RunSummary
+from .score_explanation import ScoreExplanation
 
 __all__ = [
     "RUN_TRASH_TTL_SECONDS",
     "EventRecorder",
     "ManifestConfig",
+    "PageNotFoundError",
     "RecordingGateway",
     "RunDetail",
     "RunInProgressError",
@@ -31,5 +34,6 @@ __all__ = [
     "RunStore",
     "RunSummary",
     "RunUnreadableError",
+    "ScoreExplanation",
     "redact_manifest",
 ]

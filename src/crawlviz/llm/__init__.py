@@ -39,8 +39,10 @@ from .model_catalog import ModelCatalog, ModelListError, ModelListKeyError, Offe
 from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
+from .prompt_reading import candidate_urls, full_candidate_urls
 from .prompt_registry import PromptFileError, PromptRegistry, RenderedPrompt
 from .prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, STRATEGIES, PromptBuilder
+from .recorded_sender import RecordedSender
 from .settings import LLM_DEFAULT_ENDPOINTS, LlmConfig, PromptsConfig, ProvidersConfig
 from .traced_llm_handler import TracedLlmHandler
 from .types import (
@@ -109,6 +111,7 @@ __all__ = [
     "PromptsConfig",
     "ProvidersConfig",
     "RecentCalls",
+    "RecordedSender",
     "RenderedPrompt",
     "RepairCall",
     "RetryPolicy",
@@ -116,8 +119,10 @@ __all__ = [
     "TokenUsage",
     "TracedLlmHandler",
     "ValidatedOutput",
+    "candidate_urls",
     "default_llm_endpoints",
     "describe_validation_error",
+    "full_candidate_urls",
     "llm_facts",
     "llm_state",
     "load_cost_table",
