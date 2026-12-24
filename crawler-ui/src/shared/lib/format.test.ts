@@ -6,10 +6,10 @@ import {
   formatDateTime,
   formatDecimal,
   formatDuration,
+  formatEventTime,
   formatPercent,
   formatRelativeTime,
   formatScore,
-  formatTimestamp,
   formatTokens,
   plural,
 } from "./format";
@@ -35,9 +35,9 @@ describe("format in English", () => {
     expect(formatDuration(900_000_000)).toBe("10d 10h");
   });
 
-  it("shows the event time of day in UTC", () => {
-    expect(formatTimestamp("2026-12-11T14:03:07.120Z")).toBe("14:03:07.120");
-    expect(formatTimestamp(null)).toBe("");
+  it("shows the event time of day in the reader's time zone, like every other time", () => {
+    expect(formatEventTime(new Date(2026, 11, 11, 14, 3, 7, 120).getTime())).toBe("14:03:07.120");
+    expect(formatEventTime(null)).toBe("");
   });
 
   it("says how long ago", () => {

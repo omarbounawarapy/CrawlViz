@@ -16,9 +16,6 @@ const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 const PERCENT = 100;
-// "HH:MM:SS.mmm" inside an ISO timestamp.
-const ISO_TIME_START = 11;
-const ISO_TIME_END = 23;
 
 /** The browser's locale, or English when there is none. */
 export function currentLocale(): string {
@@ -92,12 +89,6 @@ export function formatDuration(ms: number | null | undefined): string {
   return `${formatCount(Math.floor(hours / HOURS_PER_DAY))}d ${twoDigits(hours % HOURS_PER_DAY)}h`;
 }
 
-/** The time of day of an event, in UTC with milliseconds: "14:03:07.120"; empty for none. */
-export function formatTimestamp(timestamp: string | number | Date | null | undefined): string {
-  if (timestamp == null || timestamp === "") return "";
-  return new Date(timestamp).toISOString().slice(ISO_TIME_START, ISO_TIME_END);
-}
-
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** A date and time for people, in their locale and time zone: "Oct 1, 2026, 12:00 PM". */
@@ -123,6 +114,26 @@ export function formatClock(value: number | Date): string {
   if (!format) {
     format = new Intl.DateTimeFormat(locale, { timeStyle: "medium" });
     clockFormats.set(locale, format);
+  }
+  return format.format(value);
+}
+
+const eventTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** The time of day of an event to the millisecond, in the reader's time zone: "14:03:07.120"; empty for none. */
+export function formatEventTime(value: number | null | undefined): string {
+  if (value == null) return "";
+  const locale = currentLocale();
+  let format = eventTimeFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 3,
+      hourCycle: "h23",
+    });
+    eventTimeFormats.set(locale, format);
   }
   return format.format(value);
 }

@@ -1,16 +1,9 @@
 import { getTheme } from "../../theme";
+import { pageName } from "../../shared/lib";
 import { LABEL } from "./layout";
 
 const theme = getTheme();
 const STAGE_ORDER = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
-
-export function safeDecode(t) {
-  try {
-    return decodeURIComponent(t);
-  } catch {
-    return t;
-  }
-}
 
 // Page geometry, in container units at zoom 1.
 export function radiusOf(d) {
@@ -22,10 +15,8 @@ export function radiusOf(d) {
 
 export function labelText(d) {
   if (d.isAggregate) return d.url;
-  const url = d.url || d.id;
-  const parts = url.split("/").filter(Boolean);
-  const last = safeDecode(parts[parts.length - 1] || url).replace(/_/g, " ");
-  return last.length > 22 ? last.slice(0, 21) + "…" : last;
+  const name = pageName(d.url || d.id);
+  return name.length > 22 ? name.slice(0, 21) + "…" : name;
 }
 
 // Annotation text lives in screen space: a fixed size on screen at every zoom, placed by arithmetic on

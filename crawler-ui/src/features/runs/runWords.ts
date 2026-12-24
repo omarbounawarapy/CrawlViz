@@ -13,7 +13,7 @@ export const modeWords = (run: RunSummary) =>
 export function endWords(run: RunSummary): string {
   if (run.problem) return copy.problems[run.problem];
   if (run.recording) return copy.recording;
-  return run.end_reason === null ? copy.cutOff : (stopReasonWords(run.end_reason) as string);
+  return run.end_reason === null ? copy.cutOff : stopReasonWords(run.end_reason);
 }
 
 export const durationWords = (run: RunSummary) =>

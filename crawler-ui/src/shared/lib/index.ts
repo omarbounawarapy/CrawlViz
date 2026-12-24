@@ -8,11 +8,11 @@ export {
   formatDateTime,
   formatDecimal,
   formatDuration,
+  formatEventTime,
   formatPercent,
   formatRelativeTime,
   formatScore,
   SCORE_SCALES,
-  formatTimestamp,
   formatTokens,
   plural,
   type ScoreKind,
@@ -20,3 +20,4 @@ export {
 } from "./format";
 export { describeStageFailure, type StageFailure, type StageFailureText } from "./stageErrors";
 export { svgNumber } from "./svgPath";
+export { decoded, pageName } from "./pageName";

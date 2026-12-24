@@ -2,16 +2,19 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { axeViolations } from "../../test/axe";
+import type { LoggedEvent } from "./eventSummary";
 import EventList, { type EventListProps } from "./EventList";
 
 afterEach(cleanup);
 
-const added = (id: number) => ({
-  type: "NODE_ADDED",
-  _receivedAt: 1_790_000_000_000,
-  node: { node_id: String(id), url: `https://x.org/page-${String(id)}` },
-});
-const tick = { type: "PIPELINE_EVENT", _receivedAt: 1_790_000_000_000, stage: "request", phase: "started" };
+// Only the fields the list reads.
+const event = (fields: object) => ({ _receivedAt: 1_790_000_000_000, ...fields }) as LoggedEvent;
+const added = (id: number) =>
+  event({
+    type: "NODE_ADDED",
+    node: { node_id: String(id), url: `https://x.org/page-${String(id)}` },
+  });
+const tick = event({ type: "PIPELINE_EVENT", stage: "request", phase: "started" });
 
 function show(props: Partial<EventListProps> = {}) {
   const onSeek = vi.fn();
