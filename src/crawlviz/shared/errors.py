@@ -29,6 +29,7 @@ class ErrorCode(StrEnum):
     BLUEPRINT_NOT_FOUND = "blueprint_not_found"
     BLUEPRINT_UNUSABLE = "blueprint_unusable"
     SETTINGS_INVALID = "settings_invalid"
+    SETTING_NOT_LIVE = "setting_not_live"
     SETTINGS_FILE_UNREADABLE = "settings_file_unreadable"
     PREFLIGHT_FAILED = "preflight_failed"
     MODEL_LIST_NEEDS_KEY = "model_list_needs_key"

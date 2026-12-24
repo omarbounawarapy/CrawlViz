@@ -43,14 +43,14 @@ CrawlFactory = Callable[[], RunnableCrawl]
 
 
 class CrawlNotRunningError(CrawlvizError):
-    """A stop named a crawl that is not the one running."""
+    """A request named a crawl that is not the one running."""
 
     code = ErrorCode.CRAWL_NOT_RUNNING
     http_status = HTTPStatus.CONFLICT
 
     def __init__(self, crawl_id: str) -> None:
         super().__init__(
-            f"The crawl {crawl_id} is not running, so there is nothing to stop. "
+            f"The crawl {crawl_id} is not running, so it cannot be stopped or changed. "
             "Refresh the page to see the crawl's current state.",
             params={"crawl_id": crawl_id},
         )
@@ -260,6 +260,16 @@ class CrawlController:
                 board=board,
                 pages=pages,
             )
+
+    def running_crawl(self, crawl_id: str) -> Any:
+        """The crawl `crawl_id`, to change something on it (Any: a `Crawler`, or a double).
+
+        Raises:
+            CrawlNotRunningError: If `crawl_id` is not the running crawl.
+        """
+        if self.crawl is None or self.crawl_id != crawl_id:
+            raise CrawlNotRunningError(crawl_id)
+        return self.crawl
 
     def begin_stop(self, crawl_id: str) -> None:
         """Start stopping the crawl `crawl_id` and return at once; `state()` says

@@ -5,6 +5,7 @@ the result. Errors are `CrawlvizError` subclasses, which the app's error handler
 the one error reply. Each ``operation_id`` is the name of the UI client function.
 """
 
+import asyncio
 from http import HTTPStatus
 
 from fastapi import APIRouter
@@ -13,7 +14,10 @@ from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
 from crawlviz.api.crawl_rerun import load_recorded_inputs, prepare_rerun, recorded_overrides
+from crawlviz.api.live_settings import change_running_crawl, save_for_later_crawls
 from crawlviz.api.schemas import (
+    ChangeSettingsReply,
+    ChangeSettingsRequest,
     CrawlFailure,
     CrawlOutcomeReply,
     ErrorReply,
@@ -139,3 +143,18 @@ async def stop_crawl(crawl_id: str) -> StopCrawlReply:
     Async because the stop is a task on the event loop."""
     current_crawl.controller.begin_stop(crawl_id)
     return StopCrawlReply(crawl_id=crawl_id)
+
+
+@router.patch(
+    "/crawls/{crawl_id}/settings",
+    response_model=ChangeSettingsReply,
+    operation_id="changeCrawlSettings",
+    responses=ERROR_REPLIES,
+)
+async def change_crawl_settings(crawl_id: str, body: ChangeSettingsRequest) -> ChangeSettingsReply:
+    """Change settings of the running crawl, for this crawl only unless ``persist`` is set.
+    Async because more workers are tasks on the event loop the crawl runs on."""
+    changes = await change_running_crawl(current_crawl.controller, crawl_id, body.values)
+    if body.persist:
+        await asyncio.to_thread(save_for_later_crawls, default_runtime_paths(), body.values)
+    return ChangeSettingsReply(changes=changes, persisted=body.persist)
