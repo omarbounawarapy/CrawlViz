@@ -95,7 +95,7 @@ export default function Specimen({ row, fields, node, onOpenNode }) {
               alignItems: "center",
             }}
           >
-            All {fields.length} fields
+            {fields.length === 1 ? "1 field" : `All ${formatCount(fields.length)} fields`}
           </summary>
           <dl style={{ marginTop: 6 }}>
             {fields.map((f) => (
