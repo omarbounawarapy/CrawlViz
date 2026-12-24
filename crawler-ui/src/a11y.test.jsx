@@ -31,7 +31,15 @@ const templateApi = vi.hoisted(() => {
 vi.mock("./features/run/api", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {
-    fetchTemplates: vi.fn(templateApi.fetchTemplates),
+    fetchBlueprints: vi.fn(async () => ({
+      blueprints: (await templateApi.fetchTemplates()).templates.map((file) => ({ file, name: file, topic: "tides" })),
+    })),
+    // Everything the page can warn about, so its warnings are checked too.
+    checkCrawlStart: ok({
+      limits: [{ name: "max_nodes", value: 120000, safe_value: 500 }],
+      llm_call_limit: 10,
+      problems: ["No groq API key is saved."],
+    }),
     fetchTemplate: vi.fn(templateApi.fetchTemplate),
     fetchCrawlStatus: ok({ running: false, llm_calls: null }),
     startCrawl: ok({}),

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { takeRunHandover } from "../blueprints";
-import { fetchCrawlStatus, fetchTemplate, fetchTemplates } from "./api";
+import { fetchBlueprints, fetchCrawlStatus, fetchTemplate } from "./api";
+import { rememberBlueprint, rememberedBlueprint } from "./rememberedBlueprint";
 
 // How often the page asks the backend whether a crawl runs; the live stream covers the gap.
 const STATUS_POLL_MS = 3000;
@@ -11,15 +12,22 @@ const STATUS_POLL_MS = 3000;
  * (polled). Every load is cancelled when the page unmounts, so no reply sets state after it.
  */
 export default function useRunPageData() {
-  const templates = useApiResource("templates", fetchTemplates);
+  const templates = useApiResource("blueprints", fetchBlueprints);
   const status = useApiResource("status", fetchCrawlStatus);
   const [chosen, setChosen] = useState(null);
   const [handover] = useState(takeRunHandover);
 
-  const names = useMemo(() => templates.data?.templates ?? [], [templates.data]);
-  const fallback = names.includes(handover) ? handover : (names[0] ?? "");
+  const blueprints = useMemo(() => templates.data?.blueprints ?? [], [templates.data]);
+  const [remembered] = useState(rememberedBlueprint);
+  const isListed = (file) => blueprints.some((entry) => entry.file === file);
+  const fallback = [handover, remembered].find(isListed) ?? blueprints[0]?.file ?? "";
   const selected = chosen ?? fallback;
   const template = useApiResource(selected || null, (signal) => fetchTemplate(selected, signal));
+
+  const setSelected = (file) => {
+    setChosen(file);
+    rememberBlueprint(file);
+  };
 
   const { refetch: refetchStatus } = status;
   useEffect(() => {
@@ -29,10 +37,10 @@ export default function useRunPageData() {
 
   const blueprint = template.error ? null : (template.data?.content ?? template.data ?? null);
   return {
-    templates: names,
+    blueprints,
     templatesError: templates.error,
     selected,
-    setSelected: setChosen,
+    setSelected,
     blueprint: selected ? blueprint : null,
     status: status.data ?? null,
     refetchStatus,

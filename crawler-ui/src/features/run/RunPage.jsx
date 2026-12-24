@@ -1,72 +1,21 @@
 import { useState, useCallback } from "react";
-import { startCrawl, stopCrawl } from "./api";
+import { checkCrawlStart, startCrawl, stopCrawl } from "./api";
 import useRunPageData from "./useRunPageData";
 import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
+import BlueprintPreview from "./BlueprintPreview";
+import { llmOf } from "./llmOf";
 import { RepeatedRunNote } from "./RepeatedRunNote";
 import RunOverrides from "./RunOverrides";
+import { StartWarnings } from "./StartWarnings";
 import { useCrawlCost } from "../config";
 import { fetchRunInputs, rerunCrawl, runName } from "../runs";
-import { fetchRunMode, modeNote, providerRow } from "../run-mode";
-import { useApiResource } from "../../shared/api";
-import { Explain } from "../../shared/ui";
+import { fetchRunMode, modeNote } from "../run-mode";
+import { UnreachableError, useApiResource } from "../../shared/api";
 
 const theme = getTheme();
-
-function CostRow({ pages }) {
-  const estimate = useCrawlCost(pages);
-  if (!estimate) return <Row label="LLM calls (estimate)">{Number.isFinite(Number(pages)) ? "…" : "—"}</Row>;
-  return (
-    <Row
-      label="LLM calls (estimate)"
-      note={estimate.capped ? "Capped by the per-crawl call limit." : "From the example page, at the saved settings."}
-    >
-      up to {formatCount(estimate.calls)}
-    </Row>
-  );
-}
-
-const llmOf = (blueprint) => ({
-  provider: blueprint?.scoring?.params?.scoring_type ?? null,
-  model: blueprint?.scoring?.params?.model_information ?? null,
-});
-
-function BlueprintPreview({ blueprint, mode }) {
-  if (!blueprint) return null;
-  const scoring = blueprint.scoring || {};
-  const stop = blueprint.stop_conditions || {};
-  // domains and extraction.fields are keyed objects in blueprints, not arrays
-  const count = (x) => (Array.isArray(x) ? x.length : Object.keys(x || {}).length);
-  const seeds = count(blueprint.domains);
-  const fields = count(blueprint.extraction?.fields);
-  return (
-    <section aria-labelledby="run-preview-title">
-      <SectionTitle id="run-preview-title">What this will run</SectionTitle>
-      <p
-        style={{
-          fontFamily: theme.typography.fontDisplay,
-          fontSize: 18,
-          lineHeight: 1.4,
-          color: theme.colors.text.primary,
-          marginBottom: 6,
-          maxWidth: "52ch",
-        }}
-      >
-        {blueprint.target_topic || "No target topic set."}
-      </p>
-      {scoring.params?.scoring_type && <Row label="LLM">{providerRow(mode, llmOf(blueprint))}</Row>}
-      {scoring.strategy && <Row label="Scoring strategy">{scoring.strategy}</Row>}
-      {stop.priority_strategy && <Row label={<Explain text="Priority strategy" />}>{stop.priority_strategy}</Row>}
-      {stop.max_nodes && <Row label="Stops after">{formatCount(stop.max_nodes)} pages</Row>}
-      {stop.max_nodes && <CostRow pages={stop.max_nodes} />}
-      {stop.max_depth != null && <Row label="Maximum depth">{formatCount(stop.max_depth)} links from a seed</Row>}
-      <Row label="Seed domains">{seeds}</Row>
-      <Row label="Extraction fields">{fields}</Row>
-    </section>
-  );
-}
 
 function SessionSummary({ state, metrics }) {
   if (!state || state.nodes.size === 0) return null;
@@ -76,9 +25,9 @@ function SessionSummary({ state, metrics }) {
       <SectionTitle id="run-session-title">
         {state.status === "RUNNING" ? "This session, live" : "This session"}
       </SectionTitle>
-      <Row label="Pages discovered">{state.nodes.size}</Row>
+      <Row label="Pages discovered">{formatCount(state.nodes.size)}</Row>
       <Row label="Elapsed">{formatDuration((metrics?.elapsed_seconds || 0) * 1000)}</Row>
-      <Row label="Errors">{state.errors.length}</Row>
+      <Row label="Errors">{formatCount(state.errors.length)}</Row>
       <Row label="Status">{statusWords.word}</Row>
       {statusWords.reason && <Row label="Ended because">{statusWords.reason}</Row>}
       {state.stop_detail && <Row label="Detail">{state.stop_detail}</Row>}
@@ -86,11 +35,19 @@ function SessionSummary({ state, metrics }) {
   );
 }
 
+const failureOf = (error) => ({
+  ok: false,
+  text:
+    error instanceof UnreachableError
+      ? `${error.message} Check that it is running (make dev-backend), then try again.`
+      : error.message,
+});
+
 /** `state` is the crawl session being watched, or null while the graph plays the sample.
  *  `repeat` is a recorded run to start again with changes, in place of a blueprint file. */
 export default function RunPage({ onNavigate, state, metrics, onStarted, onUserStopped, repeat, onRepeatDropped }) {
   const {
-    templates,
+    blueprints,
     templatesError,
     selected,
     setSelected,
@@ -111,6 +68,8 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   const [overrides, setOverrides] = useState({});
   const onPatch = useCallback((p) => setOverrides(p), []);
 
+  const estimate = useCrawlCost(blueprint?.stop_conditions?.max_nodes, overrides);
+
   const handleRun = async () => {
     if (blocked) return;
     setLoading(true);
@@ -123,7 +82,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
       setMsg({ ok: true, text: `Started "${crawlName}".` });
       if (onNavigate) setTimeout(() => onNavigate("graph"), 900);
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setMsg(failureOf(e));
     } finally {
       setLoading(false);
     }
@@ -137,7 +96,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
       if (res.stopped) onUserStopped?.();
       setMsg({ ok: true, text: res.stopped ? "Crawl stopped." : "No active crawl." });
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setMsg(failureOf(e));
     } finally {
       setLoading(false);
     }
@@ -145,8 +104,13 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
 
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
+  const crawlToCheck = repeat ? { run_id: repeat.run_id } : { blueprint_file: selected };
+  const canCheck = !isRunning && (repeat || selected);
+  const check = useApiResource(canCheck ? JSON.stringify({ ...crawlToCheck, overrides }) : null, (signal) =>
+    checkCrawlStart({ ...crawlToCheck, overrides }, signal),
+  ).data;
   const loadError = repeat ? inputs.error : templatesError;
-  const shownMsg = msg ?? (loadError ? { ok: false, text: loadError.message } : null);
+  const shownMsg = msg ?? (loadError ? failureOf(loadError) : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
   const blocked = loading || isRunning || (repeat ? !inputs.data : !selected);
 
@@ -162,10 +126,10 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
       {isRunning && llmCalls && (
         <p style={{ fontSize: 14, color: theme.colors.text.secondary, margin: "0 0 12px" }}>
           {llmCalls.limit === null
-            ? `LLM calls so far: ${llmCalls.used}. No cap is set.`
-            : `LLM calls: ${llmCalls.used} of ${llmCalls.limit}.`}
+            ? `LLM calls so far: ${formatCount(llmCalls.used)}. No cap is set.`
+            : `LLM calls: ${formatCount(llmCalls.used)} of ${formatCount(llmCalls.limit)}.`}
           {llmCalls.refused > 0 &&
-            ` ${llmCalls.refused} calls were refused once the cap was reached; those links were scored on NLP alone.`}
+            ` ${formatCount(llmCalls.refused)} calls were refused once the cap was reached; those links were scored on NLP alone.`}
         </p>
       )}
       {repeat ? (
@@ -187,6 +151,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             style={{
               minHeight: 38,
               minWidth: "min(260px, 100%)",
+              maxWidth: "min(480px, 100%)",
               padding: "0 10px",
               fontSize: 14,
               background: theme.colors.background.panel,
@@ -195,10 +160,10 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
               color: theme.colors.text.primary,
             }}
           >
-            {templates.length === 0 && <option value="">No blueprints found</option>}
-            {templates.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {blueprints.length === 0 && <option value="">No blueprints found</option>}
+            {blueprints.map(({ file, name, topic }) => (
+              <option key={file} value={file}>
+                {topic ? `${name}: ${topic}` : name}
               </option>
             ))}
           </select>
@@ -226,9 +191,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             color: shownMsg.ok ? theme.colors.text.primary : theme.colors.accent.red,
           }}
         >
-          {shownMsg.ok
-            ? shownMsg.text
-            : `${shownMsg.text.replace(/[.!?]?\s*$/, ".")} Check that the backend is running (make dev-backend), then try again.`}
+          {shownMsg.ok ? shownMsg.text : shownMsg.text}
         </p>
       )}
 
@@ -236,6 +199,10 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         <p role="alert" style={{ fontSize: 14, marginTop: 12, fontWeight: 500, color: theme.colors.accent.red }}>
           {failure}
         </p>
+      )}
+
+      {check && !isRunning && (
+        <StartWarnings check={check} expectedCalls={mode === "live" && estimate ? estimate.uncapped : null} />
       )}
 
       {mode && blueprint && (
@@ -253,7 +220,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         />
       )}
 
-      <BlueprintPreview blueprint={blueprint} mode={mode} />
+      <BlueprintPreview blueprint={blueprint} mode={mode} estimate={estimate} />
       <SessionSummary state={state} metrics={metrics} />
     </Page>
   );
