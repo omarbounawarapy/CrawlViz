@@ -6,6 +6,7 @@ the one error reply. Each ``operation_id`` is the name of the UI client function
 """
 
 import asyncio
+from dataclasses import asdict
 from http import HTTPStatus
 
 from fastapi import APIRouter
@@ -19,6 +20,7 @@ from crawlviz.api.schemas import (
     ChangeSettingsReply,
     ChangeSettingsRequest,
     CrawlFailure,
+    CrawlLimitReply,
     CrawlOutcomeReply,
     ErrorReply,
     LiveSettingsReply,
@@ -27,11 +29,14 @@ from crawlviz.api.schemas import (
     QueueDepth,
     RerunRequest,
     RunInputsReply,
+    StartCheckReply,
+    StartCheckRequest,
     StartCrawlReply,
     StartCrawlRequest,
     StatusReply,
     StopCrawlReply,
 )
+from crawlviz.api.start_check import check_blueprint_file, check_recorded_run
 from crawlviz.config import default_runtime_paths
 from crawlviz.crawl import CrawlOutcome
 
@@ -97,6 +102,26 @@ async def start_crawl(body: StartCrawlRequest) -> StartCrawlReply:
     request = CrawlRequest(body.blueprint_file, body.overrides, body.seed)
     crawl_id = launch_crawl(controller, await prepare_crawl(controller, request))
     return StartCrawlReply(crawl_id=crawl_id)
+
+
+@router.post(
+    "/crawls/preflight",
+    response_model=StartCheckReply,
+    operation_id="checkCrawlStart",
+    responses=ERROR_REPLIES,
+)
+async def check_crawl_start(body: StartCheckRequest) -> StartCheckReply:
+    """The crawl's limits beside the safe defaults, and what would refuse the start."""
+    paths = default_runtime_paths()
+    if body.run_id is not None:
+        check = await check_recorded_run(paths, body.run_id, body.overrides)
+    else:
+        check = await check_blueprint_file(paths, body.blueprint_file or "", body.overrides)
+    return StartCheckReply(
+        limits=[CrawlLimitReply(**asdict(limit)) for limit in check.limits],
+        llm_call_limit=check.llm_call_limit,
+        problems=check.problems,
+    )
 
 
 @router.get(

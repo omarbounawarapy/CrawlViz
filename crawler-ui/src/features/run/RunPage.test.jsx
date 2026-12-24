@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_STATE } from "../crawl-session";
 
 const api = vi.hoisted(() => ({
-  fetchTemplates: vi.fn(),
+  fetchBlueprints: vi.fn(),
   fetchTemplate: vi.fn(),
   fetchCrawlStatus: vi.fn(),
   startCrawl: vi.fn(),
+  checkCrawlStart: vi.fn(),
   stopCrawl: vi.fn(),
 }));
 vi.mock("./api", () => api);
@@ -24,17 +25,24 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const listed = (file, topic = null) => ({ file, name: file.replace(".json", ""), topic });
+
 function pending() {
   return new Promise(() => {});
 }
 
 describe("RunPage", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    api.checkCrawlStart.mockImplementation(pending);
+  });
+
   it("cancels its loads when it leaves the screen, so a late reply sets no state", () => {
-    api.fetchTemplates.mockImplementation(pending);
+    api.fetchBlueprints.mockImplementation(pending);
     api.fetchCrawlStatus.mockImplementation(pending);
 
     const { unmount } = render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-    const [templatesSignal] = api.fetchTemplates.mock.calls[0];
+    const [templatesSignal] = api.fetchBlueprints.mock.calls[0];
     const [statusSignal] = api.fetchCrawlStatus.mock.calls[0];
     unmount();
 
@@ -43,21 +51,74 @@ describe("RunPage", () => {
   });
 
   it("lists the blueprints and loads the first one", async () => {
-    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json", "beta.json"] });
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json"), listed("beta.json", "tides")] });
     api.fetchTemplate.mockResolvedValue({ content: { stop_conditions: { max_nodes: 10 } } });
     api.fetchCrawlStatus.mockResolvedValue({ running: false, llm_calls: null });
 
     render(<RunPage state={INITIAL_STATE} metrics={{}} />);
 
-    expect(await screen.findByRole("option", { name: "beta.json" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "beta: tides" })).toBeTruthy();
     await waitFor(() => {
       expect(api.fetchTemplate).toHaveBeenCalledWith("alpha.json", expect.any(AbortSignal));
     });
   });
 
+  it("remembers the chosen blueprint for the next visit", async () => {
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json"), listed("beta.json")] });
+    api.fetchTemplate.mockResolvedValue({ content: {} });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+
+    const { unmount } = render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+    fireEvent.change(await screen.findByLabelText("Blueprint"), { target: { value: "beta.json" } });
+    unmount();
+    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+
+    await screen.findByRole("option", { name: "beta" });
+    expect(screen.getByLabelText("Blueprint").value).toBe("beta.json");
+  });
+
+  it("warns before the start of a crawl larger than the safe defaults, and says what would refuse it", async () => {
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
+    api.fetchTemplate.mockResolvedValue({ content: {} });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+    api.checkCrawlStart.mockResolvedValue({
+      limits: [
+        { name: "max_nodes", value: 120000, safe_value: 500 },
+        { name: "max_depth", value: 5, safe_value: 5 },
+      ],
+      llm_call_limit: null,
+      problems: ["No groq API key is saved. Add one on the Configuration page."],
+    });
+
+    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+
+    const warnings = await screen.findByRole("region", { name: "Before you start" });
+    expect(warnings.textContent).toMatch(/Pages: up to 120,000 \(safe default 500\)/);
+    expect(warnings.textContent).toMatch(/No groq API key is saved/);
+    expect(warnings.textContent).not.toMatch(/Links away/);
+    expect(api.checkCrawlStart).toHaveBeenCalledWith(
+      { blueprint_file: "alpha.json", overrides: {} },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("shows a refused start in the backend's own words, without blaming the backend", async () => {
+    const reason = "Port 8765 is already in use. Choose another port.";
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
+    api.fetchTemplate.mockResolvedValue({ content: {} });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+    api.startCrawl.mockRejectedValue(new Error(reason));
+
+    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+    await screen.findByRole("option", { name: "alpha" });
+    fireEvent.click(screen.getByRole("button", { name: "Start crawl" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(reason);
+  });
+
   it("says why the last crawl failed", async () => {
     const message = "The crawl of alpha.json stopped. The backend log has the details.";
-    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
     api.fetchTemplate.mockResolvedValue({ content: {} });
     api.fetchCrawlStatus.mockResolvedValue({ running: false, last_error: { error_type: "OSError", message } });
 
@@ -67,7 +128,7 @@ describe("RunPage", () => {
   });
 
   it("says why the blueprint list could not load", async () => {
-    api.fetchTemplates.mockRejectedValue(new Error("The API is not reachable."));
+    api.fetchBlueprints.mockRejectedValue(new Error("The API is not reachable."));
     api.fetchCrawlStatus.mockImplementation(pending);
 
     render(<RunPage state={INITIAL_STATE} metrics={{}} />);
@@ -79,7 +140,7 @@ describe("RunPage", () => {
     ["offline", /Offline mode: .* No key, no network/, "groq, llama (not used offline)"],
     ["live", /Live mode: this fetches real pages and calls groq, llama\./, "groq, llama"],
   ])("says before the start what an %s crawl uses", async (mode, note, llm) => {
-    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
     api.fetchTemplate.mockResolvedValue({
       content: { scoring: { params: { scoring_type: "groq", model_information: "llama" } } },
     });
@@ -96,7 +157,7 @@ describe("RunPage", () => {
     const overrides = { fetch: { min_delay: 4 } };
     const onRepeatDropped = vi.fn();
     const onStarted = vi.fn();
-    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
     api.fetchTemplate.mockResolvedValue({ content: {} });
     api.fetchCrawlStatus.mockResolvedValue({ running: false });
     loadSettings.mockImplementation(pending);

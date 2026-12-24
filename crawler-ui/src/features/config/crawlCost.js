@@ -3,20 +3,22 @@
 import { useMemo } from "react";
 import { useApiResource } from "../../shared/api";
 import { fetchConfig } from "./api";
+import { withPatch } from "./configModel";
 import { llmCost } from "./costModel";
 import sample from "./explainers/sampleData.json";
 
-/** Calls and tokens for `pages` pages, capped by the per-crawl call limit. */
+/** Calls and tokens for `pages` pages, capped by the per-crawl call limit; `uncapped` is without it. */
 export function crawlEstimate(cost, pages) {
   const perPage = cost.callsPerPage;
   const raw = perPage * pages;
   const calls = cost.cap === null ? raw : Math.min(raw, cost.cap);
-  return { calls, tokens: cost.tokensPerPage * pages, capped: cost.cap !== null && raw > cost.cap };
+  return { calls, uncapped: raw, tokens: cost.tokensPerPage * pages, capped: cost.cap !== null && raw > cost.cap };
 }
 
-/** The estimate for `pages` pages under the saved settings; null until they have loaded. */
-export function useCrawlCost(pages) {
-  const { data: settings } = useApiResource("settings", fetchConfig);
+/** The estimate for `pages` pages under the saved settings and `overrides`; null until they have loaded. */
+export function useCrawlCost(pages, overrides = null) {
+  const { data: saved } = useApiResource("settings", fetchConfig);
+  const settings = useMemo(() => (saved && overrides ? withPatch(saved, overrides) : saved), [saved, overrides]);
   const cost = useMemo(
     () =>
       settings &&
