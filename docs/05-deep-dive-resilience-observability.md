@@ -30,7 +30,7 @@ An actual `DebugLogSink` trace looks like: LLM prompt construction, dispatch, ne
 
 ## Replay: an event-sourced frontend, with checkpoints
 
-The React frontend does not maintain crawl state as a value that gets mutated as WebSocket messages arrive. It maintains an **append-only event log** (`state.eventLog`) and derives all rendered state by feeding that log through a pure reducer (`crawler-ui/src/features/crawl-session/model/reducer.js`, `applyEvent()`). This is the same principle [§2.7.1](../report/rapport-english.pdf#page=17) describes for the backend's causal log, implemented independently on the frontend for the UI's own replay feature.
+The React frontend does not maintain crawl state as a value that gets mutated as WebSocket messages arrive. It maintains an **append-only event log** (`state.eventLog`) and derives all rendered state by feeding that log through a pure reducer (`crawler-ui/src/features/crawl-session/model/reducer.ts`, with one handler per event type in `applyEvent.ts`). This is the same principle [§2.7.1](../report/rapport-english.pdf#page=17) describes for the backend's causal log, implemented independently on the frontend for the UI's own replay feature.
 
 The naive version of this, replaying the *entire* log from scratch every time the user scrubs the timeline, is what the codebase calls out as the V1 approach and explicitly moved away from, because it degrades as the event log grows (scrubbing near the end of a long crawl means replaying thousands of events on every drag of the slider). The current reducer instead **checkpoints a full state snapshot every `SNAPSHOT_INTERVAL` (200) events**, and `replayTo(index)` finds the nearest checkpoint at or before the target index and replays only the remainder:
 
@@ -44,7 +44,7 @@ flowchart LR
     Restore --> Replay["Replay only e401..e450<br/>(50 events, not 450)"]
 ```
 
-This works safely *because* the reducer follows strict immutable-update discipline everywhere (`{...state}`, `new Map(state.nodes)`, never mutating in place). A stored checkpoint is a plain object reference, and it's safe to hold onto precisely because nothing already-referenced can be mutated out from under it later. The checkpointing optimization and the immutability discipline it depends on are the same design decision, not two unrelated facts about the code.
+This works safely *because* a state that was handed out never changes. Events are applied to a draft (`crawlDraft.ts`) that copies a part of the state, such as the page map, the first time an event changes it, and copies it again after each checkpoint. A stored checkpoint is a plain object reference, and it is safe to hold onto because nothing it refers to is changed later. The checkpointing optimization and the immutability discipline it depends on are the same design decision, not two unrelated facts about the code.
 
 The backend's `SNAPSHOT_FULL` message and the frontend's own checkpoints solve related but distinct problems. `SNAPSHOT_FULL` lets a browser that connects mid-crawl catch up without replaying the crawl's entire history over the wire. The frontend's internal checkpoints let an *already-connected* browser scrub backward through what it's already received without replaying its own local log from the start every time. Both exist because "rebuild state as a projection of an event sequence" is expensive to do naively at any scale, and both were added specifically once that cost became visible.
 

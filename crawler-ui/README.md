@@ -23,11 +23,11 @@ cp .env.example .env.local
 
 ## Structure
 
-- `src/App.jsx`: shell, hash router, top-level WebSocket-fed state
-- `src/app/Shell.jsx`: the page shell and navigation
-- `src/features/`: one folder per feature. `crawl-session/` holds the crawl state: `model/reducer.js` (event to state, and the replay engine), `eventNormalizer.js`, `metrics.js`, and `hooks/useCrawlStream` (WebSocket client with backoff reconnect). The screens are `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/`, `data/`, `config/`, `benchmark/`, `landing/` and `loading/`. A feature that calls the backend has its own `api.ts`, built on `shared/api`'s `request`
+- `src/App.tsx`: puts the page in the address into the frame
+- `src/app/`: the frame. `Shell` (top rule and navigation), `CrawlStatusBar`, `GraphPage`, `useShownCrawl` (the live crawl, a recorded run or the sample, whichever is on screen), `sections.ts` (the list of pages), `messages.ts` (the words) and `sample/` (the synthetic crawl, started by the "Load a sample replay" link on the landing page or the "Load a synthetic sample" button on the empty graph)
+- `src/features/`: one folder per feature. `crawl-session/` holds the crawl state: `model/applyEvent.ts` (what each event changes), `reducer.ts` (batches and replay), `metrics.ts`, and `hooks/useCrawlStream` (WebSocket client with backoff reconnect). The screens are `graph/` (radial tree view), `timeline/` (replay scrubber), `inspector/`, `pipeline/`, `overview/`, `run/`, `blueprints/`, `data/`, `config/`, `benchmark/`, `landing/` and `loading/`. A feature that calls the backend has its own `api.ts`, built on `shared/api`'s `request`
 - `src/shared/`: code every feature may use. `api/` (`request`, `useApiResource`, `useApiMutation`), `lib/` (`format.ts` for all number and date formatting, stage error descriptions), `ui/` (shared components with CSS Modules) and `theme/` (generated design tokens)
-- `src/hooks/`: `useDemoMode` (synthetic event generator, started by the "Load a sample replay" link on the landing page or the "Load a synthetic sample" button on the empty canvas) and `useRoute`
+- `src/hooks/`: `useRoute`, the page in the address
 - `src/theme/`: the older JS design tokens and style factory (`components.js`) that screens not yet on CSS Modules still use
 
 ## Commands
