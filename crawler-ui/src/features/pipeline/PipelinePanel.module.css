@@ -1,0 +1,140 @@
+.header {
+  padding: 0.625rem var(--space-lg);
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.question {
+  margin-block-start: 2px;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: var(--space-lg);
+}
+
+.order,
+.heading {
+  margin-block-end: var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  font-weight: 400;
+}
+
+.stages {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 0 var(--space-xs);
+  list-style: none;
+}
+
+.stage {
+  flex: 1 0 8.125rem;
+  padding: var(--space-sm);
+  border: var(--stroke-hairline) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-sheet);
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+
+  &[data-phase="idle"] {
+    border-color: var(--color-control);
+    border-style: dashed;
+  }
+
+  &[data-phase="failed"] {
+    border: 2px solid var(--color-plum-error);
+  }
+}
+
+.name {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.phase {
+  color: var(--color-ink-2);
+  font-weight: 600;
+}
+
+.count {
+  margin-block-start: var(--space-xs);
+  color: var(--color-ink);
+  font-size: var(--type-display-stat-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.active {
+  color: var(--color-ink-2);
+}
+
+.failed {
+  color: var(--color-plum-error);
+}
+
+.card {
+  min-inline-size: 0;
+  padding: var(--space-lg);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+}
+
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+
+  & > * {
+    flex: 1 1 15rem;
+  }
+}
+
+.list {
+  max-block-size: 20rem;
+  overflow-y: auto;
+}
+
+.tick {
+  display: flex;
+  gap: var(--space-sm);
+  padding-block: 3px;
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.source {
+  min-inline-size: 5.125rem;
+}
+
+.outcome {
+  min-inline-size: 4.25rem;
+  color: var(--color-ink-2);
+}
+
+.detail {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  padding-block: 0.375rem;
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}

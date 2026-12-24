@@ -1,5 +1,6 @@
 /** The synthetic crawl the app can show without a backend. The UI always says that it is one. */
 import type { CandidateDecision, NodeState } from "../../../../docs/crawl_messages";
+import { NODE_STATE_ORDER } from "../../features/crawl-session";
 
 export interface SamplePage {
   slug: string;
@@ -104,8 +105,6 @@ function pickParent(pages: readonly GrownPage[], random: () => number): GrownPag
   return pages.find(({ weight }) => (left -= weight) <= 0) ?? pages[0];
 }
 
-const STAGES: readonly NodeState[] = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
-
 /** A leaf grows few pages of its own, a hub many, and deep pages almost none, so the tree stays bounded. */
 function firstWeight(depth: number, parentWeight: number): number {
   if (depth >= 6) return 0.05;
@@ -124,7 +123,7 @@ export function grownSample(count: number): SamplePage[] {
     if (!parent) break;
     const depth = parent.depth + 1;
     const score = Math.max(8, Math.round(92 - depth * 11 - random() * 18));
-    const state = STAGES[Math.min(4, Math.floor(random() * (6 - depth)))] ?? "CREATED";
+    const state = NODE_STATE_ORDER[Math.min(4, Math.floor(random() * (6 - depth)))] ?? "CREATED";
     const llm = random() < 0.75 ? score : null;
     const grown = page(`Topic_${String(pages.length)}`, parent.slug, state, llm, Math.max(0.05, score / 110));
     pages.push({ ...grown, depth, weight: firstWeight(depth, parent.weight) });

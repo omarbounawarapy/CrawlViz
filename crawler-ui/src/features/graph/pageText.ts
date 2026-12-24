@@ -1,16 +1,16 @@
 import { getTheme } from "../../theme";
 import { pageName } from "../../shared/lib";
+import { NODE_STATE_ORDER } from "../crawl-session";
 import type { GraphNode } from "./graphTypes";
 import { LABEL } from "./layout";
 
 const theme = getTheme();
-const STAGE_ORDER = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
 
 // Page geometry, in container units at zoom 1.
 export function radiusOf(d: GraphNode): number {
   if (d.isAggregate) return 6 + Math.min(8, Math.log2(Math.max(d.count, 1)));
   if (d.depth === 0) return 11;
-  const i = STAGE_ORDER.indexOf(d.state ?? "");
+  const i = NODE_STATE_ORDER.findIndex((state) => state === d.state);
   return 5 + Math.max(i, 0) * 1.5;
 }
 

@@ -1,0 +1,20 @@
+/** The words of the pipeline panel. Figures arrive formatted. */
+export const pipelineMessages = {
+  title: "Pipeline monitor",
+  question: "Where is the bottleneck?",
+  stages: "Pipeline stages",
+  order: "Request, extraction, filtering, scoring, priority, transform, export, in that order.",
+  phases: { idle: "Idle", active: "Running", completed: "Done", failed: "Has failures" },
+  inFlight: (count: string) => `${count} in flight · `,
+  failed: (count: string) => `${count} failed · `,
+  queue: (count: string) => `queue ${count}`,
+  average: (duration: string) => `avg ${duration}`,
+  last: (duration: string) => ` · last ${duration}`,
+  noTiming: "no timing yet",
+  completed: "Completed per stage",
+  activity: "Recent activity",
+  noActivity: "No pipeline events yet.",
+  errors: "Recent errors",
+  errorsTotal: (count: string) => `Recent errors (${count} total)`,
+  noErrors: "No errors recorded.",
+} as const;

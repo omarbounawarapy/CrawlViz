@@ -1,4 +1,5 @@
 import type { CrawlMessage, NodeState } from "../../../../docs/crawl_messages";
+import { NODE_STATE_ORDER } from "../../features/crawl-session";
 import { grownSample, SAMPLE_LINKS, SAMPLE_PAGES, type SampleLink, type SamplePage } from "./sampleTree";
 
 /** A message of the sample crawl, without its time, and how long after the start it comes. */
@@ -24,7 +25,6 @@ const PAGES_FROM_MS = 400;
 const LINKS_FROM_MS = 600;
 const LINK_STEP_MS = 300;
 
-const STAGES: readonly NodeState[] = ["CREATED", "FETCHED", "FILTERED", "SCORED", "EXPANDED"];
 const LLM_SCORE_MAX = 100;
 /** A link the LLM never rated ranks below the rated ones. */
 const UNRATED_SHARE = 0.375;
@@ -113,7 +113,7 @@ const linkDecided = ({ parent, slug, decision, nlp }: SampleLink, now: number): 
 
 function pageMessages(page: SamplePage, index: number, pace: Pace): TimedMessage[] {
   const found = PAGES_FROM_MS + index * pace.page;
-  const passed = STAGES.slice(1, STAGES.indexOf(page.state) + 1);
+  const passed = NODE_STATE_ORDER.slice(1, NODE_STATE_ORDER.indexOf(page.state) + 1);
   const messages: TimedMessage[] = [
     { afterMs: found, at: (now) => pageFound(page, index, now) },
     ...passed.map((state, step) => ({
