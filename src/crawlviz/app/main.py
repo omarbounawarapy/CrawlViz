@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from crawlviz.api.benchmark import router as benchmark_router
 from crawlviz.api.config import router as config_router
 from crawlviz.api.crawls import router as crawls_router
+from crawlviz.api.datasets import router as datasets_router
 from crawlviz.api.error_handlers import install_error_handlers
 from crawlviz.api.extraction_proposal import router as proposal_router
 from crawlviz.api.health import router as health_router
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
         run_router,
         crawls_router,
         runs_router,
+        datasets_router,
         ui_config_router,
         validation_router,
         config_router,
