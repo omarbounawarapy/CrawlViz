@@ -69,7 +69,7 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
           {value.length} characters, about {estimateTokens(value)} tokens
         </span>
         <span style={{ flex: 1 }} />
-        <Button variant="quiet" disabled={!changed} onClick={() => setDiff((d) => !d)} aria-pressed={diff}>
+        <Button variant="quiet" disabled={!changed} onClick={() => setDiff((d) => !d)} aria-expanded={diff}>
           Show changes
         </Button>
         <Button
@@ -213,7 +213,7 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
       </div>
 
       <div style={{ padding: "8px 0" }}>
-        <Button variant="quiet" aria-pressed={showFull} onClick={() => setShowFull((v) => !v)}>
+        <Button variant="quiet" aria-expanded={showFull} onClick={() => setShowFull((v) => !v)}>
           {showFull ? "Hide the full prompt" : "Show the full prompt"}
         </Button>
         {tokens != null && (
