@@ -1,7 +1,7 @@
 """A key goes to the server it was meant for, wherever that server redirects."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 import pytest
@@ -9,11 +9,13 @@ from aiohttp import web
 
 from crawlviz.shared import NetworkClient
 
+Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
+
 HEADERS = {"Authorization": "Bearer secret", "X-Api-Key": "secret", "User-Agent": "crawler/1"}
 
 
 @asynccontextmanager
-async def server(handler) -> AsyncIterator[str]:
+async def server(handler: Handler) -> AsyncIterator[str]:
     app = web.Application()
     app.router.add_get("/{path:.*}", handler)
     runner = web.AppRunner(app)

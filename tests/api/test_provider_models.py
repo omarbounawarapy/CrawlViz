@@ -14,15 +14,17 @@ from crawlviz.config import RuntimePaths
 from crawlviz.llm import ModelCatalog
 from crawlviz.shared import CrawlvizError
 
+Requests = list[dict[str, object]]
+
 
 @pytest.fixture
-def asked(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    requests: list[dict] = []
+def asked(monkeypatch: pytest.MonkeyPatch) -> Requests:
+    requests: Requests = []
 
     class Client:
         def __init__(self, **_options: object) -> None: ...
 
-        async def emit_request(self, params: dict) -> str:
+        async def emit_request(self, params: dict[str, object]) -> str:
             requests.append(params)
             return json.dumps({"data": [{"id": "org/chat", "providers": [{"status": "live"}]}]})
 
@@ -43,7 +45,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(app)
 
 
-def test_the_models_a_provider_offers_are_listed(client: TestClient, asked: list[dict]) -> None:
+def test_the_models_a_provider_offers_are_listed(client: TestClient, asked: Requests) -> None:
     reply = client.get("/config/providers/huggingface/models")
     assert reply.json()["provider"] == "huggingface"
     assert [model["id"] for model in reply.json()["models"]] == ["org/chat"]
@@ -51,7 +53,7 @@ def test_the_models_a_provider_offers_are_listed(client: TestClient, asked: list
 
 
 def test_a_changed_endpoint_is_asked_for_its_own_models(
-    client: TestClient, asked: list[dict]
+    client: TestClient, asked: Requests
 ) -> None:
     endpoint = "http://localhost:1234/v1/chat/completions"
     saved = client.put(
@@ -62,20 +64,20 @@ def test_a_changed_endpoint_is_asked_for_its_own_models(
     assert asked[0]["url"] == "http://localhost:1234/v1/models"
 
 
-def test_a_missing_key_is_said_and_nothing_is_sent(client: TestClient, asked: list[dict]) -> None:
+def test_a_missing_key_is_said_and_nothing_is_sent(client: TestClient, asked: Requests) -> None:
     reply = client.get("/config/providers/openai/models")
     assert reply.status_code == 409
     assert reply.json()["error"]["code"] == "model_list_needs_key"
     assert asked == []
 
 
-def test_an_unknown_provider_is_not_found(client: TestClient, asked: list[dict]) -> None:
+def test_an_unknown_provider_is_not_found(client: TestClient, asked: Requests) -> None:
     assert client.get("/config/providers/nope/models").status_code == 404
     assert asked == []
 
 
 def test_offline_no_provider_is_asked(
-    client: TestClient, asked: list[dict], monkeypatch: pytest.MonkeyPatch
+    client: TestClient, asked: Requests, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("CRAWLVIZ_OFFLINE", "1")
     reply = client.get("/config/providers/huggingface/models")
