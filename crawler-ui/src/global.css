@@ -301,11 +301,6 @@ g[role="button"]:focus-visible circle:first-of-type {
     display: none;
   }
 
-  .config-section-select {
-    display: block !important;
-    width: 100%;
-  }
-
   .bp-root {
     flex-direction: column;
   }
@@ -334,10 +329,6 @@ g[role="button"]:focus-visible circle:first-of-type {
 }
 
 /* The data page's row of pickers; forms use Grid from shared/ui. */
-.config-section-select {
-  display: none;
-}
-
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
