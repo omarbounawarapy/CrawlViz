@@ -21,12 +21,15 @@ import hashlib
 import json
 import time
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import aiohttp
 
-from crawlviz.llm import KeyManager, LlmHandler
+from crawlviz.events import LlmSender
+from crawlviz.llm import KeyManager, LlmContext, LlmHandler
 
 
 def retry_free_handler(keys_file: Path) -> LlmHandler:
@@ -54,7 +57,7 @@ class ReplayMiss(RuntimeError):
 class CachedLlm:
     def __init__(
         self,
-        inner,
+        inner: LlmSender | None,  # None only replays
         path: Path,
         scope: str = "",
         replay_only: bool = False,
@@ -79,16 +82,17 @@ class CachedLlm:
         # be answered more than once (an empty answer, then its retry), and a
         # replay must hand them out in that order or the retry logic runs on
         # different input and the visit order drifts.
-        self._cache: dict[str, list[dict]] = {}
+        self._cache: dict[str, list[dict[str, Any]]] = {}
         self._usage: dict[str, list[tuple[int, int]]] = {}
         self._served: dict[str, int] = {}
         if self.path.exists():
             for line in self.path.read_text().splitlines():
                 entry = json.loads(line)
                 self._cache.setdefault(entry["key"], []).append(entry["result"])
-                self._usage.setdefault(entry["key"], []).append(tuple(entry.get("usage", (0, 0))))
+                input_tokens, output_tokens = entry.get("usage", (0, 0))
+                self._usage.setdefault(entry["key"], []).append((input_tokens, output_tokens))
 
-    def key(self, context) -> str:
+    def key(self, context: LlmContext) -> str:
         raw = f"{context.get_llm_type()}\0{context.get_model_information()}\0{context.get_prompt()}"
         if self.prompt_version or self.graph_sha:
             raw = f"{self.prompt_version}\0{self.graph_sha}\0{raw}"
@@ -101,11 +105,11 @@ class CachedLlm:
         """The wrapped handler is asleep on a rate limit (see PacedLlm)."""
         return bool(getattr(self.inner, "waiting", False))
 
-    def _add_usage(self, usage) -> None:
+    def _add_usage(self, usage: Sequence[int]) -> None:
         self.input_tokens += usage[0]
         self.output_tokens += usage[1]
 
-    async def send(self, context) -> dict:
+    async def send(self, context: LlmContext) -> dict[str, Any]:
         key = self.key(context)
         n = self._served.get(key, 0)
         recorded = self._cache.get(key, [])
@@ -116,8 +120,9 @@ class CachedLlm:
             self._served[key] = n + 1
             i = min(n, len(recorded) - 1)  # past the last answer: repeat it
             self._add_usage(self._usage[key][i])
-            return json.loads(json.dumps(self._cache[key][i]))
-        if self.replay_only:
+            answer: dict[str, Any] = json.loads(json.dumps(self._cache[key][i]))
+            return answer
+        if self.replay_only or self.inner is None:
             # The pipeline may swallow this exception, so it is also recorded
             # here and checked by the caller after the run.
             self.replay_misses.append(key)
@@ -132,7 +137,7 @@ class CachedLlm:
         # An empty answer is recorded too: the pipeline reschedules it, and a
         # replay that skipped it would never run that retry.
         self._cache.setdefault(key, []).append(result or {})
-        self._usage.setdefault(key, []).append(tuple(usage))
+        self._usage.setdefault(key, []).append((usage[0], usage[1]))
         self._served[key] = len(self._cache[key])
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a") as f:
@@ -154,9 +159,8 @@ class CachedLlm:
 class PacedLlm:
     """Sliding one-minute token budget plus bounded 429 retries."""
 
-    def __init__(self, inner, tokens_per_minute: int = 5500, max_429_waits: int = 8):
+    def __init__(self, inner: LlmSender, tokens_per_minute: int = 5500, max_429_waits: int = 8):
         self.inner = inner
-        self.client = inner.client
         self.budget = tokens_per_minute
         self.max_429_waits = max_429_waits
         self.rate_limit_waits = 0
@@ -167,7 +171,7 @@ class PacedLlm:
         self._window: deque[tuple[float, float]] = deque()
 
     @staticmethod
-    def estimate(context) -> float:
+    def estimate(context: LlmContext) -> float:
         # Prompt tokens plus room for the answer (reasoning tokens count too).
         return len(context.get_prompt()) / CHARS_PER_TOKEN + ANSWER_TOKEN_ALLOWANCE
 
@@ -195,7 +199,7 @@ class PacedLlm:
             self.wait_seconds += pause
             await self._sleep(pause)
 
-    async def send(self, context) -> dict:
+    async def send(self, context: LlmContext) -> dict[str, Any]:
         await self._wait_for_room(self.estimate(context))
         for attempt in range(self.max_429_waits + 1):
             started = time.monotonic()
@@ -211,3 +215,4 @@ class PacedLlm:
                 self.wait_seconds += pause
                 self.rate_limit_seconds += pause
                 await self._sleep(pause)
+        raise AssertionError("the last attempt either returns or raises")

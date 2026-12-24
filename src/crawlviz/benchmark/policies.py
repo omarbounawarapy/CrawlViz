@@ -10,6 +10,7 @@ Equal scores keep first-in-first-out order, so a constant score is BFS.
 import random
 
 from crawlviz.benchmark.graph import BASE_URL, TOPIC_TERMS, FrozenGraph
+from crawlviz.shared import Link, Node
 
 
 class _Policy:
@@ -18,33 +19,33 @@ class _Policy:
         self.rng = random.Random(f"policy:{seed}")
         self.terms = set(graph.terms or TOPIC_TERMS)
 
-    def score(self, link, parent) -> float:
+    def score(self, link: Link, parent: Node) -> float:
         raise NotImplementedError
 
-    async def score_links(self, links, parent):
+    async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
         for link in links:
             link._nlp_score = round(self.score(link, parent), 6)
             link.nlp_vector = {"target_similarity": link._nlp_score}
         return links
 
-    async def update_space(self, links) -> None:
+    async def update_space(self, links: list[Link]) -> None:
         pass
 
 
 class Bfs(_Policy):
-    def score(self, link, parent):
+    def score(self, link: Link, parent: Node) -> float:
         return 0.0
 
 
 class RandomOrder(_Policy):
-    def score(self, link, parent):
+    def score(self, link: Link, parent: Node) -> float:
         return self.rng.random()
 
 
 class AnchorLexical(_Policy):
     """Share of the anchor's words that are topic words. Needs no model."""
 
-    def score(self, link, parent):
+    def score(self, link: Link, parent: Node) -> float:
         terms = self.terms
         words = link.anchor.lower().split()
         return sum(w in terms for w in words) / len(words) if words else 0.0
@@ -54,7 +55,7 @@ class Oracle(_Policy):
     """Knows the graded label of every target and ranks by it: direct targets
     before neighbourhood pages before the rest. A ceiling, not a contender."""
 
-    def score(self, link, parent):
+    def score(self, link: Link, parent: Node) -> float:
         name = link.url.rsplit("/", 1)[1]
         return self.graph.label(name) / 2 if name in self.graph.pages else 0.0
 

@@ -12,11 +12,14 @@ labels are added in a separate step.
 import argparse
 import asyncio
 from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urldefrag
 
 import aiohttp
 from lxml import html as lhtml
+from lxml.html import HtmlElement
 
 from crawlviz.benchmark.graph import FrozenGraph
 
@@ -54,13 +57,13 @@ BOILERPLATE = (
 )
 
 
-def _drop(nodes) -> None:
+def _drop(nodes: Iterable[HtmlElement]) -> None:
     for node in nodes:
         if node.getparent() is not None:
             node.drop_tree()  # keeps the text that follows the node
 
 
-def parse(name: str, raw: str) -> dict:
+def parse(name: str, raw: str) -> dict[str, Any]:
     root = lhtml.fromstring(raw)
     title = root.xpath("string(//h1[@id='firstHeading'])").strip() or unquote(name)
     canonical = root.xpath("string(//link[@rel='canonical']/@href)")
@@ -84,7 +87,7 @@ def parse(name: str, raw: str) -> dict:
     return {"title": title, "canonical": canonical, "text": text[:TEXT_CHARS], "links": links}
 
 
-async def fetch(session, name: str, cache: Path, delay: float) -> str | None:
+async def fetch(session: aiohttp.ClientSession, name: str, cache: Path, delay: float) -> str | None:
     path = cache / f"{name}.html"
     if path.exists():
         return path.read_text()
@@ -106,7 +109,7 @@ async def fetch(session, name: str, cache: Path, delay: float) -> str | None:
 
 async def record(seed: str, pages: int, cache: Path, delay: float, workers: int) -> FrozenGraph:
     cache.mkdir(parents=True, exist_ok=True)
-    recorded: dict[str, dict] = {}
+    recorded: dict[str, dict[str, Any]] = {}
     queued = {seed}
     queue = deque([seed])
     async with aiohttp.ClientSession(headers={"User-Agent": USER_AGENT}) as session:

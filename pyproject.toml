@@ -74,7 +74,7 @@ max-complexity = 10
 "src/crawlviz/benchmark/label.py" = ["B905", "E501", "PLR2004"]
 "src/crawlviz/benchmark/label_graph.py" = ["E501", "I001", "PLR2004"]
 "src/crawlviz/benchmark/llm_cache.py" = ["N818", "PLR0913", "PLR2004"]
-"src/crawlviz/benchmark/provenance.py" = ["PLC0415", "PLR0913"]
+"src/crawlviz/benchmark/provenance.py" = ["PLR0913"]
 "src/crawlviz/benchmark/record.py" = ["B905", "PLR2004"]
 "src/crawlviz/benchmark/record_ball.py" = ["C901", "PLR2004", "UP041"]
 "src/crawlviz/benchmark/runner.py" = ["C901", "PLC0415", "PLR0913", "PLR0915", "PLR2004"]
@@ -168,20 +168,7 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "crawlviz.benchmark.__main__",
-    "crawlviz.benchmark.analyze",
-    "crawlviz.benchmark.audit",
-    "crawlviz.benchmark.graph",
-    "crawlviz.benchmark.graph_stats",
-    "crawlviz.benchmark.label",
-    "crawlviz.benchmark.llm_cache",
-    "crawlviz.benchmark.policies",
-    "crawlviz.benchmark.provenance",
-    "crawlviz.benchmark.record",
-    "crawlviz.benchmark.record_ball",
-    "crawlviz.benchmark.results",
     "crawlviz.benchmark.runner",
-    "crawlviz.benchmark.seed_probe",
     "crawlviz.llm.key_manager",
     "tests.events.test_base_pipeline",
     "tests.benchmark.test_benchmark",

@@ -47,7 +47,7 @@ Judge = Callable[[Any, list[dict[str, Any]]], Awaitable[None]]
 
 
 class _ClosableClient:
-    """Stands in for the provider's HTTP session and records whether it was closed."""
+    """Stands in for the LLM handler and records whether it was closed."""
 
     def __init__(self) -> None:
         self.closed = False
@@ -77,7 +77,6 @@ async def _label_with_judge(
 
     class _Llm:
         misses = 0
-        inner = type("I", (), {"client": session})()
 
         async def send(self, context: Any) -> dict[str, Any]:
             return {}
@@ -88,7 +87,7 @@ async def _label_with_judge(
     if judge is not None:
         monkeypatch.setattr(label_graph, "judge", judge)
     monkeypatch.setattr(label_graph, "CachedLlm", lambda *a, **k: _Llm())
-    monkeypatch.setattr(label_graph, "retry_free_handler", lambda *a, **k: None)
+    monkeypatch.setattr(label_graph, "retry_free_handler", lambda *a, **k: session)
     monkeypatch.setattr("crawlviz.benchmark.label_graph.asyncio.sleep", no_sleep)
     await label_graph.label(graph, tmp_path / "k.json", tmp_path / "l.jsonl")
 

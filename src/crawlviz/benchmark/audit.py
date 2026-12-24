@@ -23,6 +23,8 @@ bootstrap 95% CIs, and raw agreement reweighted to the label distribution of
 the whole graph. A second annotator file adds human-human kappa.
 """
 
+from typing import Any
+from collections.abc import Callable, Iterable, Sequence
 import argparse
 import csv
 import json
@@ -34,6 +36,8 @@ from pathlib import Path
 
 from crawlviz.benchmark.graph import FrozenGraph, page_key
 
+Pairs = list[tuple[int, int]]  # the two raters' labels of each page
+
 EXCERPT_CHARS = 450
 # Shares of the sample that is not label 2: label 1, label 0, uniform (60 : 60 : 30).
 SHARES = {"label1": 0.4, "label0": 0.4, "uniform": 0.2}
@@ -42,7 +46,7 @@ TUNISIA_WEIGHT = 5.0
 BOOTSTRAPS = 1000
 
 
-def excluded_pages(files) -> set[str]:
+def excluded_pages(files: Iterable[str | Path]) -> set[str]:
     out: set[str] = set()
     for f in files:
         path = Path(f)
@@ -54,7 +58,7 @@ def excluded_pages(files) -> set[str]:
     return out
 
 
-def mentions_tunisia(page: dict) -> bool:
+def mentions_tunisia(page: dict[str, Any]) -> bool:
     return "tunisi" in f"{page.get('title', '')} {page.get('text', '')}".lower()
 
 
@@ -98,7 +102,12 @@ def draw(
 
 
 def sample(
-    graph_path: Path, out: Path, key: Path, total: int | None, seed: int, exclude_files
+    graph_path: Path,
+    out: Path,
+    key: Path,
+    total: int | None,
+    seed: int,
+    exclude_files: Iterable[str | Path],
 ) -> None:
     graph = FrozenGraph.load(graph_path)
     unlabelled = sum(1 for p in graph.pages.values() if p.get("label") is None)
@@ -164,16 +173,16 @@ def read_labels(path: Path) -> dict[str, int]:
     return out
 
 
-def confusion(pairs: list[tuple[int, int]], classes) -> list[list[int]]:
+def confusion(pairs: Pairs, classes: Sequence[int]) -> list[list[int]]:
     """Rows: first element of each pair; columns: second."""
     return [[sum(1 for a, b in pairs if a == r and b == c) for c in classes] for r in classes]
 
 
-def agreement(pairs) -> float:
+def agreement(pairs: Pairs) -> float:
     return sum(a == b for a, b in pairs) / len(pairs) if pairs else float("nan")
 
 
-def kappa(pairs) -> float:
+def kappa(pairs: Pairs) -> float:
     """Cohen's kappa; 1.0 when both raters use one class throughout."""
     n = len(pairs)
     if n == 0:
@@ -184,7 +193,9 @@ def kappa(pairs) -> float:
     return 1.0 if pe == 1 else (po - pe) / (1 - pe)
 
 
-def bootstrap_ci(pairs, stat, seed: int = 0, n: int = BOOTSTRAPS) -> tuple[float, float]:
+def bootstrap_ci(
+    pairs: Pairs, stat: Callable[[Pairs], float], seed: int = 0, n: int = BOOTSTRAPS
+) -> tuple[float, float]:
     rng = random.Random(f"audit-boot:{seed}")
     vals = sorted(stat([rng.choice(pairs) for _ in pairs]) for _ in range(n))
     vals = [v for v in vals if v == v]
@@ -193,7 +204,7 @@ def bootstrap_ci(pairs, stat, seed: int = 0, n: int = BOOTSTRAPS) -> tuple[float
     return vals[int(0.025 * len(vals))], vals[min(len(vals) - 1, int(0.975 * len(vals)))]
 
 
-def per_class(pairs, classes) -> dict[int, tuple[float, float]]:
+def per_class(pairs: Pairs, classes: Sequence[int]) -> dict[int, tuple[float, float]]:
     """class -> (precision, recall) of the judge (first) against the human (second)."""
     out = {}
     for c in classes:
@@ -203,7 +214,7 @@ def per_class(pairs, classes) -> dict[int, tuple[float, float]]:
     return out
 
 
-def reweighted_agreement(pairs, label_counts: dict[int, int]) -> tuple[float, list[int]]:
+def reweighted_agreement(pairs: Pairs, label_counts: dict[int, int]) -> tuple[float, list[int]]:
     """Agreement within each judge class, weighted by that class's share of the
     graph. Classes with no sampled page are left out and the rest renormalized;
     they are returned."""
@@ -220,11 +231,11 @@ def reweighted_agreement(pairs, label_counts: dict[int, int]) -> tuple[float, li
     return (total / weight if weight else float("nan")), missing
 
 
-def binary(pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
+def binary(pairs: Pairs) -> Pairs:
     return [(int(a >= 1), int(b >= 1)) for a, b in pairs]
 
 
-def _fmt(matrix, classes, row_name, col_name) -> str:
+def _fmt(matrix: list[list[int]], classes: Sequence[int], row_name: str, col_name: str) -> str:
     head = (
         f"{row_name}\\{col_name}".ljust(14) + "".join(f"{c:>6}" for c in classes) + f"{'total':>7}"
     )
@@ -234,11 +245,17 @@ def _fmt(matrix, classes, row_name, col_name) -> str:
     return "\n".join([head] + rows)
 
 
-def _ci(lo_hi) -> str:
+def _ci(lo_hi: tuple[float, float]) -> str:
     return f"[{lo_hi[0]:.3f}, {lo_hi[1]:.3f}]"
 
 
-def report(pairs, label_counts, row_name="judge", col_name="human", reweight=True) -> None:
+def report(
+    pairs: Pairs,
+    label_counts: dict[int, int],
+    row_name: str = "judge",
+    col_name: str = "human",
+    reweight: bool = True,
+) -> None:
     classes = (0, 1, 2)
     print(f"n = {len(pairs)}")
     print("\n3-class confusion matrix")

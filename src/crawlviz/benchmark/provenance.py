@@ -4,8 +4,12 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
+import crawlviz.benchmark.graph as graph_settings
 import crawlviz.llm.prompts as scoring_prompts
+from crawlviz.benchmark.graph import FrozenGraph
+from crawlviz.benchmark.runner import RunResult
 
 RUBRIC = Path(__file__).with_name("rubric.md")
 PROMPTS = Path(scoring_prompts.__file__)
@@ -38,10 +42,12 @@ def git_commit() -> str:
         return "unknown"
 
 
-def graph_sha256(graph_path: Path | None, graph=None) -> str:
+def graph_sha256(graph_path: Path | None, graph: FrozenGraph | None = None) -> str:
     """The graph file's hash; for a generated graph, the hash of its pages."""
     if graph_path:
         return file_sha256(graph_path)
+    if graph is None:
+        raise ValueError("a generated graph has no file, so the graph itself is needed")
     return hashlib.sha256(json.dumps(graph.pages, sort_keys=True).encode()).hexdigest()
 
 
@@ -49,13 +55,14 @@ def rubric_sha256(graph_path: Path | None) -> str | None:
     """The hash of the rubric the graph was labelled under, as recorded in it."""
     if not graph_path:
         return None
-    return json.loads(Path(graph_path).read_text()).get("rubric_sha256")
+    rubric: str | None = json.loads(Path(graph_path).read_text()).get("rubric_sha256")
+    return rubric
 
 
 def manifest(
     graph_path: Path | None,
-    graph,
-    result,
+    graph: FrozenGraph,
+    result: RunResult,
     *,
     budget: int,
     seed: int,
@@ -63,7 +70,7 @@ def manifest(
     model: str | None = None,
     provider: str | None = None,
     prompt: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Everything needed to say what produced a result and to reproduce it."""
     return {
         "git_commit": git_commit(),
@@ -76,11 +83,5 @@ def manifest(
         "thresholds": result.thresholds,
         "seed": seed,
         "repeat": rep,
-        "absent_page_mode": graph_module().ABSENT_PAGE_HITS,
+        "absent_page_mode": graph_settings.ABSENT_PAGE_HITS,
     }
-
-
-def graph_module():
-    from crawlviz.benchmark import graph
-
-    return graph

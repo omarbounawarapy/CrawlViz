@@ -10,6 +10,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from crawlviz.benchmark.runner import RunResult
 
@@ -41,13 +42,13 @@ class RunRecord:
     replay_misses: int = 0  # LLM lookups a replay could not find in the cache
     scoring_failures: int = 0
     empty_results: int = 0
-    settings: dict = field(default_factory=dict)  # flush_every, thresholds, ...
+    settings: dict[str, Any] = field(default_factory=dict)  # flush_every, thresholds, ...
     # provenance, see crawlviz.benchmark.provenance.manifest
-    manifest: dict = field(default_factory=dict)
+    manifest: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_result(
-        cls, graph: str, rep: int, budget: int, result: RunResult, **extra
+        cls, graph: str, rep: int, budget: int, result: RunResult, **extra: Any
     ) -> "RunRecord":
         h = result.health
         return cls(
@@ -67,11 +68,11 @@ class RunRecord:
             **extra,
         )
 
-    def to_json(self) -> dict:
+    def to_json(self) -> dict[str, Any]:
         return {"format": FORMAT, **self.__dict__}
 
     @classmethod
-    def from_json(cls, data: dict) -> "RunRecord":
+    def from_json(cls, data: dict[str, Any]) -> "RunRecord":
         data = {k: v for k, v in data.items() if k != "format"}
         return cls(**data)
 
