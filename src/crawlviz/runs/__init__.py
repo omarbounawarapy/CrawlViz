@@ -5,6 +5,7 @@ Other areas import from `crawlviz.runs`, never from a module inside it (ARCH-2).
 
 from .event_recorder import EventRecorder, RecordingGateway
 from .manifest_redaction import redact_manifest
+from .run_comparison import RunComparison
 from .run_manifest import ManifestConfig, RunManifestWriter
 from .run_store import (
     RUN_TRASH_TTL_SECONDS,
@@ -26,6 +27,7 @@ __all__ = [
     "ManifestConfig",
     "PageNotFoundError",
     "RecordingGateway",
+    "RunComparison",
     "RunDetail",
     "RunInProgressError",
     "RunManifestWriter",

@@ -158,13 +158,13 @@ def _scoring_call(path: Path, parent_id: str, url: str) -> LlmCallView | None:
     return LlmCallView.model_validate(found.model_dump(include=set(LlmCallView.model_fields)))
 
 
-def recorded_calls(path: Path, node_id: str) -> Iterator[LlmCallRecord]:
-    """The LLM calls made for one page, oldest first."""
+def recorded_calls(path: Path, node_id: str | None = None) -> Iterator[LlmCallRecord]:
+    """The LLM calls of a run, or only those made for one page, oldest first."""
     if not path.is_file():
         return
     with path.open(encoding="utf-8") as lines:
         for line in lines:
-            if f'"node_id":"{node_id}"' not in line:
+            if node_id is not None and f'"node_id":"{node_id}"' not in line:
                 continue
             try:
                 yield LlmCallRecord.model_validate_json(line)

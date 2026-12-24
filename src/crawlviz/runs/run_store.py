@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict
 
 from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.runs.event_recorder import EVENTS_FILE_NAME
+from crawlviz.runs.run_comparison import ComparedRun, RunComparison, compare_runs
 from crawlviz.runs.run_summary import RunSummary, read_manifest, started_at, summarize_run
 from crawlviz.runs.score_explanation import ScoreExplanation, explain_score
 from crawlviz.runs.skipped_links import SkippedLinks, skipped_links
@@ -118,6 +119,19 @@ class RunStore:
         self.load_run(run_id)
         events_path = self._events_path(run_id)
         return _read_chunks(events_path, events_path.stat().st_size)
+
+    def compare(self, first_id: str, second_id: str) -> RunComparison:
+        """How two runs differ in what they were started with and in the pages they reached.
+
+        Raises:
+            RunNotFoundError, RunUnreadableError: If one of them cannot be read.
+        """
+        return compare_runs(self._compared(first_id), self._compared(second_id))
+
+    def _compared(self, run_id: str) -> ComparedRun:
+        run = self.load_run(run_id)
+        run_dir = self._events_path(run_id).parent
+        return ComparedRun(run_dir=run_dir, summary=run.summary, manifest=run.manifest)
 
     def explain_score(self, run_id: str, node_id: str) -> ScoreExplanation:
         """Why the page got its score.

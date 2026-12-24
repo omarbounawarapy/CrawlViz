@@ -13,7 +13,15 @@ from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.schemas import DeleteRunReply, ErrorReply
 from crawlviz.config import default_runtime_paths
-from crawlviz.runs import RunDetail, RunPage, RunStore, RunSummary, ScoreExplanation, SkippedLinks
+from crawlviz.runs import (
+    RunComparison,
+    RunDetail,
+    RunPage,
+    RunStore,
+    RunSummary,
+    ScoreExplanation,
+    SkippedLinks,
+)
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
@@ -61,6 +69,17 @@ def fetch_run(run_id: str) -> RunDetail:
 def fetch_run_events(run_id: str) -> StreamingResponse:
     """Every message the run sent to the UI, one JSON object a line."""
     return StreamingResponse(_store().stream_events(run_id), media_type=NDJSON_MEDIA_TYPE)
+
+
+@router.get(
+    "/{run_id}/compare/{other_id}",
+    response_model=RunComparison,
+    operation_id="compareRuns",
+    responses=ERROR_REPLIES,
+)
+def compare_runs(run_id: str, other_id: str) -> RunComparison:
+    """How two runs differ in what they were started with and in the pages they reached."""
+    return _store().compare(run_id, other_id)
 
 
 @router.get(

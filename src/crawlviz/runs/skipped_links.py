@@ -5,8 +5,6 @@ The event log holds the links the cascade decided on by itself and every page th
 cut after scoring, and the page it was found on tells by what.
 """
 
-import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import unquote
@@ -15,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from crawlviz.fetch import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE
 from crawlviz.llm import LLM_CALLS_FILE_NAME, full_candidate_urls
+from crawlviz.runs.event_log import read_messages
 from crawlviz.runs.event_recorder import EVENTS_FILE_NAME
 from crawlviz.runs.score_explanation import (
     CascadeSettings,
@@ -100,7 +99,7 @@ class _RunLog:
         self.scoring_error: str | None = None
         self.already_found = 0
         self.stop_reason: str | None = None
-        for message in _read(path):
+        for message in read_messages(path, _READ_TYPES):
             self._add(message, node_id)
 
     def _add(self, message: dict[str, Any], node_id: str) -> None:
@@ -231,18 +230,3 @@ def _unfetched_page(node: dict[str, Any], log: _RunLog, *, ended: bool) -> Skipp
 
 def _stop_reason(log: _RunLog) -> SkipReason:
     return "budget_exhausted" if log.stop_reason == _PAGE_LIMIT_REACHED else "unfetched_at_stop"
-
-
-def _read(path: Path) -> Iterator[dict[str, Any]]:
-    """The messages that matter here. Most lines are stage ticks, which are not parsed."""
-    marks = [f'"type": "{message_type}"'.encode() for message_type in _READ_TYPES]
-    with path.open("rb") as log:
-        for line in log:
-            if not any(mark in line for mark in marks):
-                continue
-            try:
-                message = json.loads(line)
-            except ValueError:
-                continue  # the last line of a crawl that was killed, or is still written
-            if message.get("type") in _READ_TYPES:
-                yield message
