@@ -11,7 +11,7 @@ from sklearn.cluster import DBSCAN
 logger = logging.getLogger(__name__)
 
 
-def _json_default(o):
+def _json_default(o: object) -> object:
     if isinstance(o, np.generic):
         return o.item()
     if isinstance(o, np.ndarray):
@@ -75,6 +75,7 @@ class VectorSpace:
     def get_matrix(self) -> np.ndarray:
         if self._dirty or self.matrix is None:
             self._rebuild_matrix()
+        assert self.matrix is not None  # _rebuild_matrix sets it
         return self.matrix
 
     def _get_unit_matrix(self) -> np.ndarray:

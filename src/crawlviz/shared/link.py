@@ -27,7 +27,7 @@ class Link:
 
         # Filled in by nlp_service.py while scoring this link.
         self.score: int | None = None
-        self.nlp_vector: dict = {}
+        self.nlp_vector: dict[str, float] = {}
         self._nlp_score: float = 0.0
         self._embedding: np.ndarray | None = None
 
@@ -35,7 +35,7 @@ class Link:
         self.relevance_type: str | None = None
         self.expansions: list[str] = []
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, str]:
         return {
             "url": self.url,
             "anchor": self.anchor,

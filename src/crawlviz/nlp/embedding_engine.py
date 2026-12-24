@@ -2,8 +2,12 @@ import hashlib
 import logging
 import re
 from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:  # importing it loads the whole ML stack, see _load
+    from sentence_transformers import SentenceTransformer
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +58,10 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
 
     def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
         self.model_name = model_name
-        self._model = None
+        self._model: SentenceTransformer | None = None
         self._dim: int | None = None
 
-    def _load(self) -> None:
+    def _load(self) -> "SentenceTransformer":
         if self._model is None:
             # Deliberately local: sentence-transformers pulls in a full ML
             # stack, so we don't pay that import cost for backends/crawls
@@ -69,14 +73,16 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
             )
             self._dim = self._model.get_sentence_embedding_dimension()
             logger.info("Loaded embedding model '%s' (dim=%s)", self.model_name, self._dim)
+        return self._model
 
     def encode(self, texts: str | list[str]) -> np.ndarray:
-        self._load()
+        model = self._load()
+        batch = [texts] if isinstance(texts, str) else texts
+        vectors: np.ndarray = model.encode(batch, show_progress_bar=False, convert_to_numpy=True)
         if isinstance(texts, str):
-            texts = [texts]
-            result = self._model.encode(texts, show_progress_bar=False, convert_to_numpy=True)
-            return result[0]  # shape (dim,)
-        return self._model.encode(texts, show_progress_bar=False, convert_to_numpy=True)
+            first: np.ndarray = vectors[0]  # shape (dim,)
+            return first
+        return vectors
 
     @property
     def dim(self) -> int:
@@ -132,7 +138,8 @@ class HashingEmbeddingEngine(BaseEmbeddingEngine):
 
 
 def create_embedding_engine(
-    backend: str = "sentence_transformers", **kwargs
+    backend: str = "sentence_transformers",
+    **kwargs: Any,  # Any: options differ per backend
 ) -> BaseEmbeddingEngine:
     """Factory function. Extend here to add new backends."""
     if backend == "sentence_transformers":

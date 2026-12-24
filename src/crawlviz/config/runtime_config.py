@@ -316,7 +316,7 @@ class RuntimeConfig(ConfigSection):
         hide_input_in_errors=True,
         json_schema_extra={
             "ui_sections": [{"name": n, "help": h} for n, h in SECTION_GUIDE],
-            "ui_glossary": GLOSSARY,
+            "ui_glossary": {**GLOSSARY},
         },
     )
 

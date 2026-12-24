@@ -1,5 +1,8 @@
+import logging
 import os
-from typing import Any, Literal
+from typing import Any, Literal, Protocol, cast, get_args
+
+logger = logging.getLogger(__name__)
 
 TraceMode = Literal["full", "sampled", "minimal", "off"]
 
@@ -17,6 +20,12 @@ _MINIMAL_ALLOWLIST = frozenset(
 )
 
 
+class EventEmitter(Protocol):
+    """Where trace events go; the crawl's event broker."""
+
+    async def emit(self, event: Any) -> None: ...  # Any: every event type
+
+
 class TraceEmitter:
     """Thin publish wrapper around the existing event broker that respects
     TRACE_MODE without touching any pipeline or business logic.
@@ -28,7 +37,9 @@ class TraceEmitter:
         off: emit nothing.
     """
 
-    def __init__(self, event_broker, mode: TraceMode = "full", sample_rate: float = 0.1):
+    def __init__(
+        self, event_broker: EventEmitter, mode: TraceMode = "full", sample_rate: float = 0.1
+    ) -> None:
         self._broker = event_broker
         self.mode = mode
         self.sample_rate = max(0.0001, min(1.0, sample_rate))
@@ -58,12 +69,15 @@ class TraceEmitter:
         await self._broker.emit(event)
 
     @classmethod
-    def from_env(cls, event_broker) -> "TraceEmitter":
+    def from_env(cls, event_broker: EventEmitter) -> "TraceEmitter":
         """Construct from environment variables.
 
         Reads TRACE_MODE (full | sampled | minimal | off; default "full")
         and TRACE_SAMPLE_RATE (0.0-1.0; default 0.1).
         """
         mode = os.getenv("TRACE_MODE", "full").lower()
+        if mode not in get_args(TraceMode):
+            logger.warning("TRACE_MODE '%s' is not known, so every trace event is kept", mode)
+            mode = "full"
         rate = float(os.getenv("TRACE_SAMPLE_RATE", "0.1"))
-        return cls(event_broker, mode=mode, sample_rate=rate)
+        return cls(event_broker, mode=cast(TraceMode, mode), sample_rate=rate)

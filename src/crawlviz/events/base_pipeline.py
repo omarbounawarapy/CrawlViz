@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from crawlviz.shared import BackgroundTasks
 
@@ -28,19 +30,19 @@ class _ShutdownSentinel:
     def __repr__(self) -> str:
         return "<pipeline-shutdown-sentinel>"
 
-    def __lt__(self, other) -> bool:
+    def __lt__(self, other: object) -> bool:
         return True
 
-    def __le__(self, other) -> bool:
+    def __le__(self, other: object) -> bool:
         return True
 
-    def __gt__(self, other) -> bool:
+    def __gt__(self, other: object) -> bool:
         return False
 
-    def __ge__(self, other) -> bool:
+    def __ge__(self, other: object) -> bool:
         return False
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         return other is self
 
     def __hash__(self) -> int:
@@ -99,9 +101,13 @@ class BasePipeline:
     pipeline.
     """
 
+    # Set by each subclass. Any: a stage queues its own kind of item and handles its own events.
+    queue: asyncio.Queue[Any]
+    handlers: dict[type, Callable[[Any], Awaitable[None]]]
+
     def __init__(self, max_concurrency: int = 1):
         self.max_concurrency = max_concurrency
-        self.workers: list[asyncio.Task] = []
+        self.workers: list[asyncio.Task[None]] = []
         self._items_in_process = 0
         # Subclasses are expected to set self.queue themselves.
 
@@ -117,7 +123,7 @@ class BasePipeline:
         dispatches another way overrides this."""
         return tuple(self.handlers)
 
-    async def put(self, event) -> None:
+    async def put(self, event: Any) -> None:
         await self.queue.put(event)
 
     async def start(self) -> None:
@@ -216,5 +222,5 @@ class BasePipeline:
                 self._items_in_process -= 1
                 self.queue.task_done()
 
-    async def _process(self, item, worker_id: int) -> None:
+    async def _process(self, item: Any, worker_id: int) -> None:
         raise NotImplementedError

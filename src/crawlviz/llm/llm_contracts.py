@@ -80,5 +80,5 @@ def parse_expansion_seeds(raw: Any) -> ExpansionSeeds | None:
         return None
 
 
-class Outcomes(Counter):
+class Outcomes(Counter[str]):
     """Counts of how each parsed response turned out, keyed by outcome name."""

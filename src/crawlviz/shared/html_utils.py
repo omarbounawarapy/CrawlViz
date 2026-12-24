@@ -41,7 +41,7 @@ def read_page_head(page: str) -> PageHead:
     return PageHead(title, tree.get("lang") or tree.get("xml:lang") or None)
 
 
-def apply_selector(context: Any, selector: str) -> list:
+def apply_selector(context: Any, selector: str) -> list[Any]:
     """Run an XPath `selector` against `context` (HTML string or lxml element).
 
     Normalizes lxml's xpath() return shape -- a list, a single scalar
@@ -73,7 +73,7 @@ _PERCENT = re.compile(r"%([0-9A-Fa-f]{2})")
 def _normalize_percent(text: str) -> str:
     """Decode escapes of unreserved characters, upper-case the rest, escape raw non-ASCII."""
 
-    def fix(m: re.Match) -> str:
+    def fix(m: re.Match[str]) -> str:
         char = chr(int(m.group(1), 16))
         return char if char in _UNRESERVED else "%" + m.group(1).upper()
 

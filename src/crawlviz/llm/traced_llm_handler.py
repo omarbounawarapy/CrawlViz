@@ -1,6 +1,6 @@
 import time
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from crawlviz.shared import (
     LLM_PromptBuilt,
@@ -26,16 +26,16 @@ class TracedLlmHandler:
         # pass traced_llm wherever llm_handler is used
     """
 
-    def __init__(self, inner: "LlmSender", tracer: "TraceEmitter"):
+    def __init__(self, inner: "LlmSender", tracer: "TraceEmitter") -> None:
         self._inner = inner
         self._tracer = tracer
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:  # Any: whatever the handler has
         # Proxy attribute access so downstream code that inspects the
         # handler directly (rather than through this wrapper) still works.
         return getattr(self._inner, name)
 
-    async def send(self, context) -> dict:
+    async def send(self, context: Any) -> dict[str, Any]:  # Any: see LlmSender
         trace_id, node_id = get_trace()
         request_id = uuid.uuid4().hex[:10]
         t0 = time.monotonic()

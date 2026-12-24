@@ -8,6 +8,8 @@ inheriting.
 
 from typing import Any, Protocol, runtime_checkable
 
+from crawlviz.shared import Link, Node
+
 
 @runtime_checkable
 class EventConsumer(Protocol):
@@ -53,9 +55,9 @@ class RelevanceScorer(Protocol):
     the semantic space.
     """
 
-    async def score_links(self, links: list, parent: Any) -> list: ...
+    async def score_links(self, links: list[Link], parent: Node) -> list[Link]: ...
 
-    async def update_space(self, links: list) -> None: ...
+    async def update_space(self, links: list[Link]) -> None: ...
 
 
 @runtime_checkable
@@ -66,7 +68,7 @@ class Annotator(Protocol):
     on the links it annotates and returns them.
     """
 
-    async def score_links(self, node: Any, links: list) -> list: ...
+    async def score_links(self, node: Node, links: list[Link]) -> list[Link]: ...
 
 
 @runtime_checkable
@@ -77,7 +79,7 @@ class Fetcher(Protocol):
     returns the response body as text; ``close`` releases the session.
     """
 
-    async def emit_request(self, params: dict) -> str: ...
+    async def emit_request(self, params: dict[str, Any]) -> str: ...
 
     async def close(self) -> None: ...
 
@@ -89,7 +91,7 @@ class LlmSender(Protocol):
     ``send`` takes an ``LlmContext`` and returns the parsed JSON answer.
     """
 
-    async def send(self, context: Any) -> dict: ...
+    async def send(self, context: Any) -> dict[str, Any]: ...
 
 
 @runtime_checkable

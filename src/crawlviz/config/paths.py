@@ -41,7 +41,7 @@ class RuntimePaths:
     templates_dir: Path = TEMPLATES_DIR
 
     @classmethod
-    def under(cls, root: Path, **overrides) -> "RuntimePaths":
+    def under(cls, root: Path, **overrides: Path) -> "RuntimePaths":
         """Every path inside ``root``, blueprints included, so nothing written through them
         reaches the project. Pass ``templates_dir=TEMPLATES_DIR`` to read the bundled ones."""
         root = Path(root)

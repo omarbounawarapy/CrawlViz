@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 from pathlib import Path
+from typing import Any  # Any: the index is JSON
 
 from crawlviz.shared import load_json, save_json
 
@@ -19,7 +20,7 @@ class SpaceStore:
         self.base_dir = Path(base_dir)
         self.base_dir.mkdir(parents=True, exist_ok=True)
         self._index_path = self.base_dir / "index.json"
-        self._index: dict = self._load_index()
+        self._index: dict[str, dict[str, Any]] = self._load_index()
 
     # =========================================================
     # PATH RESOLUTION
@@ -52,9 +53,10 @@ class SpaceStore:
     # INDEX (LIGHTWEIGHT METADATA)
     # =========================================================
 
-    def _load_index(self) -> dict:
+    def _load_index(self) -> dict[str, dict[str, Any]]:
         if self._index_path.exists():
-            return load_json(self._index_path)
+            index: dict[str, dict[str, Any]] = load_json(self._index_path)
+            return index
         return {}
 
     def _save_index(self) -> None:
@@ -70,7 +72,7 @@ class SpaceStore:
         }
         self._save_index()
 
-    def get_metadata(self, blueprint_id: str) -> dict | None:
+    def get_metadata(self, blueprint_id: str) -> dict[str, Any] | None:
         return self._index.get(self._key(blueprint_id))
 
 

@@ -1,9 +1,11 @@
 from crawlviz.events import SHUTDOWN
-from crawlviz.shared import FrontierQueue, Node
+from crawlviz.shared import Domain, FrontierQueue, Node
+
+SITE = Domain("x", "http://x", "//a/@href")
 
 
 def _node(node_id: int, priority: float) -> Node:
-    return Node(node_id, url=f"http://x/{node_id}", domain=None, priority=priority)
+    return Node(node_id, url=f"http://x/{node_id}", domain=SITE, priority=priority)
 
 
 async def _drain(queue) -> list:
