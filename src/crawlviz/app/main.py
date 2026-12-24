@@ -15,6 +15,7 @@ from crawlviz.api.extraction_proposal import router as proposal_router
 from crawlviz.api.health import router as health_router
 from crawlviz.api.request_guards import RequestGuardMiddleware
 from crawlviz.api.run import router as run_router
+from crawlviz.api.runs import router as runs_router
 from crawlviz.api.session_token import SessionTokenMiddleware, get_session_token
 from crawlviz.api.session_token import router as session_router
 from crawlviz.api.templates import router as templates_router
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
         proposal_router,
         run_router,
         crawls_router,
+        runs_router,
         ui_config_router,
         validation_router,
         config_router,

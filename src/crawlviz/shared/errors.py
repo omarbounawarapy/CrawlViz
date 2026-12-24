@@ -35,6 +35,9 @@ class ErrorCode(StrEnum):
     MODEL_LIST_UNAVAILABLE = "model_list_unavailable"
     SAMPLE_PAGE_UNAVAILABLE = "sample_page_unavailable"
     PROPOSAL_FAILED = "proposal_failed"
+    RUN_NOT_FOUND = "run_not_found"
+    RUN_IN_PROGRESS = "run_in_progress"
+    RUN_UNREADABLE = "run_unreadable"
 
 
 class CrawlvizError(Exception):

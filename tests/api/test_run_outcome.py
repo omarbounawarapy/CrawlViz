@@ -12,7 +12,7 @@ from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.api.crawl_launcher import PreparedCrawl
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import CrawlController, resolve_run_mode
+from crawlviz.crawl import CrawlController, RunMode, resolve_run_mode
 from crawlviz.telemetry import StatusBoard
 
 
@@ -27,6 +27,7 @@ class _Crawler:
         config: RuntimeConfig | None = None,
         seed: int | None = None,
         crawl_id: str | None = None,
+        run_mode: RunMode | None = None,
     ) -> None:
         self.template_name = template_name
 

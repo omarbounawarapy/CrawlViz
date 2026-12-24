@@ -25,6 +25,7 @@ from crawlviz.crawl.boot_strapper import BootStrapper
 from crawlviz.crawl.event_broker import EventBroker
 from crawlviz.crawl.live_settings import LiveSettingsApplier
 from crawlviz.crawl.llm_clients import build_call_log, build_traced_llm
+from crawlviz.crawl.run_mode import RunMode
 from crawlviz.crawl.stages import (
     STAGES,
     StageInputs,
@@ -86,6 +87,7 @@ class Crawler:
         fetcher: Fetcher | None = None,
         status_reporter: StatusReporter | None = None,
         crawl_id: str | None = None,
+        run_mode: RunMode | None = None,
     ):
         self.config = config if config is not None else default_runtime_config()
         configure_url_normalization(
@@ -125,6 +127,8 @@ class Crawler:
         if isinstance(status_reporter, StatusBoard):
             self.status_board = status_reporter
         self.status_reporter: StatusReporter = status_reporter
+        # Recorded in the manifest, so a demo run is never taken for a real one.
+        self.run_mode = run_mode
         # The run API picks the id when the crawl is asked for, so it can answer with it.
         self.crawl_id = crawl_id if crawl_id is not None else new_crawl_id(template_file)
 
@@ -421,6 +425,7 @@ class Crawler:
             fetch_concurrency=self.fetch_concurrency,
             scoring_concurrency=self.scoring_concurrency,
             stop_conditions=resolved_stop_conditions(self.blueprint, self.config),
+            run_mode=self.run_mode,
         ).build()
 
     def _watch_status(self) -> None:

@@ -71,7 +71,7 @@ PRESETS_FILE.register(PRESETS_NESTED_VERSION, _presets_rename_pipeline_settings)
 BLUEPRINT_FILE: Final = MigrationChain("blueprint", current_version=1)
 BLUEPRINT_FILE.register(0, unchanged)
 
-RUN_MANIFEST: Final = MigrationChain("run manifest", current_version=2)
+RUN_MANIFEST: Final = MigrationChain("run manifest", current_version=3)
 
 # The full `RuntimeConfig` a run was started with.
 MANIFEST_RUNTIME_CONFIG_KEY: Final = "runtime_config"
@@ -94,6 +94,18 @@ def _manifest_rename_pipeline_settings(document: Document) -> Document:
 
 RUN_MANIFEST.register(0, unchanged)
 RUN_MANIFEST.register(1, _manifest_rename_pipeline_settings)
+
+# Whether the run was offline or live.
+RUN_MODE_KEY: Final = "run_mode"
+
+
+def _manifest_gains_run_mode(document: Document) -> Document:
+    """Version 3 records the run mode; an older run did not, so it is unknown."""
+    document[RUN_MODE_KEY] = None
+    return document
+
+
+RUN_MANIFEST.register(2, _manifest_gains_run_mode)
 
 STORED_FORMATS: Final[tuple[MigrationChain, ...]] = (
     SETTINGS_FILE,
