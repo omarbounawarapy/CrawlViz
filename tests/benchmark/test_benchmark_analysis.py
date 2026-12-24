@@ -20,7 +20,7 @@ from crawlviz.benchmark.analyze import (
     wilcoxon_table_tex,
 )
 from crawlviz.benchmark.results import ResultSink, RunRecord, load_records
-from crawlviz.benchmark.runner import RunHealth
+from crawlviz.benchmark.run_health import RunHealth
 
 
 def _record(policy: str, rep: int, labels: list[int], **fields: Any) -> RunRecord:

@@ -16,10 +16,11 @@ import re
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Protocol
+from typing import Any, Protocol
 
 from crawlviz.benchmark.graph import BASE_URL, CrawlSite
 from crawlviz.benchmark.policies import POLICIES
+from crawlviz.benchmark.run_health import HealthMonitor, RunHealth, assess
 from crawlviz.config import (
     MAX_LLM_LINKS_PER_NODE,
     NLP_HIGH_PERCENTILE,
@@ -30,14 +31,8 @@ from crawlviz.config import (
 from crawlviz.crawl import EventBroker
 from crawlviz.events import (
     SHUTDOWN,
-    EmptyScoreResultsEvent,
     NodeAddedEvent,
-    PriorityCalculationFailedEvent,
-    RequestFailedEvent,
-    ScoringCompletedEvent,
-    ScoringFailedEvent,
     StopCrawlEvent,
-    StorageOperationFailedEvent,
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
@@ -235,127 +230,6 @@ class _NoJitter:
         return 0.0
 
 
-class _ErrorLog(logging.Handler):
-    """Collects exceptions the pipelines log and swallow (worker safety nets)."""
-
-    def __init__(self):
-        super().__init__(logging.ERROR)
-        self.records: list[str] = []
-
-    def emit(self, record: logging.LogRecord) -> None:
-        if record.exc_info:
-            self.records.append(f"{record.name}: {record.getMessage()}")
-
-
-class HealthMonitor:
-    """Counts what went wrong during a run. Subscribed like a pipeline.
-
-    Two kinds of finding, kept apart on purpose:
-      * run failures (``problems``): the benchmark did not execute the
-        experiment it claims to have. The repeat is invalid and must not
-        enter any statistic.
-      * system behavior (``scoring_failures``, ``empty_results``): the LLM
-        stage failed or answered nothing for a node, and the cascade handled
-        it (the node was rescheduled and later scored). Part of the
-        measurement; reported next to it.
-    """
-
-    EVENTS: ClassVar[list[type]] = [
-        ScoringFailedEvent,
-        EmptyScoreResultsEvent,
-        ScoringCompletedEvent,
-        PriorityCalculationFailedEvent,
-        StorageOperationFailedEvent,
-        RequestFailedEvent,
-    ]
-
-    def __init__(self):
-        self.handlers = {t: self._count for t in self.EVENTS}
-        self.counts: dict[str, int] = {}
-        self.scoring_failed: dict[str, str] = {}  # node -> error type, until it scores
-        self.empty: set[str] = set()
-        self.scored: set[str] = set()
-        self.failures_seen = 0
-        self.empties_seen = 0
-
-    async def put(self, event) -> None:
-        await self.handlers[type(event)](event)
-
-    async def start(self) -> None:
-        pass
-
-    async def stop(self) -> None:
-        pass
-
-    async def _count(self, event) -> None:
-        name = type(event).__name__
-        self.counts[name] = self.counts.get(name, 0) + 1
-        node = getattr(event, "correlation_id", "?")
-        if isinstance(event, ScoringFailedEvent):
-            self.failures_seen += 1
-            self.scoring_failed[node] = event.error_type
-        elif isinstance(event, EmptyScoreResultsEvent):
-            self.empties_seen += 1
-            self.empty.add(node)
-        elif isinstance(event, ScoringCompletedEvent):
-            # An empty answer also completes (with no links) before its retry.
-            if event.scored_links or node not in self.empty:
-                self.scored.add(node)
-                self.scoring_failed.pop(node, None)
-
-
-@dataclass
-class RunHealth:
-    nodes_fetched: int = 0
-    nodes_scored: int = 0
-    scoring_failures: int = 0  # LLM stage raised; handled by retry (behavior)
-    empty_results: int = 0  # LLM stage answered nothing; handled by retry (behavior)
-    retries_exhausted: int = 0  # a node gave up scoring (run failure)
-    status: str = "completed"  # completed | completed_early | failed
-    reason: str = ""  # for completed_early: frontier_exhausted
-    problems: list[str] = field(default_factory=list)  # run failures
-
-    @property
-    def valid(self) -> bool:
-        return not self.problems
-
-
-def assess(budget, fetched, monitor, retry, errors, frontier_empty: bool = False) -> RunHealth:
-    h = RunHealth(
-        nodes_fetched=len(fetched),
-        nodes_scored=len(monitor.scored),
-        scoring_failures=monitor.failures_seen,
-        empty_results=monitor.empties_seen,
-    )
-    exhausted = [n for n, c in retry._scoring_retry_counts.items() if c > retry.max_scoring_retries]
-    h.retries_exhausted = len(exhausted)
-    if len(fetched) < budget:
-        if frontier_empty and not exhausted:
-            # The policy ran out of pages it would admit. That is behaviour to
-            # measure, not a failed run.
-            h.status, h.reason = "completed_early", "frontier_exhausted"
-        else:
-            h.problems.append(f"stalled with work pending after {len(fetched)} of {budget} pages")
-    if exhausted:
-        h.problems.append(
-            f"{len(exhausted)} node(s) gave up scoring after {retry.max_scoring_retries} retries"
-        )
-    for name in (
-        "PriorityCalculationFailedEvent",
-        "StorageOperationFailedEvent",
-        "RequestFailedEvent",
-    ):
-        if monitor.counts.get(name):
-            h.problems.append(f"{monitor.counts[name]} {name}")
-    if errors.records:
-        h.problems.append(
-            f"{len(errors.records)} swallowed pipeline exception(s): {errors.records[0][:120]}"
-        )
-    if h.problems:
-        h.status = "failed"
-    return h
-
-
 class ExtraComponent(Protocol):
     """A component a run subscribes like a pipeline (an observer, a test listener): it is
     started with the stages and hears the events its ``handlers`` name."""
@@ -544,7 +418,7 @@ async def _run(
         broker.subscribe(stage, stage.event_types)
     for component in extra:
         broker.subscribe(component, list(component.handlers))
-    broker.subscribe(monitor, HealthMonitor.EVENTS)
+    broker.subscribe(monitor, monitor.event_types)
     broker.subscribe(retry, retry.event_types)
 
     if lockstep:
@@ -563,8 +437,7 @@ async def _run(
         )
         scoring.gate = others_idle
         requests.queue.gate = gated.quiet
-    errors = _ErrorLog()
-    logging.getLogger().addHandler(errors)
+    logging.getLogger().addHandler(monitor.errors)
     started = time.monotonic()
     tasks = [asyncio.create_task(broker.start())] + [
         asyncio.create_task(p.start()) for p in pipelines
@@ -603,14 +476,14 @@ async def _run(
         task.cancel()
     await asyncio.gather(*pending, return_exceptions=True)
 
-    logging.getLogger().removeHandler(errors)
+    logging.getLogger().removeHandler(monitor.errors)
     wall = time.monotonic() - started
     visited = fetcher.fetched[:budget]
     return RunResult(
         label,
         visited,
         [graph.label(p) for p in visited],
-        assess(budget, fetcher.fetched, monitor, retry, errors, frontier_empty()),
+        assess(budget, fetcher.fetched, monitor, retry, frontier_empty()),
         wall_seconds=wall,
         rate_limit_seconds=rate_limit_wait,
         absent_page_hits=fetcher.absent_hits,

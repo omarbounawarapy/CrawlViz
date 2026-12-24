@@ -117,7 +117,7 @@ async def test_a_healthy_run_is_valid():
 
 
 def test_handled_empty_answers_are_reported_but_do_not_invalidate():
-    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
         max_scoring_retries = 3
@@ -125,11 +125,11 @@ def test_handled_empty_answers_are_reported_but_do_not_invalidate():
 
     monitor = HealthMonitor()
     monitor.empties_seen, monitor.failures_seen = 2, 1
-    health = assess(10, list(range(10)), monitor, Retry(), _ErrorLog())
+    health = assess(10, list(range(10)), monitor, Retry())
     assert health.valid and health.empty_results == 2 and health.scoring_failures == 1
 
     Retry._scoring_retry_counts = {"n1": 4}  # gave up: required work never completed
-    assert not assess(10, list(range(10)), monitor, Retry(), _ErrorLog()).valid
+    assert not assess(10, list(range(10)), monitor, Retry()).valid
 
 
 @pytest.mark.slow
@@ -161,19 +161,17 @@ async def test_visit_order_survives_irregular_scoring_latency():
 
 
 def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not():
-    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
         max_scoring_retries = 3
         _scoring_retry_counts = {}
 
-    early = assess(100, list(range(40)), HealthMonitor(), Retry(), _ErrorLog(), frontier_empty=True)
+    early = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=True)
     assert (
         early.valid and early.status == "completed_early" and early.reason == "frontier_exhausted"
     )
-    stalled = assess(
-        100, list(range(40)), HealthMonitor(), Retry(), _ErrorLog(), frontier_empty=False
-    )
+    stalled = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=False)
     assert not stalled.valid and stalled.status == "failed"
 
 
