@@ -19,6 +19,7 @@ import warnings
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
+from typing import Any, Protocol
 
 import aiohttp
 from multidict import CIMultiDict, CIMultiDictProxy
@@ -71,6 +72,21 @@ def page_key(name: str) -> str:
     The fetcher is asked for the crawler's canonical URL, so a graph keyed by
     raw non-ASCII names would answer 404 for every one of them."""
     return normalize_url("/" + name)[1:]
+
+
+class CrawlSite(Protocol):
+    """What a benchmark run needs of the pages it crawls."""
+
+    topic: str
+    terms: list[str]
+
+    @property
+    def seed(self) -> str: ...
+
+    def label(self, name: str) -> int: ...
+
+    # Any: the fetcher also counts what it served, beyond the crawler's own protocol.
+    def fetcher(self) -> Any: ...
 
 
 @dataclass
@@ -222,7 +238,7 @@ class GraphFetcher:
     async def emit_request(self, params: dict) -> str:
         name = params["url"].rsplit("/", 1)[1]
         if name == ROBOTS_FILE:
-            raise _not_found(params["url"])
+            raise not_found(params["url"])
         page = self.graph.pages.get(name)
         if page is None:
             self.absent_hits += 1
@@ -249,7 +265,7 @@ class GraphFetcher:
         pass
 
 
-def _not_found(url: str) -> aiohttp.ClientResponseError:
+def not_found(url: str) -> aiohttp.ClientResponseError:
     """The error NetworkClient raises when a server answers 404."""
     request_url = URL(url)
     info = aiohttp.RequestInfo(request_url, "GET", CIMultiDictProxy(CIMultiDict()), request_url)

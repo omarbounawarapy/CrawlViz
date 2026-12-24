@@ -30,6 +30,8 @@ class WikiGraph:
         self._index = TitleIndex(
             np.load(folder / "title_hashes.npy"), np.load(folder / "redirects.npy")
         )
+        self._titles = (folder / "titles.bin").read_bytes()
+        self._title_offsets: np.ndarray = np.load(folder / "title_offsets.npy")
         self._parts = [
             sqlite3.connect(f"file:{folder / f'part{i:02}.sqlite'}?mode=ro", uri=True)
             for i in range(len(self._part_starts) - 1)
@@ -42,9 +44,15 @@ class WikiGraph:
         for part in self._parts:
             part.close()
 
+    def find_all(self, titles: list[str]) -> list[int]:
+        """The article with each title, redirects followed; ``NO_ARTICLE`` where there is none."""
+        hashes = [title_hash(normalize_title(title)) for title in titles]
+        found: list[int] = self._index.ids(np.array(hashes, dtype=np.int64)).tolist()
+        return found
+
     def find(self, title: str) -> int:
         """The article with this title, redirects followed."""
-        article = int(self._index.ids(np.array([title_hash(normalize_title(title))]))[0])
+        article = self.find_all([title])[0]
         if article == NO_ARTICLE:
             raise KeyError(f"No article is called {title!r}.")
         return article
@@ -59,7 +67,10 @@ class WikiGraph:
         return value
 
     def title(self, article: int) -> str:
-        return str(self._row(article, "title"))
+        if not 0 <= article < len(self):
+            raise IndexError(f"No article {article}: the graph has {len(self)}.")
+        start, end = self._title_offsets[article : article + 2]
+        return self._titles[start:end].decode()
 
     def html(self, article: int) -> str:
         page = self._row(article, "page")
@@ -77,17 +88,37 @@ class WikiGraph:
         """The articles this one links to, in reading order."""
         return self.targets[self.offsets[article] : self.offsets[article + 1]]
 
-    def steps_to(self, goals: Iterable[int]) -> np.ndarray:
-        """For each article, the fewest links to follow to reach a goal."""
+    def links_without_hubs(self, most_in_links: int, goals: Iterable[int]) -> np.ndarray:
+        """For each link, whether it stays open when hub articles are no longer linked to.
+
+        Any article reaches nearly any other in about five links, because thousands of pages
+        link to the same few (France, 2015, Anglais). Closing the links to articles with more than
+        ``most_in_links`` leaves the links between related pages, and makes routes long. The
+        goals stay linked to whatever their number of in-links.
+        """
+        in_links = np.bincount(self.targets, minlength=len(self))
+        stays = in_links <= most_in_links
+        stays[list(goals)] = True
+        return np.asarray(stays[self.targets])
+
+    def steps_to(self, goals: Iterable[int], is_open: np.ndarray | None = None) -> np.ndarray:
+        """For each article, the fewest links to follow to reach a goal.
+
+        ``is_open`` says for each link of ``targets`` whether it may be followed; None is all.
+        """
+        # A thinned graph has far fewer links and far longer routes, so its links are picked once.
+        places = None if is_open is None else np.flatnonzero(is_open)
+        targets = self.targets if places is None else np.asarray(self.targets)[places]
         steps, frontier = self._start(goals)
         step = 0
         while frontier.any():
             step += 1
             reached = np.zeros(len(self), dtype=bool)
-            for start in range(0, len(self.targets), LINKS_PER_BLOCK):
-                block = self.targets[start : start + LINKS_PER_BLOCK]
-                places = np.flatnonzero(frontier[block]) + start
-                reached[np.searchsorted(self.offsets, places, side="right") - 1] = True
+            for start in range(0, len(targets), LINKS_PER_BLOCK):
+                block = targets[start : start + LINKS_PER_BLOCK]
+                found = np.flatnonzero(frontier[block]) + start
+                links = found if places is None else places[found]
+                reached[np.searchsorted(self.offsets, links, side="right") - 1] = True
             frontier = reached & (steps == UNREACHABLE)
             steps[frontier] = step
         return steps

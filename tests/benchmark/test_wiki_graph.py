@@ -2,6 +2,7 @@
 
 import sqlite3
 from collections.abc import Iterator
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -56,3 +57,22 @@ def test_distances(graph: WikiGraph, block: int, monkeypatch: pytest.MonkeyPatch
     assert graph.steps_to([3]).tolist() == [2, 2, 1, 0, 3]
     assert graph.steps_to([1, 3]).tolist() == [1, 0, 1, 0, 2]
     assert graph.steps_from([0]).tolist() == [0, 1, 1, 2, UNREACHABLE]
+
+
+def test_without_its_hub_the_graph_has_longer_routes(tmp_path: Path) -> None:
+    # Every page links to the hub, and the hub links to the goal; the other route is a chain.
+    chain = [f"P{i}" for i in range(6)]
+    pages = [(name, 0, f"[[Hub]] [[{after}]]") for name, after in pairwise([*chain, "But"])]
+    pages += [("Hub", 0, "[[But]]"), ("But", 0, "Fin.")]
+    write_dump(tmp_path / "a.bz2", pages)
+    build_part(tmp_path / "a.bz2", tmp_path / "part00.sqlite")
+    join_parts([tmp_path / "part00.sqlite"], tmp_path)
+    graph = WikiGraph(tmp_path)
+    start, goal = graph.find("P0"), graph.find("But")
+    assert graph.steps_to([goal])[start] == 2
+    is_open = graph.links_without_hubs(5, [goal])
+    assert graph.steps_to([goal], is_open)[start] == 6
+    # Six pages link to the hub, two to the goal: as a goal, the hub keeps its links.
+    hub = graph.find("Hub")
+    assert graph.steps_to([hub], graph.links_without_hubs(1, [hub]))[start] == 1
+    graph.close()

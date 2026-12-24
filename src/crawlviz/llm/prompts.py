@@ -104,6 +104,7 @@ class PromptBuilder:
         self.target_topic = target_topic
         self.strategy = strategy
         self.system_prompt = system_prompt or SCORING_SYSTEM_PROMPT
+        self.task = SCORING_TASK
         self.rules = rules or SCORING_RULES
         self.strategy_contexts = strategy_contexts or {}
 
@@ -144,7 +145,7 @@ class PromptBuilder:
             .replace(">", "\\u003e")
         )
 
-        task_block = SCORING_TASK
+        task_block = self.task
 
         context_block = f"""
 CONTEXT:
