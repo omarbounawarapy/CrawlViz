@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from typing import Any, ClassVar, Protocol
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 import aiohttp
 from aiohttp import hdrs
@@ -94,6 +94,11 @@ def _seconds_until(http_date: str, now: datetime) -> float | None:
     if when.tzinfo is None:  # "-0000" zone: RFC 5322 says the time is UTC
         when = when.replace(tzinfo=UTC)
     return max(0.0, (when - now).total_seconds())
+
+
+@runtime_checkable
+class _Closable(Protocol):
+    async def close(self) -> None: ...
 
 
 class RequestSender(Protocol):
@@ -295,6 +300,11 @@ class LlmHandler:
         if llm_type == "gemini":
             endpoint = f"{endpoint.rstrip('/')}/{context.get_model_information()}:generateContent"
         params["url"] = endpoint
+
+    async def close(self) -> None:
+        """Release the network session, if the client holds one."""
+        if isinstance(self.client, _Closable):
+            await self.client.close()
 
     async def send(self, context: HandlerContext) -> dict[str, Any]:  # Any: provider JSON
         """Send one LLM request end to end: key, translate, dispatch, normalize.

@@ -30,12 +30,17 @@ import csv
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from scipy import stats
 
 from crawlviz.benchmark.results import RunRecord, load_records
+
+# The value of one run at a cut-off k.
+RunMetric = Callable[[RunRecord, int], float]
 
 TABLE_KS = (10, 30, 50, 100)
 
@@ -57,15 +62,17 @@ def ndcg_at(labels: list[int], k: int, graph_grades: dict[int, int]) -> float:
     """nDCG@k with the grade as gain. The ideal order is the graph's best k
     pages (all label 2, then label 1), which no crawler is promised to reach."""
 
-    def dcg(grades) -> float:
-        return sum(g / math.log2(i + 2) for i, g in enumerate(grades))
+    def dcg(grades: list[int]) -> float:
+        return sum((g / math.log2(i + 2) for i, g in enumerate(grades)), 0.0)
 
     ideal = [2] * graph_grades.get(2, 0) + [1] * graph_grades.get(1, 0)
     best = dcg(ideal[:k])
     return dcg(labels[:k]) / best if best else float("nan")
 
 
-def graph_grades(graphs_dir: Path, name: str, _cache: dict = {}) -> dict[int, int] | None:
+def graph_grades(
+    graphs_dir: Path, name: str, _cache: dict[Path, dict[int, int]] = {}
+) -> dict[int, int] | None:
     """Count of pages per grade in a graph file, or None if the file is missing."""
     import json
 
@@ -145,7 +152,9 @@ def curves(
     return rows
 
 
-def wilcoxon(groups: dict[str, list[RunRecord]], k: int, subject: str = "cascade") -> list[dict]:
+def wilcoxon(
+    groups: dict[str, list[RunRecord]], k: int, subject: str = "cascade"
+) -> list[dict[str, Any]]:
     """Subject against every other policy, paired on (graph, repeat)."""
     if subject not in groups:
         return []
@@ -179,7 +188,9 @@ def _tex(text: str) -> str:
     return text.replace("_", r"\_")
 
 
-def metric_table_tex(groups: dict[str, list[RunRecord]], value, ks=TABLE_KS) -> str:
+def metric_table_tex(
+    groups: dict[str, list[RunRecord]], value: RunMetric, ks: Sequence[int] = TABLE_KS
+) -> str:
     """Mean +/- 95% CI of ``value(run, k)`` per policy at each k; runs with a
     NaN value (a metric that needs a missing graph file) are left out."""
     head = " & ".join(f"@{k}" for k in ks)
@@ -203,7 +214,9 @@ def metric_table_tex(groups: dict[str, list[RunRecord]], value, ks=TABLE_KS) -> 
     return "\n".join(lines + [r"\bottomrule", r"\end{tabular}", ""])
 
 
-def harvest_table_tex(groups: dict[str, list[RunRecord]], ks=TABLE_KS, min_grade: int = 1) -> str:
+def harvest_table_tex(
+    groups: dict[str, list[RunRecord]], ks: Sequence[int] = TABLE_KS, min_grade: int = 1
+) -> str:
     return metric_table_tex(groups, lambda r, k: harvest_at(r.labels, k, min_grade), ks)
 
 
@@ -234,7 +247,7 @@ def efficiency_table_tex(groups: dict[str, list[RunRecord]]) -> str:
         calls = statistics.mean(r.llm_calls + r.llm_replayed for r in runs)
         tokens = statistics.mean(r.input_tokens + r.output_tokens for r in runs)
 
-        def cell(vals):
+        def cell(vals: list[float]) -> str:
             mean, ci = mean_ci(vals)
             return (
                 "--"
@@ -298,7 +311,7 @@ def replay_table_tex(records: list[RunRecord]) -> str:
     return "\n".join(lines + [r"\bottomrule", r"\end{tabular}", ""])
 
 
-def wilcoxon_table_tex(rows: list[dict], k: int) -> str:
+def wilcoxon_table_tex(rows: list[dict[str, Any]], k: int) -> str:
     lines = [
         r"\begin{tabular}{lrrrr}",
         r"\toprule",
@@ -352,7 +365,7 @@ def main() -> None:
     (args.out / "validity_table.tex").write_text(validity_table_tex(records))
     (args.out / "replay_table.tex").write_text(replay_table_tex(records))
 
-    def graph_metric(fn):
+    def graph_metric(fn: Callable[[RunRecord, int, dict[int, int]], float]) -> RunMetric:
         def value(r: RunRecord, k: int) -> float:
             grades = graph_grades(args.graphs_dir, r.graph)
             return float("nan") if grades is None else fn(r, k, grades)

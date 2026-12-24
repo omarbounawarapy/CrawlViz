@@ -70,11 +70,12 @@ def done(labels: Path) -> dict[str, int]:
 
 
 async def label(graph: FrozenGraph, keys: Path, labels: Path) -> None:
-    llm = CachedLlm(retry_free_handler(keys), CACHE)
+    handler = retry_free_handler(keys)
+    llm = CachedLlm(handler, CACHE)
     try:
         await label_batches(graph, llm, labels)
     finally:
-        await llm.inner.client.close()
+        await handler.close()
 
 
 async def label_batches(graph: FrozenGraph, llm: CachedLlm, labels: Path) -> None:

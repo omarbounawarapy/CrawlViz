@@ -17,11 +17,11 @@ from crawlviz.benchmark.graph import FrozenGraph, synthetic_graph
 from crawlviz.benchmark.policies import POLICIES
 from crawlviz.benchmark.provenance import manifest
 from crawlviz.benchmark.results import ResultSink, RunRecord
-from crawlviz.benchmark.runner import run_cascade, run_policy
+from crawlviz.benchmark.runner import RunResult, run_cascade, run_policy
 from crawlviz.shared import configure_logging
 
 
-async def main(args) -> None:
+async def main(args: argparse.Namespace) -> None:
     graphs = (
         [FrozenGraph.load(args.graph)]
         if args.graph
@@ -61,11 +61,11 @@ async def main(args) -> None:
         await cascade_row(graphs, args, sink)
 
 
-def graph_name(args, index: int) -> str:
+def graph_name(args: argparse.Namespace, index: int) -> str:
     return Path(args.graph).name if args.graph else f"synthetic{index}"
 
 
-def report(name: str, runs: list, budget: int) -> None:
+def report(name: str, runs: list[RunResult], budget: int) -> None:
     """One row: mean and sd over the *valid* runs, every valid value, and what was left out."""
     valid = [r for r in runs if r.health.valid]
     found = [r.found(budget) for r in valid]
@@ -87,7 +87,9 @@ def report(name: str, runs: list, budget: int) -> None:
             print(f"    run {i} INVALID, excluded: {'; '.join(r.health.problems)}")
 
 
-async def cascade_row(graphs, args, sink: ResultSink) -> None:
+async def cascade_row(
+    graphs: list[FrozenGraph], args: argparse.Namespace, sink: ResultSink
+) -> None:
     """The real cascade; needs a labelled recorded graph and the blueprint's settings."""
     from crawlviz.benchmark.llm_cache import CachedLlm, PacedLlm, ReplayMiss, retry_free_handler
     from crawlviz.benchmark.provenance import file_sha256, prompt_version
@@ -109,7 +111,8 @@ async def cascade_row(graphs, args, sink: ResultSink) -> None:
     # no_llm replays the recorded expansion and makes no scoring call, so it
     # never talks to a provider; every other arm does unless replaying.
     offline = args.replay_only or arm == "no_llm"
-    live = None if offline else PacedLlm(retry_free_handler(Path("keys.json")))
+    handler = None if offline else retry_free_handler(Path("keys.json"))
+    live = PacedLlm(handler) if handler else None
     # The cache key carries the model, provider, prompt version and graph hash
     # (besides the prompt), so an answer is never replayed for another graph or prompt.
     cache_id = dict(
@@ -268,8 +271,8 @@ async def cascade_row(graphs, args, sink: ResultSink) -> None:
                 )
             )
             runs.append(result)
-    if live:
-        await live.client.close()
+    if handler:
+        await handler.close()
         Path(args.runs_file).write_text(json.dumps(recorded))
     report(name, runs, args.budget)
 

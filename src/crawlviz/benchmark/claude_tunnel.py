@@ -47,7 +47,6 @@ class ClaudeTunnel:
         parallel_calls: int = PARALLEL_CALLS,
         limit_check_seconds: float = SECONDS_BETWEEN_LIMIT_CHECKS,
     ) -> None:
-        self.client = None  # LlmHandler's HTTP session; there is none to close here
         self.effort = effort
         self.calls_file = calls_file
         self.command = command

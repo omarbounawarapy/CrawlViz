@@ -92,7 +92,7 @@ class CrawlSite(Protocol):
 @dataclass
 class FrozenGraph:
     seed: str
-    pages: dict[str, dict] = field(default_factory=dict)
+    pages: dict[str, dict[str, Any]] = field(default_factory=dict)
     topic: str = ""  # what "relevant" means, in words; set by the labeler
     terms: list[str] = field(default_factory=list)  # topic words for the lexical baseline
 
@@ -102,7 +102,7 @@ class FrozenGraph:
     def _canonicalize(self) -> None:
         """Re-key pages and link targets with ``page_key``. Names that collapse
         to one key keep the first page and pool their links."""
-        pages: dict[str, dict] = {}
+        pages: dict[str, dict[str, Any]] = {}
         for name, page in self.pages.items():
             key = page_key(name)
             if key in pages:
@@ -235,7 +235,7 @@ class GraphFetcher:
         self.fetched: list[str] = []
         self.absent_hits = 0  # requests for pages the graph does not contain
 
-    async def emit_request(self, params: dict) -> str:
+    async def emit_request(self, params: dict[str, Any]) -> str:
         name = params["url"].rsplit("/", 1)[1]
         if name == ROBOTS_FILE:
             raise not_found(params["url"])

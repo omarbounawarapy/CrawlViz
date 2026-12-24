@@ -11,8 +11,8 @@ TARGET = "Institut supérieur d'informatique (Tunisie)"
 CANDIDATES = ["Enseignement supérieur en Tunisie", "Liste des universités en Tunisie", "Tunisie"]
 
 
-async def links_of(session, titles: list[str]) -> dict[str, set[str]]:
-    out = {t: set() for t in titles}
+async def links_of(session: aiohttp.ClientSession, titles: list[str]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {t: set() for t in titles}
     for i in range(0, len(titles), 50):
         batch = titles[i : i + 50]
         params = {
@@ -47,7 +47,7 @@ async def links_of(session, titles: list[str]) -> dict[str, set[str]]:
     return out
 
 
-async def probe(session, seed: str) -> tuple[int | None, int]:
+async def probe(session: aiohttp.ClientSession, seed: str) -> tuple[int | None, int]:
     d1 = (await links_of(session, [seed]))[seed]
     d1_links = await links_of(session, sorted(d1))
     d2 = set().union(*d1_links.values()) - d1 - {seed}
@@ -56,7 +56,7 @@ async def probe(session, seed: str) -> tuple[int | None, int]:
     return dist, len(ball)
 
 
-async def main():
+async def main() -> None:
     async with aiohttp.ClientSession(headers={"User-Agent": UA}) as s:
         for seed in CANDIDATES:
             dist, size = await probe(s, seed)

@@ -18,11 +18,13 @@ import csv
 import random
 import re
 from pathlib import Path
+from typing import Any
 
 import aiohttp
 
 from crawlviz.benchmark.graph import FrozenGraph
 from crawlviz.benchmark.llm_cache import CHARS_PER_TOKEN, CachedLlm, retry_free_handler
+from crawlviz.events import LlmSender
 from crawlviz.llm import LlmContext
 from crawlviz.shared import configure_logging
 
@@ -56,11 +58,11 @@ Pages:
 Answer with JSON only: {{"labels": {{"1": true, "2": false, ...}}}} with one entry per page number."""
 
 
-def excerpt(page: dict) -> str:
+def excerpt(page: dict[str, Any]) -> str:
     return f"{page['title']}: {page['text'][:EXCERPT_CHARS]}".replace("\n", " ")
 
 
-def make_prompt(topic: str, batch: list[tuple[str, dict]]) -> str:
+def make_prompt(topic: str, batch: list[tuple[str, dict[str, Any]]]) -> str:
     pages = "\n".join(f"{i}. {excerpt(page)}" for i, (_, page) in enumerate(batch, 1))
     return PROMPT.format(topic=topic, pages=pages)
 
@@ -79,7 +81,9 @@ def as_binary_label(value: object) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
-async def judge(llm, topic: str, batch: list[tuple[str, dict]]) -> dict[str, bool]:
+async def judge(
+    llm: LlmSender, topic: str, batch: list[tuple[str, dict[str, Any]]]
+) -> dict[str, bool]:
     prompt = make_prompt(topic, batch)
     for attempt in range(MAX_ATTEMPTS):
         try:
@@ -106,7 +110,8 @@ async def judge(llm, topic: str, batch: list[tuple[str, dict]]) -> dict[str, boo
 
 
 async def label_graph(graph: FrozenGraph, cache: Path, keys: Path, limit: int | None) -> CachedLlm:
-    llm = CachedLlm(retry_free_handler(keys), cache)
+    handler = retry_free_handler(keys)
+    llm = CachedLlm(handler, cache)
     items = sorted(graph.pages.items())[:limit]
     for start in range(0, len(items), BATCH):
         batch = items[start : start + BATCH]
@@ -120,7 +125,7 @@ async def label_graph(graph: FrozenGraph, cache: Path, keys: Path, limit: int | 
             await asyncio.sleep(SECONDS_PER_MINUTE * batch_tokens / TOKENS_PER_MINUTE)
         print(f"\r{min(start + BATCH, len(items))}/{len(items)}", end="", flush=True)
     print()
-    await llm.inner.client.close()
+    await handler.close()
     return llm
 
 

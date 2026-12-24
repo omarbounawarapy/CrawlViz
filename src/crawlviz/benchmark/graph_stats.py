@@ -7,6 +7,7 @@ import argparse
 import statistics
 from collections import Counter, deque
 from pathlib import Path
+from typing import Any
 
 from crawlviz.benchmark.graph import FrozenGraph
 
@@ -24,7 +25,7 @@ def depths(graph: FrozenGraph) -> dict[str, int]:
     return out
 
 
-def stats(graph: FrozenGraph) -> dict:
+def stats(graph: FrozenGraph) -> dict[str, Any]:
     degrees = [len(p["links"]) for p in graph.pages.values()]
     absent = sum(
         1 for p in graph.pages.values() for link in p["links"] if link["to"] not in graph.pages
@@ -56,7 +57,7 @@ def stats(graph: FrozenGraph) -> dict:
     }
 
 
-def to_text(s: dict) -> str:
+def to_text(s: dict[str, Any]) -> str:
     d = s["out_degree"]
     lines = [
         f"pages                 {s['pages']}",
@@ -76,7 +77,7 @@ def to_text(s: dict) -> str:
     return "\n".join(lines)
 
 
-def to_tex(s: dict, name: str = "") -> str:
+def to_tex(s: dict[str, Any], name: str = "") -> str:
     d = s["out_degree"]
     rows = [
         ("Pages", f"{s['pages']:,}"),
