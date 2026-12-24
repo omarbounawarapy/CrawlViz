@@ -149,7 +149,10 @@ class LinkFeatureScorer:
         """Everything shared by the links of `parent`, computed once."""
         trace_id, node_id = get_trace()
         content = document_text(getattr(parent, "content", "") or "")
-        vector = self.engine.encode(content) if content else target_vec
+        vector = await self.engine.encode_async(content) if content else target_vec
+        if self._boilerplate_matrix is None:
+            self._boilerplate_matrix = await self.engine.encode_async(BOILERPLATE_PROTOTYPES)
+        # The space can grow while the model works, so it is read only after the last wait.
         space_matrix = space.get_matrix()
         self._refresh_space_stats(space, target_topic)
         relevance = _floored_similarity(vector, target_vec)
@@ -166,10 +169,8 @@ class LinkFeatureScorer:
 
     def _refresh_space_stats(self, space: VectorSpace, target_topic: str) -> None:
         """(Re)derive per-space statistics used by the feature extractor:
-        boilerplate prototype matrix, target vocabulary, adaptive density radius.
+        target vocabulary, adaptive density radius.
         Cheap, and only recomputed when the space version changes."""
-        if self._boilerplate_matrix is None:
-            self._boilerplate_matrix = self.engine.encode(BOILERPLATE_PROTOTYPES)
         if self._stats_version == space.version:
             return
         texts = [target_topic] + [
@@ -204,7 +205,7 @@ class LinkFeatureScorer:
         self._centroids, self._centroids_matrix = centroids, mat
         return centroids
 
-    def embed_links(self, links: Iterable[Link]) -> dict[str, np.ndarray]:
+    async def embed_links(self, links: Iterable[Link]) -> dict[str, np.ndarray]:
         """The embedding of every text of these links, each distinct text once.
 
         One call for a whole page is many times faster than one per text. When the call
@@ -220,7 +221,7 @@ class LinkFeatureScorer:
         if not distinct:
             return {}
         try:
-            return dict(zip(distinct, self.engine.encode(distinct), strict=True))
+            return dict(zip(distinct, await self.engine.encode_async(distinct), strict=True))
         except Exception:
             logger.exception("Embedding a page's links together failed; trying them one by one")
             return {}
@@ -256,14 +257,14 @@ class LinkFeatureScorer:
     async def generate_vector(
         self, link: Link, parent: ParentContext, vectors: Mapping[str, np.ndarray]
     ) -> dict[str, float]:
-        def embedded(text: str) -> np.ndarray:
+        async def embedded(text: str) -> np.ndarray:
             vector = vectors.get(text)
-            return self.engine.encode(text) if vector is None else vector
+            return await self.engine.encode_async(text) if vector is None else vector
 
         texts = LinkTexts.of(link)
-        anchor_vec = embedded(texts.anchor) if texts.anchor else None
-        link_vec = embedded(texts.link)
-        context_vec = embedded(texts.context) if texts.context else link_vec
+        anchor_vec = await embedded(texts.anchor) if texts.anchor else None
+        link_vec = await embedded(texts.link)
+        context_vec = await embedded(texts.context) if texts.context else link_vec
         # A copy: a row of the page's batch would keep the whole batch in memory.
         link._embedding = link_vec.copy()
 
