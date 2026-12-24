@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
+import { RunSettingsInUse } from "./RunSettingsInUse";
 import { Button, Chip, Select, TextInput } from "../common";
 import {
   SettingsEditor,
@@ -18,16 +19,22 @@ import {
 const theme = getTheme();
 const { text } = theme.colors;
 
+const DEFAULT_STRATEGY_PATH = "scoring_cascade.default_priority_strategy";
+const THIS_RUN = {
+  label: "this run",
+  hint: (saved) => `Set for this run only. It wins over the saved value: ${saved}.`,
+};
+
 /**
  * Settings for one run only. Starts from the saved settings; whatever is
  * changed here is sent as `overrides` with the run and never saved.
  * Reports the patch (or {} ) through `onPatch`. `initial` is a patch to begin with, such as the settings
- * of an earlier run; the panel then opens by itself and shows what it changes.
+ * of an earlier run; the panel then opens by itself and shows what it changes. `blueprintStrategy` is
+ * the priority strategy the blueprint names, which wins over the one in the settings.
  */
-export default function RunOverrides({ onPatch, disabled, initial = null }) {
+export default function RunOverrides({ onPatch, disabled, initial = null, blueprintStrategy = null }) {
   const [open, setOpen] = useState(initial !== null);
-  const [opened, setOpened] = useState(initial !== null); // stays true, so closing the panel keeps what was loaded
-  const { data, error, refetch } = useApiResource(opened ? "settings" : null, loadSettings);
+  const { data, error, refetch } = useApiResource("settings", loadSettings);
   const { schema, saved, defaults } = data ?? {};
   const [edited, setEdited] = useState(null);
   const start = useMemo(() => (saved && initial ? withPatch(saved, initial) : saved), [saved, initial]);
@@ -36,10 +43,7 @@ export default function RunOverrides({ onPatch, disabled, initial = null }) {
   const [advanced, setAdvanced] = useState(false);
   const [section, setSection] = useState("");
 
-  const toggle = () => {
-    setOpened(true);
-    setOpen((shownNow) => !shownNow);
-  };
+  const toggle = () => setOpen((shownNow) => !shownNow);
 
   const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
   const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
@@ -47,6 +51,9 @@ export default function RunOverrides({ onPatch, disabled, initial = null }) {
     // Until the settings are there to compare with, what the run begins with still holds.
     onPatch(saved ? patch : (initial ?? {}));
   }, [patch, onPatch, saved, initial]);
+  const notes = blueprintStrategy
+    ? { [DEFAULT_STRATEGY_PATH]: `The blueprint chooses "${blueprintStrategy}", which wins over this setting.` }
+    : undefined;
   const count = Object.keys(fields.length ? flat(patch) : {}).length;
   // What "Clear overrides" will put back: every leaf the draft holds differently from the saved settings.
   const overridden = useMemo(() => (draft && saved ? presetChanges(draft, saved) : []), [draft, saved]);
@@ -57,6 +64,7 @@ export default function RunOverrides({ onPatch, disabled, initial = null }) {
       <Button variant="quiet" aria-expanded={open} disabled={disabled} onClick={toggle}>
         {open ? "Hide" : "Override"} settings for this run{count > 0 ? ` (${count} changed)` : ""}
       </Button>
+      {draft && <RunSettingsInUse draft={draft} saved={saved} defaults={defaults} fields={fields} />}
       {open && (
         <div style={{ borderTop: `1px solid ${theme.colors.rowBorder}`, marginTop: 8, paddingTop: 8 }}>
           <p style={{ fontSize: 13, color: theme.colors.text.muted, maxWidth: "60ch" }}>
@@ -132,6 +140,8 @@ export default function RunOverrides({ onPatch, disabled, initial = null }) {
                 showAdvanced={advanced}
                 section={section || undefined}
                 sectionOrder={sections}
+                changedWords={THIS_RUN}
+                notes={notes}
               />
             </>
           )}

@@ -13,6 +13,8 @@ export const MISSING = "—";
 const FALLBACK_LOCALE = "en";
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
 const PERCENT = 100;
 // "HH:MM:SS.mmm" inside an ISO timestamp.
 const ISO_TIME_START = 11;
@@ -74,15 +76,20 @@ export function formatPercent(fraction: number | null | undefined, digits = 0): 
   }).format(fraction);
 }
 
-/** A short, fixed form: "340ms", "1.2s", "2m 04s". */
+const twoDigits = (value: number): string => String(value).padStart(2, "0");
+
+/** A short, fixed form: "340ms", "1.2s", "2m 04s", "3h 05m", "10d 10h". */
 export function formatDuration(ms: number | null | undefined): string {
   if (isMissing(ms)) return MISSING;
   if (ms < MS_PER_SECOND) return `${formatCount(Math.round(ms))}ms`;
   const totalSeconds = ms / MS_PER_SECOND;
   if (totalSeconds < SECONDS_PER_MINUTE) return `${formatDecimal(totalSeconds, 1)}s`;
-  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const seconds = Math.round(totalSeconds % SECONDS_PER_MINUTE);
-  return `${formatCount(minutes)}m ${String(seconds).padStart(2, "0")}s`;
+  const seconds = Math.round(totalSeconds);
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
+  if (minutes < MINUTES_PER_HOUR) return `${formatCount(minutes)}m ${twoDigits(seconds % SECONDS_PER_MINUTE)}s`;
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  if (hours < HOURS_PER_DAY) return `${formatCount(hours)}h ${twoDigits(minutes % MINUTES_PER_HOUR)}m`;
+  return `${formatCount(Math.floor(hours / HOURS_PER_DAY))}d ${twoDigits(hours % HOURS_PER_DAY)}h`;
 }
 
 /** The time of day of an event, in UTC with milliseconds: "14:03:07.120"; empty for none. */

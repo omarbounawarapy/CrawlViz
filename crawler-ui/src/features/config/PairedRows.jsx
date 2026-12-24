@@ -7,7 +7,7 @@ import SettingRow from "./SettingRow";
 const theme = getTheme();
 
 // Both cut-offs of a pair on one track; the thumbs cannot cross.
-export function RangeRow({ low, high, draft, defaults, saved, onChange, errors }) {
+export function RangeRow({ low, high, draft, defaults, saved, onChange, errors, changedWords }) {
   const lv = getIn(draft, low.path);
   const hv = getIn(draft, high.path);
   const percent = low.unit === "%";
@@ -31,6 +31,7 @@ export function RangeRow({ low, high, draft, defaults, saved, onChange, errors }
       defaultValue={[getIn(defaults, low.path), getIn(defaults, high.path)]}
       saved={[getIn(saved, low.path), getIn(saved, high.path)]}
       error={err}
+      changedWords={changedWords}
       active={isActive(low, draft)}
       onChange={reset}
       control={(labelId, descId) => (
@@ -57,7 +58,7 @@ export function RangeRow({ low, high, draft, defaults, saved, onChange, errors }
 }
 
 // Two weights that always make 100 %: one slider from pure NLP to pure LLM.
-export function SplitRow({ nlp, llm, draft, defaults, saved, onChange, errors }) {
+export function SplitRow({ nlp, llm, draft, defaults, saved, onChange, errors, changedWords }) {
   const a = Number(getIn(draft, nlp.path)) || 0;
   const b = Number(getIn(draft, llm.path)) || 0;
   const share = a + b > 0 ? Math.round((b / (a + b)) * 100) : 50;
@@ -79,6 +80,7 @@ export function SplitRow({ nlp, llm, draft, defaults, saved, onChange, errors })
       defaultValue={[getIn(defaults, nlp.path), getIn(defaults, llm.path)]}
       saved={[getIn(saved, nlp.path), getIn(saved, llm.path)]}
       error={err}
+      changedWords={changedWords}
       onChange={() => {
         onChange(nlp.path, getIn(defaults, nlp.path));
         onChange(llm.path, getIn(defaults, llm.path));

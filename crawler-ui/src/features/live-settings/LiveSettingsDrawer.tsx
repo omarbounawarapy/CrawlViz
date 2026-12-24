@@ -43,6 +43,7 @@ export function LiveSettingsDrawer({ onClose }: LiveSettingsDrawerProps) {
         saved={settings.form.current}
         onChange={settings.change}
         errors={settings.fieldErrors}
+        changedWords={copy.changedWords}
         showAdvanced
       />
     );

@@ -11,5 +11,9 @@ export const liveSettingsMessages = {
   allRuns: "This run and future runs",
   applied: "Applied to this run. The saved settings are unchanged.",
   persisted: "Applied to this run and saved for future runs.",
+  changedWords: {
+    label: "not applied",
+    hint: (current: string) => `Not applied yet. The crawl still uses ${current}.`,
+  },
   failed: (reason: string) => `Not applied. ${reason}`,
 };

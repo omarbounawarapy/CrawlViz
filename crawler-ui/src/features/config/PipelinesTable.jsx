@@ -1,14 +1,14 @@
 import { getTheme } from "../../theme";
 import { ScrollRegion } from "../common";
 import FieldControl from "./FieldControl";
-import { badgeStyle } from "./settingsStyle";
+import { ValueSource } from "./ValueSource";
 import { stageName } from "./pipelineNames";
-import { getIn, sameValue } from "./configModel";
+import { getIn } from "./configModel";
 
 const theme = getTheme();
 
 // One row per pipeline, one column per setting, instead of N identical rows.
-export default function PipelinesTable({ fields, draft, defaults, saved, onChange, errors }) {
+export default function PipelinesTable({ fields, draft, defaults, saved, onChange, errors, changedWords }) {
   const rows = [];
   fields.forEach((f) => {
     let row = rows.find((r) => r.name === f.group);
@@ -51,7 +51,6 @@ export default function PipelinesTable({ fields, draft, defaults, saved, onChang
                 const f = r.cells[c];
                 if (!f) return <td key={c} />;
                 const v = getIn(draft, f.path);
-                const mod = !sameValue(v, getIn(defaults, f.path));
                 return (
                   <td key={c} style={{ padding: "6px 8px 6px 0" }}>
                     <FieldControl
@@ -61,7 +60,12 @@ export default function PipelinesTable({ fields, draft, defaults, saved, onChang
                       id={`${f.path}`}
                       error={errors[f.path]}
                     />
-                    {mod && !sameValue(v, getIn(saved, f.path)) && <span style={badgeStyle}>unsaved</span>}
+                    <ValueSource
+                      value={v}
+                      saved={getIn(saved, f.path)}
+                      defaultValue={getIn(defaults, f.path)}
+                      changedWords={changedWords}
+                    />
                   </td>
                 );
               })}

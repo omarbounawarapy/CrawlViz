@@ -108,7 +108,10 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   const canCheck = !isRunning && (repeat || selected);
   const check = useApiResource(canCheck ? JSON.stringify({ ...crawlToCheck, overrides }) : null, (signal) =>
     checkCrawlStart({ ...crawlToCheck, overrides }, signal),
-  ).data;
+  );
+  // A blueprint or settings that cannot be used refuse the check itself, for the reason they would refuse the start.
+  const refusal = check.error && !(check.error instanceof UnreachableError) ? check.error.message : null;
+  const startCheck = refusal ? { limits: [], llm_call_limit: null, problems: [refusal] } : check.data;
   const loadError = repeat ? inputs.error : templatesError;
   const shownMsg = msg ?? (loadError ? failureOf(loadError) : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
@@ -201,8 +204,11 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         </p>
       )}
 
-      {check && !isRunning && (
-        <StartWarnings check={check} expectedCalls={mode === "live" && estimate ? estimate.uncapped : null} />
+      {startCheck && !isRunning && (
+        <StartWarnings
+          check={startCheck}
+          expectedCalls={mode === "live" && estimate && !refusal ? estimate.uncapped : null}
+        />
       )}
 
       {mode && blueprint && (
@@ -217,6 +223,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
           onPatch={onPatch}
           disabled={isRunning}
           initial={inputs.data?.overrides ?? null}
+          blueprintStrategy={blueprint?.stop_conditions?.priority_strategy ?? null}
         />
       )}
 

@@ -35,6 +35,7 @@ describe("RunPage", () => {
   beforeEach(() => {
     localStorage.clear();
     api.checkCrawlStart.mockImplementation(pending);
+    loadSettings.mockImplementation(pending);
   });
 
   it("cancels its loads when it leaves the screen, so a late reply sets no state", () => {
