@@ -5,6 +5,7 @@ from typing import Protocol
 from crawlviz.events import StopCrawlEvent
 
 from .buffer_manager import BufferManager
+from .nlp_status import NlpStatus
 from .vector_space import VectorSpace
 
 logger = logging.getLogger(__name__)
@@ -57,11 +58,13 @@ class SpaceUpdater:
         buffer_manager: BufferManager,
         flush_interval: float = 60.0,
         flush_threshold: int = 50,
+        status: NlpStatus | None = None,
     ):
         self.nlp_service = nlp_service
         self.buffer = buffer_manager
         self.flush_interval = flush_interval
         self.flush_threshold = flush_threshold
+        self._status = status
         self._running = False
         self._flush_count = 0
         self._stop_event = asyncio.Event()
@@ -157,6 +160,8 @@ class SpaceUpdater:
 
         self.nlp_service.space.version += 1
         self.nlp_service.save_space()
+        if self._status is not None:
+            self._status.space_ready(self.nlp_service.space_size())
         self._flush_count += 1
 
         logger.info(

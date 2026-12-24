@@ -1,12 +1,14 @@
+import asyncio
 import logging
 from typing import Any
 
 import numpy as np
 
-from crawlviz.events import LlmSender, TraceSink
+from crawlviz.events import LlmSender, NullStatusReporter, StatusReporter, TraceSink
 from crawlviz.nlp.buffer_manager import BufferManager
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine, create_embedding_engine
 from crawlviz.nlp.link_features import FeatureSettings, LinkFeatureScorer
+from crawlviz.nlp.nlp_status import NlpStatus
 from crawlviz.nlp.space_bootstrap import SpaceBootstrapper
 from crawlviz.nlp.space_store import SpaceStore
 from crawlviz.nlp.vector_space import VectorSpace
@@ -66,6 +68,7 @@ class NLPService:
         buffer_manager: The live crawl's BufferManager (drained by
             SpaceUpdater). When provided, ``update_space()`` forwards
             encoded expansions there instead of buffering locally.
+        status_reporter: Told what the model and the space are doing; None reports nothing.
     """
 
     def __init__(
@@ -85,6 +88,7 @@ class NLPService:
         target_top_k: int = 2,
         cluster_eps: float = 0.3,
         cluster_min_samples: int = 2,
+        status_reporter: StatusReporter | None = None,
     ):
         self.blueprint_id = blueprint_id
         self.target_topic = target_topic
@@ -94,6 +98,7 @@ class NLPService:
             model_name=model_name,
         )
 
+        self.status = NlpStatus(status_reporter or NullStatusReporter(), self.engine)
         self.store = SpaceStore(base_dir=store_base_dir, model_name=model_name)
         self.features = LinkFeatureScorer(
             self.engine,
@@ -117,11 +122,19 @@ class NLPService:
     # =========================================================
 
     async def start(self) -> None:
-        if self.store.exists(self.blueprint_id):
-            self.load_space()
-        else:
-            await self.build_space()
+        await self._load_model()
+        from_store = self.store.exists(self.blueprint_id)
+        self.status.space_starting(from_store=from_store)
+        try:
+            if from_store:
+                self.load_space()
+            else:
+                await self.build_space()
+        except Exception:
+            self.status.space_failed()
+            raise
         space = self._require_space("start")
+        self.status.space_ready(len(space))
         self.start_version = space.version
         logger.info(
             "Run starts from space v%s (%d vectors), persist_space=%s",
@@ -129,6 +142,16 @@ class NLPService:
             len(space),
             self.persist_space,
         )
+
+    async def _load_model(self) -> None:
+        """Load the embedding model on a worker thread, so the live feed keeps answering."""
+        self.status.model_loading()
+        try:
+            dimensions = await asyncio.to_thread(lambda: self.engine.dim)
+        except Exception as error:
+            self.status.model_failed(error)
+            raise
+        self.status.model_ready(dimensions)
 
     async def build_space(self) -> None:
         """Bootstrap the space from the target topic (see SpaceBootstrapper)."""

@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 class BaseEmbeddingEngine(ABC):
     """Abstract interface for any embedding backend."""
 
+    # What the UI names the engine by; None when there is nothing to name.
+    model_name: str | None = None
+    device: str | None = None
+
     @abstractmethod
     def encode(self, texts: str | list[str]) -> np.ndarray:
         """Encode text(s) into embedding vector(s).
@@ -46,6 +50,8 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
     before the first crawl -- see the README setup steps.
     """
 
+    device = "cpu"
+
     def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
         self.model_name = model_name
         self._model = None
@@ -58,7 +64,9 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
             # that never actually use this engine.
             from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self.model_name, local_files_only=True, device="cpu")
+            self._model = SentenceTransformer(
+                self.model_name, local_files_only=True, device=self.device
+            )
             self._dim = self._model.get_sentence_embedding_dimension()
             logger.info("Loaded embedding model '%s' (dim=%s)", self.model_name, self._dim)
 
@@ -90,6 +98,8 @@ class HashingEmbeddingEngine(BaseEmbeddingEngine):
     texts that share none are orthogonal. Needs no model, network or ML
     stack, so scoring, bucketing and space updates can be tested without
     sentence-transformers."""
+
+    model_name = "hashing"
 
     def __init__(self, dim: int = 64):
         self._dim = dim

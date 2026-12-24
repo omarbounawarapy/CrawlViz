@@ -325,6 +325,7 @@ class Crawler:
             target_top_k=self.config.nlp.target_top_k,
             cluster_eps=self.config.nlp.cluster_eps,
             cluster_min_samples=self.config.nlp.cluster_min_samples,
+            status_reporter=self.status_reporter,
         )
         await nlp_service.start()
 
@@ -333,6 +334,7 @@ class Crawler:
             buffer_manager=buffer_manager,
             flush_interval=self.config.embeddings.flush_interval_seconds,
             flush_threshold=self.config.embeddings.flush_threshold,
+            status=nlp_service.status,
         )
 
         scoring_service = ScoringService(
