@@ -44,11 +44,19 @@ function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metr
 // On a phone the open card would leave no room for the graph, so it starts folded, like the legend.
 const startsOpen = () => (typeof window.matchMedia === "function" ? window.matchMedia(ROOMY_SCREEN).matches : true);
 
+/** Why a crawl ran out of links on its start page; null when it got further or was stopped by a limit. */
+function deadEnd({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metrics">): string | null {
+  if (state.stop_reason !== "FRONTIER_EXHAUSTED") return null;
+  if (metrics.nodes_fetched === 0) return copy.startPageFailed;
+  return [...state.nodes.values()].some((page) => page.parent_id != null) ? null : copy.noLinksOnStartPage;
+}
+
 /** What a crawl that has ended achieved: its figures, why it ended and its best pages. */
 export function RunSummaryCard({ state, metrics, onSelectPage }: RunSummaryCardProps) {
   const best = useMemo(() => bestPages(state.nodes, state.nodeDetails, PAGES_SHOWN), [state.nodes, state.nodeDetails]);
   const [open] = useState(startsOpen);
   const { word, reason } = crawlStatusWords(state);
+  const stuck = deadEnd({ state, metrics });
   return (
     <details className={styles.card} open={open}>
       <summary className={styles.heading}>
@@ -65,7 +73,7 @@ export function RunSummaryCard({ state, metrics, onSelectPage }: RunSummaryCardP
           ))}
         </dl>
         {best.length === 0 ? (
-          <p className={styles.note}>{copy.noScores}</p>
+          <p className={styles.note}>{stuck ?? copy.noScores}</p>
         ) : (
           <section className={styles.best}>
             <h3 className={styles.title}>{copy.best(best.length)}</h3>

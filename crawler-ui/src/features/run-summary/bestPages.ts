@@ -4,6 +4,8 @@ export interface SummaryPage {
   url: string;
   /** CREATED while the page was only found. */
   state: string;
+  /** The page it was found on; none for the start page. */
+  parent_id?: string | null;
 }
 
 export interface BestPage {
