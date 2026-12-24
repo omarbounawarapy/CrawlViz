@@ -11,6 +11,7 @@ from .crawls import (
 )
 from .errors import ErrorBody, ErrorReply
 from .health import HealthReply, ReadinessCheck, ReadyReply
+from .runs import DeleteRunReply
 from .status import CrawlFailure, CrawlStatusReply, LlmCallsSnapshot, QueueDepth
 from .ui_config import RunModeReply, ScoreScales, UiConfigReply
 
@@ -18,6 +19,7 @@ __all__ = [
     "CrawlFailure",
     "CrawlOutcomeReply",
     "CrawlStatusReply",
+    "DeleteRunReply",
     "ErrorBody",
     "ErrorReply",
     "HealthReply",
