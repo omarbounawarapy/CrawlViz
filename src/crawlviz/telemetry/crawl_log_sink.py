@@ -29,14 +29,12 @@ class CrawlLogSink(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
         crawl_id,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
         log_root="logs",
     ):
         super().__init__(max_concurrency=max_concurrency)
-        self.event_broker = event_broker
 
         log_dir = os.path.join(log_root, crawl_id[: crawl_id.find("-")])
         os.makedirs(log_dir, exist_ok=True)

@@ -104,17 +104,16 @@ Built = Mapping[str, CrawlStage]
 
 
 def _logging(inputs: StageInputs, built: Built) -> CrawlStage:
-    return CrawlLogSink(inputs.broker, inputs.crawl_id, log_root=inputs.paths.log_dir)
+    return CrawlLogSink(inputs.crawl_id, log_root=inputs.paths.log_dir)
 
 
 def _canonicalization(inputs: StageInputs, built: Built) -> CrawlStage:
-    return CanonicalizeStage(inputs.crawl_id, inputs.broker, export_path=inputs.paths.export_dir)
+    return CanonicalizeStage(inputs.crawl_id, export_path=inputs.paths.export_dir)
 
 
 def _debugging(inputs: StageInputs, built: Built) -> CrawlStage:
     settings = inputs.config.pipelines.debug_log
     return DebugLogSink(
-        inputs.broker,
         inputs.crawl_id,
         enabled=inputs.config.observability.debug_enabled,
         max_queue_size=_queue_size(settings.max_queue_size),
