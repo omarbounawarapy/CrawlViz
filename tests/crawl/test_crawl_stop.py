@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from crawlviz.api import run as run_routes
+from crawlviz.api.schemas import StopReply
 from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS, RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import CrawlController, Crawler
@@ -229,7 +230,7 @@ async def test_stop_route_waits_for_a_graceful_finish(crawl_controller: CrawlCon
 
     assert task.done() and not task.cancelled()
     assert crawler.asked and not outcome["cancelled"]
-    assert body == {"stopped": True, "graceful": True}
+    assert body == StopReply(stopped=True, graceful=True)
 
 
 async def test_stop_route_cancels_and_awaits_a_crawl_that_ignores_the_request(
@@ -241,7 +242,7 @@ async def test_stop_route_cancels_and_awaits_a_crawl_that_ignores_the_request(
     body = await run_routes.stop_crawl()
 
     assert task.done() and outcome["cleaned"]
-    assert body == {"stopped": True, "graceful": False}
+    assert body == StopReply(stopped=True, graceful=False)
 
 
 def test_stop_route_with_nothing_running_says_so(crawl_controller: CrawlController) -> None:

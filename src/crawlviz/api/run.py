@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from crawlviz.api import current_crawl
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
-from crawlviz.api.schemas import CrawlStatusReply
+from crawlviz.api.schemas import CrawlStatusReply, JsonObject, RunStartedReply, StopReply
 from crawlviz.shared import CrawlvizError
 
 logger = logging.getLogger(__name__)
@@ -24,12 +24,12 @@ router = APIRouter(tags=["run"])
 class RunRequest(BaseModel):
     templateName: str
     # Partial RuntimeConfig deep-merged over the saved settings for this run.
-    overrides: dict | None = None
+    overrides: JsonObject | None = None
     seed: int | None = None
 
 
 @router.post("/run")
-async def run_crawl(body: RunRequest) -> dict[str, str]:
+async def run_crawl(body: RunRequest) -> RunStartedReply:
     """Check the request and start the crawl. Errors keep this route's ``detail`` reply."""
     controller = current_crawl.controller
     request = CrawlRequest(body.templateName, body.overrides, body.seed)
@@ -37,15 +37,15 @@ async def run_crawl(body: RunRequest) -> dict[str, str]:
         launch_crawl(controller, await prepare_crawl(controller, request))
     except CrawlvizError as exc:
         raise HTTPException(status_code=exc.http_status, detail=exc.message) from exc
-    return {"started": body.templateName}
+    return RunStartedReply(started=body.templateName)
 
 
-@router.post("/stop")
-async def stop_crawl() -> dict[str, bool | str]:
+@router.post("/stop", response_model_exclude_unset=True)
+async def stop_crawl() -> StopReply:
     result = await current_crawl.controller.stop()
     if result.graceful is None:
-        return {"stopped": False, "detail": "No active crawl"}
-    return {"stopped": result.stopped, "graceful": result.graceful}
+        return StopReply(stopped=False, detail="No active crawl")
+    return StopReply(stopped=result.stopped, graceful=result.graceful)
 
 
 @router.get("/status", response_model=CrawlStatusReply)

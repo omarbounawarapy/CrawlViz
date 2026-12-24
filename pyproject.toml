@@ -234,7 +234,6 @@ module = [
     "crawlviz.priority.strategy",
     "crawlviz.api.benchmark",
     "crawlviz.api.config",
-    "crawlviz.api.run",
     "crawlviz.api.templates",
     "crawlviz.llm.llm_contracts",
     "crawlviz.scoring.results_mapper",
