@@ -62,6 +62,8 @@ export function eventSummary(ev) {
       return `${ev.candidates?.length ?? 0} link${ev.candidates?.length === 1 ? "" : "s"} ${ev.decision === "dropped" ? "skipped as off-topic" : "followed without the LLM"}`;
     case "NODE_SCORED_DETAIL":
       return `${ev.node_id?.slice(0, 6)}… priority ${fmtNum(ev.priority)}`;
+    case "SUBSYSTEM_STATUS":
+      return `${ev.entry?.subsystem} ${ev.entry?.state}`;
     case "NODE_ERROR":
       return `${ev.stage}: ${ev.error_message}`;
     default:

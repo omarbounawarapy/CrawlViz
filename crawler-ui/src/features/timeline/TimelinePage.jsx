@@ -16,7 +16,15 @@ const theme = getTheme();
  * above and the annotation panel beside it follow. Expanded, it lists the
  * events behind the scrubber.
  */
-export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitReplay, expanded, onToggleExpanded }) {
+export default function TimelineDock({
+  eventLog,
+  replayIndex,
+  onSeek,
+  onExitReplay,
+  expanded,
+  onToggleExpanded,
+  recorded = false, // a finished recording: its last event is the end, not "live"
+}) {
   const isReplaying = replayIndex !== null && replayIndex !== undefined;
 
   // PIPELINE_EVENT dominates the raw log several-to-one; the Measurements
@@ -103,7 +111,9 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
               Return to live
             </button>
           ) : (
-            <span style={{ fontSize: 13, fontWeight: 600, color: theme.colors.text.primary }}>Live</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: theme.colors.text.primary }}>
+              {recorded ? "End" : "Live"}
+            </span>
           )}
         </div>
 
@@ -128,7 +138,12 @@ export default function TimelineDock({ eventLog, replayIndex, onSeek, onExitRepl
             disabled={none || position >= last}
             onClick={() => stepBy(1)}
           />
-          <TransportButton label="Return to live" icon="live" disabled={none || !isReplaying} onClick={goLive} />
+          <TransportButton
+            label={recorded ? "Go to the end" : "Return to live"}
+            icon="live"
+            disabled={none || !isReplaying}
+            onClick={goLive}
+          />
           <button
             type="button"
             onClick={nextSpeed}

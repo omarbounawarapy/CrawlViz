@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { useApiResource } from "../../shared/api";
+import { formatCount } from "../../shared/lib";
+import { Button } from "../../shared/ui";
+import { Page } from "../common";
+import { deleteRun, fetchRuns, restoreRun, type RunSummary } from "./api";
+import { runsMessages as copy } from "./messages";
+import { runName } from "./runName";
+import styles from "./RunsPage.module.css";
+import { RunsTable } from "./RunsTable";
+
+const PAGE_SIZE = 25;
+const PAGE_WIDTH = 1040;
+
+export interface RunsPageProps {
+  /** Show the run in the graph. Rejects with the reason when it cannot be loaded. */
+  onOpen: (run: RunSummary) => Promise<void>;
+}
+
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The recorded crawls: open one in the graph, or delete it and take that back. */
+export default function RunsPage({ onOpen }: RunsPageProps) {
+  const [offset, setOffset] = useState(0);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<RunSummary | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const { data, error, loading, refetch } = useApiResource(`runs:${String(offset)}`, (signal) =>
+    fetchRuns(PAGE_SIZE, offset, signal),
+  );
+
+  const attempt = async (action: () => Promise<void>) => {
+    setProblem(null);
+    try {
+      await action();
+    } catch (reason: unknown) {
+      setProblem(copy.actionFailed(reasonOf(reason)));
+    }
+  };
+  const handleOpen = (run: RunSummary) => {
+    setOpeningId(run.run_id);
+    void attempt(() => onOpen(run)).finally(() => {
+      setOpeningId(null);
+    });
+  };
+  const handleDelete = (run: RunSummary) =>
+    void attempt(async () => {
+      await deleteRun(run.run_id);
+      setDeleted(run);
+      // The last run of a page is gone, so the page before it is shown.
+      if (data?.runs.length === 1 && offset > 0) setOffset(offset - PAGE_SIZE);
+      else refetch();
+    });
+  const handleUndo = (run: RunSummary) =>
+    void attempt(async () => {
+      await restoreRun(run.run_id);
+      setDeleted(null);
+      refetch();
+    });
+
+  const total = data?.total ?? 0;
+  return (
+    <Page title={copy.title} lead={copy.lead} width={PAGE_WIDTH} aside={null}>
+      <div role="status" className={styles.notice}>
+        {deleted && (
+          <p>
+            {copy.deleted(runName(deleted))}{" "}
+            <Button
+              onClick={() => {
+                handleUndo(deleted);
+              }}
+            >
+              {copy.undo}
+            </Button>
+          </p>
+        )}
+        {loading && !data && <p>{copy.loading}</p>}
+        {data && total === 0 && <p>{copy.empty}</p>}
+      </div>
+      {(problem ?? error) && (
+        <p role="alert" className={styles.problem}>
+          {problem ?? copy.loadFailed(reasonOf(error))}
+        </p>
+      )}
+      {data && total > 0 && (
+        <>
+          <RunsTable runs={data.runs} openingId={openingId} onOpen={handleOpen} onDelete={handleDelete} />
+          <nav className={styles.pages} aria-label={copy.caption}>
+            <span>
+              {copy.range(formatCount(offset + 1), formatCount(offset + data.runs.length), formatCount(total))}
+            </span>
+            {total > PAGE_SIZE && (
+              <>
+                <Button
+                  disabled={offset === 0}
+                  onClick={() => {
+                    setOffset(Math.max(0, offset - PAGE_SIZE));
+                  }}
+                >
+                  {copy.newer}
+                </Button>
+                <Button
+                  disabled={offset + PAGE_SIZE >= total}
+                  onClick={() => {
+                    setOffset(offset + PAGE_SIZE);
+                  }}
+                >
+                  {copy.older}
+                </Button>
+              </>
+            )}
+          </nav>
+        </>
+      )}
+    </Page>
+  );
+}

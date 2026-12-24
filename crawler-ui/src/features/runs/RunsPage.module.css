@@ -1,0 +1,70 @@
+.table {
+  inline-size: 100%;
+  min-inline-size: 48rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  color: var(--color-ink);
+}
+
+.table th,
+.table td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-block-end: 1px solid var(--color-row-rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 600;
+}
+
+/* A second line under the main one, in the same cell. */
+.detail {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.notice {
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+}
+
+.notice p {
+  margin: 0 0 var(--space-lg);
+}
+
+.problem {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-plum-error);
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-lg);
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+}
+
+/* The strip over the graph while a recorded run is shown. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+}

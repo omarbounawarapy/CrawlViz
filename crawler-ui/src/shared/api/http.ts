@@ -174,13 +174,22 @@ async function authorizedSend(method: HttpMethod, path: string, options: Request
   return send(method, path, headers, options);
 }
 
-/** Call the API and return the parsed JSON reply, or throw an `ApiError`. */
-export async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+async function reply(method: HttpMethod, path: string, options: RequestOptions): Promise<Response> {
   let res = await authorizedSend(method, path, options);
   if (res.status === STATUS_UNAUTHORIZED && configuredToken() === null) {
     sessionTokenRequest = null;
     res = await authorizedSend(method, path, options);
   }
   if (!res.ok) throw await failureOf(res, path);
-  return (await res.json()) as T;
+  return res;
+}
+
+/** Call the API and return the parsed JSON reply, or throw an `ApiError`. */
+export async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+  return (await (await reply(method, path, options)).json()) as T;
+}
+
+/** Call the API and return the reply as text, for one that is not a single JSON value. */
+export async function requestText(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<string> {
+  return (await reply(method, path, options)).text();
 }
