@@ -5,6 +5,7 @@ holds without their secret, the port of the live graph, and the provider address
 carries the API key, so an address read from a run folder could send the key to a stranger.
 """
 
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 
@@ -16,10 +17,12 @@ from crawlviz.api.crawl_launcher import (
     SettingsInvalidError,
     check_start,
     load_run_settings,
+    refuse_endpoint_overrides,
 )
 from crawlviz.config import RuntimePaths, default_runtime_paths
 from crawlviz.config.blueprint_schema import Blueprint, BlueprintSchemaError, validate_blueprint
 from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.config.settings_store import diff as settings_difference
 from crawlviz.config.settings_store import load_runtime_config, validation_errors
 from crawlviz.contracts import RUN_MODE_KEY, StoredFormatError
 from crawlviz.crawl import CrawlController, template_file_of
@@ -35,14 +38,22 @@ class RunNotRepeatableError(CrawlvizError):
     http_status = HTTPStatus.CONFLICT
 
 
-async def prepare_rerun(controller: CrawlController, run_id: str) -> PreparedCrawl:
-    """Check that the run can be repeated here, and return what the new crawl runs with.
+@dataclass(frozen=True)
+class RecordedInputs:
+    """What a recorded run was started with, checked against this version of CrawlViz."""
+
+    blueprint: JsonObject
+    checked_blueprint: Blueprint
+    config: RuntimeConfig
+    seed: int | None
+
+
+def load_recorded_inputs(paths: RuntimePaths, run_id: str) -> RecordedInputs:
+    """The blueprint, settings and seed of a run that can be repeated here.
 
     Raises:
-        CrawlvizError: A subclass naming the first problem found.
+        CrawlvizError: A subclass naming the first reason it cannot.
     """
-    controller.refuse_if_running()
-    paths = default_runtime_paths()
     manifest = RunStore(paths.export_dir).load_run(run_id).manifest or {}
     recorded, blueprint = manifest.get("runtime_config"), manifest.get("blueprint")
     if not isinstance(recorded, dict) or not isinstance(blueprint, dict):
@@ -53,13 +64,45 @@ async def prepare_rerun(controller: CrawlController, run_id: str) -> PreparedCra
         )
     _refuse_other_mode(run_id, manifest.get(RUN_MODE_KEY))
     checked = _recorded_blueprint(run_id, blueprint)
-    config = _recorded_settings(paths, recorded)
+    return RecordedInputs(
+        blueprint, checked, _recorded_settings(paths, recorded), manifest.get("seed")
+    )
+
+
+def recorded_overrides(paths: RuntimePaths, config: RuntimeConfig) -> JsonObject:
+    """What has to be overridden for a crawl to run with ``config`` and not the saved settings.
+    Headers are left out: they can hold a credential, and the saved ones are used anyway."""
+    saved = load_run_settings(paths, None).model_dump(mode="json")
+    changes = settings_difference(saved, config.model_dump(mode="json"))
+    fetch = changes.get("fetch", {})
+    fetch.pop("extra_headers", None)
+    if not fetch:
+        changes.pop("fetch", None)
+    return changes
+
+
+async def prepare_rerun(
+    controller: CrawlController, run_id: str, overrides: JsonObject | None = None
+) -> PreparedCrawl:
+    """Check that the run can be repeated here, and return what the new crawl runs with. With
+    ``overrides`` it runs with the saved settings and these, not with the recorded settings.
+
+    Raises:
+        CrawlvizError: A subclass naming the first problem found.
+    """
+    controller.refuse_if_running()
+    paths = default_runtime_paths()
+    inputs = load_recorded_inputs(paths, run_id)
+    config = inputs.config
+    if overrides is not None:
+        refuse_endpoint_overrides(overrides)
+        config = load_run_settings(paths, overrides)
     return PreparedCrawl(
         template_file_of(run_id),
         config,
-        manifest.get("seed"),
-        await check_start(checked, config, paths),
-        blueprint=blueprint,
+        inputs.seed,
+        await check_start(inputs.checked_blueprint, config, paths),
+        blueprint=inputs.blueprint,
         rerun_of=run_id,
     )
 
@@ -107,6 +150,11 @@ def _recorded_settings(paths: RuntimePaths, recorded: JsonObject) -> RuntimeConf
         **settings.get("observability", {}),
         "ui_port": saved["observability"]["ui_port"],
     }
+    if is_offline():  # the offline mode chose the recorded one, and will again
+        settings["embeddings"] = {
+            **settings.get("embeddings", {}),
+            "backend": saved["embeddings"]["backend"],
+        }
     try:
         return load_runtime_config(None, settings)
     except ValidationError as exc:

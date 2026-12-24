@@ -4,6 +4,8 @@
 from .crawls import (
     CrawlOutcomeReply,
     PageCounts,
+    RerunRequest,
+    RunInputsReply,
     StartCrawlReply,
     StartCrawlRequest,
     StatusReply,
@@ -28,6 +30,8 @@ __all__ = [
     "QueueDepth",
     "ReadinessCheck",
     "ReadyReply",
+    "RerunRequest",
+    "RunInputsReply",
     "RunModeReply",
     "ScoreScales",
     "StartCrawlReply",

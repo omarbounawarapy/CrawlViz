@@ -53,6 +53,23 @@ class StartCrawlRequest(_Model):
     seed: int | None = None
 
 
+class RerunRequest(_Model):
+    """Without ``overrides`` the crawl has the recorded settings; with them, the saved settings
+    and these. ``GET .../inputs`` gives the overrides that amount to the recorded settings."""
+
+    overrides: dict[str, Any] | None = None  # Any: see StartCrawlRequest
+
+
+class RunInputsReply(_Model):
+    """What a recorded run was started with."""
+
+    run_id: str
+    # Any: a blueprint and a settings patch are JSON with schemas of their own.
+    blueprint: dict[str, Any]
+    overrides: dict[str, Any]
+    seed: int | None
+
+
 class StartCrawlReply(_Model):
     crawl_id: str
 

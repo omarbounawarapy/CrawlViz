@@ -9,7 +9,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from crawlviz.api import crawl_launcher, crawl_rerun
+from crawlviz.api import crawl_launcher, crawl_rerun, crawls
 from crawlviz.api.crawl_launcher import CrawlRequest, build_crawler, prepare_crawl
 from crawlviz.api.crawls import router
 from crawlviz.api.error_handlers import install_error_handlers
@@ -29,7 +29,7 @@ JsonObject = dict[str, Any]  # Any: manifests and settings are JSON
 @pytest.fixture
 def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RuntimePaths:
     paths = RuntimePaths.under(tmp_path, templates_dir=tmp_path / "templates")
-    for module in (crawl_launcher, crawl_rerun, crawler):
+    for module in (crawl_launcher, crawl_rerun, crawls, crawler):
         monkeypatch.setattr(module, "default_runtime_paths", lambda: paths)
     monkeypatch.setenv(OFFLINE, "1")
     return paths
@@ -174,3 +174,49 @@ async def test_the_route_answers_with_the_new_crawl(
         missing = await client.post("/api/v2/runs/none/rerun")
     assert (reply.status_code, [reply.json()["crawl_id"]]) == (202, started)
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "run_not_found")
+
+
+async def test_the_inputs_route_says_how_the_run_differs_and_they_repeat_it(
+    paths: RuntimePaths, crawl_controller: CrawlController, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = default_runtime_config().model_dump(mode="json")
+    settings["fetch"] |= {"min_delay": 7.5, "extra_headers": {"X-Pass": REDACTED}}
+    settings["observability"]["ui_port"] = 1
+    recorded = _record(paths, runtime_config=settings)
+    paths.settings_file.write_text(
+        json.dumps({"fetch": {"extra_headers": {"X-Pass": "saved", "X-Other": "also"}}})
+    )
+    app = FastAPI()
+    install_error_handlers(app)
+    app.include_router(router)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
+        inputs = (await client.get(f"/api/v2/runs/{RUN_ID}/inputs")).json()
+        refused = await client.post(
+            f"/api/v2/runs/{RUN_ID}/rerun",
+            json={"overrides": {"providers": {"endpoints": {"groq": "https://x.test"}}}},
+        )
+
+    assert inputs == {
+        "run_id": RUN_ID,
+        "blueprint": recorded["blueprint"],
+        "overrides": {"fetch": {"min_delay": 7.5}},
+        "seed": 11,
+    }
+    assert refused.json()["error"]["code"] == "endpoint_override_refused"
+    changed = {"fetch": {"min_delay": 7.5}, "url": {"strip_fragment": False}}
+    prepared = await crawl_rerun.prepare_rerun(crawl_controller, RUN_ID, changed)
+    assert (prepared.config.fetch.min_delay, prepared.config.url.strip_fragment) == (7.5, False)
+    assert (prepared.rerun_of, prepared.seed) == (RUN_ID, 11)
+
+
+def test_the_embedding_backend_the_offline_mode_chose_is_no_change_to_the_settings(
+    paths: RuntimePaths,
+) -> None:
+    settings = default_runtime_config().model_dump(mode="json")
+    settings["embeddings"]["backend"] = "hashing"
+    _record(paths, runtime_config=settings)
+
+    inputs = crawl_rerun.load_recorded_inputs(paths, RUN_ID)
+
+    assert crawl_rerun.recorded_overrides(paths, inputs.config) == {}

@@ -12,7 +12,7 @@ from fastapi import APIRouter
 from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
-from crawlviz.api.crawl_rerun import prepare_rerun
+from crawlviz.api.crawl_rerun import load_recorded_inputs, prepare_rerun, recorded_overrides
 from crawlviz.api.schemas import (
     CrawlFailure,
     CrawlOutcomeReply,
@@ -20,11 +20,14 @@ from crawlviz.api.schemas import (
     LlmCallsSnapshot,
     PageCounts,
     QueueDepth,
+    RerunRequest,
+    RunInputsReply,
     StartCrawlReply,
     StartCrawlRequest,
     StatusReply,
     StopCrawlReply,
 )
+from crawlviz.config import default_runtime_paths
 from crawlviz.crawl import CrawlOutcome
 
 router = APIRouter(prefix=API_V2_PREFIX, tags=["crawls"])
@@ -91,6 +94,24 @@ async def start_crawl(body: StartCrawlRequest) -> StartCrawlReply:
     return StartCrawlReply(crawl_id=crawl_id)
 
 
+@router.get(
+    "/runs/{run_id}/inputs",
+    response_model=RunInputsReply,
+    operation_id="fetchRunInputs",
+    responses=ERROR_REPLIES,
+)
+def fetch_run_inputs(run_id: str) -> RunInputsReply:
+    """The run's blueprint and seed, and how its settings differ from the saved ones."""
+    paths = default_runtime_paths()
+    inputs = load_recorded_inputs(paths, run_id)
+    return RunInputsReply(
+        run_id=run_id,
+        blueprint=inputs.blueprint,
+        overrides=recorded_overrides(paths, inputs.config),
+        seed=inputs.seed,
+    )
+
+
 @router.post(
     "/runs/{run_id}/rerun",
     response_model=StartCrawlReply,
@@ -98,10 +119,11 @@ async def start_crawl(body: StartCrawlRequest) -> StartCrawlReply:
     operation_id="rerunCrawl",
     responses=ERROR_REPLIES,
 )
-async def rerun_crawl(run_id: str) -> StartCrawlReply:
+async def rerun_crawl(run_id: str, body: RerunRequest | None = None) -> StartCrawlReply:
     """Start a crawl with the blueprint, settings and random seed of a recorded run."""
     controller = current_crawl.controller
-    crawl_id = launch_crawl(controller, await prepare_rerun(controller, run_id))
+    overrides = body.overrides if body is not None else None
+    crawl_id = launch_crawl(controller, await prepare_rerun(controller, run_id, overrides))
     return StartCrawlReply(crawl_id=crawl_id)
 
 

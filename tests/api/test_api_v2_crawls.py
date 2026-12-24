@@ -176,4 +176,10 @@ def test_each_route_names_its_client_function() -> None:
         for path in _app().openapi()["paths"].values()
         for operation in path.values()
     }
-    assert operation_ids == {"fetchStatus", "startCrawl", "rerunCrawl", "stopCrawl"}
+    assert operation_ids == {
+        "fetchStatus",
+        "startCrawl",
+        "rerunCrawl",
+        "fetchRunInputs",
+        "stopCrawl",
+    }
