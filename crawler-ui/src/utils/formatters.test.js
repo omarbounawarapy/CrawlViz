@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventSummary, hasScore, stateLabel, stateWord, stopReasonWords } from "./formatters";
+import { pathOf, eventSummary, hasScore, stateLabel, stateWord, stopReasonWords } from "./formatters";
 
 describe("hasScore", () => {
   it("counts a score of 0 as a score", () => {
@@ -40,5 +40,15 @@ describe("a page's state", () => {
   it("shows a state it does not know as it came", () => {
     expect(stateWord("NEW_STATE")).toBeUndefined();
     expect(stateLabel("NEW_STATE")).toBe("NEW_STATE");
+  });
+});
+
+describe("pathOf", () => {
+  it("shows letters, not their percent codes", () => {
+    expect(pathOf("https://fr.wikipedia.org/Université_de_Tunis?q=é")).toBe("/Université_de_Tunis?q=é");
+  });
+
+  it("leaves a path that does not decode as it is", () => {
+    expect(pathOf("https://x.org/100%")).toBe("/100%");
   });
 });
