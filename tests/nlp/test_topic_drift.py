@@ -14,7 +14,7 @@ FOOTBALL = "football match results and league table"
 
 
 class SeedLlm:
-    async def send(self, context):
+    async def send(self, context: object) -> dict[str, list[str]]:
         return {"descriptions": ["insulin and blood glucose", "diabetes treatment"]}
 
 
@@ -38,7 +38,9 @@ def judged(url: str, relevance: str | None, score: int | None, expansions: list[
 
 
 @pytest.mark.parametrize("relevance", ["irrelevant", "ambiguous", None])
-def test_a_link_judged_off_topic_does_not_widen_the_topic(tmp_path: Path, relevance) -> None:
+def test_a_link_judged_off_topic_does_not_widen_the_topic(
+    tmp_path: Path, relevance: str | None
+) -> None:
     async def similarity_of_a_football_link_before_and_after() -> list[float]:
         nlp = await service(tmp_path)
         page = Node(0, url="https://s.test", domain=Domain("s", "https://s.test", "//a"))
@@ -67,6 +69,7 @@ def test_one_page_adds_a_bounded_number_and_the_best_links_come_first(tmp_path: 
             for score in range(40)
         ]
         await nlp.update_space(links)
+        assert nlp.space is not None
         before = {entry.key for entry in nlp.space.entries}
         nlp.flush_buffer()
         return [entry.key for entry in nlp.space.entries if entry.key not in before]

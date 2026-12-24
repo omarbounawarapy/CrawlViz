@@ -2,6 +2,7 @@
 
 import random
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -12,9 +13,9 @@ PAGES = 4000
 
 def stage(seed: int = 0) -> ScoreStage:
     return ScoreStage(
-        None,
-        None,
-        None,
+        cast(Any, None),
+        cast(Any, None),
+        cast(Any, None),
         low_threshold=0.2,
         high_threshold=0.75,
         high_score_llm_fraction=0.3,
@@ -31,7 +32,9 @@ def links(count: int, nlp_score: float) -> list[SimpleNamespace]:
 
 @pytest.mark.parametrize(("nlp_score", "share"), [(0.1, 0.1), (0.9, 0.3)])
 @pytest.mark.parametrize("count", [1, 3, 7, 25])
-def test_small_pages_are_sampled_at_the_configured_share(nlp_score, share, count) -> None:
+def test_small_pages_are_sampled_at_the_configured_share(
+    nlp_score: float, share: float, count: int
+) -> None:
     scoring = stage()
     sent = sum(len(scoring.bucket_links(links(count, nlp_score))[0]) for _ in range(PAGES))
     assert sent / (PAGES * count) == pytest.approx(share, abs=0.03)
