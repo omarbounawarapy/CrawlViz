@@ -7,6 +7,9 @@
 
 // ─── STRICT CONSTANTS ─────────────────────────────────────────────────────────
 
+// The provider ids of LlmHandler.translators in src/crawlviz/llm/llm_handler.py.
+export const BACKENDS = ["openrouter", "openai", "anthropic", "gemini", "nvidia", "groq", "huggingface"];
+
 export const STRATEGIES = [
   "TOPICAL",
   "PATHFINDING",

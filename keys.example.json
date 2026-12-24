@@ -17,5 +17,8 @@
   ],
   "groq": [
     "gsk_your-groq-key-here"
+  ],
+  "huggingface": [
+    "hf_your-hugging-face-token-here"
   ]
 }

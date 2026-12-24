@@ -13,6 +13,7 @@ from .cost_table import CostTable, ModelPrice, load_cost_table
 from .endpoints import default_llm_endpoints
 from .gemini_translator import GeminiTranslator
 from .groq_translator import GroqTranslator
+from .hugging_face_translator import HuggingFaceTranslator
 from .json_output import (
     LlmOutputError,
     RepairCall,
@@ -33,6 +34,7 @@ from .llm_contracts import (
 )
 from .llm_handler import LlmHandler, RetryPolicy
 from .llm_status import LlmState, LlmStatusTracker, RecentCalls, llm_facts, llm_state
+from .model_catalog import ModelCatalog, ModelListError, ModelListKeyError, OfferedModel
 from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
@@ -72,6 +74,7 @@ __all__ = [
     "ExpansionSeeds",
     "GeminiTranslator",
     "GroqTranslator",
+    "HuggingFaceTranslator",
     "KeyManager",
     "LlmCallError",
     "LlmCallLog",
@@ -90,8 +93,12 @@ __all__ = [
     "LlmState",
     "LlmStatusTracker",
     "LlmTimeoutError",
+    "ModelCatalog",
+    "ModelListError",
+    "ModelListKeyError",
     "ModelPrice",
     "NvidiaTranslator",
+    "OfferedModel",
     "OpenAITranslator",
     "OpenRouterTranslator",
     "Outcomes",

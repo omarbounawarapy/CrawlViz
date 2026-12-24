@@ -8,6 +8,7 @@ _DEFAULT_ENDPOINTS: dict[str, str] = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/models",
     "nvidia": "https://integrate.api.nvidia.com/v1/chat/completions",
     "groq": "https://api.groq.com/openai/v1/chat/completions",
+    "huggingface": "https://router.huggingface.co/v1/chat/completions",
 }
 
 
