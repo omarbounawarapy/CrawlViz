@@ -16,6 +16,8 @@ export interface LlmFacts {
   input_tokens: number;
   output_tokens: number;
   estimated_cost_usd: number | null;
+  /** Calls by how they ended; an old recording may not have it. */
+  outcomes?: Partial<Record<string, number>>;
 }
 
 export interface SubsystemEntry {

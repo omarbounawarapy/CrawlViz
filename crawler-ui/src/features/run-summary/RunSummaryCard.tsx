@@ -25,6 +25,9 @@ export interface RunSummaryCardProps {
   onSelectPage: (page: SummaryPage) => void;
 }
 
+const callWords = ({ calls, cache_hits: cached }: LlmFacts) =>
+  cached > 0 ? copy.callsAndCached(formatCount(calls), formatCount(cached)) : formatCount(calls);
+
 function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metrics">): [string, string][] {
   const llm = state.subsystems.llm;
   const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
@@ -32,7 +35,7 @@ function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metr
   return [
     [copy.figures.fetched, copy.ofFound(formatCount(metrics.nodes_fetched), formatCount(state.nodes.size))],
     [copy.figures.followed, formatCount(metrics.stateCounts.EXPANDED)],
-    [copy.figures.calls, used ? formatCount(used.calls) : MISSING],
+    [copy.figures.calls, used ? callWords(used) : MISSING],
     [copy.figures.tokens, used ? formatTokens(used.input_tokens + used.output_tokens) : MISSING],
     [copy.figures.duration, seconds === null ? MISSING : formatDuration(seconds * MS_PER_SECOND)],
   ];

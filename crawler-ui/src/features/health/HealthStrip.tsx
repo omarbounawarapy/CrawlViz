@@ -58,6 +58,8 @@ function LlmUse({ facts }: { facts: LlmFacts }) {
     formatTokens(facts.input_tokens + facts.output_tokens),
   ];
   if (facts.cache_hits > 0) parts.push(copy.fromCache(formatCount(facts.cache_hits)));
+  const notRecorded = facts.outcomes?.not_recorded ?? 0;
+  if (notRecorded > 0) parts.push(copy.notRecorded(formatCount(notRecorded)));
   if (facts.calls_refused > 0) parts.push(copy.refused(formatCount(facts.calls_refused)));
   if (facts.estimated_cost_usd !== null) parts.push(formatCost(facts.estimated_cost_usd));
   return (

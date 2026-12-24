@@ -18,6 +18,7 @@ const LLM_FACTS = {
   budget_calls: 100,
   calls_refused: 0,
   cache_hits: 3,
+  outcomes: { ok: 3, not_recorded: 2 },
   input_tokens: 3000,
   output_tokens: 400,
   estimated_cost_usd: 0.0123,
@@ -55,7 +56,11 @@ describe("HealthStrip", () => {
 
   it("shows calls, tokens, cache hits and cost of the LLM", () => {
     render(<HealthStrip subsystems={{ llm: entry("llm", "ready", null, LLM_FACTS) }} running />);
-    expect(screen.getByText(/12 of 100 LLM calls · 3,400 tokens · 3 from cache · \$0\.0123 \(estimate\)/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /12 of 100 LLM calls · 3,400 tokens · 3 from cache · 2 without a recorded answer · \$0\.0123 \(estimate\)/,
+      ),
+    ).toBeTruthy();
   });
 
   it("keeps failures and the LLM use after the crawl, and drops the rest", () => {
@@ -67,7 +72,7 @@ describe("HealthStrip", () => {
     render(<HealthStrip subsystems={subsystems} running={false} />);
     expect(screen.getByText(/make model/)).toBeTruthy();
     expect(screen.queryByText("Fetching")).toBeNull();
-    expect(screen.getByText(/12 LLM calls · 3,400 tokens · 3 from cache$/)).toBeTruthy();
+    expect(screen.getByText(/12 LLM calls · 3,400 tokens · 3 from cache · 2 without a recorded answer$/)).toBeTruthy();
   });
 
   it("has no accessibility violations", async () => {
