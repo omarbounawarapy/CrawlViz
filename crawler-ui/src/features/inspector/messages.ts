@@ -1,6 +1,7 @@
-/** The words of the "Why" tab. */
+/** The words of the "Why" and "Skipped" tabs. */
 import { formatCount, formatPercent, formatScore, plural } from "../../shared/lib";
 import type { CascadeSettings, ScoreExplanation } from "./scoreExplanation";
+import type { SkipReason, SkippedLinks } from "./skippedLinks";
 
 const PERCENT = 100;
 
@@ -21,12 +22,15 @@ const OUTCOMES: Record<string, string> = {
   cancelled: "Cancelled when the crawl ended",
 };
 
-export const whyMessages = {
+export const recordMessages = {
   loading: "Reading the recording…",
   retry: "Try again",
-  failed: (reason: string) => `The explanation could not be loaded. ${reason}`,
-  sample: "This is the sample crawl. Prompts and replies are recorded for the crawls you run yourself.",
-  otherCrawl: "The backend no longer holds this crawl. Open it from the Runs page to see how its pages were scored.",
+  failed: (reason: string) => `The recording of this page could not be loaded. ${reason}`,
+  sample: "This is the sample crawl. The details are recorded for the crawls you run yourself.",
+  otherCrawl: "The backend no longer holds this crawl. Open it from the Runs page to see the details of its pages.",
+} as const;
+
+export const whyMessages = {
   cutOffs: "Cut-offs of this crawl",
   noCutOffs: "This run did not record its cut-offs.",
   call: "What the LLM was asked",
@@ -76,4 +80,49 @@ export function cutOffs(cascade: CascadeSettings): string[] {
     rules.push(`At most ${links(cascade.max_llm_links_per_node)} of one page go to the LLM.`);
   }
   return rules;
+}
+
+/** Each reason as a heading and what it means, in the order the tab lists them. */
+export const SKIP_REASONS: Record<SkipReason, { title: string; meaning: string }> = {
+  not_sampled: {
+    title: "Judged off-topic",
+    meaning: "The NLP score was under the lower cut-off, and the link was not drawn for the sample the LLM checks.",
+  },
+  below_cutoff: { title: "Judged off-topic", meaning: "The NLP score was under the lower cut-off." },
+  depth_limit: { title: "Too deep", meaning: "The link is further from the seed page than this crawl may go." },
+  duplicate: { title: "Already in the crawl", meaning: "Another page had led to the same address first." },
+  robots_disallowed: {
+    title: "Not allowed by the site",
+    meaning: "The site's robots.txt does not allow the page, or could not be read.",
+  },
+  fetch_failed: { title: "Could not be fetched", meaning: "The page answered with an error." },
+  retries_exhausted: {
+    title: "Given up after several tries",
+    meaning: "Every try to fetch the page, or to score the link, failed.",
+  },
+  budget_exhausted: {
+    title: "Page limit reached",
+    meaning: "The link was waiting its turn when the crawl had fetched all the pages it may.",
+  },
+  unfetched_at_stop: { title: "Crawl ended first", meaning: "The link was still waiting when the crawl ended." },
+};
+
+export const skippedMessages = {
+  none: "No link of this page was skipped.",
+  noneYet: "No link of this page has been skipped so far.",
+  showMore: (count: number) => `Show ${formatCount(count)} more`,
+  nlpScore: (score: number) => `NLP ${formatScore("nlp", score)}`,
+  llmScore: (score: number) => `LLM ${formatScore("llm", score)}`,
+  scale: "Scores run from 0 to 100.",
+} as const;
+
+/** What else became of the page's links, after the list of skipped ones. */
+export function skippedNotes({ already_found, undecided }: SkippedLinks): string[] {
+  const notes = [];
+  if (undecided > 0) notes.push(`${links(undecided)} still waiting to be scored or fetched.`);
+  if (already_found > 0) {
+    const them = plural(already_found, "it", "them");
+    notes.push(`${links(already_found)} left out before scoring, because the crawl had already found ${them}.`);
+  }
+  return notes;
 }

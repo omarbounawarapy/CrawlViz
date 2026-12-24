@@ -38,6 +38,7 @@ export default function usePlate({
   view,
   selectedNodeId,
   onNodeClick,
+  onSkippedClick,
   onBackgroundClick,
   onUnfold,
 }) {
@@ -74,7 +75,7 @@ export default function usePlate({
     plate.retarget(animate ? GLIDE_MS : 0);
     plate.dim = dim;
 
-    drawGhosts(plate.container, liveCandidates);
+    drawGhosts(plate.container, liveCandidates, onSkippedClick);
     drawPages(plate, {
       vis,
       matchesSearch,
@@ -102,6 +103,7 @@ export default function usePlate({
     vEdges,
     liveCandidates,
     onNodeClick,
+    onSkippedClick,
     onUnfold,
     selectedNodeId,
     maxPriority,

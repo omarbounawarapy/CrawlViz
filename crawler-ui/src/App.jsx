@@ -65,6 +65,11 @@ export default function App() {
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const selectedNode = selectedNodeId ? (state.nodes.get(selectedNodeId) ?? null) : null;
   const handleNodeClick = useCallback((node) => setSelectedNodeId(node.node_id), []);
+  const [inspectorTab, setInspectorTab] = useState("overview");
+  const handleShowSkipped = useCallback((link) => {
+    setSelectedNodeId(link.parent_id);
+    setInspectorTab("skipped");
+  }, []);
   const handleClearSelection = useCallback(() => setSelectedNodeId(null), []);
   // Closing the annotation panel hands focus back to the page it described, not to <body>.
   const handleCloseInspector = useCallback(() => {
@@ -150,6 +155,9 @@ export default function App() {
         errors={state.errors}
         eventLog={state.eventLog}
         source={crawlSource}
+        running={state.status === "RUNNING"}
+        tab={inspectorTab}
+        onTabChange={setInspectorTab}
         onSelectNode={setSelectedNodeId}
         onClose={handleCloseInspector}
       />
@@ -198,6 +206,7 @@ export default function App() {
           measuresOpen={measuresOpen}
           eventsOpen={eventsOpen}
           onSelectNode={handleNodeClick}
+          onShowSkipped={handleShowSkipped}
           onClearSelection={handleClearSelection}
           onSeek={handleSeek}
           onExitReplay={handleExitReplay}

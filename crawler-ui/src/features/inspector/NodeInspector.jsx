@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { hostnameOf, pathOf } from "../../utils/formatters";
@@ -8,6 +8,7 @@ import OverviewTab from "./OverviewTab";
 import ScoringTab from "./ScoringTab";
 import ActivityTab from "./ActivityTab";
 import { WhyTab } from "./WhyTab";
+import { SkippedTab } from "./SkippedTab";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
@@ -28,9 +29,19 @@ function whySentence(node, detail) {
  * Docked Node Inspector. Persists across sections (not just Graph) so
  * selecting a node in one view keeps it visible while browsing another.
  */
-export default function NodeInspector({ node, detail, allNodes, errors, eventLog, source, onSelectNode, onClose }) {
-  const [tab, setTab] = useState("overview");
-
+export default function NodeInspector({
+  node,
+  detail,
+  allNodes,
+  errors,
+  eventLog,
+  source,
+  running,
+  tab,
+  onTabChange,
+  onSelectNode,
+  onClose,
+}) {
   const children = useMemo(() => {
     if (!node) return [];
     const out = [];
@@ -122,10 +133,11 @@ export default function NodeInspector({ node, detail, allNodes, errors, eventLog
           id="inspector"
           label="Annotation views"
           value={tab}
-          onChange={setTab}
+          onChange={onTabChange}
           options={[
             ["overview", "Overview"],
             ["why", "Why"],
+            ["skipped", "Skipped"],
             ["scoring", "Scoring"],
             ["activity", `Activity${nodeErrors.length > 0 ? ` (${nodeErrors.length})` : ""}`],
           ]}
@@ -136,6 +148,9 @@ export default function NodeInspector({ node, detail, allNodes, errors, eventLog
         <TabPanel tabsId="inspector" value={tab}>
           {tab === "overview" && <OverviewTab node={node} children={children} onSelectNode={onSelectNode} />}
           {tab === "why" && <WhyTab page={node} source={source} />}
+          {tab === "skipped" && (
+            <SkippedTab page={node} source={source} revision={`${node.state} ${running ? "running" : "ended"}`} />
+          )}
           {tab === "scoring" && <ScoringTab detail={detail} />}
           {tab === "activity" && <ActivityTab history={history} errors={nodeErrors} />}
         </TabPanel>

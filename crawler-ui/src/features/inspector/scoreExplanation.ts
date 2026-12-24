@@ -1,5 +1,5 @@
 /** Why a page got its score, as its run recorded it: the API call and its types. */
-import { request } from "../../shared/api";
+import { fetchPageRecord, type PageRef } from "./pageRecord";
 
 export type CascadeStep = "seed" | "sent_to_llm" | "llm_gave_no_score" | "trusted_without_llm" | "not_recorded";
 
@@ -48,22 +48,5 @@ export interface ScoreExplanation {
   llm_call: LlmCall | null;
 }
 
-const fetchCurrentRunId = (signal: AbortSignal) =>
-  request<{ crawl_id: string | null }>("GET", "/api/v2/status", { signal }).then((status) => status.crawl_id);
-
-/**
- * The explanation for one page of a recorded run, or of the live crawl when `runId` is null.
- * Null when the backend no longer has the crawl on screen: it was restarted, or runs another.
- */
-export async function fetchScoreExplanation(
-  runId: string | null,
-  page: { node_id: string; url: string },
-  signal: AbortSignal,
-): Promise<ScoreExplanation | null> {
-  const id = runId ?? (await fetchCurrentRunId(signal));
-  if (id === null) return null;
-  const path = `/api/v2/runs/${encodeURIComponent(id)}/nodes/${encodeURIComponent(page.node_id)}/explanation`;
-  const explanation = await request<ScoreExplanation>("GET", path, { signal });
-  // Page ids start at 0 in every crawl, so the address tells whether it is the same crawl.
-  return explanation.url === page.url ? explanation : null;
-}
+export const fetchScoreExplanation = (runId: string | null, page: PageRef, signal: AbortSignal) =>
+  fetchPageRecord<ScoreExplanation>("explanation", runId, page, signal);

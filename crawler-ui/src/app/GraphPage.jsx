@@ -18,6 +18,7 @@ export default function GraphPage({
   measuresOpen,
   eventsOpen,
   onSelectNode,
+  onShowSkipped,
   onClearSelection,
   onSeek,
   onExitReplay,
@@ -44,6 +45,7 @@ export default function GraphPage({
             candidates={state.candidates}
             replayIndex={replayIndex}
             onNodeClick={onSelectNode}
+            onSkippedClick={onShowSkipped}
             onBackgroundClick={onClearSelection}
             selectedNodeId={selectedNode?.node_id ?? null}
             heading={state.nodes.size > 0 ? "Crawl graph" : undefined}

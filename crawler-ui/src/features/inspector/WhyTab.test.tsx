@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { request } from "../../shared/api";
 import { axeViolations } from "../../test/axe";
 import type { LlmCall, ScoreExplanation } from "./scoreExplanation";
-import { WhyTab, type CrawlSource } from "./WhyTab";
+import type { CrawlSource } from "./pageRecord";
+import { WhyTab } from "./WhyTab";
 
 vi.mock("../../shared/api", async (original) => ({ ...(await original<object>()), request: vi.fn() }));
 

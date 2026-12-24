@@ -27,6 +27,7 @@ export default function GraphView({
   candidates = [],
   replayIndex,
   onNodeClick,
+  onSkippedClick,
   onBackgroundClick,
   selectedNodeId,
   heading,
@@ -59,6 +60,7 @@ export default function GraphView({
     view,
     selectedNodeId,
     onNodeClick,
+    onSkippedClick,
     onBackgroundClick,
     onUnfold,
   });
