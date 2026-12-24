@@ -40,7 +40,7 @@ def _problems(
     folder: Path,
     config: RuntimeConfig,
     scoring: ModelChoice = MODEL,
-    expansion: ModelChoice = MODEL,
+    expansion: ModelChoice | None = MODEL,
     asks_no_model: bool = False,
 ) -> list[str]:
     paths = RuntimePaths.under(folder)
@@ -80,8 +80,20 @@ def test_a_provider_pointed_at_your_own_server_needs_no_key(
 def test_an_unknown_provider_lists_the_supported_ones(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
-    (problem,) = _problems(tmp_path, config, scoring=ModelChoice("nope", "model-x"))
+    (problem,) = _problems(tmp_path, config, scoring=ModelChoice("nope", "model-x"), expansion=None)
     assert "'nope'" in problem and all(name in problem for name in LLM_DEFAULT_ENDPOINTS)
+
+
+def test_the_provider_that_describes_the_topic_needs_a_key_too(
+    tmp_path: Path, config: RuntimeConfig
+) -> None:
+    (tmp_path / "keys.json").write_text(json.dumps({PROVIDER: [DUMMY_KEY]}), encoding="utf-8")
+    other = ModelChoice("openai", "model-y")
+
+    (problem,) = _problems(tmp_path, config, expansion=other)
+
+    assert "describes its topic with openai, but no openai API key is saved" in problem
+    assert _problems(tmp_path, config, expansion=None) == []  # a saved space describes it
 
 
 PRICE = {"input_usd_per_million": 1.0, "output_usd_per_million": 2.0}

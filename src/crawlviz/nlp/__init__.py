@@ -17,7 +17,7 @@ from .settings import (
     NlpConfig,
 )
 from .space_bootstrap import SpaceBootstrapper
-from .space_store import SpaceStore
+from .space_store import SpaceStore, has_saved_space
 from .space_updater import SpaceUpdater
 from .vector_space import VectorSpace
 
@@ -44,4 +44,5 @@ __all__ = [
     "VectorSpace",
     "create_embedding_engine",
     "default_composite_weights",
+    "has_saved_space",
 ]

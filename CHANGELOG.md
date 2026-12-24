@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A crawl is refused at once, with what to do, when the provider that describes its topic has no key. Before, it failed after the model had loaded.
 - A crawl can be limited by LLM tokens and by estimated cost, beside the limit on calls. Prices come from `llm_prices.json`; with them the app shows what a crawl has cost so far.
 - The event list names the page each event is about, shows priorities from 0 to 100 like the graph, and gives times in your time zone instead of UTC.
 - The event list and the list of a page's children draw only the rows in view, so they stay quick for crawls with thousands of events. The event list also scrolls along with a replay.
