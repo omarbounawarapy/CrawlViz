@@ -264,7 +264,6 @@ module = [
     "tests.contracts.test_wire_protocol",
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
-    "crawlviz.shared.trace_emitter",
     "crawlviz.llm.traced_llm_handler",
     "crawlviz.shared.traced_network_client",
     "crawlviz.telemetry.crawl_state_snapshot",
