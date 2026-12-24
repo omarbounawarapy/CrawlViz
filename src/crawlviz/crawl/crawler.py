@@ -38,7 +38,7 @@ from crawlviz.crawl.stages import (
 )
 from crawlviz.crawl.ui_layer import RunRecord, build_ui_layer
 from crawlviz.events import Fetcher, LlmSender, StatusReporter
-from crawlviz.llm import CallBudget, KeyManager, TracedLlmHandler
+from crawlviz.llm import AnswerReplay, CallBudget, KeyManager, ReplayedLlm, TracedLlmHandler
 from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
 from crawlviz.runs import RecordingGateway, RunManifestWriter
 from crawlviz.scoring import ScoringService
@@ -101,6 +101,7 @@ class Crawler:
         run_mode: RunMode | None = None,
         blueprint: dict[str, Any] | None = None,
         rerun_of: str | None = None,
+        answer_replay: AnswerReplay | None = None,
     ):
         self.config = config if config is not None else default_runtime_config()
         configure_url_normalization(
@@ -147,6 +148,8 @@ class Crawler:
         # A repeated run brings the blueprint it was recorded with, and names that run.
         self._given_blueprint = blueprint
         self.rerun_of = rerun_of
+        # The LLM answers of that run, when this one replays them.
+        self.answer_replay = answer_replay
         # The run API picks the id when the crawl is asked for, so it can answer with it.
         self.crawl_id = crawl_id if crawl_id is not None else new_crawl_id(template_file)
 
@@ -338,14 +341,17 @@ class Crawler:
         if self.llm is not None:
             # No keys and no LLM HTTP traffic: the injected sender answers.
             return tracer, None, TracedLlmHandler(self.llm, tracer)
+        call_log = build_call_log(self._run_dir, self.call_budget, self.status_reporter)
+        replay = self.answer_replay
+        if replay is not None and not replay.ask_model_when_missing:
+            return tracer, None, TracedLlmHandler(ReplayedLlm(replay.answers, call_log), tracer)
         if self.key_manager is None:
             self.key_manager = KeyManager(
                 cooldown=self.config.llm.key_cooldown_seconds,
                 keys_file=self.paths.keys_file,
             )
-        call_log = build_call_log(self._run_dir, self.call_budget, self.status_reporter)
         traced_network, traced_llm = build_traced_llm(
-            self.config, self.key_manager, tracer, call_log
+            self.config, self.key_manager, tracer, call_log, replay
         )
         return tracer, traced_network, traced_llm
 

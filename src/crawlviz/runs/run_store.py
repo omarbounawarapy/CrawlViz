@@ -15,10 +15,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from crawlviz.contracts import SchemaVersionError, StoredFormatError
+from crawlviz.llm import LLM_CALLS_FILE_NAME, LlmCallRecord
 from crawlviz.runs.event_recorder import EVENTS_FILE_NAME
 from crawlviz.runs.run_comparison import ComparedRun, RunComparison, compare_runs
 from crawlviz.runs.run_summary import RunSummary, read_manifest, started_at, summarize_run
-from crawlviz.runs.score_explanation import ScoreExplanation, explain_score
+from crawlviz.runs.score_explanation import ScoreExplanation, explain_score, recorded_calls
 from crawlviz.runs.skipped_links import SkippedLinks, skipped_links
 from crawlviz.shared import CrawlvizError, ErrorCode
 
@@ -132,6 +133,14 @@ class RunStore:
         run = self.load_run(run_id)
         run_dir = self._events_path(run_id).parent
         return ComparedRun(run_dir=run_dir, summary=run.summary, manifest=run.manifest)
+
+    def llm_calls(self, run_id: str) -> Iterator[LlmCallRecord]:
+        """The run's recorded LLM calls, oldest first; none when it kept no call file.
+
+        Raises:
+            RunNotFoundError: If there is no such run.
+        """
+        return recorded_calls(self._run_dir(run_id) / LLM_CALLS_FILE_NAME)
 
     def explain_score(self, run_id: str, node_id: str) -> ScoreExplanation:
         """Why the page got its score.

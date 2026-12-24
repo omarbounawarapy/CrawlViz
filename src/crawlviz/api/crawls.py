@@ -14,7 +14,12 @@ from fastapi import APIRouter
 from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
-from crawlviz.api.crawl_rerun import load_recorded_inputs, prepare_rerun, recorded_overrides
+from crawlviz.api.crawl_rerun import (
+    load_recorded_inputs,
+    prepare_rerun,
+    recorded_answers,
+    recorded_overrides,
+)
 from crawlviz.api.live_settings import change_running_crawl, save_for_later_crawls
 from crawlviz.api.schemas import (
     ChangeSettingsReply,
@@ -114,7 +119,7 @@ async def check_crawl_start(body: StartCheckRequest) -> StartCheckReply:
     """The crawl's limits beside the safe defaults, and what would refuse the start."""
     paths = default_runtime_paths()
     if body.run_id is not None:
-        check = await check_recorded_run(paths, body.run_id, body.overrides)
+        check = await check_recorded_run(paths, body.run_id, body.overrides, body.llm_answers)
     else:
         check = await check_blueprint_file(paths, body.blueprint_file or "", body.overrides)
     return StartCheckReply(
@@ -139,6 +144,7 @@ def fetch_run_inputs(run_id: str) -> RunInputsReply:
         blueprint=inputs.blueprint,
         overrides=recorded_overrides(paths, inputs.config),
         seed=inputs.seed,
+        recorded_answers=len(recorded_answers(paths, run_id)),
     )
 
 
@@ -152,9 +158,9 @@ def fetch_run_inputs(run_id: str) -> RunInputsReply:
 async def rerun_crawl(run_id: str, body: RerunRequest | None = None) -> StartCrawlReply:
     """Start a crawl with the blueprint, settings and random seed of a recorded run."""
     controller = current_crawl.controller
-    overrides = body.overrides if body is not None else None
-    crawl_id = launch_crawl(controller, await prepare_rerun(controller, run_id, overrides))
-    return StartCrawlReply(crawl_id=crawl_id)
+    request = body if body is not None else RerunRequest()
+    prepared = await prepare_rerun(controller, run_id, request.overrides, request.llm_answers)
+    return StartCrawlReply(crawl_id=launch_crawl(controller, prepared))
 
 
 @router.post(

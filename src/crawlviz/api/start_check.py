@@ -3,6 +3,7 @@
 Nothing here starts or refuses a crawl; `crawl_launcher.prepare_crawl` does that.
 """
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
@@ -13,9 +14,10 @@ from crawlviz.api.crawl_launcher import (
     refuse_endpoint_overrides,
     template_path_of,
 )
-from crawlviz.api.crawl_rerun import load_recorded_inputs
+from crawlviz.api.crawl_rerun import load_answer_replay, load_recorded_inputs
 from crawlviz.config import RuntimePaths
 from crawlviz.config.blueprint_schema import Blueprint, stop_condition_defaults
+from crawlviz.crawl import ASK_MODEL, LlmAnswers
 
 LimitName = Literal["max_nodes", "max_depth", "max_duration"]
 LIMIT_NAMES: tuple[LimitName, ...] = get_args(LimitName)
@@ -55,23 +57,27 @@ async def check_recorded_run(
     paths: RuntimePaths,
     run_id: str,
     overrides: dict[str, Any] | None,  # Any: a partial RuntimeConfig as JSON
+    llm_answers: LlmAnswers = ASK_MODEL,
 ) -> StartCheck:
     """The check for a crawl that repeats a recorded run with ``overrides``.
 
     Raises:
         CrawlvizError: If the run cannot be repeated or the settings cannot be used.
     """
-    return await _check(paths, load_recorded_inputs(paths, run_id).checked_blueprint, overrides)
+    blueprint = load_recorded_inputs(paths, run_id).checked_blueprint
+    await asyncio.to_thread(load_answer_replay, paths, run_id, llm_answers)
+    return await _check(paths, blueprint, overrides, llm_answers)
 
 
 async def _check(
     paths: RuntimePaths,
     blueprint: Blueprint,
     overrides: dict[str, Any] | None,  # Any: a partial RuntimeConfig as JSON
+    llm_answers: LlmAnswers = ASK_MODEL,
 ) -> StartCheck:
     refuse_endpoint_overrides(overrides)
     config = load_run_settings(paths, overrides)
-    _, problems = await find_start_problems(blueprint, config, paths)
+    _, problems = await find_start_problems(blueprint, config, paths, llm_answers)
     return StartCheck(_limits(blueprint), config.llm.max_calls_per_crawl, problems)
 
 

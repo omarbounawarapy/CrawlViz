@@ -61,15 +61,15 @@ def _port_problem(port: int) -> str | None:
 
 
 def find_preflight_problems(
-    scoring_provider: str, config: RuntimeConfig, keys_file: Path, offline: bool
+    scoring_provider: str, config: RuntimeConfig, keys_file: Path, asks_no_model: bool
 ) -> list[str]:
     """Every reason the crawl cannot start right now, each in plain words.
 
-    ``offline`` crawls use a scripted LLM, so they need no key. The checks read
-    files and probe a port, so call this off the event loop.
+    A crawl that ``asks_no_model`` (offline, or on recorded answers alone) needs no key.
+    The checks read files and probe a port, so call this off the event loop.
     """
     problems = []
-    if not offline:
+    if not asks_no_model:
         problems.append(_provider_problem(scoring_provider, config, keys_file))
     problems.append(_port_problem(config.observability.ui_port))
     return [problem for problem in problems if problem is not None]
