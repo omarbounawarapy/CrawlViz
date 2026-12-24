@@ -38,6 +38,8 @@ function SessionSummary({ state, metrics }) {
   );
 }
 
+const NO_CHANGES = Object.freeze({});
+
 const failureOf = (error) => ({
   ok: false,
   text:
@@ -76,8 +78,13 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   // The budget counts prompts, and a prompt answered from a recording is no call.
   const usesRecordedAnswers = (state?.subsystems.llm?.facts.cache_hits ?? 0) > 0;
 
-  const [overrides, setOverrides] = useState({});
-  const onPatch = useCallback((p) => setOverrides(p), []);
+  // The settings panel reports the changes after it has drawn. Until it has done so for this very
+  // run, a start would leave out the settings the run was recorded with, or send another run's.
+  const settingsOf = repeat?.run_id ?? "";
+  const [reported, setReported] = useState({ settingsOf: null, patch: NO_CHANGES });
+  const onPatch = useCallback((patch) => setReported({ settingsOf, patch }), [settingsOf]);
+  const settingsKnown = reported.settingsOf === settingsOf;
+  const overrides = settingsKnown ? reported.patch : NO_CHANGES;
 
   const estimate = useCrawlCost(blueprint?.stop_conditions?.max_nodes, overrides);
 
@@ -116,7 +123,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
   const crawlToCheck = repeat ? { run_id: repeat.run_id, llm_answers: llmAnswers } : { blueprint_file: selected };
-  const canCheck = !isRunning && (repeat || selected);
+  const canCheck = !isRunning && settingsKnown && (repeat || selected);
   const check = useApiResource(canCheck ? JSON.stringify({ ...crawlToCheck, overrides }) : null, (signal) =>
     checkCrawlStart({ ...crawlToCheck, overrides }, signal),
   );
@@ -126,7 +133,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   const loadError = repeat ? inputs.error : templatesError;
   const shownMsg = msg ?? (loadError ? failureOf(loadError) : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
-  const blocked = loading || isRunning || (repeat ? !inputs.data : !selected);
+  const blocked = loading || isRunning || !settingsKnown || (repeat ? !inputs.data : !selected);
 
   return (
     <Page
@@ -226,7 +233,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
 
       {(!repeat || inputs.data) && (
         <RunOverrides
-          key={repeat?.run_id ?? ""}
+          key={settingsOf}
           onPatch={onPatch}
           disabled={isRunning}
           initial={inputs.data?.overrides ?? null}
