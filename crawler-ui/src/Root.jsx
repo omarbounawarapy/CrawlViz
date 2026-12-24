@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import App from "./App.jsx";
+import App from "./App";
 import { GlossaryScope } from "./features/config";
 import { Landing } from "./features/landing";
 import { SpiderLoader } from "./features/loading";
