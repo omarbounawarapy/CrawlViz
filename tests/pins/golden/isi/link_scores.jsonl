@@ -533,6 +533,7 @@
 {"decision": "high_score_links", "nlp_score": 0.099938, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/3_novembre"}
 {"decision": "high_score_links", "nlp_score": 0.099938, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/4_mars"}
 {"decision": "high_score_links", "nlp_score": 0.099938, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/21_mars"}
+{"decision": "high_score_links", "nlp_score": 0.096727, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/4_f%C3%A9vrier"}
 {"decision": "high_score_links", "nlp_score": 0.096727, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/21_f%C3%A9vrier"}
 {"decision": "high_score_links", "nlp_score": 0.096727, "node_id": 344, "score": null, "seq": 159, "url": "https://frozen.test/23_f%C3%A9vrier"}
 {"decision": "low_score_links", "nlp_score": 0.0, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/1963"}
@@ -543,7 +544,6 @@
 {"decision": "low_score_links", "nlp_score": 0.0, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/Calendrier_persan"}
 {"decision": "low_score_links", "nlp_score": 0.0, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/Ghana"}
 {"decision": "low_score_links", "nlp_score": 0.0, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/Mali"}
-{"decision": "low_score_links", "nlp_score": 0.096727, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/4_f%C3%A9vrier"}
 {"decision": "low_score_links", "nlp_score": 0.03132, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/Guerre_d'ind%C3%A9pendance_de_l'Angola"}
 {"decision": "low_score_links", "nlp_score": 0.0, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/Togo"}
 {"decision": "low_score_links", "nlp_score": 0.058246, "node_id": 344, "score": null, "seq": 160, "url": "https://frozen.test/%C3%89tat_du_Katanga"}
@@ -614,6 +614,7 @@
 {"decision": "priority_calculated", "nlp_score": 0.099938, "node_id": 344, "priority": 0.353701, "score": 0, "seq": 161, "url": "https://frozen.test/3_novembre"}
 {"decision": "priority_calculated", "nlp_score": 0.099938, "node_id": 344, "priority": 0.342886, "score": 0, "seq": 161, "url": "https://frozen.test/4_mars"}
 {"decision": "priority_calculated", "nlp_score": 0.099938, "node_id": 344, "priority": 0.351791, "score": 0, "seq": 161, "url": "https://frozen.test/21_mars"}
+{"decision": "priority_calculated", "nlp_score": 0.096727, "node_id": 344, "priority": 0.332843, "score": 0, "seq": 161, "url": "https://frozen.test/4_f%C3%A9vrier"}
 {"decision": "priority_calculated", "nlp_score": 0.096727, "node_id": 344, "priority": 0.341236, "score": 0, "seq": 161, "url": "https://frozen.test/21_f%C3%A9vrier"}
 {"decision": "priority_calculated", "nlp_score": 0.096727, "node_id": 344, "priority": 0.336899, "score": 0, "seq": 161, "url": "https://frozen.test/23_f%C3%A9vrier"}
 {"decision": "priority_calculated", "nlp_score": 0.503155, "node_id": 344, "priority": 0.316954, "score": 27, "seq": 162, "url": "https://frozen.test/Ann%C3%A9es_1940"}
@@ -676,95 +677,95 @@
 {"decision": "priority_calculated", "nlp_score": 0.150533, "node_id": 344, "priority": 0.214511, "score": 1, "seq": 162, "url": "https://frozen.test/27_avril"}
 {"decision": "priority_calculated", "nlp_score": 0.149564, "node_id": 344, "priority": 0.225657, "score": 4, "seq": 162, "url": "https://frozen.test/29_avril"}
 {"decision": "priority_calculated", "nlp_score": 0.146614, "node_id": 344, "priority": 0.265355, "score": 22, "seq": 162, "url": "https://frozen.test/5_septembre"}
-{"decision": "high_score_links", "nlp_score": 0.372996, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/16_juillet"}
-{"decision": "high_score_links", "nlp_score": 0.367342, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Ceylan"}
-{"decision": "high_score_links", "nlp_score": 0.363402, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Ahmed_S%C3%A9kou_Tour%C3%A9"}
-{"decision": "high_score_links", "nlp_score": 0.362464, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Avril_1960"}
-{"decision": "high_score_links", "nlp_score": 0.36016, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Ao%C3%BBt_1960"}
-{"decision": "high_score_links", "nlp_score": 0.352865, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Assembl%C3%A9e_g%C3%A9n%C3%A9rale_des_Nations_unies"}
-{"decision": "high_score_links", "nlp_score": 0.349246, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/R%C3%A9volution_cubaine"}
-{"decision": "high_score_links", "nlp_score": 0.33718, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/12_janvier"}
-{"decision": "high_score_links", "nlp_score": 0.336206, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/R%C3%A9publique_du_Dahomey"}
-{"decision": "high_score_links", "nlp_score": 0.331841, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Plon"}
-{"decision": "high_score_links", "nlp_score": 0.330113, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/4_avril"}
-{"decision": "high_score_links", "nlp_score": 0.329806, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Chypre_(pays)"}
-{"decision": "high_score_links", "nlp_score": 0.314145, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/3_ao%C3%BBt"}
-{"decision": "high_score_links", "nlp_score": 0.301028, "node_id": 443, "score": null, "seq": 165, "url": "https://frozen.test/Mouvement_populaire_de_lib%C3%A9ration_de_l'Angola"}
-{"decision": "low_score_links", "nlp_score": 0.0, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/Mauritanie"}
-{"decision": "low_score_links", "nlp_score": 0.097223, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/20_f%C3%A9vrier"}
-{"decision": "low_score_links", "nlp_score": 0.082146, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/Afrique_de_l'Ouest"}
-{"decision": "low_score_links", "nlp_score": 0.0, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/Niger"}
-{"decision": "low_score_links", "nlp_score": 0.059232, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/19_juillet"}
-{"decision": "low_score_links", "nlp_score": 0.060509, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/Haut_barrage_d'Assouan"}
-{"decision": "low_score_links", "nlp_score": 0.094955, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/3_f%C3%A9vrier"}
-{"decision": "low_score_links", "nlp_score": 0.024754, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/9_janvier"}
-{"decision": "low_score_links", "nlp_score": 0.097594, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/18_f%C3%A9vrier"}
-{"decision": "low_score_links", "nlp_score": 0.017143, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/6_mai"}
-{"decision": "low_score_links", "nlp_score": 0.095655, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/Ng%C3%B4_%C4%90%C3%ACnh_Di%E1%BB%87m"}
-{"decision": "low_score_links", "nlp_score": 0.020545, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/6_juillet"}
-{"decision": "low_score_links", "nlp_score": 0.063325, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/7_octobre"}
-{"decision": "low_score_links", "nlp_score": 0.082277, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/27_janvier"}
-{"decision": "low_score_links", "nlp_score": 0.060048, "node_id": 443, "score": null, "seq": 166, "url": "https://frozen.test/18_janvier"}
-{"decision": "priority_calculated", "nlp_score": 0.372996, "node_id": 443, "priority": 0.333526, "score": 0, "seq": 167, "url": "https://frozen.test/16_juillet"}
-{"decision": "priority_calculated", "nlp_score": 0.367342, "node_id": 443, "priority": 0.349433, "score": 0, "seq": 167, "url": "https://frozen.test/Ceylan"}
-{"decision": "priority_calculated", "nlp_score": 0.363402, "node_id": 443, "priority": 0.328576, "score": 0, "seq": 167, "url": "https://frozen.test/Ahmed_S%C3%A9kou_Tour%C3%A9"}
-{"decision": "priority_calculated", "nlp_score": 0.362464, "node_id": 443, "priority": 0.351621, "score": 0, "seq": 167, "url": "https://frozen.test/Avril_1960"}
-{"decision": "priority_calculated", "nlp_score": 0.36016, "node_id": 443, "priority": 0.332611, "score": 0, "seq": 167, "url": "https://frozen.test/Ao%C3%BBt_1960"}
-{"decision": "priority_calculated", "nlp_score": 0.352865, "node_id": 443, "priority": 0.366972, "score": 0, "seq": 167, "url": "https://frozen.test/Assembl%C3%A9e_g%C3%A9n%C3%A9rale_des_Nations_unies"}
-{"decision": "priority_calculated", "nlp_score": 0.349246, "node_id": 443, "priority": 0.344739, "score": 0, "seq": 167, "url": "https://frozen.test/R%C3%A9volution_cubaine"}
-{"decision": "priority_calculated", "nlp_score": 0.33718, "node_id": 443, "priority": 0.336711, "score": 0, "seq": 167, "url": "https://frozen.test/12_janvier"}
-{"decision": "priority_calculated", "nlp_score": 0.336206, "node_id": 443, "priority": 0.369189, "score": 0, "seq": 167, "url": "https://frozen.test/R%C3%A9publique_du_Dahomey"}
-{"decision": "priority_calculated", "nlp_score": 0.331841, "node_id": 443, "priority": 0.335818, "score": 0, "seq": 167, "url": "https://frozen.test/Plon"}
-{"decision": "priority_calculated", "nlp_score": 0.330113, "node_id": 443, "priority": 0.330555, "score": 0, "seq": 167, "url": "https://frozen.test/4_avril"}
-{"decision": "priority_calculated", "nlp_score": 0.329806, "node_id": 443, "priority": 0.323414, "score": 0, "seq": 167, "url": "https://frozen.test/Chypre_(pays)"}
-{"decision": "priority_calculated", "nlp_score": 0.314145, "node_id": 443, "priority": 0.313013, "score": 0, "seq": 167, "url": "https://frozen.test/3_ao%C3%BBt"}
-{"decision": "priority_calculated", "nlp_score": 0.301028, "node_id": 443, "priority": 0.317127, "score": 0, "seq": 167, "url": "https://frozen.test/Mouvement_populaire_de_lib%C3%A9ration_de_l'Angola"}
-{"decision": "priority_calculated", "nlp_score": 0.161494, "node_id": 443, "priority": 0.255702, "score": 20, "seq": 168, "url": "https://frozen.test/1er_janvier"}
-{"decision": "priority_calculated", "nlp_score": 0.201221, "node_id": 443, "priority": 0.394823, "score": 63, "seq": 168, "url": "https://frozen.test/F%C3%A9d%C3%A9ration_du_Mali"}
-{"decision": "priority_calculated", "nlp_score": 0.194752, "node_id": 443, "priority": 0.264333, "score": 18, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_de_Haute-Volta"}
-{"decision": "priority_calculated", "nlp_score": 0.214007, "node_id": 443, "priority": 0.450389, "score": 77, "seq": 168, "url": "https://frozen.test/S%C3%A9n%C3%A9gal"}
-{"decision": "priority_calculated", "nlp_score": 0.242972, "node_id": 443, "priority": 0.416901, "score": 74, "seq": 168, "url": "https://frozen.test/24_janvier"}
-{"decision": "priority_calculated", "nlp_score": 0.099491, "node_id": 443, "priority": 0.477285, "score": 87, "seq": 168, "url": "https://frozen.test/6_f%C3%A9vrier"}
-{"decision": "priority_calculated", "nlp_score": 0.152859, "node_id": 443, "priority": 0.253371, "score": 22, "seq": 168, "url": "https://frozen.test/F%C3%A9lix_Houphou%C3%ABt-Boigny"}
-{"decision": "priority_calculated", "nlp_score": 0.102604, "node_id": 443, "priority": 0.213251, "score": 7, "seq": 168, "url": "https://frozen.test/Philibert_Tsiranana"}
-{"decision": "priority_calculated", "nlp_score": 0.102702, "node_id": 443, "priority": 0.399029, "score": 61, "seq": 168, "url": "https://frozen.test/27_mars"}
-{"decision": "priority_calculated", "nlp_score": 0.164653, "node_id": 443, "priority": 0.315344, "score": 35, "seq": 168, "url": "https://frozen.test/8_ao%C3%BBt"}
-{"decision": "priority_calculated", "nlp_score": 0.143975, "node_id": 443, "priority": 0.482141, "score": 87, "seq": 168, "url": "https://frozen.test/Tourn%C3%A9e_des_popotes"}
-{"decision": "priority_calculated", "nlp_score": 0.300057, "node_id": 443, "priority": 0.222081, "score": 9, "seq": 168, "url": "https://frozen.test/12_octobre"}
-{"decision": "priority_calculated", "nlp_score": 0.106104, "node_id": 443, "priority": 0.521497, "score": 98, "seq": 168, "url": "https://frozen.test/8_novembre"}
-{"decision": "priority_calculated", "nlp_score": 0.297603, "node_id": 443, "priority": 0.471902, "score": 75, "seq": 168, "url": "https://frozen.test/13_f%C3%A9vrier"}
-{"decision": "priority_calculated", "nlp_score": 0.129729, "node_id": 443, "priority": 0.465907, "score": 79, "seq": 168, "url": "https://frozen.test/Argentine"}
-{"decision": "priority_calculated", "nlp_score": 0.261274, "node_id": 443, "priority": 0.193612, "score": 3, "seq": 168, "url": "https://frozen.test/4_juillet"}
-{"decision": "priority_calculated", "nlp_score": 0.297789, "node_id": 443, "priority": 0.223022, "score": 10, "seq": 168, "url": "https://frozen.test/11_janvier"}
-{"decision": "priority_calculated", "nlp_score": 0.291698, "node_id": 443, "priority": 0.396464, "score": 53, "seq": 168, "url": "https://frozen.test/Hanoi"}
-{"decision": "priority_calculated", "nlp_score": 0.158439, "node_id": 443, "priority": 0.359999, "score": 43, "seq": 168, "url": "https://frozen.test/30_juin"}
-{"decision": "priority_calculated", "nlp_score": 0.0993, "node_id": 443, "priority": 0.238495, "score": 12, "seq": 168, "url": "https://frozen.test/17_mars"}
-{"decision": "priority_calculated", "nlp_score": 0.215778, "node_id": 443, "priority": 0.415096, "score": 62, "seq": 168, "url": "https://frozen.test/Dala%C3%AF-lama"}
-{"decision": "priority_calculated", "nlp_score": 0.275449, "node_id": 443, "priority": 0.344666, "score": 49, "seq": 168, "url": "https://frozen.test/Octobre_1960"}
-{"decision": "priority_calculated", "nlp_score": 0.134691, "node_id": 443, "priority": 0.365761, "score": 56, "seq": 168, "url": "https://frozen.test/Liu_Shaoqi"}
-{"decision": "priority_calculated", "nlp_score": 0.262947, "node_id": 443, "priority": 0.237945, "score": 6, "seq": 168, "url": "https://frozen.test/Administration_centrale_tib%C3%A9taine"}
-{"decision": "priority_calculated", "nlp_score": 0.178086, "node_id": 443, "priority": 0.471495, "score": 89, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_du_Vi%C3%AAt_Nam"}
-{"decision": "priority_calculated", "nlp_score": 0.226968, "node_id": 443, "priority": 0.216431, "score": 6, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_d%C3%A9mocratique_du_Vi%C3%AAt_Nam"}
-{"decision": "priority_calculated", "nlp_score": 0.210983, "node_id": 443, "priority": 0.460278, "score": 89, "seq": 168, "url": "https://frozen.test/Soekarno"}
-{"decision": "priority_calculated", "nlp_score": 0.250158, "node_id": 443, "priority": 0.30719, "score": 32, "seq": 168, "url": "https://frozen.test/Assembl%C3%A9e_d%C3%A9lib%C3%A9rative_du_peuple"}
-{"decision": "priority_calculated", "nlp_score": 0.228088, "node_id": 443, "priority": 0.201906, "score": 0, "seq": 168, "url": "https://frozen.test/1er_ao%C3%BBt"}
-{"decision": "priority_calculated", "nlp_score": 0.127337, "node_id": 443, "priority": 0.386219, "score": 64, "seq": 168, "url": "https://frozen.test/Grand_Bond_en_avant"}
-{"decision": "priority_calculated", "nlp_score": 0.190168, "node_id": 443, "priority": 0.461278, "score": 92, "seq": 168, "url": "https://frozen.test/Pathet_Lao"}
-{"decision": "priority_calculated", "nlp_score": 0.224343, "node_id": 443, "priority": 0.410613, "score": 65, "seq": 168, "url": "https://frozen.test/Vientiane"}
-{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 443, "priority": 0.471062, "score": 99, "seq": 168, "url": "https://frozen.test/Hawaii"}
-{"decision": "priority_calculated", "nlp_score": 0.102702, "node_id": 443, "priority": 0.319029, "score": 36, "seq": 168, "url": "https://frozen.test/27_novembre"}
-{"decision": "priority_calculated", "nlp_score": 0.142125, "node_id": 443, "priority": 0.287977, "score": 24, "seq": 168, "url": "https://frozen.test/27_d%C3%A9cembre"}
-{"decision": "priority_calculated", "nlp_score": 0.242972, "node_id": 443, "priority": 0.238425, "score": 19, "seq": 168, "url": "https://frozen.test/Souvanna_Phouma"}
-{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 443, "priority": 0.199062, "score": 14, "seq": 168, "url": "https://frozen.test/Venezuela"}
-{"decision": "priority_calculated", "nlp_score": 0.0993, "node_id": 443, "priority": 0.506915, "score": 95, "seq": 168, "url": "https://frozen.test/24_novembre"}
-{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 443, "priority": 0.442262, "score": 90, "seq": 168, "url": "https://frozen.test/Jordanie"}
-{"decision": "priority_calculated", "nlp_score": 0.283891, "node_id": 443, "priority": 0.326808, "score": 41, "seq": 168, "url": "https://frozen.test/Parti_Baas"}
-{"decision": "priority_calculated", "nlp_score": 0.14791, "node_id": 443, "priority": 0.467864, "score": 85, "seq": 168, "url": "https://frozen.test/1er_f%C3%A9vrier"}
-{"decision": "priority_calculated", "nlp_score": 0.263558, "node_id": 443, "priority": 0.207157, "score": 0, "seq": 168, "url": "https://frozen.test/Premier_ministre_du_Royaume-Uni"}
-{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 443, "priority": 0.426262, "score": 85, "seq": 168, "url": "https://frozen.test/Marxisme"}
-{"decision": "priority_calculated", "nlp_score": 0.384154, "node_id": 443, "priority": 0.23749, "score": 8, "seq": 168, "url": "https://frozen.test/Indon%C3%A9sie"}
-{"decision": "priority_calculated", "nlp_score": 0.53594, "node_id": 443, "priority": 0.361652, "score": 43, "seq": 168, "url": "https://frozen.test/Madagascar"}
-{"decision": "priority_calculated", "nlp_score": 0.434277, "node_id": 443, "priority": 0.392486, "score": 53, "seq": 168, "url": "https://frozen.test/13_d%C3%A9cembre"}
-{"decision": "priority_calculated", "nlp_score": 0.412721, "node_id": 443, "priority": 0.423195, "score": 66, "seq": 168, "url": "https://frozen.test/F%C3%A9d%C3%A9ration_de_Rhod%C3%A9sie_et_du_Nyassaland"}
-{"decision": "priority_calculated", "nlp_score": 0.406252, "node_id": 443, "priority": 0.272227, "score": 15, "seq": 168, "url": "https://frozen.test/14_d%C3%A9cembre"}
-{"decision": "priority_calculated", "nlp_score": 0.37872, "node_id": 443, "priority": 0.324725, "score": 30, "seq": 168, "url": "https://frozen.test/26_juin"}
+{"decision": "high_score_links", "nlp_score": 0.372996, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/16_juillet"}
+{"decision": "high_score_links", "nlp_score": 0.367342, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Ceylan"}
+{"decision": "high_score_links", "nlp_score": 0.363402, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Ahmed_S%C3%A9kou_Tour%C3%A9"}
+{"decision": "high_score_links", "nlp_score": 0.362464, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Avril_1960"}
+{"decision": "high_score_links", "nlp_score": 0.36016, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Ao%C3%BBt_1960"}
+{"decision": "high_score_links", "nlp_score": 0.352865, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Assembl%C3%A9e_g%C3%A9n%C3%A9rale_des_Nations_unies"}
+{"decision": "high_score_links", "nlp_score": 0.349246, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/R%C3%A9volution_cubaine"}
+{"decision": "high_score_links", "nlp_score": 0.33718, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/12_janvier"}
+{"decision": "high_score_links", "nlp_score": 0.336206, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/R%C3%A9publique_du_Dahomey"}
+{"decision": "high_score_links", "nlp_score": 0.331841, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Plon"}
+{"decision": "high_score_links", "nlp_score": 0.330113, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/4_avril"}
+{"decision": "high_score_links", "nlp_score": 0.329806, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Chypre_(pays)"}
+{"decision": "high_score_links", "nlp_score": 0.314145, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/3_ao%C3%BBt"}
+{"decision": "high_score_links", "nlp_score": 0.301028, "node_id": 444, "score": null, "seq": 165, "url": "https://frozen.test/Mouvement_populaire_de_lib%C3%A9ration_de_l'Angola"}
+{"decision": "low_score_links", "nlp_score": 0.0, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/Mauritanie"}
+{"decision": "low_score_links", "nlp_score": 0.097223, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/20_f%C3%A9vrier"}
+{"decision": "low_score_links", "nlp_score": 0.082146, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/Afrique_de_l'Ouest"}
+{"decision": "low_score_links", "nlp_score": 0.0, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/Niger"}
+{"decision": "low_score_links", "nlp_score": 0.059232, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/19_juillet"}
+{"decision": "low_score_links", "nlp_score": 0.060509, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/Haut_barrage_d'Assouan"}
+{"decision": "low_score_links", "nlp_score": 0.094955, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/3_f%C3%A9vrier"}
+{"decision": "low_score_links", "nlp_score": 0.024754, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/9_janvier"}
+{"decision": "low_score_links", "nlp_score": 0.097594, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/18_f%C3%A9vrier"}
+{"decision": "low_score_links", "nlp_score": 0.017143, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/6_mai"}
+{"decision": "low_score_links", "nlp_score": 0.095655, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/Ng%C3%B4_%C4%90%C3%ACnh_Di%E1%BB%87m"}
+{"decision": "low_score_links", "nlp_score": 0.020545, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/6_juillet"}
+{"decision": "low_score_links", "nlp_score": 0.063325, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/7_octobre"}
+{"decision": "low_score_links", "nlp_score": 0.082277, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/27_janvier"}
+{"decision": "low_score_links", "nlp_score": 0.060048, "node_id": 444, "score": null, "seq": 166, "url": "https://frozen.test/18_janvier"}
+{"decision": "priority_calculated", "nlp_score": 0.372996, "node_id": 444, "priority": 0.333526, "score": 0, "seq": 167, "url": "https://frozen.test/16_juillet"}
+{"decision": "priority_calculated", "nlp_score": 0.367342, "node_id": 444, "priority": 0.349433, "score": 0, "seq": 167, "url": "https://frozen.test/Ceylan"}
+{"decision": "priority_calculated", "nlp_score": 0.363402, "node_id": 444, "priority": 0.328576, "score": 0, "seq": 167, "url": "https://frozen.test/Ahmed_S%C3%A9kou_Tour%C3%A9"}
+{"decision": "priority_calculated", "nlp_score": 0.362464, "node_id": 444, "priority": 0.351621, "score": 0, "seq": 167, "url": "https://frozen.test/Avril_1960"}
+{"decision": "priority_calculated", "nlp_score": 0.36016, "node_id": 444, "priority": 0.332611, "score": 0, "seq": 167, "url": "https://frozen.test/Ao%C3%BBt_1960"}
+{"decision": "priority_calculated", "nlp_score": 0.352865, "node_id": 444, "priority": 0.366972, "score": 0, "seq": 167, "url": "https://frozen.test/Assembl%C3%A9e_g%C3%A9n%C3%A9rale_des_Nations_unies"}
+{"decision": "priority_calculated", "nlp_score": 0.349246, "node_id": 444, "priority": 0.344739, "score": 0, "seq": 167, "url": "https://frozen.test/R%C3%A9volution_cubaine"}
+{"decision": "priority_calculated", "nlp_score": 0.33718, "node_id": 444, "priority": 0.336711, "score": 0, "seq": 167, "url": "https://frozen.test/12_janvier"}
+{"decision": "priority_calculated", "nlp_score": 0.336206, "node_id": 444, "priority": 0.369189, "score": 0, "seq": 167, "url": "https://frozen.test/R%C3%A9publique_du_Dahomey"}
+{"decision": "priority_calculated", "nlp_score": 0.331841, "node_id": 444, "priority": 0.335818, "score": 0, "seq": 167, "url": "https://frozen.test/Plon"}
+{"decision": "priority_calculated", "nlp_score": 0.330113, "node_id": 444, "priority": 0.330555, "score": 0, "seq": 167, "url": "https://frozen.test/4_avril"}
+{"decision": "priority_calculated", "nlp_score": 0.329806, "node_id": 444, "priority": 0.323414, "score": 0, "seq": 167, "url": "https://frozen.test/Chypre_(pays)"}
+{"decision": "priority_calculated", "nlp_score": 0.314145, "node_id": 444, "priority": 0.313013, "score": 0, "seq": 167, "url": "https://frozen.test/3_ao%C3%BBt"}
+{"decision": "priority_calculated", "nlp_score": 0.301028, "node_id": 444, "priority": 0.317127, "score": 0, "seq": 167, "url": "https://frozen.test/Mouvement_populaire_de_lib%C3%A9ration_de_l'Angola"}
+{"decision": "priority_calculated", "nlp_score": 0.161494, "node_id": 444, "priority": 0.255702, "score": 20, "seq": 168, "url": "https://frozen.test/1er_janvier"}
+{"decision": "priority_calculated", "nlp_score": 0.201221, "node_id": 444, "priority": 0.394823, "score": 63, "seq": 168, "url": "https://frozen.test/F%C3%A9d%C3%A9ration_du_Mali"}
+{"decision": "priority_calculated", "nlp_score": 0.194752, "node_id": 444, "priority": 0.264333, "score": 18, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_de_Haute-Volta"}
+{"decision": "priority_calculated", "nlp_score": 0.214007, "node_id": 444, "priority": 0.450389, "score": 77, "seq": 168, "url": "https://frozen.test/S%C3%A9n%C3%A9gal"}
+{"decision": "priority_calculated", "nlp_score": 0.242972, "node_id": 444, "priority": 0.416901, "score": 74, "seq": 168, "url": "https://frozen.test/24_janvier"}
+{"decision": "priority_calculated", "nlp_score": 0.099491, "node_id": 444, "priority": 0.477285, "score": 87, "seq": 168, "url": "https://frozen.test/6_f%C3%A9vrier"}
+{"decision": "priority_calculated", "nlp_score": 0.152859, "node_id": 444, "priority": 0.253371, "score": 22, "seq": 168, "url": "https://frozen.test/F%C3%A9lix_Houphou%C3%ABt-Boigny"}
+{"decision": "priority_calculated", "nlp_score": 0.102604, "node_id": 444, "priority": 0.213251, "score": 7, "seq": 168, "url": "https://frozen.test/Philibert_Tsiranana"}
+{"decision": "priority_calculated", "nlp_score": 0.102702, "node_id": 444, "priority": 0.399029, "score": 61, "seq": 168, "url": "https://frozen.test/27_mars"}
+{"decision": "priority_calculated", "nlp_score": 0.164653, "node_id": 444, "priority": 0.315344, "score": 35, "seq": 168, "url": "https://frozen.test/8_ao%C3%BBt"}
+{"decision": "priority_calculated", "nlp_score": 0.143975, "node_id": 444, "priority": 0.482141, "score": 87, "seq": 168, "url": "https://frozen.test/Tourn%C3%A9e_des_popotes"}
+{"decision": "priority_calculated", "nlp_score": 0.300057, "node_id": 444, "priority": 0.222081, "score": 9, "seq": 168, "url": "https://frozen.test/12_octobre"}
+{"decision": "priority_calculated", "nlp_score": 0.106104, "node_id": 444, "priority": 0.521497, "score": 98, "seq": 168, "url": "https://frozen.test/8_novembre"}
+{"decision": "priority_calculated", "nlp_score": 0.297603, "node_id": 444, "priority": 0.471902, "score": 75, "seq": 168, "url": "https://frozen.test/13_f%C3%A9vrier"}
+{"decision": "priority_calculated", "nlp_score": 0.129729, "node_id": 444, "priority": 0.465907, "score": 79, "seq": 168, "url": "https://frozen.test/Argentine"}
+{"decision": "priority_calculated", "nlp_score": 0.261274, "node_id": 444, "priority": 0.193612, "score": 3, "seq": 168, "url": "https://frozen.test/4_juillet"}
+{"decision": "priority_calculated", "nlp_score": 0.297789, "node_id": 444, "priority": 0.223022, "score": 10, "seq": 168, "url": "https://frozen.test/11_janvier"}
+{"decision": "priority_calculated", "nlp_score": 0.291698, "node_id": 444, "priority": 0.396464, "score": 53, "seq": 168, "url": "https://frozen.test/Hanoi"}
+{"decision": "priority_calculated", "nlp_score": 0.158439, "node_id": 444, "priority": 0.359999, "score": 43, "seq": 168, "url": "https://frozen.test/30_juin"}
+{"decision": "priority_calculated", "nlp_score": 0.0993, "node_id": 444, "priority": 0.238495, "score": 12, "seq": 168, "url": "https://frozen.test/17_mars"}
+{"decision": "priority_calculated", "nlp_score": 0.215778, "node_id": 444, "priority": 0.415096, "score": 62, "seq": 168, "url": "https://frozen.test/Dala%C3%AF-lama"}
+{"decision": "priority_calculated", "nlp_score": 0.275449, "node_id": 444, "priority": 0.344666, "score": 49, "seq": 168, "url": "https://frozen.test/Octobre_1960"}
+{"decision": "priority_calculated", "nlp_score": 0.134691, "node_id": 444, "priority": 0.365761, "score": 56, "seq": 168, "url": "https://frozen.test/Liu_Shaoqi"}
+{"decision": "priority_calculated", "nlp_score": 0.262947, "node_id": 444, "priority": 0.237945, "score": 6, "seq": 168, "url": "https://frozen.test/Administration_centrale_tib%C3%A9taine"}
+{"decision": "priority_calculated", "nlp_score": 0.178086, "node_id": 444, "priority": 0.471495, "score": 89, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_du_Vi%C3%AAt_Nam"}
+{"decision": "priority_calculated", "nlp_score": 0.226968, "node_id": 444, "priority": 0.216431, "score": 6, "seq": 168, "url": "https://frozen.test/R%C3%A9publique_d%C3%A9mocratique_du_Vi%C3%AAt_Nam"}
+{"decision": "priority_calculated", "nlp_score": 0.210983, "node_id": 444, "priority": 0.460278, "score": 89, "seq": 168, "url": "https://frozen.test/Soekarno"}
+{"decision": "priority_calculated", "nlp_score": 0.250158, "node_id": 444, "priority": 0.30719, "score": 32, "seq": 168, "url": "https://frozen.test/Assembl%C3%A9e_d%C3%A9lib%C3%A9rative_du_peuple"}
+{"decision": "priority_calculated", "nlp_score": 0.228088, "node_id": 444, "priority": 0.201906, "score": 0, "seq": 168, "url": "https://frozen.test/1er_ao%C3%BBt"}
+{"decision": "priority_calculated", "nlp_score": 0.127337, "node_id": 444, "priority": 0.386219, "score": 64, "seq": 168, "url": "https://frozen.test/Grand_Bond_en_avant"}
+{"decision": "priority_calculated", "nlp_score": 0.190168, "node_id": 444, "priority": 0.461278, "score": 92, "seq": 168, "url": "https://frozen.test/Pathet_Lao"}
+{"decision": "priority_calculated", "nlp_score": 0.224343, "node_id": 444, "priority": 0.410613, "score": 65, "seq": 168, "url": "https://frozen.test/Vientiane"}
+{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 444, "priority": 0.471062, "score": 99, "seq": 168, "url": "https://frozen.test/Hawaii"}
+{"decision": "priority_calculated", "nlp_score": 0.102702, "node_id": 444, "priority": 0.319029, "score": 36, "seq": 168, "url": "https://frozen.test/27_novembre"}
+{"decision": "priority_calculated", "nlp_score": 0.142125, "node_id": 444, "priority": 0.287977, "score": 24, "seq": 168, "url": "https://frozen.test/27_d%C3%A9cembre"}
+{"decision": "priority_calculated", "nlp_score": 0.242972, "node_id": 444, "priority": 0.238425, "score": 19, "seq": 168, "url": "https://frozen.test/Souvanna_Phouma"}
+{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 444, "priority": 0.199062, "score": 14, "seq": 168, "url": "https://frozen.test/Venezuela"}
+{"decision": "priority_calculated", "nlp_score": 0.0993, "node_id": 444, "priority": 0.506915, "score": 95, "seq": 168, "url": "https://frozen.test/24_novembre"}
+{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 444, "priority": 0.442262, "score": 90, "seq": 168, "url": "https://frozen.test/Jordanie"}
+{"decision": "priority_calculated", "nlp_score": 0.283891, "node_id": 444, "priority": 0.326808, "score": 41, "seq": 168, "url": "https://frozen.test/Parti_Baas"}
+{"decision": "priority_calculated", "nlp_score": 0.14791, "node_id": 444, "priority": 0.467864, "score": 85, "seq": 168, "url": "https://frozen.test/1er_f%C3%A9vrier"}
+{"decision": "priority_calculated", "nlp_score": 0.263558, "node_id": 444, "priority": 0.207157, "score": 0, "seq": 168, "url": "https://frozen.test/Premier_ministre_du_Royaume-Uni"}
+{"decision": "priority_calculated", "nlp_score": 0.157357, "node_id": 444, "priority": 0.426262, "score": 85, "seq": 168, "url": "https://frozen.test/Marxisme"}
+{"decision": "priority_calculated", "nlp_score": 0.384154, "node_id": 444, "priority": 0.23749, "score": 8, "seq": 168, "url": "https://frozen.test/Indon%C3%A9sie"}
+{"decision": "priority_calculated", "nlp_score": 0.53594, "node_id": 444, "priority": 0.361652, "score": 43, "seq": 168, "url": "https://frozen.test/Madagascar"}
+{"decision": "priority_calculated", "nlp_score": 0.434277, "node_id": 444, "priority": 0.392486, "score": 53, "seq": 168, "url": "https://frozen.test/13_d%C3%A9cembre"}
+{"decision": "priority_calculated", "nlp_score": 0.412721, "node_id": 444, "priority": 0.423195, "score": 66, "seq": 168, "url": "https://frozen.test/F%C3%A9d%C3%A9ration_de_Rhod%C3%A9sie_et_du_Nyassaland"}
+{"decision": "priority_calculated", "nlp_score": 0.406252, "node_id": 444, "priority": 0.272227, "score": 15, "seq": 168, "url": "https://frozen.test/14_d%C3%A9cembre"}
+{"decision": "priority_calculated", "nlp_score": 0.37872, "node_id": 444, "priority": 0.324725, "score": 30, "seq": 168, "url": "https://frozen.test/26_juin"}
