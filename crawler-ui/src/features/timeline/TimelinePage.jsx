@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback } from "react";
-import { formatCount, formatTimestamp } from "../../shared/lib";
+import { formatClock, formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import Scrubber from "./Scrubber";
 import TransportButton from "./TransportButton";
@@ -59,7 +59,7 @@ export default function TimelineDock({
   const describe = useCallback(
     (i) => {
       const ev = eventLog[i];
-      const clock = ev?._receivedAt ? formatTimestamp(ev._receivedAt).slice(0, 8) : "";
+      const clock = ev?._receivedAt ? formatClock(ev._receivedAt) : "";
       const pages = pagesAt[i] ?? 0;
       return {
         title: `Event ${formatCount(i + 1)} of ${formatCount(eventLog.length)}`,
@@ -212,8 +212,7 @@ export default function TimelineDock({
       {expanded && (
         <EventList
           eventLog={eventLog}
-          replayIndex={replayIndex}
-          isReplaying={isReplaying}
+          replayIndex={replayIndex ?? null}
           hidden={hidden}
           onToggleType={toggle}
           onSeek={onSeek}

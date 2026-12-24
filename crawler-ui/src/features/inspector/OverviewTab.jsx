@@ -1,8 +1,9 @@
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { hostnameOf, pathOf, shortId } from "../../utils/formatters";
+import { shortId } from "../../utils/formatters";
 import { MISSING, formatRelativeTime, formatScore } from "../../shared/lib";
 import { subhead, linkBtnStyle } from "./inspectorStyles";
+import { ChildList } from "./ChildList";
 import Row from "./Row";
 import StateBadge from "./StateBadge";
 
@@ -60,33 +61,7 @@ export default function OverviewTab({ node, children, onSelectNode }) {
           {node.state === "EXPANDED" ? "Expanded with no surviving children." : "Not expanded yet."}
         </div>
       ) : (
-        <ul
-          style={{
-            listStyle: "none",
-            margin: 0,
-            padding: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: 3,
-            maxHeight: 180,
-            overflowY: "auto",
-          }}
-        >
-          {children.map((c) => (
-            <li key={c.node_id}>
-              <button
-                type="button"
-                onClick={() => onSelectNode(c.node_id)}
-                style={{ ...linkBtnStyle, textAlign: "left", display: "flex", justifyContent: "space-between", gap: 8 }}
-              >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {pathOf(c.url) || hostnameOf(c.url)}
-                </span>
-                <StateBadge state={c.state} />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ChildList pages={children} onSelect={onSelectNode} />
       )}
     </div>
   );

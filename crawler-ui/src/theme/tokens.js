@@ -91,7 +91,6 @@ export const tokenShape = {
       bg: null,
       border: null,
       text: null,
-      currentRow: null,
     },
   },
   spacing: {

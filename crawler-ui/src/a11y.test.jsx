@@ -433,8 +433,8 @@ describe("panels", () => {
 
   it("timeline events are buttons the keyboard reaches", async () => {
     const eventLog = [
-      { type: "NODE_ADDED", node_id: "a", url: "/a", _receivedAt: Date.now() },
-      { type: "NODE_ADDED", node_id: "b", url: "/b", _receivedAt: Date.now() },
+      { type: "NODE_ADDED", node: { node_id: "a", url: "/a" }, _receivedAt: Date.now() },
+      { type: "NODE_ADDED", node: { node_id: "b", url: "/b" }, _receivedAt: Date.now() },
     ];
     const onSeek = vi.fn();
     const { container } = render(

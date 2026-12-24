@@ -1,0 +1,87 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  block-size: min(16.25rem, 32vh);
+  border-block-start: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 1.25rem;
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.type {
+  min-block-size: var(--size-target-min);
+  padding-block: 0;
+  padding-inline: var(--space-sm);
+  border: var(--stroke-hairline) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-nav-weight);
+
+  &[aria-pressed="false"] {
+    border-color: var(--color-control);
+    text-decoration: line-through;
+  }
+}
+
+.events {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  inline-size: 100%;
+  block-size: 100%;
+  padding-block: 0;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  text-align: start;
+
+  &[aria-current="step"] {
+    border-inline-start-color: var(--color-ink);
+    background: var(--color-row-rule);
+  }
+}
+
+/* Events the replay has not reached are muted, not faded: opacity would drop the text under 4.5:1. */
+.ahead {
+  color: var(--color-muted);
+}
+
+.time {
+  flex: none;
+  min-inline-size: 4.875rem;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  flex: none;
+  min-inline-size: 2.75rem;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  font-family: var(--type-data-family);
+  font-size: var(--type-label-size);
+  text-align: center;
+}
+
+.summary {
+  overflow: hidden;
+  font-family: var(--type-data-family);
+  font-size: var(--type-body-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

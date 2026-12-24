@@ -1,0 +1,19 @@
+.scroller {
+  overflow-y: auto;
+  contain: content;
+}
+
+.rows {
+  position: relative;
+  block-size: calc(var(--row-height) * var(--row-count));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: absolute;
+  inset-block-start: calc(var(--row-height) * var(--row));
+  inset-inline: 0;
+  block-size: var(--row-height);
+}

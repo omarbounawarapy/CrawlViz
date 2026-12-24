@@ -1,0 +1,25 @@
+.children {
+  max-block-size: 11.25rem;
+}
+
+.child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--type-data-family);
+  font-size: var(--type-label-size);
+  text-align: start;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

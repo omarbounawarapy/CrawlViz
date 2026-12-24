@@ -10,6 +10,7 @@ export { Chip, type ChipProps } from "./Chip/Chip";
 export { classNames } from "./classNames";
 export { ConfirmButton, type ConfirmButtonProps } from "./ConfirmButton/ConfirmButton";
 export { Field, TextInput, type FieldControlProps, type FieldProps, type TextInputProps } from "./Field/Field";
+export { LongList, type LongListProps } from "./LongList/LongList";
 export { Grid, Group, type GroupProps } from "./Layout/Layout";
 export { NumberField, type NumberFieldProps } from "./NumberField/NumberField";
 export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberText";
