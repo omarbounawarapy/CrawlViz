@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -35,9 +36,9 @@ def graph(tmp_path: Path) -> Iterator[WikiGraph]:
     graph.close()
 
 
-def site(graph: WikiGraph, **kwargs: object) -> WikiSite:
+def site(graph: WikiGraph) -> WikiSite:
     start, goal = graph.find("Trou noir"), graph.find("Tunis")
-    return WikiSite(graph, start, "Tunis", {goal: 2}, **kwargs)  # type: ignore[arg-type]
+    return WikiSite(graph, start, "Tunis", {goal: 2})
 
 
 def test_links_lead_straight_to_articles_that_exist(graph: WikiGraph) -> None:
@@ -64,7 +65,7 @@ def test_a_run_reaches_every_article_under_one_address(graph: WikiGraph) -> None
 
 
 def test_closed_articles_are_not_there(graph: WikiGraph) -> None:
-    closed = site(graph, closed={graph.find("Étoile")})
+    closed = replace(site(graph), closed={graph.find("Étoile")})
     assert "l'astre" in closed.page(graph.find("Trou noir"))
     with pytest.raises(aiohttp.ClientResponseError, match="Not Found"):
         asyncio.run(closed.fetcher().emit_request({"url": "https://frozen.test/wiki/%C3%89toile"}))
@@ -74,7 +75,7 @@ def test_a_closed_link_is_plain_text_and_its_article_stays(graph: WikiGraph) -> 
     start, star = graph.find("Trou noir"), graph.find("Étoile")
     is_open = np.ones(len(graph.targets), dtype=bool)
     is_open[int(graph.offsets[start]) + graph.links(start).tolist().index(star)] = False
-    thinned = site(graph, is_open=is_open)
+    thinned = replace(site(graph), is_open=is_open)
     assert "l'astre" in thinned.page(start)
     assert "AC%2FDC" in thinned.page(start)
     assert '<a href="/wiki/%C3%89toile">Astre</a>' in thinned.page(graph.find("AC/DC"))
