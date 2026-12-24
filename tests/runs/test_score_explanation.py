@@ -22,11 +22,12 @@ PAGE_LIMIT = 6
 def store(tmp_path_factory: pytest.TempPathFactory) -> RunStore:
     """The runs of one short offline crawl, recorded the way the app records it."""
     root = tmp_path_factory.mktemp("explained")
-    paths = RuntimePaths.under(root)
+    # Without its own folder the crawl reads, and this test would rewrite, the repo's templates.
+    paths = RuntimePaths.under(root, templates_dir=root / "templates")
     templates = Path(__file__).parents[2] / "templates"
     blueprint = json.loads((templates / "offline_demo.json").read_text())
     blueprint["stop_conditions"]["max_nodes"] = PAGE_LIMIT
-    paths.templates_dir.mkdir(parents=True, exist_ok=True)
+    paths.templates_dir.mkdir()
     (paths.templates_dir / "offline_demo.json").write_text(json.dumps(blueprint))
     config = default_runtime_config().model_copy(deep=True)
     config.observability.ui_port = 0
