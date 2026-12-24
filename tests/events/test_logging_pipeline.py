@@ -6,7 +6,7 @@ from crawlviz.telemetry import CrawlLogSink
 
 
 def test_lines_are_json_in_event_order(tmp_path):
-    lp = CrawlLogSink(None, "t-2026", log_root=str(tmp_path))
+    lp = CrawlLogSink("t-2026", log_root=str(tmp_path))
     assert lp.max_concurrency == 1
 
     async def go():

@@ -12,7 +12,7 @@ from crawlviz.extract import CanonicalizeStage
 
 
 async def _archived(tmp_path: Path, page: str) -> dict[str, object]:
-    stage = CanonicalizeStage("run-1", None, str(tmp_path))
+    stage = CanonicalizeStage("run-1", str(tmp_path))
     await stage.writer.create_file()
     node = SimpleNamespace(get_id=lambda: 7, get_full_url=lambda: "https://example.org/a")
     await stage._on_page_fetched(PageFetchedEvent(correlation_id="7", node=node, content=page))

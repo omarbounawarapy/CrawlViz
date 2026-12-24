@@ -58,7 +58,7 @@ class Methods:
 
     def __init__(self, topic: str, llm: LlmSender, nlp: NLPService) -> None:
         self.nlp = nlp
-        self.priorities = PrioritizeStage(storage=None, event_broker=None)
+        self.priorities = PrioritizeStage(event_broker=None)
         self.scorers = {
             "llm_topic": ScoringService(llm, topic, "TOPICAL", PROVIDER, MODEL),
             "llm_path": ScoringService(llm, topic, "PATHFINDING", PROVIDER, MODEL),

@@ -196,7 +196,7 @@ class Crawl:
             rng=random.Random(f"{seed}:requests"),
         )
         self.scoring = make_scoring(b, nlp, llm, rng=random.Random(f"{seed}:scoring"))
-        self.retry = RetryStage(s, b, requests_pipeline=self.requests, retry_base_delay=0.01)
+        self.retry = RetryStage(b, requests_pipeline=self.requests, retry_base_delay=0.01)
         self.pipelines = [
             self.requests,
             ExtractStage(b, EXTRACTION),
@@ -204,7 +204,7 @@ class Crawl:
             TransformStage(b, EXTRACTION),
             StorageSink(s, b),
             self.scoring,
-            PrioritizeStage(s, b),
+            PrioritizeStage(b),
             self.retry,
         ]
         for pipeline in self.pipelines:
@@ -306,8 +306,8 @@ async def _score_one_ready_node(nlp_score: float, run_for: float):
     scoring = make_scoring(broker, nlp, FixedLlm())
     pipelines = [
         scoring,
-        RetryStage(storage, broker),
-        PrioritizeStage(storage, broker),
+        RetryStage(broker),
+        PrioritizeStage(broker),
         StorageSink(storage, broker),
     ]
     recorder = Recorder()

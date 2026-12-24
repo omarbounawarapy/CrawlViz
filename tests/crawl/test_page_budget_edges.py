@@ -10,7 +10,6 @@ from crawlviz.crawl import EventBroker
 from crawlviz.events import StopCrawlEvent
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.shared import Domain, Node
-from crawlviz.storage import Storage
 from tests.synthetic_crawl import FETCH_WORKERS, CrawlOptions, build_synthetic_crawl
 
 CRAWL_TIMEOUT_SECONDS = 60.0
@@ -120,9 +119,7 @@ async def test_a_page_the_retry_stage_requeues_is_fetched_within_the_budget() ->
     broker = EventBroker()
     fetcher = ScriptedFetcher(failing={"http://a.test/p0"})
     stage = _stage(fetcher, SMALL_BUDGET, broker=broker)
-    retry = RetryStage(
-        Storage(), broker, requests_pipeline=stage, retry_base_delay=RETRY_DELAY_SECONDS
-    )
+    retry = RetryStage(broker, requests_pipeline=stage, retry_base_delay=RETRY_DELAY_SECONDS)
     broker.subscribe(stage, stage.event_types)
     broker.subscribe(retry, retry.event_types)
     tasks = [

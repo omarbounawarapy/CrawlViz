@@ -189,7 +189,7 @@ class TestPipelinePriorityScale:
     def _pipe():
         from crawlviz.priority import PrioritizeStage
 
-        return PrioritizeStage(storage=None, event_broker=None)
+        return PrioritizeStage(event_broker=None)
 
     @staticmethod
     def _link(score):

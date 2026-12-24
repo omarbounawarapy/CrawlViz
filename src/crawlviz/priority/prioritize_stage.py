@@ -27,7 +27,6 @@ class PrioritizeStage(BasePipeline):
 
     def __init__(
         self,
-        storage,
         event_broker,
         nlp_bias: float = 60,
         llm_bias: float = 40,
@@ -38,7 +37,6 @@ class PrioritizeStage(BasePipeline):
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
-        self.storage = storage
         self.nlp_bias = nlp_bias
         self.llm_bias = llm_bias
         # Normalized so an LLM-scored link and a trusted (NLP-only) link are

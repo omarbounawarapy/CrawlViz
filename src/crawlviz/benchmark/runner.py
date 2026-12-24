@@ -526,14 +526,12 @@ async def _run(
         budget_rng=random.Random(f"{seed}:scoring_budget"),
         **scoring_kwargs,
     )
-    retry = RetryStage(
-        storage, broker, requests_pipeline=requests, retry_base_delay=retry_base_delay
-    )
+    retry = RetryStage(broker, requests_pipeline=requests, retry_base_delay=retry_base_delay)
     processing = ExtractStage(broker, extraction)
     filtering = FilterStage(broker, storage)
     transformation = TransformStage(broker, extraction)
     store = StorageSink(storage, broker)
-    priority = PrioritizeStage(storage, broker)
+    priority = PrioritizeStage(broker)
     if strategy is not None:
         priority.strategy = strategy  # not registered: the registry is global
     pipelines = [requests, processing, filtering, transformation, store, scoring, priority, retry]

@@ -21,7 +21,6 @@ class DebugLogSink(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
         crawl_id,
         enabled: bool = True,
         max_queue_size: int = 0,
@@ -29,7 +28,6 @@ class DebugLogSink(BasePipeline):
         debug_root="debug",
     ):
         super().__init__(max_concurrency=max_concurrency)
-        self.event_broker = event_broker
         self.enabled = enabled
 
         debug_dir = os.path.join(debug_root, crawl_id[: crawl_id.find("-")])
