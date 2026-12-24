@@ -1,7 +1,9 @@
+import asyncio
 import hashlib
 import logging
 import re
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -23,6 +25,12 @@ class BaseEmbeddingEngine(ABC):
     # What the UI names the engine by; None when there is nothing to name.
     model_name: str | None = None
     device: str | None = None
+
+    async def encode_async(self, texts: str | list[str]) -> np.ndarray:
+        """``encode`` for a running crawl. An engine that is slow enough to hold up the
+        event loop overrides this; one that is not answers at once, without giving up its
+        turn, so runs with stand-in embeddings keep an exact order of events."""
+        return self.encode(texts)
 
     @abstractmethod
     def encode(self, texts: str | list[str]) -> np.ndarray:
@@ -60,6 +68,8 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
         self.model_name = model_name
         self._model: SentenceTransformer | None = None
         self._dim: int | None = None
+        # One thread: the model gets one call at a time, in the order they were made.
+        self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="embedding")
 
     def _load(self) -> "SentenceTransformer":
         if self._model is None:
@@ -83,6 +93,12 @@ class SentenceTransformerEngine(BaseEmbeddingEngine):
             first: np.ndarray = vectors[0]  # shape (dim,)
             return first
         return vectors
+
+    async def encode_async(self, texts: str | list[str]) -> np.ndarray:
+        """On a worker thread: a page with 600 links takes the model several seconds, and
+        the live feed, the stop button and every timeout would wait for it."""
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(self._worker, self.encode, texts)
 
     @property
     def dim(self) -> int:

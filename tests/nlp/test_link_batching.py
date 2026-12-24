@@ -62,7 +62,7 @@ def test_a_page_of_links_takes_one_call_and_repeated_texts_are_embedded_once(
         return engine, await service.score_links(_links(40), PARENT)
 
     engine, links = asyncio.run(run())
-    _page, texts = engine.calls  # the page's own text, then all its links
+    texts, _page = engine.calls  # all its links, then the page's own text
     assert isinstance(texts, list)
     assert len(texts) == len(set(texts)) == 40 + 40 + 1  # anchors, link texts, one context
     assert all(link.nlp_vector for link in links)

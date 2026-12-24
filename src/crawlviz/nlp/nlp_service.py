@@ -209,10 +209,10 @@ class NLPService:
         if self.target_vec is None:
             raise RuntimeError("score_links() needs a target vector; call NLPService.start() first")
 
+        vectors = await self.features.embed_links(links)
         context = await self.features.parent_context(
             parent, space, self.target_vec, self.target_topic
         )
-        vectors = self.features.embed_links(links)
         for link in links:
             try:
                 await self.features.score_link(link, context, vectors)
@@ -246,7 +246,7 @@ class NLPService:
         items: list[VectorItem] = [
             (
                 f"{url}::exp::{i}",
-                self.engine.encode(text),
+                await self.engine.encode_async(text),
                 {"type": "expansion", "source_url": url, "text": text},
             )
             for url, i, text in texts[:MAX_EXPANSIONS_PER_PAGE]

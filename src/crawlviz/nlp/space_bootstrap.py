@@ -98,7 +98,7 @@ class SpaceBootstrapper:
 
         logger.info("Building new semantic space for '%s'", self.blueprint_id)
         space = VectorSpace(dim=self.engine.dim)
-        target_vec = self.engine.encode(target_topic)
+        target_vec = await self.engine.encode_async(target_topic)
 
         expansions = await self.create_expansions(target_topic, self.expansion_config)
         seeds: list[str] = expansions.get("descriptions", [])
@@ -151,7 +151,7 @@ class SpaceBootstrapper:
         seed_vectors: list[SeedVector] = []
         for description in seeds:
             try:
-                vec = self.engine.encode(description)
+                vec = await self.engine.encode_async(description)
                 key = f"seed::{self.blueprint_id}::{seed_digest(description)}"
                 seed_vectors.append((key, vec, {"type": "seed"}))
             except Exception:
