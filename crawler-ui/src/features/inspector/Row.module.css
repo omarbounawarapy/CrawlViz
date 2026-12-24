@@ -1,0 +1,19 @@
+.row {
+  display: flex;
+  gap: var(--space-md);
+  padding-block: 3px;
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+  font-size: var(--type-label-size);
+}
+
+.term {
+  flex: 0 0 6.5rem;
+  color: var(--color-muted);
+}
+
+.value {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--color-ink-2);
+  overflow-wrap: anywhere;
+}

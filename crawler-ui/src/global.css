@@ -218,21 +218,6 @@ g[role="button"]:focus-visible circle:first-of-type {
   }
 }
 
-@media (width <= 900px) {
-  .inspector-dock {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 7;
-    width: auto !important;
-    max-height: 60%;
-    border-left: none !important;
-    border-top: 1px solid var(--rule);
-    box-shadow: 0 -8px 24px rgb(15 27 45 / 12%);
-  }
-}
-
 /* The data page's row of pickers; forms use Grid from shared/ui. */
 .form-grid {
   display: grid;

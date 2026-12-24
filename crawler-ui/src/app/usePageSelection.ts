@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
 import type { CrawlPage, CrawlState } from "../features/crawl-session";
+import type { InspectorTab } from "../features/inspector";
 
-const FIRST_TAB = "overview";
-const SKIPPED_TAB = "skipped";
+const FIRST_TAB: InspectorTab = "overview";
+const SKIPPED_TAB: InspectorTab = "skipped";
 
 export interface PageSelection {
   page: CrawlPage | null;
-  tab: string;
-  setTab: (tab: string) => void;
+  tab: InspectorTab;
+  setTab: (tab: InspectorTab) => void;
   select: (page: Pick<CrawlPage, "node_id">) => void;
   selectId: (pageId: string) => void;
   /** Shows the page a skipped link is on, at its list of skipped links. */
@@ -26,7 +27,7 @@ function focusInGraph(pageId: string | null): void {
 /** The page the reader looks at, and the tab of its annotation. */
 export function usePageSelection(nodes: CrawlState["nodes"]): PageSelection {
   const [pageId, setPageId] = useState<string | null>(null);
-  const [tab, setTab] = useState(FIRST_TAB);
+  const [tab, setTab] = useState<InspectorTab>(FIRST_TAB);
 
   const select = useCallback((page: Pick<CrawlPage, "node_id">) => {
     setPageId(page.node_id);

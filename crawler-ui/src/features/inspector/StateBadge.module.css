@@ -1,0 +1,21 @@
+/* A light chip with ink text and a swatch of the state's own fill: the text never sits on the
+   dark ramp, so its contrast holds for every state. */
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--color-rule);
+  color: var(--color-ink);
+  font-size: var(--type-label-size);
+}
+
+.swatch {
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  border: var(--stroke-hairline) solid var(--state-stroke);
+  border-radius: 50%;
+  background: var(--state-fill);
+}

@@ -1,0 +1,99 @@
+.dock {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  inline-size: 23.75rem;
+  block-size: 100%;
+  border-inline-start: var(--stroke-hairline) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.names {
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.host {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-inline-size: var(--size-target-min);
+  min-block-size: var(--size-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-ink);
+  }
+}
+
+.reason {
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.tabs {
+  flex-shrink: 0;
+  padding-inline: var(--space-lg);
+}
+
+.view {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-lg);
+}
+
+@media (pointer: coarse) {
+  .close {
+    min-inline-size: var(--size-target-touch);
+    min-block-size: var(--size-target-touch);
+  }
+}
+
+/* A sheet over the lower part of the graph. */
+@media (width <= 900px) {
+  .dock {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 7;
+    inline-size: auto;
+    max-block-size: 60%;
+    border-block-start: var(--stroke-hairline) solid var(--color-rule);
+    border-inline-start: 0;
+    box-shadow: 0 -8px 24px rgb(15 27 45 / 12%);
+  }
+}
