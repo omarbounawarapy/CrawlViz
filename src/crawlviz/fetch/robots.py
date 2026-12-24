@@ -11,6 +11,7 @@ from protego import Protego
 
 from crawlviz.contracts import RobotsFacts
 from crawlviz.events import Fetcher, NullStatusReporter, StatusReporter
+from crawlviz.shared import FetchRejectedError
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,14 @@ class RobotsRefusal:
 
     error_type: str
     message: str
+
+
+class RobotsRefusedError(FetchRejectedError):
+    """robots.txt keeps the crawler from an address."""
+
+    def __init__(self, refusal: RobotsRefusal) -> None:
+        super().__init__(refusal.message)
+        self.refusal = refusal
 
 
 DISALLOWED = RobotsRefusal(ROBOTS_DISALLOWED, "disallowed by robots.txt")
@@ -110,6 +119,12 @@ class RobotsPolicy:
         if not rules.readable:
             return UNREADABLE
         return None if rules.parser.can_fetch(url, self.token) else DISALLOWED
+
+    async def require_allowed(self, url: str) -> None:
+        """Raise RobotsRefusedError when this address may not be fetched."""
+        refusal = await self.refusal(url)
+        if refusal is not None:
+            raise RobotsRefusedError(refusal)
 
     async def crawl_delay(self, url: str) -> float | None:
         """Seconds the site asks between requests, capped; None when it names none."""

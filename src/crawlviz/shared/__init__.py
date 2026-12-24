@@ -33,6 +33,7 @@ from .html_utils import (
     is_relative_url,
     normalize_url,
     parse_html,
+    read_page_head,
 )
 from .jsonio import load_json, save_json
 from .link import Link
@@ -141,6 +142,7 @@ __all__ = [
     "new_trace_id",
     "normalize_url",
     "parse_html",
+    "read_page_head",
     "redact_bounded_text",
     "redact_secrets",
     "redact_text",

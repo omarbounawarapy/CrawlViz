@@ -18,6 +18,7 @@ from .robots import (
     ROBOTS_DISALLOWED,
     ROBOTS_UNREADABLE,
     RobotsPolicy,
+    RobotsRefusedError,
     product_token,
 )
 from .settings import (
@@ -45,6 +46,7 @@ __all__ = [
     "RetryConfig",
     "RetryStage",
     "RobotsPolicy",
+    "RobotsRefusedError",
     "host_of",
     "is_permanent_failure",
     "is_rate_limited",

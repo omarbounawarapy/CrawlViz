@@ -87,6 +87,23 @@ def test_a_page_that_cannot_be_read_is_named(client: TestClient, url: str, words
     assert url in reply.json()["error"]["message"]
 
 
+def test_a_sample_page_does_not_redirect_past_robots_txt(
+    client: TestClient, fetcher: Fetcher, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer = fetcher.emit_request
+
+    async def redirecting(params: dict[str, Any]) -> str:
+        if params["url"].endswith("/moved"):
+            await params["before_redirect"]("https://shop.test/private/1")
+        return await answer(params)
+
+    monkeypatch.setattr(fetcher, "emit_request", redirecting)
+
+    reply = ask(client, "https://shop.test/moved")
+
+    assert "robots.txt" in reply.json()["error"]["message"]
+
+
 def test_a_missing_key_says_what_to_do(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     async def send(_handler: LlmHandler, _context: object) -> dict[str, Any]:
         raise LlmMissingKeyError("groq")

@@ -191,6 +191,7 @@ class CrawlStateSnapshot:
         self.stop_reason: Optional[str] = None
         self.metrics: CrawlMetrics = CrawlMetrics()
         self._nodes: Dict[str, NodeRecord] = {}
+        self._counted: set[tuple[str, str]] = set()
 
         # V2 additions
         self.pipeline_stats: Dict[str, StageStats] = {
@@ -240,6 +241,13 @@ class CrawlStateSnapshot:
         """Increment any CrawlMetrics field by name. Silently ignores unknown names."""
         if hasattr(self.metrics, counter):
             setattr(self.metrics, counter, getattr(self.metrics, counter) + by)
+
+    def count_page(self, counter: str, node_id: str) -> None:
+        """Count a page once in `counter`: its links are scored and followed in batches, and
+        every batch reports the page again."""
+        if (counter, node_id) not in self._counted:
+            self._counted.add((counter, node_id))
+            self.increment(counter)
 
     # ------------------------------------------------------------------
     # Crawl-level writes

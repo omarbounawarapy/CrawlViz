@@ -70,4 +70,28 @@ describe("the summary of a crawl that ended", () => {
     expect(screen.getByText(/no best page/)).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
+
+  describe("when the crawl ran out of links", () => {
+    const ranOut = { ...stopped, reason: "FRONTIER_EXHAUSTED" };
+    const found = {
+      type: "NODE_ADDED",
+      node: { node_id: "b", url: "https://x.org/b", state: "CREATED", depth: 1, parent_id: "a" },
+    };
+
+    it("says the start page held no link, and what to check", () => {
+      show([page("a", "FETCHED"), ranOut]);
+      expect(screen.getByText(/held no link to follow.*link XPath/)).toBeTruthy();
+    });
+
+    it("says the start page could not be fetched", () => {
+      show([page("a", "CREATED"), ranOut]);
+      expect(screen.getByText(/start page could not be fetched/)).toBeTruthy();
+    });
+
+    it("blames nothing on the start page when it led to others", () => {
+      show([page("a", "FETCHED"), found, ranOut]);
+      expect(screen.queryByText(/start page/)).toBeNull();
+      expect(screen.getByText(/no best page/)).toBeTruthy();
+    });
+  });
 });

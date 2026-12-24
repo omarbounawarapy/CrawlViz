@@ -2,10 +2,10 @@ import asyncio
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 
 from crawlviz.events import BasePipeline, PageFetchedEvent
-from crawlviz.shared import AsyncFileHandler
+from crawlviz.shared import AsyncFileHandler, read_page_head
 
 logger = logging.getLogger(__name__)
 
@@ -63,15 +63,16 @@ class CanonicalizeStage(BasePipeline):
 
         doc_id = node.get_id()
         url = node.get_full_url()
-        now = datetime.now()
+        now = datetime.now(UTC)
+        head = read_page_head(content)
 
         doc = {
             "id": doc_id,
             "source_type": "web",
             "source_uri": url,
-            "title": "",
+            "title": head.title,
             "text": content,
-            "language": "en",
+            "language": head.language,
             "retrieved_at": now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
             "metadata": {
                 "crawler": "crawlviz",

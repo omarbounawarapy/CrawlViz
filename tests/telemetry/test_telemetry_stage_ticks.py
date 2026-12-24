@@ -67,6 +67,15 @@ def test_priority_calculated_completes_the_priority_tick_with_a_duration() -> No
     assert bridge.snapshot.pipeline_stats["priority"].completed == 1
 
 
+def test_a_page_whose_links_come_in_batches_is_followed_once() -> None:
+    bridge = _bridge()
+
+    for _batch in range(3):
+        on_priority_calculated(bridge, SimpleNamespace(parent=_node(), links=[]))
+
+    assert bridge.snapshot.metrics.nodes_expanded == 1
+
+
 def _priority_event_with_link_score(link_score: int | None) -> SimpleNamespace:
     link = SimpleNamespace(url=LINK_URL, score=link_score)
     # The priority stage reports 0 in its own "score" field when there was no LLM score.
