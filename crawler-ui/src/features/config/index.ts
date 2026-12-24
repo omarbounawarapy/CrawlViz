@@ -20,5 +20,7 @@ export {
   validateField,
   withPatch,
 } from "./configModel";
+export type { SettingField } from "./configModel";
 export { presetChanges, shown } from "./presetModel";
 export { loadSettings } from "./loadSettings";
+export type { ChangedWords } from "./changedWords";

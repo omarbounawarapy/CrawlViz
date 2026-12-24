@@ -43,6 +43,8 @@ function GroupHeading({ group }) {
  *   sectionOrder?: string[],
  *   sectionHelp?: Record<string, string>,
  *   onOpenSection?: (name: string) => void,
+ *   changedWords?: import("./changedWords").ChangedWords,
+ *   notes?: Record<string, string>,
  *   groups?: Record<string, { title: string, hint?: string | null, paths: string[] }[]>,
  * }} props
  */
@@ -64,6 +66,8 @@ export default function SettingsEditor({
   sectionHelp = {},
   onOpenSection,
   groups = {},
+  changedWords,
+  notes = {},
 }) {
   // Rows in group order, each group's first row tagged with the group. Searching is a flat list.
   function orderRows(list, name) {
@@ -133,6 +137,7 @@ export default function SettingsEditor({
           saved={saved}
           onChange={onChange}
           errors={errors}
+          changedWords={changedWords}
         />
       );
     }
@@ -149,6 +154,7 @@ export default function SettingsEditor({
           saved={saved}
           onChange={onChange}
           errors={errors}
+          changedWords={changedWords}
         />
       );
     }
@@ -162,6 +168,8 @@ export default function SettingsEditor({
           onChange={(v) => onChange(f.path, v)}
           error={errors[f.path] ?? validateField(f, getIn(draft, f.path))}
           active={isActive(f, draft)}
+          changedWords={changedWords}
+          note={notes[f.path]}
         />
         {!query && fieldExtras[f.path]?.(draft)}
       </Fragment>
@@ -222,6 +230,7 @@ export default function SettingsEditor({
               saved={saved}
               onChange={onChange}
               errors={errors}
+              changedWords={changedWords}
             />
           </>
         ) : (

@@ -1,0 +1,17 @@
+.details,
+.none {
+  margin-block: var(--space-sm) 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.details summary {
+  min-block-size: 1.5rem;
+  cursor: pointer;
+}
+
+.details ul {
+  margin: var(--space-xs) 0 0;
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}

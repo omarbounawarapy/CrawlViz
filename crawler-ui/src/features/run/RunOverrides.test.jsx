@@ -29,11 +29,18 @@ describe("RunOverrides", () => {
   });
   afterEach(() => vi.resetAllMocks());
 
-  it("loads the settings only once it is opened", async () => {
+  it("lists the settings this run uses that are not the defaults, and where each comes from", async () => {
+    loadSettings.mockResolvedValue({ schema, saved: { fetch: { min_delay: 3 } }, defaults });
     render(<RunOverrides onPatch={() => {}} />);
-    expect(loadSettings).not.toHaveBeenCalled();
+    expect((await screen.findByText(/One setting differs/)).closest("details").textContent).toMatch(
+      /Min delay: 3 \(saved, default 1\)/,
+    );
+
     toggle();
-    expect(await screen.findByRole("searchbox")).toBeTruthy();
+    showMinDelay();
+    fireEvent.change(await screen.findByLabelText(/^Min delay/), { target: { value: "2" } });
+    expect(await screen.findByText(/Min delay: 2 \(this run, default 1\)/)).toBeTruthy();
+    expect(screen.getAllByText("this run").length).toBeGreaterThan(0);
   });
 
   it("reports only what was changed, keeps it while closed, and clears it", async () => {

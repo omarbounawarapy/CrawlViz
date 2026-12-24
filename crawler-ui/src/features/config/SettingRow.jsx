@@ -3,6 +3,7 @@ import { getTheme } from "../../theme";
 import { Button, Hint } from "../common";
 import FieldControl from "./FieldControl";
 import { Explain } from "../../shared/ui";
+import { ValueSource } from "./ValueSource";
 import { badgeStyle } from "./settingsStyle";
 import { sameValue } from "./configModel";
 
@@ -12,15 +13,26 @@ const theme = getTheme();
 // since <label for> can only point at an input, select or textarea.
 const NON_NATIVE = new Set(["segmented", "stepper", "headers", "stringmap", "weights", "limit"]);
 
-/** One setting: its label, badges, description, error and control. `control` replaces the schema's own. */
-export default function SettingRow({ field, value, defaultValue, saved, onChange, error, active = true, control }) {
+/** One setting: its label, badges, description, error and control. `control` replaces the schema's own;
+ *  `note` says what else decides the value, such as the blueprint. */
+export default function SettingRow({
+  field,
+  value,
+  defaultValue,
+  saved,
+  onChange,
+  error,
+  active = true,
+  control,
+  changedWords,
+  note,
+}) {
   const id = useId();
   const labelId = `${id}-label`;
   const descId = `${id}-desc`;
   const native = !control && !NON_NATIVE.has(field.widget);
   const modified = !sameValue(value, defaultValue);
-  const changed = !sameValue(value, saved);
-  const hasDesc = Boolean(field.description || field.effect || !active);
+  const hasDesc = Boolean(field.description || field.effect || note || !active);
   const errId = `${id}-err`;
   // The error is read with the control, after its description.
   const describedBy = [hasDesc && descId, error && errId].filter(Boolean).join(" ") || undefined;
@@ -52,12 +64,7 @@ export default function SettingRow({ field, value, defaultValue, saved, onChange
             </Hint>
           )}
           {field.advanced && <span style={badgeStyle}>advanced</span>}
-          {changed && <span style={{ ...badgeStyle, color: theme.colors.text.primary }}>unsaved</span>}
-          {!changed && modified && (
-            <Hint text="Differs from the built-in default">
-              <span style={badgeStyle}>changed</span>
-            </Hint>
-          )}
+          <ValueSource value={value} saved={saved} defaultValue={defaultValue} changedWords={changedWords} />
         </div>
         {hasDesc && (
           <div id={descId}>
@@ -65,6 +72,11 @@ export default function SettingRow({ field, value, defaultValue, saved, onChange
             {!active && (
               <div style={{ fontSize: 13, fontWeight: 600, color: theme.colors.text.secondary, marginTop: 2 }}>
                 Not used with the current settings.
+              </div>
+            )}
+            {note && (
+              <div style={{ fontSize: 13, fontWeight: 600, color: theme.colors.text.secondary, marginTop: 2 }}>
+                {note}
               </div>
             )}
             {field.description && (

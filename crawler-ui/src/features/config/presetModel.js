@@ -65,6 +65,10 @@ function mergeShares(changes, current, values) {
  * What applying `values` would change against `current`:
  * [{ path, label, name, from, to, fromText, toText }]. `fields` (the schema's editable fields)
  * say how a value reads, for example a fraction as a percentage.
+ * @param {Record<string, unknown>} values
+ * @param {Record<string, unknown>} current
+ * @param {import("./configModel").SettingField[]} [fields]
+ * @returns {{ path: string, label: string, name: string, from: unknown, to: unknown, fromText: string, toText: string }[]}
  */
 export function presetChanges(values, current, fields = []) {
   const byPath = new Map(fields.map((f) => [f.path, f]));
