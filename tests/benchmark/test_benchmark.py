@@ -71,7 +71,7 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
 async def test_space_growth_is_committed_by_count_not_by_clock():
     import asyncio
 
-    from crawlviz.benchmark.runner import _CountedFlush
+    from crawlviz.benchmark.lockstep import CountedFlush
 
     class Nlp:
         async def update_space(self, results):
@@ -83,7 +83,7 @@ async def test_space_growth_is_committed_by_count_not_by_clock():
         async def force_flush(self):
             Updater.flushes += 1
 
-    nlp = _CountedFlush(Nlp(), Updater(), every=3)
+    nlp = CountedFlush(Nlp(), Updater(), every=3)
     seen = []
     for i in range(7):
         await asyncio.sleep(0.02 if i % 2 else 0)  # timing must not matter
@@ -117,7 +117,7 @@ async def test_a_healthy_run_is_valid():
 
 
 def test_handled_empty_answers_are_reported_but_do_not_invalidate():
-    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
         max_scoring_retries = 3
@@ -125,11 +125,11 @@ def test_handled_empty_answers_are_reported_but_do_not_invalidate():
 
     monitor = HealthMonitor()
     monitor.empties_seen, monitor.failures_seen = 2, 1
-    health = assess(10, list(range(10)), monitor, Retry(), _ErrorLog())
+    health = assess(10, list(range(10)), monitor, Retry())
     assert health.valid and health.empty_results == 2 and health.scoring_failures == 1
 
     Retry._scoring_retry_counts = {"n1": 4}  # gave up: required work never completed
-    assert not assess(10, list(range(10)), monitor, Retry(), _ErrorLog()).valid
+    assert not assess(10, list(range(10)), monitor, Retry()).valid
 
 
 @pytest.mark.slow
@@ -161,19 +161,17 @@ async def test_visit_order_survives_irregular_scoring_latency():
 
 
 def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not():
-    from crawlviz.benchmark.runner import HealthMonitor, _ErrorLog, assess
+    from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
         max_scoring_retries = 3
         _scoring_retry_counts = {}
 
-    early = assess(100, list(range(40)), HealthMonitor(), Retry(), _ErrorLog(), frontier_empty=True)
+    early = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=True)
     assert (
         early.valid and early.status == "completed_early" and early.reason == "frontier_exhausted"
     )
-    stalled = assess(
-        100, list(range(40)), HealthMonitor(), Retry(), _ErrorLog(), frontier_empty=False
-    )
+    stalled = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=False)
     assert not stalled.valid and stalled.status == "failed"
 
 
@@ -237,8 +235,9 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
     """A page with a thousand links takes many LLM calls, one after the other."""
     import asyncio
 
-    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, LlmActivity, RunSettings
     from crawlviz.benchmark.policies import AnchorLexical
+    from crawlviz.benchmark.runner import NoLlm, rank_by_nlp_score
 
     answers = {"given": 0}
 
@@ -251,23 +250,12 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
             return await super().score_links(links, parent)
 
     graph = synthetic_graph(n_pages=100, seed=1)
-    run = await runner._run(
+    run = await FrozenRun(
         graph,
-        "x",
-        15,
-        0,
-        (runner._NoLlm(), ManyCalls(graph, 0)),
-        dict(
-            low_threshold=-1.0,
-            high_threshold=2.0,
-            high_score_llm_fraction=0.0,
-            low_score_sample_fraction=0.0,
-            high_score_random_fraction=0.0,
-        ),
-        runner._passthrough,
-        [],
-        answers=lambda: answers["given"],
-    )
+        RunSettings("x", 15),
+        LinkRanking(NoLlm(), ManyCalls(graph, 0), rank_by_nlp_score),
+        LlmActivity(answers=lambda: answers["given"]),
+    ).run()
     assert run.health.valid and len(run.visited) == 15
 
 
@@ -275,8 +263,9 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
 async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     import asyncio
 
-    from crawlviz.benchmark import runner
+    from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, LlmActivity, RunSettings
     from crawlviz.benchmark.policies import AnchorLexical
+    from crawlviz.benchmark.runner import NoLlm, rank_by_nlp_score
 
     state = {"waiting": False, "slept": False}
 
@@ -288,30 +277,12 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
                 state["waiting"] = False
             return await super().score_links(links, parent)
 
-    kwargs = dict(
-        low_threshold=-1.0,
-        high_threshold=2.0,
-        high_score_llm_fraction=0.0,
-        low_score_sample_fraction=0.0,
-        high_score_random_fraction=0.0,
-        percentile_bucketing=False,
-        max_llm_links=None,
-    )
     graph = synthetic_graph(n_pages=100, seed=1)
 
-    def run(**extra):
+    def run(**llm):
         state.update(waiting=False, slept=False)
-        return runner._run(
-            graph,
-            "x",
-            15,
-            0,
-            (runner._NoLlm(), RateLimited(graph, 0)),
-            kwargs,
-            runner._passthrough,
-            [],
-            **extra,
-        )
+        ranking = LinkRanking(NoLlm(), RateLimited(graph, 0), rank_by_nlp_score)
+        return FrozenRun(graph, RunSettings("x", 15), ranking, LlmActivity(**llm)).run()
 
     stalled = await run()
     assert len(stalled.visited) < 15  # without the signal the same wait ends the run
@@ -531,10 +502,10 @@ async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet(
     import asyncio
     from types import SimpleNamespace
 
-    from crawlviz.benchmark.runner import _QuietQueue
+    from crawlviz.benchmark.lockstep import QuietQueue
 
-    queue, quiet = _QuietQueue(), {"now": False}
-    queue.gate = lambda: quiet["now"]
+    quiet = {"now": False}
+    queue = QuietQueue(lambda: quiet["now"])
     waiter = asyncio.create_task(queue.get())
     await queue.put(SimpleNamespace(priority=0.2, name="first to arrive"))
     await asyncio.sleep(0.05)
@@ -686,7 +657,7 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
 @pytest.mark.parametrize("asked", [None, HashingEmbeddingEngine()])
 async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkeypatch, asked):
     """A site in another language needs its own model; without one the settings decide."""
-    import crawlviz.nlp
+    from crawlviz.benchmark import runner
 
     class StartedError(Exception):
         pass
@@ -694,7 +665,7 @@ async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkey
     def service(**settings):
         raise StartedError(settings["engine"])
 
-    monkeypatch.setattr(crawlviz.nlp, "NLPService", service)
+    monkeypatch.setattr(runner, "NLPService", service)
     with pytest.raises(StartedError) as started:
         await _arm(tmp_path, "cascade", None, engine=asked)
 

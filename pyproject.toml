@@ -77,7 +77,7 @@ max-complexity = 10
 "src/crawlviz/benchmark/provenance.py" = ["PLR0913"]
 "src/crawlviz/benchmark/record.py" = ["B905", "PLR2004"]
 "src/crawlviz/benchmark/record_ball.py" = ["C901", "PLR2004", "UP041"]
-"src/crawlviz/benchmark/runner.py" = ["C901", "PLC0415", "PLR0913", "PLR0915", "PLR2004"]
+"src/crawlviz/benchmark/runner.py" = ["PLR0913"]
 "src/crawlviz/benchmark/seed_probe.py" = ["E501", "PLR2004"]
 "src/crawlviz/config/__init__.py" = ["I001", "RUF022"]
 "src/crawlviz/config/blueprint_schema.py" = ["I001"]
@@ -168,7 +168,6 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "crawlviz.benchmark.runner",
     "crawlviz.llm.key_manager",
     "tests.events.test_base_pipeline",
     "tests.benchmark.test_benchmark",

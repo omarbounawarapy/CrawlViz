@@ -49,7 +49,7 @@ GENERIC_TERMS = (
 # contain (a link to a page outside the frozen set):
 #   "fail"   the request 404s. The crawler retries, then gives up. The page costs
 #            no budget, but every attempt is a RequestFailedEvent, which makes
-#            the run INVALID (see runner.assess). This is the behaviour the
+#            the run INVALID (see run_health.assess). This is the behaviour the
 #            benchmark has always had.
 #   "free"   the page is served empty (no text, no links) and costs no budget;
 #            the hit is only counted.

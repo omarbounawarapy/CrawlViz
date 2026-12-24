@@ -8,8 +8,8 @@ from typing import Any
 
 import crawlviz.benchmark.graph as graph_settings
 import crawlviz.llm.prompts as scoring_prompts
+from crawlviz.benchmark.frozen_run import RunResult
 from crawlviz.benchmark.graph import FrozenGraph
-from crawlviz.benchmark.runner import RunResult
 
 RUBRIC = Path(__file__).with_name("rubric.md")
 PROMPTS = Path(scoring_prompts.__file__)
