@@ -78,6 +78,7 @@ def fetch_status() -> StatusReply:
     return StatusReply(
         state=status.state,
         crawl_id=status.crawl_id,
+        run_mode=status.run_mode,
         board=status.board,
         pages=PageCounts.model_validate(status.pages) if status.pages is not None else None,
         llm_calls=(

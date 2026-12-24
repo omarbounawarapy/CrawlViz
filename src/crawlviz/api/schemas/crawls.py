@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, model_validator
 
 from crawlviz.api.schemas.status import CrawlFailure, LlmCallsSnapshot, QueueDepth
 from crawlviz.contracts import CrawlEndState, CrawlState, SettingChange, StatusBoardSnapshot
-from crawlviz.crawl import ASK_MODEL, LlmAnswers
+from crawlviz.crawl import ASK_MODEL, LlmAnswers, RunMode
 
 
 class _Model(BaseModel):
@@ -34,10 +34,11 @@ class PageCounts(_Model):
 
 class StatusReply(_Model):
     """Where the crawl is. Before any crawl, `state` is ``idle`` and the rest is null.
-    `board` and `pages` keep the last crawl's values until the next one starts."""
+    `run_mode`, `board` and `pages` keep the last crawl's values until the next one starts."""
 
     state: CrawlState
     crawl_id: str | None
+    run_mode: RunMode | None
     board: StatusBoardSnapshot | None
     pages: PageCounts | None
     llm_calls: LlmCallsSnapshot | None
