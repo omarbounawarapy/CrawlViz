@@ -3,8 +3,7 @@
 The routes are plain functions, so FastAPI runs them on worker threads: they read files.
 """
 
-from collections.abc import Callable, Iterator
-from functools import cache
+from collections.abc import Iterator
 from http import HTTPStatus
 from typing import Annotated
 
@@ -13,10 +12,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from crawlviz.api.api_versions import API_V2_PREFIX
+from crawlviz.api.dataset_export import export_lines
 from crawlviz.api.schemas import ErrorReply
 from crawlviz.config import default_runtime_paths
-from crawlviz.runs import RunNotFoundError, RunStore, RunUnreadableError
-from crawlviz.storage import Dataset, Datasets, ExportFormat, RecordPage, write_export
+from crawlviz.storage import Dataset, Datasets, ExportFormat, RecordPage
 
 DEFAULT_PAGE_SIZE = 25
 MAX_PAGE_SIZE = 200
@@ -76,23 +75,8 @@ def fetch_dataset_export(
     run_id: str | None = None,
 ) -> StreamingResponse:
     """All records of the dataset, or of one run of it, as a file."""
-    fields, records = _datasets().stream_records(dataset_id, run_id=run_id)
-    lines = write_export(fields, records, export_format, _run_mode_reader())
+    lines = export_lines(default_runtime_paths(), dataset_id, run_id, export_format)
     return StreamingResponse(_in_chunks(lines), media_type=MEDIA_TYPES[export_format])
-
-
-def _run_mode_reader() -> Callable[[str], str | None]:
-    """Reads the mode of a run from its manifest, once for each run."""
-    store = RunStore(default_runtime_paths().export_dir)
-
-    @cache
-    def run_mode_of(run_id: str) -> str | None:
-        try:
-            return store.load_run(run_id).summary.mode
-        except (RunNotFoundError, RunUnreadableError):
-            return None  # the run was deleted, or its files are damaged: the mode is unknown
-
-    return run_mode_of
 
 
 def _in_chunks(lines: Iterator[str]) -> Iterator[str]:
