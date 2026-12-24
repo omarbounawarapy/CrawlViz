@@ -105,7 +105,7 @@ Only results go to stdout; progress and errors go to stderr. Ctrl-C stops a craw
 - The benchmark job log masks secrets (Authorization and Cookie headers, Bearer and Basic tokens, key-like names and query values) before it is shown or saved, and cuts a line over 4096 characters with a ` ...[cut]` mark. A job ends even if its output cannot be read.
 - A request validation error (422) from any route returns `{"detail": {"errors": [{"path", "message"}]}}` and never echoes the submitted value. `GET /config` returns 422 with a `message` when the stored settings are invalid, instead of 500.
 
-**Recorded LLM calls.** A run folder holds `llm_calls.jsonl`: one line for each LLM call, with the prompt, the reply, the model, tokens, time, attempts and outcome. The "Why" tab reads it to show how a page was scored. Prompts hold text of the crawled pages, so only the owner may read the file, keys are masked, and a prompt or reply is cut at 200,000 characters. An offline run records its scripted answers under the provider `offline`.
+**Recorded LLM calls.** A run folder holds `llm_calls.jsonl`: one line for each LLM call, with the prompt, the reply, the model, tokens, time, attempts and outcome. The "Why" tab reads it to show how a page was scored. Prompts hold text of the crawled pages, so only the owner may read the file, keys are masked, and a prompt or reply is cut at 200,000 characters. An offline run records its scripted answers under the provider `offline`. When a record cannot be written, for example on a full disk, the answer is still used and the crawl health strip says that calls are missing.
 
 **Exported records.** A dataset holds the records of one site and blueprint. Its export has the extracted fields first, then these columns:
 

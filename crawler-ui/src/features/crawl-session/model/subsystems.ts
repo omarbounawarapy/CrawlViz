@@ -18,6 +18,8 @@ export interface LlmFacts {
   estimated_cost_usd: number | null;
   /** Calls by how they ended; an old recording may not have it. */
   outcomes?: Partial<Record<string, number>>;
+  /** Calls whose record could not be written to the run's folder; missing in an old recording. */
+  unsaved_records?: number;
 }
 
 export interface SubsystemEntry {

@@ -80,6 +80,19 @@ async def test_a_prompt_without_an_answer_is_counted_and_refused() -> None:
     assert totals.outcomes[CallOutcome.NOT_RECORDED] == 1
 
 
+class _FullDisk(LlmCallRecorder):
+    async def record(self, record: LlmCallRecord) -> LlmCallRecord:
+        raise OSError(28, "No space left on device")
+
+
+async def test_a_full_disk_changes_neither_an_answer_nor_a_missing_one() -> None:
+    llm = ReplayedLlm(RecordedAnswers([_call("a", '{"n": 1}')]), LlmCallLog(_FullDisk(None)))
+
+    assert await llm.send(_context("a")) == {"n": 1}
+    with pytest.raises(AnswerNotRecordedError):
+        await llm.send(_context("b"))
+
+
 async def test_the_model_is_asked_only_for_what_was_not_recorded() -> None:
     model = _Model()
     answers = RecordedAnswers([_call("a", '{"score": 7}')])

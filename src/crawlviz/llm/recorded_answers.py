@@ -7,8 +7,10 @@ not compared: the reply is the one the run got.
 """
 
 import json
+import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -18,6 +20,8 @@ from crawlviz.events import LlmSender
 from .call_log import CallTiming, LlmCallLog, legacy_request
 from .llm_context import LlmContext
 from .types import CallOutcome, LlmCallError, LlmCallRecord, TokenUsage
+
+logger = logging.getLogger(__name__)
 
 Reply = dict[str, Any]  # Any: the parsed reply, a JSON object
 
@@ -80,6 +84,15 @@ class AnswerReplay:
     ask_model_when_missing: bool = False
 
 
+@contextmanager
+def _record_may_fail() -> Iterator[None]:
+    """Log a record that cannot be written; the replayed answer stands without it."""
+    try:
+        yield
+    except OSError as error:
+        logger.warning("A replayed call could not be recorded: %s", error)
+
+
 class ReplayedLlm:
     """Sends recorded answers, each recorded as a cache hit of this crawl.
 
@@ -99,7 +112,6 @@ class ReplayedLlm:
 
         Raises:
             AnswerNotRecordedError: If there is none and no model to ask.
-            OSError: If the call cannot be recorded.
         """
         started_at, started = datetime.now(UTC), time.monotonic()
         request = legacy_request(context, temperature=None, max_tokens=None)
@@ -110,9 +122,11 @@ class ReplayedLlm:
         self._call_log.call_started(request)
         if reply is None:
             error = AnswerNotRecordedError()
-            await self._call_log.call_failed(request, error, started_at)
+            with _record_may_fail():
+                await self._call_log.call_failed(request, error, started_at)
             raise error
         latency_ms = (time.monotonic() - started) * 1000
         timing = CallTiming(started_at=started_at, attempts=0, latency_ms=latency_ms)
-        await self._call_log.call_answered(request, reply, TokenUsage(), timing, cache_hit=True)
+        with _record_may_fail():
+            await self._call_log.call_answered(request, reply, TokenUsage(), timing, cache_hit=True)
         return reply

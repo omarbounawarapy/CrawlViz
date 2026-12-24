@@ -29,6 +29,10 @@ export const healthMessages = {
   fromCache: (count: string) => `${count} from cache`,
   notRecorded: (count: string) => `${count} without a recorded answer`,
   refused: (count: string) => `${count} not made, limit reached`,
+  notSaved: {
+    happened: "Some LLM calls could not be saved with the run.",
+    next: "The crawl goes on, but the Why tab and a repeat on recorded answers will miss them. Check the free disk space.",
+  } satisfies Notice,
   usage: "LLM use",
 } as const;
 

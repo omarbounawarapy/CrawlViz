@@ -70,6 +70,17 @@ function LlmUse({ facts }: { facts: LlmFacts }) {
   );
 }
 
+/** Without a count: it would be announced again for each call. */
+function UnsavedCalls() {
+  return (
+    <ul className={styles.notices}>
+      <li className={styles.failure}>
+        <strong>{copy.notSaved.happened}</strong> {copy.notSaved.next}
+      </li>
+    </ul>
+  );
+}
+
 /** What each part of the crawl is doing, what it waits for, and what the LLM has cost so far. */
 export function HealthStrip({ subsystems, running, mode = null, action = null }: HealthStripProps) {
   const reported = ORDER.flatMap((name) => subsystems[name] ?? []).filter((entry) => entry.state !== "off");
@@ -101,6 +112,7 @@ export function HealthStrip({ subsystems, running, mode = null, action = null }:
       {/* Only failures are announced: a wait ends by itself, often within a second. */}
       <div role="status">
         <Notices entries={shown.filter((entry) => entry.state === "failed")} />
+        {(used?.unsaved_records ?? 0) > 0 && <UnsavedCalls />}
       </div>
     </section>
   );

@@ -8,15 +8,20 @@ from crawlviz.contracts import LlmFacts, LlmStatus, make_report
 from crawlviz.llm import (
     CallBudget,
     CallOutcome,
+    LlmCallLog,
     LlmCallRecord,
+    LlmCallRecorder,
     LlmCallTotals,
+    LlmContext,
     LlmState,
     LlmStatusTracker,
     RecentCalls,
     llm_facts,
     llm_state,
 )
+from crawlviz.llm.call_log import CallTiming, legacy_request
 from crawlviz.llm.llm_status import FAILURES_TO_REPORT_FAILED
+from crawlviz.llm.types import TokenUsage
 from crawlviz.telemetry import StatusBoard
 
 NOW = 1_000.0
@@ -163,6 +168,25 @@ def test_the_tracker_reports_calls_in_flight_and_the_finished_totals() -> None:
     )
     assert finished.state == "ready"
     assert finished.facts == llm_facts(TOTALS, provider="openai", model="model-x")
+
+
+async def test_a_record_the_disk_cannot_take_is_counted_on_the_board() -> None:
+    class FullDisk(LlmCallRecorder):
+        async def record(self, record: LlmCallRecord) -> LlmCallRecord:
+            raise OSError(28, "No space left on device")
+
+    board = StatusBoard(clock=lambda: NOW)
+    call_log = LlmCallLog(FullDisk(None), LlmStatusTracker(board))
+    request = legacy_request(
+        LlmContext("openai", "model-x", "p"), temperature=None, max_tokens=None
+    )
+    timing = CallTiming(started_at=STARTED, attempts=1, latency_ms=1.0)
+
+    with pytest.raises(OSError, match="No space left"):
+        await call_log.call_answered(request, {"a": 1}, TokenUsage(), timing)
+
+    assert llm_entry(board).facts.unsaved_records == 1
+    assert llm_entry(board).state == "ready"
 
 
 def test_the_tracker_reports_a_retry_wait_with_its_time() -> None:
