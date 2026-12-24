@@ -43,6 +43,7 @@ METHOD_FILES = (
     "src/crawlviz/crawl/event_broker.py",
     "src/crawlviz/crawl/stages.py",
     "src/crawlviz/crawl/ui_layer.py",
+    "src/crawlviz/scoring/link_buckets.py",
     "src/crawlviz/scoring/score_stage.py",
     "src/crawlviz/priority/prioritize_stage.py",
     "src/crawlviz/fetch/fetch_stage.py",

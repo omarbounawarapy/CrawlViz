@@ -1,18 +1,18 @@
 import asyncio
-
-import numpy as np
 import logging
 import math
 import random
 
-from crawlviz.shared import redact_bounded_text, safe_error_message
 from crawlviz.events import (
+    Annotator,
+    BasePipeline,
     EmptyScoreResultsEvent,
     HighScoreLinksEvent,
     LinksScoredEvent,
     LowScoreLinksEvent,
-    NoLinksToScoreEvent,
     NodeAddedEvent,
+    NoLinksToScoreEvent,
+    RelevanceScorer,
     ScoreRescheduledEvent,
     ScoringCompletedEvent,
     ScoringEnqueuedEvent,
@@ -20,19 +20,17 @@ from crawlviz.events import (
     ScoringInputSnapshotEvent,
     ScoringStartedEvent,
 )
-
 from crawlviz.llm import AnswerNotRecordedError, CallBudget
-from crawlviz.shared import bind_node
-
-from crawlviz.events import BasePipeline
-from crawlviz.events import Annotator, RelevanceScorer
-from crawlviz.shared import FrontierQueue, Link, Node
+from crawlviz.scoring.link_buckets import (
+    draw_at_random,
+    percentile_cut_offs,
+    ranking_score,
+    rounded_budget,
+    split_by_score,
+)
+from crawlviz.shared import FrontierQueue, Node, bind_node, redact_bounded_text, safe_error_message
 
 logger = logging.getLogger(__name__)
-
-# Links are ranked on scores rounded to this many decimals. Another numpy build moves the
-# last digit of a score, and two links with one score must not trade places over it.
-RANKING_DECIMALS = 6
 
 
 def link_records(links) -> list[dict]:
@@ -45,25 +43,6 @@ def link_records(links) -> list[dict]:
         }
         for link in links
     ]
-
-
-def rounded_budget(count: int, fraction: float, rng: random.Random) -> int:
-    """``count * fraction`` as a whole number that is right on average.
-
-    Rounding down would never sample from a page with fewer links than ``1 / fraction``;
-    here the part left over is the chance of one more."""
-    exact = count * fraction
-    whole = math.floor(exact)
-    return min(count, whole + (rng.random() < exact - whole))
-
-
-def _rounded(score: float) -> float:
-    return round(float(score), RANKING_DECIMALS)
-
-
-def _ranking_score(link: Link) -> float:
-    """The link's NLP score as links are ranked and split by it."""
-    return _rounded(link._nlp_score)
 
 
 class ScoreStage(BasePipeline):
@@ -320,7 +299,7 @@ class ScoreStage(BasePipeline):
         keep = min(len(sampled), granted * size)
         if keep == len(sampled):
             return sampled, llm_skip
-        sampled = sorted(sampled, key=_ranking_score, reverse=True)
+        sampled = sorted(sampled, key=ranking_score, reverse=True)
         return sampled[:keep], llm_skip + sampled[keep:]
 
     def bucket_links(self, links: list) -> tuple[list, list, list]:
@@ -339,64 +318,35 @@ class ScoreStage(BasePipeline):
             (sampled, skip_llm, dropped): links bound for the LLM, links
             trusted without an LLM call, and links dropped outright.
         """
-        high, low, mid = [], [], []
-
-        low_threshold, high_threshold = self.low_threshold, self.high_threshold
+        low_cut_off, high_cut_off = self.low_threshold, self.high_threshold
         if self.percentile_bucketing:
             if len(links) >= self.percentile_min_links:
-                scores = [_ranking_score(link) for link in links]
-                low_threshold = _rounded(np.percentile(scores, self.low_percentile))
-                high_threshold = _rounded(np.percentile(scores, self.high_percentile))
+                low_cut_off, high_cut_off = percentile_cut_offs(
+                    links, self.low_percentile, self.high_percentile
+                )
             else:
                 # Every link of an off-topic page can be below a fixed cut-off, and dropping
                 # them all ends the crawl there. Asking about so few links is one small call.
-                low_threshold = -math.inf
-
-        for link in links:
-            score = _ranking_score(link)
-            if score < low_threshold:
-                low.append(link)
-            elif score > high_threshold:
-                high.append(link)
-            else:
-                mid.append(link)
+                low_cut_off = -math.inf
+        low, mid, high = split_by_score(links, low_cut_off, high_cut_off)
 
         low_budget = rounded_budget(len(low), self.low_score_sample_fraction, self.budget_rng)
         high_budget = rounded_budget(len(high), self.high_score_llm_fraction, self.budget_rng)
         high_random_budget = rounded_budget(
             high_budget, self.high_score_random_fraction, self.budget_rng
         )
-        high_top_budget = max(high_budget - high_random_budget, 0)
+        high_top_budget = high_budget - high_random_budget
 
-        # Low bucket: keep a random sample, drop the rest.
-        sampled = []
-        dropped = []
-        low_indices = set(self.rng.sample(range(len(low)), low_budget)) if low_budget else set()
-        for i, link in enumerate(low):
-            (sampled if i in low_indices else dropped).append(link)
-
-        # High bucket: split into a random slice and a top-ranked slice;
-        # whatever's left over skips the LLM call entirely.
-        high_random_indices = (
-            set(self.rng.sample(range(len(high)), min(high_random_budget, len(high))))
-            if high_random_budget
-            else set()
-        )
-        high_random_part = []
-        remaining_high = []
-        for i, link in enumerate(high):
-            (high_random_part if i in high_random_indices else remaining_high).append(link)
-
-        remaining_high.sort(key=_ranking_score, reverse=True)
-        high_top_part = remaining_high[:high_top_budget]
-        skip_llm = remaining_high[high_top_budget:]
-
-        sampled = sampled + mid + high_random_part + high_top_part
+        low_sample, dropped = draw_at_random(low, low_budget, self.rng)
+        high_sample, high_rest = draw_at_random(high, high_random_budget, self.rng)
+        high_rest.sort(key=ranking_score, reverse=True)
+        sampled = low_sample + mid + high_sample + high_rest[:high_top_budget]
+        skip_llm = high_rest[high_top_budget:]
 
         # Bound the LLM prompt: keep the best-ranked links, the rest are
         # trusted on their NLP score alone (like the high-confidence skips).
         if self.max_llm_links is not None and len(sampled) > self.max_llm_links:
-            sampled.sort(key=_ranking_score, reverse=True)
+            sampled.sort(key=ranking_score, reverse=True)
             skip_llm = skip_llm + sampled[self.max_llm_links :]
             sampled = sampled[: self.max_llm_links]
 
