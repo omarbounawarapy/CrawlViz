@@ -1,0 +1,22 @@
+.drawer {
+  flex-shrink: 0;
+  inline-size: 28.75rem;
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+}
+
+.stages {
+  border-block-start: 1px solid var(--color-rule);
+}
+
+/* Over the graph on a narrow screen. */
+@media (width <= 900px) {
+  .drawer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 6;
+    inline-size: min(28.75rem, 100%);
+  }
+}
