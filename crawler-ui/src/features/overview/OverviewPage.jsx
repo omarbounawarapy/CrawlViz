@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
 import { PIPELINE_STAGES, PIPELINE_STAGE_LABELS, crawlStatusWords } from "../crawl-session";
-import { formatDecimal, formatDuration, formatPercent } from "../../shared/lib";
+import { formatCost, formatCount, formatDecimal, formatDuration, formatPercent, formatTokens } from "../../shared/lib";
 import { stateLabel } from "../../utils/formatters";
 
 const theme = getTheme();
@@ -62,6 +62,25 @@ function FunnelBar({ label, count, max, color }) {
   );
 }
 
+/** What the crawl has asked of its LLM so far; nothing before the LLM is in use. */
+function llmMeasures(llm) {
+  if (!llm || llm.state === "off") return [];
+  const facts = llm.facts;
+  const cap = facts.budget_calls === null ? "no cap set" : `of ${formatCount(facts.budget_calls)} allowed`;
+  const refused = facts.calls_refused > 0 ? `, ${formatCount(facts.calls_refused)} refused at the cap` : "";
+  const rows = [
+    ["LLM calls", formatCount(facts.calls), `${cap}${refused}`],
+    [
+      "LLM tokens",
+      formatTokens(facts.input_tokens + facts.output_tokens),
+      `${formatTokens(facts.input_tokens)} in, ${formatTokens(facts.output_tokens)} out`,
+    ],
+    ["Answers from the cache", formatCount(facts.cache_hits), null],
+  ];
+  if (facts.estimated_cost_usd !== null) rows.push(["LLM cost", formatCost(facts.estimated_cost_usd), null]);
+  return rows;
+}
+
 export default function OverviewPage({ state, metrics }) {
   const stateCounts = metrics.stateCounts;
   const statusWords = crawlStatusWords(state);
@@ -115,6 +134,7 @@ export default function OverviewPage({ state, metrics }) {
               metrics.candidatesDropped,
               `${totalCandidates} evaluated, ${formatPercent(dropRate)} skipped`,
             ],
+            ...llmMeasures(state.subsystems?.llm),
             ["Errors", state.errors.length, "across all pipeline stages"],
             [
               "Slowest stage",

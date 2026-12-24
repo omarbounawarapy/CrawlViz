@@ -17,6 +17,12 @@
   gap: var(--space-xs) var(--space-lg);
 }
 
+.mode {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
 .parts {
   display: flex;
   flex-wrap: wrap;

@@ -10,6 +10,8 @@ const api = vi.hoisted(() => ({
   stopCrawl: vi.fn(),
 }));
 vi.mock("./api", () => api);
+const fetchRunMode = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
+vi.mock("../run-mode/api", () => ({ fetchRunMode }));
 
 const { default: RunPage } = await import("./RunPage");
 
@@ -66,5 +68,22 @@ describe("RunPage", () => {
     render(<RunPage state={INITIAL_STATE} metrics={{}} />);
 
     expect(await screen.findByText(/The API is not reachable\./)).toBeTruthy();
+  });
+
+  it.each([
+    ["offline", /Offline mode: .* No key, no network/, "groq, llama (not used offline)"],
+    ["live", /Live mode: this fetches real pages and calls groq, llama\./, "groq, llama"],
+  ])("says before the start what an %s crawl uses", async (mode, note, llm) => {
+    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchTemplate.mockResolvedValue({
+      content: { scoring: { params: { scoring_type: "groq", model_information: "llama" } } },
+    });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+    fetchRunMode.mockResolvedValue(mode);
+
+    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+
+    expect(await screen.findByText(note)).toBeTruthy();
+    expect(screen.getByText(llm)).toBeTruthy();
   });
 });

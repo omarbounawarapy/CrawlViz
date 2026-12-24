@@ -10,26 +10,21 @@ import {
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
 import { useRoute } from "./hooks/useRoute";
-import { getTheme } from "./theme";
-import { pathOf } from "./utils/formatters";
 
-import EmptyCanvas from "./app/EmptyCanvas";
 import FailedCrawlBanner from "./app/FailedCrawlBanner";
-import MeasuresDrawer from "./app/MeasuresDrawer";
+import GraphPage from "./app/GraphPage";
 import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
 import useApiDown from "./app/useApiDown";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage, RunsPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
-import { GraphView } from "./features/graph";
-import { HealthStrip } from "./features/health";
-import { TimelinePage as TimelineDock } from "./features/timeline";
+import { fetchRunMode, modeLabel } from "./features/run-mode";
+import { useApiResource } from "./shared/api";
 import { stopCrawl } from "./features/run";
 import { RecordedRunBanner, useRecordedRun } from "./features/runs";
 import { NotFoundPage } from "./features/errors";
 
-const theme = getTheme();
 const WS_URL = import.meta.env.VITE_WS_URL ?? "ws://localhost:8765";
 
 // Routes. The graph is home. The old #/overview, #/pipeline and #/timeline
@@ -87,8 +82,6 @@ export default function App() {
     document.title = `${name} · CrawlViz`;
   }, [activeSection, notFound]);
 
-  const replayIndex = state._replayIndex ?? null;
-
   const apiDown = useApiDown();
 
   // Live events are applied once per frame; replay controls dispatch directly.
@@ -138,6 +131,11 @@ export default function App() {
   const navigateSection = useCallback((id) => navigate(`/${id}`), [navigate]);
 
   const onGraph = activeSection === "graph";
+
+  // A recorded run states its own mode; the live crawl runs the way the backend does.
+  const backendMode = useApiResource(live ? "run-mode" : null, fetchRunMode).data;
+  const mode = state.nodes.size === 0 ? null : recordedRun ? recordedRun.mode : live ? backendMode : null;
+  const llm = state.subsystems.llm?.facts ?? { provider: null, model: recordedRun?.model ?? null };
 
   let crawlSource = { kind: "live" };
   if (demoMode) crawlSource = { kind: "sample" };
@@ -191,64 +189,22 @@ export default function App() {
       inspector={inspector}
     >
       {onGraph && (
-        <div
-          className={eventsOpen ? "graph-page events-open" : "graph-page"}
-          style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
-        >
-          <HealthStrip subsystems={state.subsystems} running={state.status === "RUNNING"} />
-          <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
-            <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
-              {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
-              <p role="status" className="sr-only">
-                {selectedNode ? `Annotation shown for ${pathOf(selectedNode.url) || selectedNode.url}.` : ""}
-              </p>
-              <GraphView
-                nodes={state.nodes}
-                edges={state.edges}
-                candidates={state.candidates}
-                replayIndex={replayIndex}
-                onNodeClick={handleNodeClick}
-                onBackgroundClick={handleClearSelection}
-                selectedNodeId={selectedNodeId}
-                heading={state.nodes.size > 0 ? "Crawl graph" : undefined}
-                annotationId="inspector"
-              />
-              {state.nodes.size === 0 && replayIndex == null && (
-                <EmptyCanvas onRun={() => navigate("/run")} onDemo={() => setDemoMode(true)} />
-              )}
-              {state.nodes.size === 0 && replayIndex != null && (
-                <p
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    pointerEvents: "none",
-                    fontFamily: theme.typography.fontDisplay,
-                    fontSize: 17,
-                    color: theme.colors.text.secondary,
-                    margin: 0,
-                  }}
-                >
-                  Nothing found yet at this point. Drag the scrubber forward.
-                </p>
-              )}
-            </div>
-
-            {measuresOpen && <MeasuresDrawer state={state} metrics={metrics} />}
-          </div>
-
-          <TimelineDock
-            eventLog={state.eventLog}
-            replayIndex={replayIndex}
-            onSeek={handleSeek}
-            onExitReplay={handleExitReplay}
-            recorded={recordedRun !== null}
-            expanded={eventsOpen}
-            onToggleExpanded={() => setEventsOpen((o) => !o)}
-          />
-        </div>
+        <GraphPage
+          state={state}
+          metrics={metrics}
+          mode={mode ? modeLabel(mode, llm) : null}
+          recorded={recordedRun !== null}
+          selectedNode={selectedNode}
+          measuresOpen={measuresOpen}
+          eventsOpen={eventsOpen}
+          onSelectNode={handleNodeClick}
+          onClearSelection={handleClearSelection}
+          onSeek={handleSeek}
+          onExitReplay={handleExitReplay}
+          onToggleEvents={() => setEventsOpen((o) => !o)}
+          onRun={() => navigate("/run")}
+          onDemo={() => setDemoMode(true)}
+        />
       )}
 
       <PageSlot section={activeSection}>
