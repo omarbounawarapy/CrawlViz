@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import math
 import re
 import time
 from dataclasses import dataclass
@@ -8,7 +9,8 @@ from urllib.parse import urlsplit
 import aiohttp
 from protego import Protego
 
-from crawlviz.events import Fetcher
+from crawlviz.contracts import RobotsFacts
+from crawlviz.events import Fetcher, NullStatusReporter, StatusReporter
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +85,7 @@ class RobotsPolicy:
         user_agent: str,
         headers: dict | None = None,
         ttl: float = 0.0,
+        status_reporter: StatusReporter | None = None,
     ):
         self.fetcher = fetcher
         self.user_agent = user_agent
@@ -93,6 +96,10 @@ class RobotsPolicy:
         self._rules: dict[str, RobotsRules] = {}
         self._expires_at: dict[str, float | None] = {}
         self._locks: dict[str, asyncio.Lock] = {}
+        self._status = status_reporter or NullStatusReporter()
+        # Hosts closed because their rules could not be read, and when each is asked again.
+        self._closed_until: dict[str, float] = {}
+        self._longest_delay = 0.0
 
     async def allowed(self, url: str) -> bool:
         return await self.refusal(url) is None
@@ -106,10 +113,11 @@ class RobotsPolicy:
 
     async def crawl_delay(self, url: str) -> float | None:
         """Seconds the site asks between requests, capped; None when it names none."""
-        delay = (await self._rules_for(url)).parser.crawl_delay(self.token)
-        if delay is None:
-            return None
-        return min(delay, MAX_CRAWL_DELAY_SECONDS)
+        return self._delay_in(await self._rules_for(url))
+
+    def _delay_in(self, rules: RobotsRules) -> float | None:
+        delay = rules.parser.crawl_delay(self.token)
+        return None if delay is None else min(delay, MAX_CRAWL_DELAY_SECONDS)
 
     async def _rules_for(self, url: str) -> RobotsRules:
         parts = urlsplit(url)
@@ -122,10 +130,33 @@ class RobotsPolicy:
         async with self._locks.setdefault(origin, asyncio.Lock()):
             rules = self._fresh(origin)
             if rules is None:
+                if not self._rules:
+                    self._status.report("robots", "starting", "loading_rules")
                 rules, retry_after = await self._load(origin)
                 self._rules[origin] = rules
                 self._expires_at[origin] = self._expiry(retry_after)
+                self._report_read(origin, rules)
             return rules
+
+    def _report_read(self, origin: str, rules: RobotsRules) -> None:
+        """Tell the board that one more host was read. A host whose rules could not be read
+        is closed, so the subsystem waits until the first of them is asked again."""
+        if rules.readable:
+            self._closed_until.pop(origin, None)
+            self._longest_delay = max(self._longest_delay, self._delay_in(rules) or 0.0)
+        else:
+            self._closed_until[origin] = self._expires_at[origin] or math.inf
+        facts = RobotsFacts(
+            hosts_checked=len(self._rules) - len(self._closed_until),
+            hosts_blocked=len(self._closed_until),
+            crawl_delay_s=self._longest_delay or None,
+        )
+        if not self._closed_until:
+            self._status.report("robots", "ready", None, facts)
+            return
+        next_read = min(self._closed_until.values()) - time.monotonic()
+        retry_at = time.time() + max(0.0, next_read) if math.isfinite(next_read) else None
+        self._status.report("robots", "waiting", "rules_unavailable", facts, retry_at=retry_at)
 
     def _fresh(self, origin: str) -> RobotsRules | None:
         rules = self._rules.get(origin)

@@ -10,8 +10,10 @@ from crawlviz.events import (
     RequestFailedEvent,
     RequestResponseReceivedEvent,
     RequestStartedEvent,
+    StatusReporter,
     StopCrawlEvent,
 )
+from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy
@@ -63,8 +65,10 @@ class FetchStage:
         accept_encoding: str = "gzip, deflate",
         accept_language: str = "",
         page_budget: int | None = None,
+        status_reporter: StatusReporter | None = None,
     ):
         self.event_broker = event_broker
+        self.status = FetchStatus(status_reporter)
         self.rng = rng if rng is not None else random.Random()
 
         self.queue = FrontierQueue(maxsize=max_queue_size)
@@ -83,7 +87,7 @@ class FetchStage:
         self.headers.update(extra_headers or {})
 
         self.robots = (
-            RobotsPolicy(self.network_client, user_agent, self.headers, robots_ttl)
+            RobotsPolicy(self.network_client, user_agent, self.headers, robots_ttl, status_reporter)
             if respect_robots
             else None
         )
@@ -117,6 +121,7 @@ class FetchStage:
     # START
     # =========================================================
     async def start(self) -> None:
+        self.status.started()
         self._pool_next_id = 0
         self.workers = []
         self._background = BackgroundTasks()
@@ -323,15 +328,17 @@ class FetchStage:
 
                 await self._wait_for_slot(node.get_full_url())
 
-                response = await self.network_client.emit_request(
-                    {
-                        "url": node.get_full_url(),
-                        "headers": self.headers,
-                        "data": "",
-                        "method": "GET",
-                        "content_types": PAGE_CONTENT_TYPES,
-                    }
-                )
+                with self.status.request():
+                    response = await self.network_client.emit_request(
+                        {
+                            "url": node.get_full_url(),
+                            "headers": self.headers,
+                            "data": "",
+                            "method": "GET",
+                            "content_types": PAGE_CONTENT_TYPES,
+                        }
+                    )
+                self.status.page_fetched(host_of(node.get_full_url()))
 
                 await self.event_broker.emit(
                     RequestResponseReceivedEvent(
@@ -370,9 +377,11 @@ class FetchStage:
                 else:
                     self.backoff_delay = max(self.backoff_delay * self.backoff_failure_decay, 0)
 
+                host = host_of(node.get_full_url())
                 retry_after = retry_after_seconds(e)
                 if retry_after is not None:
-                    self.pacer.hold_off(host_of(node.get_full_url()), retry_after)
+                    self.pacer.hold_off(host, retry_after)
+                self.status.request_failed(host, e, max(retry_after or 0.0, self.backoff_delay))
 
                 await self.event_broker.emit(
                     RequestFailedEvent(

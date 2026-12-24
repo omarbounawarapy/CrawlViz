@@ -9,6 +9,7 @@ from crawlviz.events import (
     ScoreRescheduledEvent,
     ScoringFailedEvent,
 )
+from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.http_failure import is_permanent_failure
 from crawlviz.fetch.robots import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE
 from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks, describe_error
@@ -46,9 +47,11 @@ class RetryStage(BasePipeline):
         retry_growth: float = 2.0,
         empty_score_demotion: float = 5,
         fetch_retry_demotion: float = 2,
+        fetch_status: FetchStatus | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
+        self._fetch_status = fetch_status or FetchStatus()
         self.storage = storage
         self.requests_pipeline = requests_pipeline
         self.max_request_retries = max_request_retries
@@ -200,6 +203,8 @@ class RetryStage(BasePipeline):
 
         async def _requeue() -> None:
             await asyncio.sleep(self.retry_base_delay * self.retry_growth ** (attempts - 1))
+            self._fetch_status.retry_released()
             await self.requests_pipeline.queue.put(node)
 
+        self._fetch_status.retry_queued()
         self._pending.spawn(_requeue(), name=f"retry-requeue-{node_id}")

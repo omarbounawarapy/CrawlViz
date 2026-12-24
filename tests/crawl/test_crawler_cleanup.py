@@ -16,6 +16,7 @@ from crawlviz.llm import KeyManager
 from crawlviz.nlp import BufferManager, SpaceUpdater
 from crawlviz.runs import EventRecorder
 from crawlviz.shared import NetworkClient
+from crawlviz.telemetry import TelemetryBridge
 from tests.crawl.test_event_wiring import FAKE_BLUEPRINT, Fake
 
 FLUSH_INTERVAL_SECONDS = 3600
@@ -173,12 +174,12 @@ def _raise_build_error(*args: object, **kwargs: object) -> None:
     raise StageBuildError("the UI layer could not be built")
 
 
-@pytest.mark.parametrize("failing_step", ["write_manifest", "subscribe"])
+@pytest.mark.parametrize("failing_step", ["write_manifest", "register_handlers"])
 async def test_failed_ui_layer_build_closes_the_event_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failing_step: str
 ) -> None:
     spy = _UiLayerSpy(tmp_path, monkeypatch)
-    target = EventRecorder if failing_step == "write_manifest" else spy.crawler.event_broker
+    target = EventRecorder if failing_step == "write_manifest" else TelemetryBridge
     monkeypatch.setattr(target, failing_step, _raise_build_error)
 
     with pytest.raises(StageBuildError):
