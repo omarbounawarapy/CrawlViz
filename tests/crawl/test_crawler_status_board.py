@@ -4,6 +4,7 @@ import asyncio
 import json
 from pathlib import Path
 
+from crawlviz.contracts import SubsystemStatus
 from crawlviz.crawl import Crawler
 from crawlviz.events import NullStatusReporter
 from crawlviz.telemetry import StatusBoard
@@ -11,7 +12,6 @@ from tests.synthetic_crawl import build_synthetic_crawl
 
 SMALL_BUDGET = 20
 CRAWL_TIMEOUT_SECONDS = 60.0
-POLL_SECONDS = 0.005
 
 
 def test_a_crawler_builds_a_status_board_by_default() -> None:
@@ -48,14 +48,19 @@ async def test_a_crawl_counts_the_pages_it_found_and_fetched(tmp_path: Path) -> 
 async def test_a_change_on_the_board_reaches_the_ui_event_log(tmp_path: Path) -> None:
     crawl = build_synthetic_crawl(tmp_path, SMALL_BUDGET)
     crawler = crawl.crawler
-    run = asyncio.create_task(crawler.start())
-    while not hasattr(crawler, "_pipelines"):  # the watch starts with the stages
-        await asyncio.sleep(POLL_SECONDS)
+    board = crawler.status_board
+    assert board is not None
 
-    assert crawler.status_board is not None
-    # robots.txt is off in this crawl, so no stage reports over this entry.
-    crawler.status_board.report("robots", "waiting", "rules_unavailable")
-    await asyncio.wait_for(run, CRAWL_TIMEOUT_SECONDS)
+    def report_during_the_crawl(entry: SubsystemStatus) -> None:
+        # Pages are fetched while the UI feed runs. A timer could miss that: a crawl of local
+        # pages can hold the event loop until it is over.
+        if entry.subsystem == "fetch":
+            board.remove_listener(report_during_the_crawl)
+            # robots.txt is off in this crawl, so no stage reports over this entry.
+            board.report("robots", "waiting", "rules_unavailable")
+
+    board.add_listener(report_during_the_crawl)
+    await asyncio.wait_for(crawler.start(), CRAWL_TIMEOUT_SECONDS)
 
     log = crawler.paths.export_dir / crawler.crawl_id / "events.jsonl"
     messages = [json.loads(line) for line in log.read_text().splitlines()]

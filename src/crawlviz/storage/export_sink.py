@@ -15,7 +15,7 @@ from crawlviz.events import (
     TransformationCompletedEvent,
 )
 from crawlviz.shared import BackgroundTasks, Node
-from crawlviz.storage.export_tables import ensure_table
+from crawlviz.storage.export_tables import column_for, ensure_table, quoted, table_name_for
 
 logger = logging.getLogger(__name__)
 
@@ -257,8 +257,7 @@ class ExportSink:
     # SCHEMA / ROW HELPERS
     # =========================================================
     def _get_table_name(self, node: Node) -> str:
-        domain = node.get_domain_base_url().replace("https://", "").replace(".", "_")
-        return f"{domain}_{self.blueprint_id}"
+        return table_name_for(node.get_domain_base_url(), self.blueprint_id)
 
     def _ensure_table(self, table_name: str, extraction_blueprint: dict) -> None:
         if table_name in self._initialized_tables:
@@ -301,13 +300,13 @@ class ExportSink:
             if field not in fields:
                 continue
             store_type = fields[field].get("export_type", "text")
-            row[field] = self._cast(value, store_type, field)
+            row[column_for(field)] = self._cast(value, store_type, field)
 
-        cols = ", ".join(row.keys())
+        cols = ", ".join(quoted(column) for column in row)
         vals = list(row.values())
         placeholders = ", ".join(["?"] * len(vals))
 
-        sql = f"INSERT OR REPLACE INTO {table} ({cols}) VALUES ({placeholders})"
+        sql = f"INSERT OR REPLACE INTO {quoted(table)} ({cols}) VALUES ({placeholders})"
         self.cursor.execute(sql, vals)
 
     def _normalize_item(self, item: dict, extraction_blueprint: dict) -> dict:
