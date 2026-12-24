@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../../test/axe";
 import { INITIAL_STATE } from "../crawl-session";
 
 const api = vi.hoisted(() => ({
@@ -182,9 +183,47 @@ describe("RunPage", () => {
     await waitFor(() => expect(start.disabled).toBe(false));
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
-    expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", overrides);
+    expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", overrides, "ask_model");
     expect(api.startCrawl).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Choose a blueprint instead" }));
     expect(onRepeatDropped).toHaveBeenCalled();
+  });
+
+  it("starts a recorded run on its own answers when that is chosen", async () => {
+    fetchRunMode.mockResolvedValue("live");
+    runsApi.fetchRunInputs.mockResolvedValue({
+      run_id: "wiki-1",
+      blueprint: {},
+      overrides: {},
+      seed: 11,
+      recorded_answers: 25,
+    });
+    runsApi.rerunCrawl.mockResolvedValue({ crawl_id: "wiki-2" });
+    const repeat = { run_id: "wiki-1", blueprint_name: "wiki", started_at: 1_790_000_000 };
+    const { container } = render(<RunPage state={INITIAL_STATE} metrics={{}} repeat={repeat} />);
+
+    fireEvent.click(await screen.findByRole("radio", { name: "Use the recorded answers only" }));
+    expect(screen.getByText(/This run recorded 25 answers/)).toBeTruthy();
+    expect(screen.getByText(/takes the scores from the answers the run recorded/)).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+    const start = screen.getByRole("button", { name: /^(Run|Start)/ });
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+
+    await waitFor(() => expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", {}, "recorded"));
+  });
+
+  it("offers no recorded answers for a run that has none", async () => {
+    fetchRunMode.mockResolvedValue("live");
+    runsApi.fetchRunInputs.mockResolvedValue({
+      run_id: "wiki-1",
+      blueprint: {},
+      overrides: {},
+      seed: 11,
+      recorded_answers: 0,
+    });
+    render(<RunPage state={INITIAL_STATE} metrics={{}} repeat={{ run_id: "wiki-1", started_at: 1 }} />);
+    await screen.findByText(/random seed 11/);
+    expect(screen.queryByRole("group", { name: "LLM answers" })).toBeNull();
   });
 });

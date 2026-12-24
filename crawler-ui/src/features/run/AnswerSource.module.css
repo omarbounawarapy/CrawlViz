@@ -1,0 +1,33 @@
+.choices {
+  display: grid;
+  gap: var(--space-sm);
+  max-inline-size: 65ch;
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+}
+
+.choices legend {
+  padding: 0;
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.choices p {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  align-items: center;
+  min-block-size: 1.5rem;
+}
+
+.choice p {
+  grid-column: 2;
+}

@@ -5,8 +5,10 @@ import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
+import { AnswerSource } from "./AnswerSource";
 import BlueprintPreview from "./BlueprintPreview";
 import { llmOf } from "./llmOf";
+import { LlmCallsNote } from "./LlmCallsNote";
 import { RepeatedRunNote } from "./RepeatedRunNote";
 import RunOverrides from "./RunOverrides";
 import { StartWarnings } from "./StartWarnings";
@@ -60,10 +62,18 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   );
   const blueprint = repeat ? (inputs.data?.blueprint ?? null) : chosen;
   const crawlName = repeat ? runName(repeat) : selected;
-  const mode = useApiResource("run-mode", fetchRunMode).data;
+  const backendMode = useApiResource("run-mode", fetchRunMode).data;
+  // The answers chosen for one run are not kept for the next one that is opened here.
+  const [chosenAnswers, setChosenAnswers] = useState({ runId: null, value: "ask_model" });
+  const canReuse = repeat && backendMode === "live" && inputs.data?.recorded_answers > 0;
+  const llmAnswers = canReuse && chosenAnswers.runId === repeat.run_id ? chosenAnswers.value : "ask_model";
+  const mode = llmAnswers === "ask_model" ? backendMode : "cached";
   const [msg, setMsg] = useState(null); // { ok, text }
   const [loading, setLoading] = useState(false);
   const llmCalls = status?.llm_calls ?? null;
+
+  // The budget counts prompts, and a prompt answered from a recording is no call.
+  const usesRecordedAnswers = (state?.subsystems.llm?.facts.cache_hits ?? 0) > 0;
 
   const [overrides, setOverrides] = useState({});
   const onPatch = useCallback((p) => setOverrides(p), []);
@@ -75,7 +85,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
     setLoading(true);
     setMsg(null);
     try {
-      if (repeat) await rerunCrawl(repeat.run_id, overrides);
+      if (repeat) await rerunCrawl(repeat.run_id, overrides, llmAnswers);
       else await startCrawl(selected, overrides);
       onStarted?.();
       refetchStatus();
@@ -104,7 +114,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
 
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
-  const crawlToCheck = repeat ? { run_id: repeat.run_id } : { blueprint_file: selected };
+  const crawlToCheck = repeat ? { run_id: repeat.run_id, llm_answers: llmAnswers } : { blueprint_file: selected };
   const canCheck = !isRunning && (repeat || selected);
   const check = useApiResource(canCheck ? JSON.stringify({ ...crawlToCheck, overrides }) : null, (signal) =>
     checkCrawlStart({ ...crawlToCheck, overrides }, signal),
@@ -126,15 +136,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
           : "Pick a blueprint, then start. The graph fills in as pages are scored and fetched."
       }
     >
-      {isRunning && llmCalls && (
-        <p style={{ fontSize: 14, color: theme.colors.text.secondary, margin: "0 0 12px" }}>
-          {llmCalls.limit === null
-            ? `LLM calls so far: ${formatCount(llmCalls.used)}. No cap is set.`
-            : `LLM calls: ${formatCount(llmCalls.used)} of ${formatCount(llmCalls.limit)}.`}
-          {llmCalls.refused > 0 &&
-            ` ${formatCount(llmCalls.refused)} calls were refused once the cap was reached; those links were scored on NLP alone.`}
-        </p>
-      )}
+      {isRunning && llmCalls && !usesRecordedAnswers && <LlmCallsNote calls={llmCalls} />}
       {repeat ? (
         <RepeatedRunNote run={repeat} seed={inputs.data?.seed ?? null} onDrop={onRepeatDropped} />
       ) : (
@@ -217,6 +219,15 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         </p>
       )}
 
+      {canReuse && (
+        <AnswerSource
+          recorded={inputs.data.recorded_answers}
+          value={llmAnswers}
+          disabled={isRunning}
+          onChange={(value) => setChosenAnswers({ runId: repeat.run_id, value })}
+        />
+      )}
+
       {(!repeat || inputs.data) && (
         <RunOverrides
           key={repeat?.run_id ?? ""}
@@ -227,7 +238,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         />
       )}
 
-      <BlueprintPreview blueprint={blueprint} mode={mode} estimate={estimate} />
+      <BlueprintPreview blueprint={blueprint} mode={mode} estimate={mode === "cached" ? undefined : estimate} />
       <SessionSummary state={state} metrics={metrics} />
     </Page>
   );
