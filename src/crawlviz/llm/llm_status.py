@@ -84,7 +84,7 @@ def llm_facts(
 ) -> LlmFacts:
     """The board facts for the crawl's LLM use so far.
 
-    The call cap and the refused calls come from ``budget`` when there is one, since the
+    The caps and the refused calls come from ``budget`` when there is one, since the
     budget counts the calls the score stage refused; without one, from ``totals``.
     """
     budget_calls = totals.budget_calls if budget is None else budget.limit
@@ -93,6 +93,8 @@ def llm_facts(
         model=model,
         calls=totals.calls,
         budget_calls=budget_calls,
+        budget_tokens=None if budget is None else budget.max_tokens,
+        budget_cost_usd=None if budget is None else budget.max_cost_usd,
         calls_refused=0 if budget is None else budget.refused,
         cache_hits=totals.cache_hits,
         failed_calls=totals.failed_calls,

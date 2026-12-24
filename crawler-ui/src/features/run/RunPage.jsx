@@ -39,6 +39,7 @@ function SessionSummary({ state, metrics }) {
 }
 
 const NO_CHANGES = Object.freeze({});
+const NO_LIMITS = Object.freeze({ limits: [], llm_call_limit: null, llm_token_limit: null, llm_cost_limit_usd: null });
 
 const failureOf = (error) => ({
   ok: false,
@@ -129,7 +130,7 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   );
   // A blueprint or settings that cannot be used refuse the check itself, for the reason they would refuse the start.
   const refusal = check.error && !(check.error instanceof UnreachableError) ? check.error.message : null;
-  const startCheck = refusal ? { limits: [], llm_call_limit: null, problems: [refusal] } : check.data;
+  const startCheck = refusal ? { ...NO_LIMITS, problems: [refusal] } : check.data;
   const loadError = repeat ? inputs.error : templatesError;
   const shownMsg = msg ?? (loadError ? failureOf(loadError) : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;

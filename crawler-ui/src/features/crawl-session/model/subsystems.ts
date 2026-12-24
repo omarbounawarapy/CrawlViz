@@ -10,6 +10,9 @@ export interface LlmFacts {
   model: string | null;
   calls: number;
   budget_calls: number | null;
+  /** Missing, like the cost below, in a recording made before these limits. */
+  budget_tokens?: number | null;
+  budget_cost_usd?: number | null;
   calls_refused: number;
   cache_hits: number;
   failed_calls: number;

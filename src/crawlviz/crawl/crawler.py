@@ -38,7 +38,14 @@ from crawlviz.crawl.stages import (
 )
 from crawlviz.crawl.ui_layer import RunRecord, build_ui_layer
 from crawlviz.events import Fetcher, LlmSender, StatusReporter
-from crawlviz.llm import AnswerReplay, CallBudget, KeyManager, ReplayedLlm, TracedLlmHandler
+from crawlviz.llm import (
+    AnswerReplay,
+    CallBudget,
+    KeyManager,
+    ReplayedLlm,
+    TracedLlmHandler,
+    load_crawl_prices,
+)
 from crawlviz.nlp import BufferManager, NLPService, SpaceUpdater
 from crawlviz.runs import RecordingGateway, RunManifestWriter
 from crawlviz.scoring import ScoringService
@@ -130,7 +137,7 @@ class Crawler:
         # does not need keys.json.
         self.key_manager = key_manager
         # One budget per crawl: every scoring worker draws from the same counter.
-        self.call_budget = CallBudget(self.config.llm.max_calls_per_crawl)
+        self.call_budget = CallBudget.from_settings(self.config.llm)
         # Replace the LLM provider and the HTTP client, for offline runs
         # (see the offline package). Without them the crawl needs keys and network.
         self.llm = llm
@@ -341,7 +348,8 @@ class Crawler:
         if self.llm is not None:
             # No keys and no LLM HTTP traffic: the injected sender answers.
             return tracer, None, TracedLlmHandler(self.llm, tracer)
-        call_log = build_call_log(self._run_dir, self.call_budget, self.status_reporter)
+        prices = load_crawl_prices(self.paths.llm_prices_file)
+        call_log = build_call_log(self._run_dir, self.call_budget, self.status_reporter, prices)
         replay = self.answer_replay
         if replay is not None and not replay.ask_model_when_missing:
             return tracer, None, TracedLlmHandler(ReplayedLlm(replay.answers, call_log), tracer)

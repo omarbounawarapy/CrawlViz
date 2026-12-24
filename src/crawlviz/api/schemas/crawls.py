@@ -89,6 +89,8 @@ class StartCheckReply(_Model):
 
     limits: list[CrawlLimitReply]
     llm_call_limit: int | None
+    llm_token_limit: int | None
+    llm_cost_limit_usd: float | None
     problems: list[str]
 
 

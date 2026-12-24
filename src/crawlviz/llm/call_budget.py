@@ -11,6 +11,8 @@ what they use. Scoring workers run on one event loop, so the counters need no lo
 import logging
 from collections.abc import Callable
 
+from .settings import LlmConfig
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,6 +53,15 @@ class CallBudget:
         self.cost_usd = 0.0
         self._warned = False
         self.on_refused: Callable[[], None] | None = None
+
+    @classmethod
+    def from_settings(cls, llm: LlmConfig) -> "CallBudget":
+        """The caps the LLM settings give one crawl."""
+        return cls(
+            llm.max_calls_per_crawl,
+            max_tokens=llm.max_tokens_per_crawl,
+            max_cost_usd=llm.max_cost_usd_per_crawl,
+        )
 
     def take(self, calls: int) -> int:
         """Reserve up to `calls` LLM calls; returns how many were granted."""

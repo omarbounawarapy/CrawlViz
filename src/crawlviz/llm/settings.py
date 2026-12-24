@@ -29,6 +29,28 @@ class LlmConfig(ConfigSection):
             "NLP alone."
         ),
     )
+    max_tokens_per_crawl: int | None = settings_field(
+        None,
+        "Total LLM tokens, read and written, one crawl may use; empty means no cap.",
+        "LLM",
+        unit="tokens",
+        ge=1,
+        effect=(
+            "At the cap the crawl keeps going without the LLM. Calls already sent still finish, "
+            "so the total can end a little above it."
+        ),
+    )
+    max_cost_usd_per_crawl: float | None = settings_field(
+        None,
+        "Estimated cost one crawl may reach; empty means no cap.",
+        "LLM",
+        unit="USD",
+        gt=0.0,
+        effect=(
+            "At the cap the crawl keeps going without the LLM. The estimate uses the prices in "
+            "llm_prices.json, so a crawl cannot start while its model has no price there."
+        ),
+    )
     max_tokens: int | None = settings_field(
         None,
         "Completion token cap; empty uses the provider default.",

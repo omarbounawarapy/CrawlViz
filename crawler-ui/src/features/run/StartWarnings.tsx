@@ -21,7 +21,8 @@ export function StartWarnings({ check, expectedCalls }: StartWarningsProps) {
   const large = check.limits.filter((limit) => limit.value > limit.safe_value);
   const cap = check.llm_call_limit;
   const overCap = expectedCalls !== null && cap !== null && expectedCalls > cap;
-  const noCap = expectedCalls !== null && cap === null;
+  const noCap =
+    expectedCalls !== null && cap === null && check.llm_token_limit === null && check.llm_cost_limit_usd === null;
   if (check.problems.length === 0 && large.length === 0 && !overCap && !noCap) return null;
   return (
     <section aria-label="Before you start" className={styles.warnings}>

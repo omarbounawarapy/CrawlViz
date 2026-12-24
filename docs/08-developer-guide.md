@@ -107,6 +107,20 @@ Only results go to stdout; progress and errors go to stderr. Ctrl-C stops a craw
 
 **Archived pages.** `documents.jsonl` in a run folder holds every page the crawl fetched, one JSON object a line: `text` is the page's HTML as received, `title` and `language` are what the page itself says (`language` is null when it says nothing), and `retrieved_at` is in UTC. Runs from before 2026-12-24 have an empty title, always `en`, and local time marked as UTC.
 
+**LLM prices and limits.** `llm.max_calls_per_crawl`, `llm.max_tokens_per_crawl` and `llm.max_cost_usd_per_crawl` cap one crawl. At a cap the crawl goes on, and further links are scored without the LLM. Calls already sent still finish, so tokens and cost can end a little above their cap. Prices change too often to ship, so the cost comes from `llm_prices.json` beside `settings.json`, in US dollars per million tokens:
+
+```json
+{
+  "schema_version": 1,
+  "as_of": "2026-12-24",
+  "prices": {
+    "openai": { "your-model": { "input_usd_per_million": 0.5, "output_usd_per_million": 1.5 } }
+  }
+}
+```
+
+Local models are free. Any other model without a price has no cost estimate, and a crawl with a cost limit is refused until both of its models, for scoring and for topic expansion, have one. The file is read when a crawl starts.
+
 **Recorded LLM calls.** A run folder holds `llm_calls.jsonl`: one line for each LLM call, with the prompt, the reply, the model, tokens, time, attempts and outcome. The "Why" tab reads it to show how a page was scored. Prompts hold text of the crawled pages, so only the owner may read the file, keys are masked, and a prompt or reply is cut at 200,000 characters. An offline run records its scripted answers under the provider `offline`. When a record cannot be written, for example on a full disk, the answer is still used and the crawl health strip says that calls are missing.
 
 **Exported records.** A dataset holds the records of one site and blueprint. Its export has the extracted fields first, then these columns:

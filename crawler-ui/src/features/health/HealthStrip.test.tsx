@@ -63,6 +63,12 @@ describe("HealthStrip", () => {
     ).toBeTruthy();
   });
 
+  it("shows tokens and cost beside their limits", () => {
+    const facts = { ...LLM_FACTS, budget_tokens: 5000, budget_cost_usd: 0.25 };
+    render(<HealthStrip subsystems={{ llm: entry("llm", "ready", null, facts) }} running />);
+    expect(screen.getByText(/3,400 of 5,000 tokens .* \$0\.0123 of \$0\.25 \(estimate\)/)).toBeTruthy();
+  });
+
   it("announces that LLM calls are not saved, in words that stay the same as more are lost", () => {
     const lost = (count: number) => ({ llm: entry("llm", "ready", null, { ...LLM_FACTS, unsaved_records: count }) });
     const { rerender } = render(<HealthStrip subsystems={lost(1)} running />);

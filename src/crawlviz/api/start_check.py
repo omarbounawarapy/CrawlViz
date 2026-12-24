@@ -36,6 +36,8 @@ class CrawlLimit:
 class StartCheck:
     limits: list[CrawlLimit]
     llm_call_limit: int | None
+    llm_token_limit: int | None
+    llm_cost_limit_usd: float | None
     problems: list[str]
 
 
@@ -78,7 +80,13 @@ async def _check(
     refuse_endpoint_overrides(overrides)
     config = load_run_settings(paths, overrides)
     _, problems = await find_start_problems(blueprint, config, paths, llm_answers)
-    return StartCheck(_limits(blueprint), config.llm.max_calls_per_crawl, problems)
+    return StartCheck(
+        limits=_limits(blueprint),
+        llm_call_limit=config.llm.max_calls_per_crawl,
+        llm_token_limit=config.llm.max_tokens_per_crawl,
+        llm_cost_limit_usd=config.llm.max_cost_usd_per_crawl,
+        problems=problems,
+    )
 
 
 def _limits(blueprint: Blueprint) -> list[CrawlLimit]:

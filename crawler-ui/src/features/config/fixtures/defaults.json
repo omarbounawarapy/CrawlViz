@@ -133,6 +133,8 @@
   },
   "llm": {
     "max_calls_per_crawl": null,
+    "max_tokens_per_crawl": null,
+    "max_cost_usd_per_crawl": null,
     "max_tokens": null,
     "temperature": null,
     "request_timeout_seconds": null,
@@ -151,7 +153,7 @@
   },
   "prompts": {
     "scoring_system": "You are a semantic relevance scoring engine for a focused web crawler.\n\nYour job is to evaluate candidate links and assign:\n- a relevance score (0 to 100)\n- a relevance type\n- optional semantic expansions\n\nReturn ONLY valid JSON.\nNo markdown.\nNo explanation outside JSON.",
-    "scoring_rules": "RULES:\n- Each candidate URL is independent\n- Use strategy_context as soft bias only\n- Score range: integer 0\u2013100\n- Assign exactly one relevance_type:\n  direct | partial | irrelevant | ambiguous\n- Generate 2\u20134 semantic expansions per link\n- Expansions must be conceptual, not copied text",
+    "scoring_rules": "RULES:\n- Each candidate URL is independent\n- Use strategy_context as soft bias only\n- Score range: integer 0–100\n- Assign exactly one relevance_type:\n  direct | partial | irrelevant | ambiguous\n- Generate 2–4 semantic expansions per link\n- Expansions must be conceptual, not copied text",
     "strategy_contexts": {
       "TOPICAL": "Focus on direct semantic relevance to the target topic. Penalize navigation pages.",
       "PATHFINDING": "Prefer links that are useful intermediate steps toward reaching the target topic.",

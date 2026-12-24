@@ -21,7 +21,7 @@ from .crawler import Crawler, new_crawl_id, template_file_of
 from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
-from .preflight import find_preflight_problems
+from .preflight import ModelChoice, find_preflight_problems
 from .run_mode import (
     ASK_MODEL,
     RECORDED_ONLY,
@@ -59,6 +59,7 @@ __all__ = [
     "EventRegistry",
     "LiveSettingsError",
     "LlmAnswers",
+    "ModelChoice",
     "RunMode",
     "RunModeInfo",
     "RunnableCrawl",

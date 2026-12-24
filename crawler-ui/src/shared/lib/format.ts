@@ -162,17 +162,21 @@ export function formatRelativeTime(when: number | Date, now: number | Date = Dat
   return format.format(0, "second");
 }
 
-/** A token count with its unit: "1,234 tokens". */
-export function formatTokens(count: number | null | undefined): string {
+/** A token count with its unit, and the limit it counts towards when there is one: "3,400 of 5,000 tokens". */
+export function formatTokens(count: number | null | undefined, limit?: number | null): string {
   if (isMissing(count)) return MISSING;
-  return `${formatCount(count)} ${plural(count, "token", "tokens")}`;
+  const used = isMissing(limit) ? "" : `${formatCount(count)} of `;
+  const last = isMissing(limit) ? count : limit;
+  return `${used}${formatCount(last)} ${plural(last, "token", "tokens")}`;
 }
 
-/** An estimated cost in US dollars, always labelled as an estimate: "$0.0123 (estimate)". */
-export function formatCost(usd: number | null | undefined): string {
-  if (isMissing(usd)) return MISSING;
-  const amount = numberFormat({ style: "currency", currency: "USD", maximumSignificantDigits: 3 }).format(usd);
-  return `${amount} (estimate)`;
+const usd = (amount: number) =>
+  numberFormat({ style: "currency", currency: "USD", maximumSignificantDigits: 3 }).format(amount);
+
+/** An estimated cost in US dollars, always labelled as one: "$0.0123 (estimate)", "$0.0123 of $0.25 (estimate)". */
+export function formatCost(amount: number | null | undefined, limit?: number | null): string {
+  if (isMissing(amount)) return MISSING;
+  return `${usd(amount)}${isMissing(limit) ? "" : ` of ${usd(limit)}`} (estimate)`;
 }
 
 /**

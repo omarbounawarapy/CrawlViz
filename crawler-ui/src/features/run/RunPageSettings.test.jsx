@@ -16,7 +16,13 @@ vi.mock("./api", async (original) => ({
   ...(await original()),
   fetchBlueprints: vi.fn().mockResolvedValue({ blueprints: [] }),
   fetchCrawlStatus: vi.fn().mockResolvedValue({ running: false }),
-  checkCrawlStart: vi.fn().mockResolvedValue({ limits: [], llm_call_limit: null, problems: [] }),
+  checkCrawlStart: vi.fn().mockResolvedValue({
+    limits: [],
+    llm_call_limit: null,
+    llm_token_limit: null,
+    llm_cost_limit_usd: null,
+    problems: [],
+  }),
 }));
 vi.mock("../runs", async (original) => ({ ...(await original()), ...runsApi }));
 
