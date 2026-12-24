@@ -129,7 +129,7 @@ def _has_required_columns(table: str) -> bool:
     """
     try:
         with get_connection() as conn:
-            cursor = conn.execute(f"PRAGMA table_info({table});")  # safe: already regex-checked
+            cursor = conn.execute(f'PRAGMA table_info("{table}");')  # safe: already regex-checked
             cols = {r["name"] for r in cursor.fetchall()}
         return _REQUIRED_CRAWLER_COLUMNS.issubset(cols)
     except Exception:
@@ -149,7 +149,7 @@ def fetch_crawls_for_table(table: str) -> list[dict]:
             crawl_id,
             COUNT(*) AS count,
             MAX(created_at) AS last_seen
-        FROM {table}
+        FROM "{table}"
         GROUP BY crawl_id
         ORDER BY last_seen DESC;
     """  # table name safe: validated above
@@ -183,7 +183,7 @@ def fetch_sample(
     if crawl_id is not None:
         sql = f"""
             SELECT *
-            FROM {table}
+            FROM "{table}"
             WHERE crawl_id = ?
             ORDER BY created_at DESC
             LIMIT ? OFFSET ?;
@@ -192,7 +192,7 @@ def fetch_sample(
     else:
         sql = f"""
             SELECT *
-            FROM {table}
+            FROM "{table}"
             ORDER BY created_at DESC
             LIMIT ? OFFSET ?;
         """
