@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.api.crawl_launcher import PreparedCrawl
-from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import CrawlController, RunMode, resolve_run_mode
+from crawlviz.config.runtime_config import default_runtime_config
+from crawlviz.crawl import CrawlController, resolve_run_mode
 from crawlviz.telemetry import StatusBoard
 
 CRAWL_ID = "wikiMD-20261107"
@@ -23,14 +23,8 @@ class _Crawler:
 
     behaviour: Exception | None = None
 
-    def __init__(
-        self,
-        template_name: str,
-        config: RuntimeConfig | None = None,
-        seed: int | None = None,
-        crawl_id: str | None = None,
-        run_mode: RunMode | None = None,
-    ) -> None:
+    # Any: whatever the launcher passes to a crawl; this stand-in reads none of it.
+    def __init__(self, template_name: str, **options: Any) -> None:
         self.template_name = template_name
 
     async def start(self) -> None:

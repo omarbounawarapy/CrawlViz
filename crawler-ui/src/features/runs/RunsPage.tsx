@@ -3,7 +3,7 @@ import { useApiResource } from "../../shared/api";
 import { formatCount } from "../../shared/lib";
 import { Button } from "../../shared/ui";
 import { Page } from "../common";
-import { deleteRun, fetchRuns, restoreRun, type RunSummary } from "./api";
+import { deleteRun, fetchRuns, rerunCrawl, restoreRun, type RunSummary } from "./api";
 import { runsMessages as copy } from "./messages";
 import { runName } from "./runName";
 import styles from "./RunsPage.module.css";
@@ -15,12 +15,16 @@ const PAGE_WIDTH = 1040;
 export interface RunsPageProps {
   /** Show the run in the graph. Rejects with the reason when it cannot be loaded. */
   onOpen: (run: RunSummary) => Promise<void>;
+  /** A crawl was started from here, so the app can show it. */
+  onStarted: () => void;
+  /** Take the run to the Run page, to change something before it starts. */
+  onEdit: (run: RunSummary) => void;
 }
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** The recorded crawls: open one in the graph, or delete it and take that back. */
-export default function RunsPage({ onOpen }: RunsPageProps) {
+export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
   const [offset, setOffset] = useState(0);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<RunSummary | null>(null);
@@ -50,6 +54,11 @@ export default function RunsPage({ onOpen }: RunsPageProps) {
       // The last run of a page is gone, so the page before it is shown.
       if (data?.runs.length === 1 && offset > 0) setOffset(offset - PAGE_SIZE);
       else refetch();
+    });
+  const handleRerun = (run: RunSummary) =>
+    void attempt(async () => {
+      await rerunCrawl(run.run_id);
+      onStarted();
     });
   const handleUndo = (run: RunSummary) =>
     void attempt(async () => {
@@ -84,7 +93,14 @@ export default function RunsPage({ onOpen }: RunsPageProps) {
       )}
       {data && total > 0 && (
         <>
-          <RunsTable runs={data.runs} openingId={openingId} onOpen={handleOpen} onDelete={handleDelete} />
+          <RunsTable
+            runs={data.runs}
+            openingId={openingId}
+            onOpen={handleOpen}
+            onDelete={handleDelete}
+            onRerun={handleRerun}
+            onEdit={onEdit}
+          />
           <nav className={styles.pages} aria-label={copy.caption}>
             <span>
               {copy.range(formatCount(offset + 1), formatCount(offset + data.runs.length), formatCount(total))}

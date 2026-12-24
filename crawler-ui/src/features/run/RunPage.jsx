@@ -5,8 +5,10 @@ import { getTheme } from "../../theme";
 import { formatCount, formatDuration } from "../../shared/lib";
 import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
+import { RepeatedRunNote } from "./RepeatedRunNote";
 import RunOverrides from "./RunOverrides";
 import { useCrawlCost } from "../config";
+import { fetchRunInputs, rerunCrawl, runName } from "../runs";
 import { fetchRunMode, modeNote, providerRow } from "../run-mode";
 import { useApiResource } from "../../shared/api";
 import { Explain } from "../../shared/ui";
@@ -84,9 +86,23 @@ function SessionSummary({ state, metrics }) {
   );
 }
 
-/** `state` is the crawl session being watched, or null while the graph plays the sample. */
-export default function RunPage({ onNavigate, state, metrics, onStarted, onUserStopped }) {
-  const { templates, templatesError, selected, setSelected, blueprint, status, refetchStatus } = useRunPageData();
+/** `state` is the crawl session being watched, or null while the graph plays the sample.
+ *  `repeat` is a recorded run to start again with changes, in place of a blueprint file. */
+export default function RunPage({ onNavigate, state, metrics, onStarted, onUserStopped, repeat, onRepeatDropped }) {
+  const {
+    templates,
+    templatesError,
+    selected,
+    setSelected,
+    blueprint: chosen,
+    status,
+    refetchStatus,
+  } = useRunPageData();
+  const inputs = useApiResource(repeat ? `inputs:${repeat.run_id}` : null, (signal) =>
+    fetchRunInputs(repeat.run_id, signal),
+  );
+  const blueprint = repeat ? (inputs.data?.blueprint ?? null) : chosen;
+  const crawlName = repeat ? runName(repeat) : selected;
   const mode = useApiResource("run-mode", fetchRunMode).data;
   const [msg, setMsg] = useState(null); // { ok, text }
   const [loading, setLoading] = useState(false);
@@ -96,14 +112,15 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
   const onPatch = useCallback((p) => setOverrides(p), []);
 
   const handleRun = async () => {
-    if (!selected || loading) return;
+    if (blocked) return;
     setLoading(true);
     setMsg(null);
     try {
-      await startCrawl(selected, overrides);
+      if (repeat) await rerunCrawl(repeat.run_id, overrides);
+      else await startCrawl(selected, overrides);
       onStarted?.();
       refetchStatus();
-      setMsg({ ok: true, text: `Started "${selected}".` });
+      setMsg({ ok: true, text: `Started "${crawlName}".` });
       if (onNavigate) setTimeout(() => onNavigate("graph"), 900);
     } catch (e) {
       setMsg({ ok: false, text: e.message });
@@ -128,9 +145,10 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
 
   // The backend's own answer wins; the live stream covers the gap between polls.
   const isRunning = Boolean(status?.running) || state?.status === "RUNNING";
-  const shownMsg = msg ?? (templatesError ? { ok: false, text: templatesError.message } : null);
+  const loadError = repeat ? inputs.error : templatesError;
+  const shownMsg = msg ?? (loadError ? { ok: false, text: loadError.message } : null);
   const failure = shownMsg || loading || isRunning ? null : status?.last_error?.message;
-  const blocked = loading || isRunning || !selected;
+  const blocked = loading || isRunning || (repeat ? !inputs.data : !selected);
 
   return (
     <Page
@@ -150,35 +168,41 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
             ` ${llmCalls.refused} calls were refused once the cap was reached; those links were scored on NLP alone.`}
         </p>
       )}
-      <label
-        htmlFor="blueprint"
-        style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6, color: theme.colors.text.primary }}
-      >
-        Blueprint
-      </label>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <select
-          id="blueprint"
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-          style={{
-            minHeight: 38,
-            minWidth: "min(260px, 100%)",
-            padding: "0 10px",
-            fontSize: 14,
-            background: theme.colors.background.panel,
-            border: `1px solid ${theme.colors.text.muted}`,
-            borderRadius: theme.radii.md,
-            color: theme.colors.text.primary,
-          }}
+      {repeat ? (
+        <RepeatedRunNote run={repeat} seed={inputs.data?.seed ?? null} onDrop={onRepeatDropped} />
+      ) : (
+        <label
+          htmlFor="blueprint"
+          style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6, color: theme.colors.text.primary }}
         >
-          {templates.length === 0 && <option value="">No blueprints found</option>}
-          {templates.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+          Blueprint
+        </label>
+      )}
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        {!repeat && (
+          <select
+            id="blueprint"
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+            style={{
+              minHeight: 38,
+              minWidth: "min(260px, 100%)",
+              padding: "0 10px",
+              fontSize: 14,
+              background: theme.colors.background.panel,
+              border: `1px solid ${theme.colors.text.muted}`,
+              borderRadius: theme.radii.md,
+              color: theme.colors.text.primary,
+            }}
+          >
+            {templates.length === 0 && <option value="">No blueprints found</option>}
+            {templates.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        )}
         <button type="button" onClick={handleRun} disabled={blocked} style={buttonPrimary(blocked)}>
           {loading && !isRunning ? "Starting…" : "Start crawl"}
         </button>
@@ -220,7 +244,14 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         </p>
       )}
 
-      <RunOverrides onPatch={onPatch} disabled={isRunning} />
+      {(!repeat || inputs.data) && (
+        <RunOverrides
+          key={repeat?.run_id ?? ""}
+          onPatch={onPatch}
+          disabled={isRunning}
+          initial={inputs.data?.overrides ?? null}
+        />
+      )}
 
       <BlueprintPreview blueprint={blueprint} mode={mode} />
       <SessionSummary state={state} metrics={metrics} />

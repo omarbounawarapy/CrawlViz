@@ -7,6 +7,7 @@ Node per seed URL, and emits the NodeAddedEvent that starts the crawl.
 """
 
 import logging
+from typing import Any
 
 from crawlviz.config import TEMPLATES_DIR
 from crawlviz.config.blueprint_file import load_blueprint_file
@@ -23,11 +24,21 @@ CRAWL_LIMIT_KEYS = ("max_nodes", "max_depth", "max_duration")
 
 
 class BootStrapper:
-    def __init__(self, event_broker, storage, template_file: str, templates_dir=TEMPLATES_DIR):
+    """``blueprint`` is crawled instead of the file's content when a run is repeated: the
+    file may have changed since, or be gone."""
+
+    def __init__(
+        self,
+        event_broker,
+        storage,
+        template_file: str,
+        templates_dir=TEMPLATES_DIR,
+        blueprint: dict[str, Any] | None = None,  # Any: a blueprint is JSON
+    ):
         self.event_broker = event_broker
         self.storage = storage
         self.template_file = resolve_template_path(templates_dir, template_file)
-        self.template = None
+        self.template = blueprint
 
     async def bootstrap(self) -> dict:
         template = self.load_template()
@@ -39,10 +50,10 @@ class BootStrapper:
         return template
 
     def load_template(self) -> dict:
-        if not self.template_file.exists():
-            raise FileNotFoundError(f"Blueprint template not found: {self.template_file}")
-
-        self.template = load_blueprint_file(self.template_file)
+        if self.template is None:
+            if not self.template_file.exists():
+                raise FileNotFoundError(f"Blueprint template not found: {self.template_file}")
+            self.template = load_blueprint_file(self.template_file)
 
         validated = validate_blueprint(self.template)
         # The crawl reads the raw dict, so a limit the blueprint left out is filled in

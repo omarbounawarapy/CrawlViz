@@ -15,6 +15,8 @@ export interface RunsTableProps {
   openingId: string | null;
   onOpen: (run: RunSummary) => void;
   onDelete: (run: RunSummary) => void;
+  onRerun: (run: RunSummary) => void;
+  onEdit: (run: RunSummary) => void;
 }
 
 function endWords(run: RunSummary): string {
@@ -33,7 +35,14 @@ function LlmUse({ run }: { run: RunSummary }) {
   );
 }
 
-function RunRow({ run, openingId, onOpen, onDelete }: Omit<RunsTableProps, "runs"> & { run: RunSummary }) {
+function RunRow({
+  run,
+  openingId,
+  onOpen,
+  onDelete,
+  onRerun,
+  onEdit,
+}: Omit<RunsTableProps, "runs"> & { run: RunSummary }) {
   // Two runs of one blueprint differ by when they started, so a button names both.
   const label = `${runName(run)}, ${formatDateTime(run.started_at * MS_PER_SECOND)}`;
   const mode = run.mode === null ? copy.modeUnknown : (copy.modes[run.mode] ?? run.mode);
@@ -43,6 +52,7 @@ function RunRow({ run, openingId, onOpen, onDelete }: Omit<RunsTableProps, "runs
         {runName(run)}
         {run.topic && <span className={styles.detail}>{run.topic}</span>}
         <span className={styles.detail}>{mode}</span>
+        {run.rerun_of && <span className={styles.detail}>{copy.repeats(run.rerun_of)}</span>}
       </th>
       <td>{formatDateTime(run.started_at * MS_PER_SECOND)}</td>
       <td className="num">
@@ -72,6 +82,26 @@ function RunRow({ run, openingId, onOpen, onDelete }: Omit<RunsTableProps, "runs
             >
               {openingId === run.run_id ? copy.opening : copy.open}
             </Button>
+          )}
+          {run.problem === null && !run.recording && (
+            <Button
+              aria-label={copy.editLabel(label)}
+              onClick={() => {
+                onEdit(run);
+              }}
+            >
+              {copy.edit}
+            </Button>
+          )}
+          {run.problem === null && !run.recording && (
+            <ConfirmButton
+              label={copy.rerun}
+              aria-label={copy.rerunLabel(label)}
+              confirmLabel={copy.rerunConfirm}
+              onConfirm={() => {
+                onRerun(run);
+              }}
+            />
           )}
           {!run.recording && (
             <ConfirmButton

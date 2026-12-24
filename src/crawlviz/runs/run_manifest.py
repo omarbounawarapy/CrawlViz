@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from crawlviz.contracts import RUN_MODE_KEY, dump_run_manifest
+from crawlviz.contracts import RERUN_OF_KEY, RUN_MODE_KEY, dump_run_manifest
 from crawlviz.runs.event_recorder import EventRecorder
 from crawlviz.runs.manifest_redaction import redact_manifest
 
@@ -45,6 +45,8 @@ class RunManifestWriter:
     stop_conditions: dict[str, Any]
     # "offline" or "live"; None when the caller of the crawl did not say.
     run_mode: str | None = None
+    # The run this one repeats, or None.
+    rerun_of: str | None = None
 
     def build(self) -> dict[str, Any]:
         return {
@@ -59,6 +61,7 @@ class RunManifestWriter:
             "scoring_concurrency": self.scoring_concurrency,
             "stop_conditions": self.stop_conditions,
             RUN_MODE_KEY: self.run_mode,
+            RERUN_OF_KEY: self.rerun_of,
         }
 
     def write(self, recorder: EventRecorder) -> None:

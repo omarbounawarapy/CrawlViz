@@ -38,6 +38,7 @@ class ErrorCode(StrEnum):
     RUN_NOT_FOUND = "run_not_found"
     RUN_IN_PROGRESS = "run_in_progress"
     RUN_UNREADABLE = "run_unreadable"
+    RUN_NOT_REPEATABLE = "run_not_repeatable"
     PAGE_NOT_FOUND = "page_not_found"
     DATASET_NOT_FOUND = "dataset_not_found"
 

@@ -61,6 +61,12 @@ logger = logging.getLogger(__name__)
 CRAWL_ID_TIME_FORMAT = "%Y-%m-%d_%H-%M-%S"
 
 
+def template_file_of(crawl_id: str) -> str:
+    """The template a crawl was started from, read from the id `new_crawl_id` gave it."""
+    time_length = len(datetime.now().strftime(CRAWL_ID_TIME_FORMAT))
+    return f"{crawl_id[: -time_length - 1]}.json"
+
+
 def new_crawl_id(template_file: str) -> str:
     """The id of a crawl of this template started now: the template's stem and the time."""
     return f"{template_stem(template_file)}-{datetime.now().strftime(CRAWL_ID_TIME_FORMAT)}"
@@ -88,6 +94,8 @@ class Crawler:
         status_reporter: StatusReporter | None = None,
         crawl_id: str | None = None,
         run_mode: RunMode | None = None,
+        blueprint: dict[str, Any] | None = None,
+        rerun_of: str | None = None,
     ):
         self.config = config if config is not None else default_runtime_config()
         configure_url_normalization(
@@ -129,6 +137,9 @@ class Crawler:
         self.status_reporter: StatusReporter = status_reporter
         # Recorded in the manifest, so a demo run is never taken for a real one.
         self.run_mode = run_mode
+        # A repeated run brings the blueprint it was recorded with, and names that run.
+        self._given_blueprint = blueprint
+        self.rerun_of = rerun_of
         # The run API picks the id when the crawl is asked for, so it can answer with it.
         self.crawl_id = crawl_id if crawl_id is not None else new_crawl_id(template_file)
 
@@ -140,6 +151,7 @@ class Crawler:
                 self.storage,
                 self.template_file,
                 templates_dir=self.paths.templates_dir,
+                blueprint=self._given_blueprint,
             ).bootstrap()
             await self._run_session(blueprint)
 
@@ -426,6 +438,7 @@ class Crawler:
             scoring_concurrency=self.scoring_concurrency,
             stop_conditions=resolved_stop_conditions(self.blueprint, self.config),
             run_mode=self.run_mode,
+            rerun_of=self.rerun_of,
         ).build()
 
     def _watch_status(self) -> None:

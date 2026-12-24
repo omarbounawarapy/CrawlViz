@@ -13,6 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 from crawlviz.contracts import (
+    RERUN_OF_KEY,
     RUN_MODE_KEY,
     SchemaVersionError,
     StoredFormatError,
@@ -43,6 +44,8 @@ class RunSummary(BaseModel):
     started_at: float
     mode: str | None = None
     model: str | None = None
+    # The run this one repeats.
+    rerun_of: str | None = None
     pages_found: int | None = None
     pages_fetched: int | None = None
     # Pages whose links the crawl went on to follow.
@@ -111,6 +114,7 @@ def _started_with(manifest: dict[str, Any]) -> dict[str, Any]:
         "topic": _text(blueprint.get("target_topic")),
         "mode": _text(manifest.get(RUN_MODE_KEY)),
         "model": _text(manifest.get("llm_model")),
+        "rerun_of": _text(manifest.get(RERUN_OF_KEY)),
     }
 
 

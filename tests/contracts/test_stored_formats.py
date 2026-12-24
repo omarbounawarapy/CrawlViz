@@ -188,11 +188,15 @@ def test_every_shipped_blueprint_loads_unchanged_and_still_validates(path: Path)
     assert load_blueprint_document(dump_blueprint_document(blueprint)) == blueprint
 
 
-@pytest.mark.parametrize("version", [0, 1, 2, 3])
+# What later versions of the manifest added; an older run did not record them.
+NEW_FIELDS = {"run_mode": None, "rerun_of": None}
+
+
+@pytest.mark.parametrize("version", [0, 1, 2, 3, 4])
 def test_each_run_manifest_version_loads_with_every_field_kept(version: int) -> None:
     stored = _fixture("run_manifest", version)
     manifest = load_run_manifest(stored)
-    assert manifest == _fixture("run_manifest", 3)
+    assert manifest == _fixture("run_manifest", 4)
     assert load_run_manifest(dump_run_manifest(manifest)) == manifest
 
 
@@ -214,14 +218,14 @@ def test_a_version_one_run_manifest_already_on_the_stage_keys_is_unchanged() -> 
     # Builds between the settings rename and this version wrote the new keys at version 1.
     runtime_config = default_runtime_config().model_dump(mode="json")
     manifest = load_run_manifest({SCHEMA_VERSION_KEY: 1, "runtime_config": runtime_config})
-    assert manifest == {SCHEMA_VERSION_KEY: 3, "runtime_config": runtime_config, "run_mode": None}
+    assert manifest == {SCHEMA_VERSION_KEY: 4, "runtime_config": runtime_config} | NEW_FIELDS
 
 
 @pytest.mark.parametrize("runtime_config", [None, "fetch", ["pipelines"]])
 def test_a_run_manifest_without_a_settings_object_loads_as_written(runtime_config: Any) -> None:
     stored = {SCHEMA_VERSION_KEY: 1, "crawl_id": "c", "runtime_config": runtime_config}
-    assert load_run_manifest(stored) == {**stored, SCHEMA_VERSION_KEY: 3, "run_mode": None}
-    assert load_run_manifest({SCHEMA_VERSION_KEY: 1}) == {SCHEMA_VERSION_KEY: 3, "run_mode": None}
+    assert load_run_manifest(stored) == {**stored, SCHEMA_VERSION_KEY: 4, **NEW_FIELDS}
+    assert load_run_manifest({SCHEMA_VERSION_KEY: 1}) == {SCHEMA_VERSION_KEY: 4, **NEW_FIELDS}
 
 
 @pytest.mark.parametrize("version", [None, 1])

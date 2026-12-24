@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_STATE } from "../crawl-session";
 
@@ -12,6 +12,11 @@ const api = vi.hoisted(() => ({
 vi.mock("./api", () => api);
 const fetchRunMode = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("../run-mode/api", () => ({ fetchRunMode }));
+
+const runsApi = vi.hoisted(() => ({ fetchRunInputs: vi.fn(), rerunCrawl: vi.fn() }));
+vi.mock("../runs/api", () => runsApi);
+const loadSettings = vi.hoisted(() => vi.fn());
+vi.mock("../config/loadSettings", () => ({ loadSettings }));
 
 const { default: RunPage } = await import("./RunPage");
 
@@ -85,5 +90,39 @@ describe("RunPage", () => {
 
     expect(await screen.findByText(note)).toBeTruthy();
     expect(screen.getByText(llm)).toBeTruthy();
+  });
+
+  it("starts a recorded run again with its settings, and can go back to the blueprints", async () => {
+    const overrides = { fetch: { min_delay: 4 } };
+    const onRepeatDropped = vi.fn();
+    const onStarted = vi.fn();
+    api.fetchTemplates.mockResolvedValue({ templates: ["alpha.json"] });
+    api.fetchTemplate.mockResolvedValue({ content: {} });
+    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+    loadSettings.mockImplementation(pending);
+    runsApi.fetchRunInputs.mockResolvedValue({ run_id: "wiki-1", blueprint: {}, overrides, seed: 11 });
+    runsApi.rerunCrawl.mockResolvedValue({ crawl_id: "wiki-2" });
+    const repeat = { run_id: "wiki-1", blueprint_name: "wiki", started_at: 1_790_000_000 };
+
+    render(
+      <RunPage
+        state={INITIAL_STATE}
+        metrics={{}}
+        repeat={repeat}
+        onRepeatDropped={onRepeatDropped}
+        onStarted={onStarted}
+      />,
+    );
+
+    expect(await screen.findByText(/Repeats wiki, started .* and random seed 11/)).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: /blueprint/i })).toBeNull();
+    const start = screen.getByRole("button", { name: /^(Run|Start)/ });
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", overrides);
+    expect(api.startCrawl).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Choose a blueprint instead" }));
+    expect(onRepeatDropped).toHaveBeenCalled();
   });
 });

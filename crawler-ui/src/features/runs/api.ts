@@ -13,6 +13,8 @@ export interface RunSummary {
   started_at: number;
   mode: string | null;
   model: string | null;
+  /** The run this one repeats. */
+  rerun_of: string | null;
   pages_found: number | null;
   pages_fetched: number | null;
   pages_expanded: number | null;
@@ -56,3 +58,21 @@ export const deleteRun = (runId: string) =>
   request<{ run_id: string; restorable_until: number }>("DELETE", runPath(runId));
 
 export const restoreRun = (runId: string) => request<RunSummary>("POST", `${runPath(runId)}/restore`);
+
+/** What a run was started with; `overrides` are its settings as changes to the saved ones. */
+export interface RunInputs {
+  run_id: string;
+  blueprint: Record<string, unknown>;
+  overrides: Record<string, unknown>;
+  seed: number | null;
+}
+
+export const fetchRunInputs = (runId: string, signal?: AbortSignal) =>
+  request<RunInputs>("GET", `${runPath(runId)}/inputs`, { signal });
+
+/**
+ * Start a crawl with the run's own blueprint, settings and random seed. With `overrides` it has
+ * the saved settings and these instead of the recorded settings.
+ */
+export const rerunCrawl = (runId: string, overrides?: Record<string, unknown>) =>
+  request<{ crawl_id: string }>("POST", `${runPath(runId)}/rerun`, { body: overrides ? { overrides } : {} });

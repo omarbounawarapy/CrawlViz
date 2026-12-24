@@ -1,0 +1,11 @@
+.note {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-block-end: 12px;
+  max-width: 65ch;
+}
+
+.note p {
+  margin: 0;
+}
