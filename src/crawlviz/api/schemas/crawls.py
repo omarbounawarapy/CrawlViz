@@ -70,6 +70,12 @@ class RunInputsReply(_Model):
     seed: int | None
 
 
+class LiveSettingsReply(_Model):
+    """The settings the running crawl can take now, as nested sections with its values."""
+
+    values: dict[str, Any]  # Any: see StartCrawlRequest
+
+
 class ChangeSettingsRequest(_Model):
     """Settings to change on the running crawl, as nested sections. With ``persist`` they
     are saved for later crawls too."""

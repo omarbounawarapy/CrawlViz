@@ -21,6 +21,7 @@ from crawlviz.api.schemas import (
     CrawlFailure,
     CrawlOutcomeReply,
     ErrorReply,
+    LiveSettingsReply,
     LlmCallsSnapshot,
     PageCounts,
     QueueDepth,
@@ -143,6 +144,18 @@ async def stop_crawl(crawl_id: str) -> StopCrawlReply:
     Async because the stop is a task on the event loop."""
     current_crawl.controller.begin_stop(crawl_id)
     return StopCrawlReply(crawl_id=crawl_id)
+
+
+@router.get(
+    "/crawls/{crawl_id}/settings",
+    response_model=LiveSettingsReply,
+    operation_id="fetchCrawlSettings",
+    responses=ERROR_REPLIES,
+)
+def fetch_crawl_settings(crawl_id: str) -> LiveSettingsReply:
+    """The settings that can be changed on the running crawl, with the values it has."""
+    crawl = current_crawl.controller.running_crawl(crawl_id)
+    return LiveSettingsReply(values=crawl.live_settings())
 
 
 @router.patch(

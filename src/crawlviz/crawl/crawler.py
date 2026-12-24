@@ -21,12 +21,11 @@ from typing import Any
 
 from crawlviz.config import BASE_DIR, RuntimePaths, default_runtime_paths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.config.settings_store import changed_fields
 from crawlviz.config.template_names import template_stem
 from crawlviz.contracts import SettingChange
 from crawlviz.crawl.boot_strapper import BootStrapper
 from crawlviz.crawl.event_broker import EventBroker
-from crawlviz.crawl.live_settings import LiveSettingsApplier
+from crawlviz.crawl.live_settings import LiveSettingsApplier, live_values, setting_changes
 from crawlviz.crawl.llm_clients import build_call_log, build_traced_llm
 from crawlviz.crawl.run_mode import RunMode
 from crawlviz.crawl.stages import (
@@ -244,15 +243,18 @@ class Crawler:
         self.config = applier.apply(self.config, patch)
         return self.config
 
+    def live_settings(self) -> dict[str, Any]:
+        """The settings `change_settings` takes now, with the values this crawl has."""
+        return live_values(self.config, getattr(self, "_pipelines", {}))
+
     async def change_settings(self, patch: dict[str, Any]) -> list[SettingChange]:
         """`apply_live`, then tell the UI and the recording what changed.
 
         Raises:
             LiveSettingsError, ValidationError: As `apply_live`; nothing is changed.
         """
-        before = self.config.model_dump()
-        after = self.apply_live(patch).model_dump()
-        changes = [SettingChange(**change) for change in changed_fields(before, after)]
+        before = self.config
+        changes = setting_changes(before, self.apply_live(patch))
         telemetry = getattr(self, "_telemetry", None)
         if changes and telemetry is not None:
             await telemetry.send_settings_changed(changes)

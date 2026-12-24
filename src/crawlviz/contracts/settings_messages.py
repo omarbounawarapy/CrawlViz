@@ -23,6 +23,8 @@ class SettingChange(BaseModel):
     path: str
     old: float
     new: float
+    # As the settings form shows it, such as ``s``; empty for a count.
+    unit: str = ""
 
 
 class SettingsChangedMessage(BaseModel):

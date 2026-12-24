@@ -369,6 +369,7 @@ export interface SettingChange {
   path: string;
   old:  number;
   new:  number;
+  unit: string;                 // "s" for seconds, "" for a count
 }
 
 /** Settings were changed on the running crawl. */

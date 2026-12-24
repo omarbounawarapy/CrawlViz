@@ -68,18 +68,18 @@ async def stage(crawl_controller: CrawlController, feed: _Feed) -> AsyncIterator
     crawl_controller.task.cancel()
 
 
-async def _patch(path: str, body: dict[str, Any]) -> httpx.Response:
+async def _send(method: str, path: str, body: dict[str, Any] | None = None) -> httpx.Response:
     app = FastAPI()
     install_error_handlers(app)
     app.include_router(crawls.router)
     app.include_router(config.router)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
-        return await client.patch(path, json=body)
+        return await client.request(method, path, json=body)
 
 
 async def _change(values: dict[str, Any], crawl_id: str = CRAWL_ID, **more: Any) -> httpx.Response:
-    return await _patch(f"/api/v2/crawls/{crawl_id}/settings", {"values": values, **more})
+    return await _send("PATCH", f"/api/v2/crawls/{crawl_id}/settings", {"values": values, **more})
 
 
 async def test_a_change_for_this_crawl_reaches_the_stage_and_is_not_saved(
@@ -89,7 +89,7 @@ async def test_a_change_for_this_crawl_reaches_the_stage_and_is_not_saved(
 
     assert reply.status_code == 200
     assert reply.json() == {
-        "changes": [{"path": "fetch.min_delay", "old": 1.0, "new": 3.0}],
+        "changes": [{"path": "fetch.min_delay", "old": 1.0, "new": 3.0, "unit": "s"}],
         "persisted": False,
     }
     assert stage.min_delay == 3
@@ -106,6 +106,20 @@ async def test_a_change_for_later_crawls_too_is_saved(
     assert json.loads(paths.settings_file.read_text())["fetch"] == {"min_delay": 3.0}
 
 
+async def test_the_settings_that_can_change_are_given_with_the_values_of_this_crawl(
+    stage: _FetchStage, paths: RuntimePaths
+) -> None:
+    await _change({"fetch": {"min_delay": 3}})
+
+    reply = await _send("GET", f"/api/v2/crawls/{CRAWL_ID}/settings")
+
+    values = reply.json()["values"]
+    assert values["fetch"]["min_delay"] == 3
+    # Only the fetch stage is part of this run.
+    assert list(values["pipelines"]) == ["fetch"]
+    assert "user_agent" not in values["fetch"]
+
+
 async def test_the_feed_says_what_changed_and_nothing_when_nothing_did(
     stage: _FetchStage, paths: RuntimePaths, feed: _Feed
 ) -> None:
@@ -114,7 +128,7 @@ async def test_the_feed_says_what_changed_and_nothing_when_nothing_did(
 
     [message] = feed.sent
     assert message["type"] == "SETTINGS_CHANGED"
-    assert message["changes"] == [{"path": "fetch.min_delay", "old": 1.0, "new": 3.0}]
+    assert message["changes"] == [{"path": "fetch.min_delay", "old": 1.0, "new": 3.0, "unit": "s"}]
 
 
 @pytest.mark.parametrize(
@@ -169,7 +183,7 @@ async def test_workers_can_be_added_while_the_stage_runs(
     running = asyncio.create_task(stage.start())
     await asyncio.sleep(0)
 
-    reply = await _patch(path, {"values": {"pipelines": {"fetch": {"workers": 3}}}})
+    reply = await _send("PATCH", path, {"values": {"pipelines": {"fetch": {"workers": 3}}}})
 
     assert reply.status_code == 200
     assert len(stage.workers) == 3

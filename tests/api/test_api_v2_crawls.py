@@ -183,4 +183,5 @@ def test_each_route_names_its_client_function() -> None:
         "fetchRunInputs",
         "stopCrawl",
         "changeCrawlSettings",
+        "fetchCrawlSettings",
     }

@@ -16,7 +16,7 @@ def api_headers() -> dict[str, str]:
 
 
 def test_every_live_field_has_a_binding():
-    assert live_fields() == set(LIVE_BINDINGS)
+    assert set(live_fields()) == set(LIVE_BINDINGS)
 
 
 def _pipes():

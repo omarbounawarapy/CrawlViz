@@ -14,7 +14,8 @@ from typing import Any
 from pydantic import BaseModel
 
 from crawlviz.config.runtime_config import RuntimeConfig
-from crawlviz.config.settings_store import deep_merge, with_current_names
+from crawlviz.config.settings_store import changed_fields, deep_merge, with_current_names
+from crawlviz.contracts import SettingChange
 from crawlviz.crawl.stages import STAGES
 
 RESIZE = "@resize"
@@ -40,16 +41,16 @@ LIVE_BINDINGS: dict[str, tuple[str, str]] = {
 }
 
 
-def live_fields() -> set[str]:
-    """Every dotted path the schema flags ``ui_apply: live``."""
-    out: set[str] = set()
+def live_fields() -> dict[str, str]:
+    """Every dotted path the schema flags ``ui_apply: live``, with its unit."""
+    out: dict[str, str] = {}
 
     def walk(model: type[BaseModel], prefix: str) -> None:
         for name, field in model.model_fields.items():
             path = f"{prefix}{name}"
             extra = field.json_schema_extra or {}
             if extra.get("ui_apply") == "live":
-                out.add(path)
+                out[path] = str(extra.get("ui_unit") or "")
             inner = field.annotation
             if isinstance(inner, type) and issubclass(inner, BaseModel):
                 walk(inner, path + ".")
@@ -111,6 +112,30 @@ def apply_live(config: RuntimeConfig, pipelines: dict, patch: dict) -> RuntimeCo
         else:
             setattr(pipeline, attr, value)
     return new
+
+
+def live_values(config: RuntimeConfig, pipelines: dict[str, Any]) -> dict[str, Any]:
+    """The settings the running crawl can take now, as nested sections with the values it
+    has. A setting whose stage is not part of the run is left out."""
+    values: dict[str, Any] = {}
+    for path, (stage_key, _) in LIVE_BINDINGS.items():
+        if stage_key not in pipelines:
+            continue
+        *sections, name = path.split(".")
+        section = values
+        for key in sections:
+            section = section.setdefault(key, {})
+        section[name] = _lookup(config, path)
+    return values
+
+
+def setting_changes(before: RuntimeConfig, after: RuntimeConfig) -> list[SettingChange]:
+    """What a live change changed, for the feed and the recording."""
+    units = live_fields()
+    return [
+        SettingChange(**change, unit=units.get(change["path"], ""))
+        for change in changed_fields(before.model_dump(), after.model_dump())
+    ]
 
 
 class LiveSettingsApplier:
