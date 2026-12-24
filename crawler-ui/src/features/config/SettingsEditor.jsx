@@ -25,6 +25,26 @@ function GroupHeading({ group }) {
 /**
  * The schema-driven editor shared by the Configuration page and the
  * per-run override drawer. Fully controlled: the parent owns `draft`.
+ *
+ * @param {{
+ *   fields: import("./configModel").SettingField[],
+ *   draft: Record<string, unknown>,
+ *   defaults: Record<string, unknown>,
+ *   saved: Record<string, unknown>,
+ *   onChange: (path: string, value: unknown) => void,
+ *   errors?: Record<string, string | null | undefined>,
+ *   query?: string,
+ *   showAdvanced?: boolean,
+ *   onResetSection?: (name: string, fields: import("./configModel").SettingField[]) => void,
+ *   sectionExtras?: Record<string, (draft: Record<string, unknown>) => import("react").ReactNode>,
+ *   fieldExtras?: Record<string, (draft: Record<string, unknown>) => import("react").ReactNode>,
+ *   hiddenPaths?: string[],
+ *   section?: string,
+ *   sectionOrder?: string[],
+ *   sectionHelp?: Record<string, string>,
+ *   onOpenSection?: (name: string) => void,
+ *   groups?: Record<string, { title: string, hint?: string | null, paths: string[] }[]>,
+ * }} props
  */
 export default function SettingsEditor({
   fields,

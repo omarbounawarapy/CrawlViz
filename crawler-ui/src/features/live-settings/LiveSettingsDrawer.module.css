@@ -1,0 +1,72 @@
+/* Beside the graph on a wide screen; over it on a narrow one. */
+.drawer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 28.75rem;
+  border-inline-start: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-family: var(--type-body-family);
+}
+
+@media (width <= 60rem) {
+  .drawer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 7;
+    inline-size: min(28.75rem, 100%);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-block-end: 1px solid var(--color-rule);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-md) var(--space-lg);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+.footer {
+  padding: var(--space-md) var(--space-lg);
+  border-block-start: 1px solid var(--color-rule);
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.notice:not(:empty) {
+  margin-block-end: var(--space-sm);
+}
+
+.notice[data-failed="true"] {
+  color: var(--color-plum-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

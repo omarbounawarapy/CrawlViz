@@ -12,6 +12,11 @@ const ACRONYMS = {
   nlp_bias: "NLP bias",
 };
 
+/**
+ * One editable setting, as the schema describes it (`buildFields`); more keys than these exist.
+ * @typedef {{ path: string, title: string, section: string, widget: string, apply?: string, unit?: string }} SettingField
+ */
+
 export function humanize(key = "") {
   const words = key
     .replace(/[_-]+/g, " ")
@@ -51,6 +56,8 @@ function widgetFor(field, node) {
  *   minimum, maximum, unit, apply, advanced, options, section, group }
  * Nested objects that are plain settings groups (pipelines.filter.*) are
  * descended into; `group` names that sub-object so a table can lay it out.
+ * @param {object | undefined} schema
+ * @returns {SettingField[]}
  */
 export function buildFields(schema) {
   const fields = [];
@@ -139,8 +146,19 @@ export function rangeOf(field, list, widget = "range") {
   if (at < 0) return undefined;
   return at < list.indexOf(field) ? null : { low: field, high: list[at] };
 }
+/**
+ * @param {any} obj
+ * @param {string} path
+ * @returns {unknown}
+ */
 export const getIn = (obj, path) => path.split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
 
+/**
+ * @param {any} obj
+ * @param {string} path
+ * @param {unknown} value
+ * @returns {Record<string, unknown>}
+ */
 export function setIn(obj, path, value) {
   const [head, ...rest] = path.split(".");
   const next = { ...(obj ?? {}) };
@@ -150,7 +168,12 @@ export function setIn(obj, path, value) {
 
 export const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** The settings with a patch merged in, as the backend merges one. */
+/**
+ * The settings with a patch merged in, as the backend merges one.
+ * @param {Record<string, unknown>} settings
+ * @param {Record<string, unknown>} patch
+ * @returns {Record<string, unknown>}
+ */
 export function withPatch(settings, patch) {
   return Object.entries(patch).reduce((merged, [key, value]) => {
     const inner = settings?.[key];
@@ -159,7 +182,13 @@ export function withPatch(settings, patch) {
   }, settings ?? {});
 }
 
-/** Nested patch holding only the leaves where `draft` differs from `base`. */
+/**
+ * Nested patch holding only the leaves where `draft` differs from `base`.
+ * @param {SettingField[]} fields
+ * @param {Record<string, unknown>} draft
+ * @param {Record<string, unknown>} base
+ * @returns {Record<string, unknown>}
+ */
 export function buildPatch(fields, draft, base) {
   let patch = {};
   fields.forEach((f) => {
@@ -180,6 +209,10 @@ export function livePatch(fields, patch) {
   return out;
 }
 
+/**
+ * @param {Record<string, unknown>} patch
+ * @returns {boolean}
+ */
 export const isEmptyPatch = (patch) => Object.keys(patch).length === 0;
 
 /** The sections holding a changed field, in `order`: what the save bar says is unsaved, and where. */
@@ -211,7 +244,12 @@ export function errorsByField(fields, problems = []) {
   return out;
 }
 
-/** Client-side bounds check mirroring the schema; the server stays authoritative. */
+/**
+ * Client-side bounds check mirroring the schema; the server stays authoritative.
+ * @param {SettingField} field
+ * @param {unknown} value
+ * @returns {string | null}
+ */
 export function validateField(field, value) {
   if (["number", "slider", "stepper", "limit", "range"].includes(field.widget)) {
     if (value === null || value === undefined || value === "") {

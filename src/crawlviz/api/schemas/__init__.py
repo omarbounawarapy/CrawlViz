@@ -2,7 +2,10 @@
 ``response_model``; the OpenAPI document and the generated UI client are built from them."""
 
 from .crawls import (
+    ChangeSettingsReply,
+    ChangeSettingsRequest,
     CrawlOutcomeReply,
+    LiveSettingsReply,
     PageCounts,
     RerunRequest,
     RunInputsReply,
@@ -18,6 +21,8 @@ from .status import CrawlFailure, CrawlStatusReply, LlmCallsSnapshot, QueueDepth
 from .ui_config import RunModeReply, ScoreScales, UiConfigReply
 
 __all__ = [
+    "ChangeSettingsReply",
+    "ChangeSettingsRequest",
     "CrawlFailure",
     "CrawlOutcomeReply",
     "CrawlStatusReply",
@@ -25,6 +30,7 @@ __all__ = [
     "ErrorBody",
     "ErrorReply",
     "HealthReply",
+    "LiveSettingsReply",
     "LlmCallsSnapshot",
     "PageCounts",
     "QueueDepth",

@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 from crawlviz.api.schemas.status import CrawlFailure, LlmCallsSnapshot, QueueDepth
-from crawlviz.contracts import CrawlEndState, CrawlState, StatusBoardSnapshot
+from crawlviz.contracts import CrawlEndState, CrawlState, SettingChange, StatusBoardSnapshot
 
 
 class _Model(BaseModel):
@@ -68,6 +68,27 @@ class RunInputsReply(_Model):
     blueprint: dict[str, Any]
     overrides: dict[str, Any]
     seed: int | None
+
+
+class LiveSettingsReply(_Model):
+    """The settings the running crawl can take now, as nested sections with its values."""
+
+    values: dict[str, Any]  # Any: see StartCrawlRequest
+
+
+class ChangeSettingsRequest(_Model):
+    """Settings to change on the running crawl, as nested sections. With ``persist`` they
+    are saved for later crawls too."""
+
+    values: dict[str, Any]  # Any: see StartCrawlRequest
+    persist: bool = False
+
+
+class ChangeSettingsReply(_Model):
+    """What changed; empty when the crawl already had these values."""
+
+    changes: list[SettingChange]
+    persisted: bool
 
 
 class StartCrawlReply(_Model):

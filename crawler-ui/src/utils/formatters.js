@@ -40,6 +40,14 @@ export function stopReasonWords(reason) {
   return STOP_REASON_WORDS[reason] ?? String(reason).toLowerCase().replace(/_/g, " ");
 }
 
+const withUnit = (value, unit) => (unit ? `${value} ${unit}` : String(value));
+
+/** One changed setting: "Fetch min delay 1 s → 3 s", or "Score workers 2 → 4". */
+function settingChangeText({ path, old, new: now, unit }) {
+  const words = path.replace(/^pipelines\./, "").replace(/[._]/g, " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} ${withUnit(old, unit)} → ${withUnit(now, unit)}`;
+}
+
 export function eventSummary(ev) {
   switch (ev.type) {
     case "NODE_ADDED":
@@ -64,6 +72,8 @@ export function eventSummary(ev) {
       return `${ev.node_id?.slice(0, 6)}… priority ${fmtNum(ev.priority)}`;
     case "SUBSYSTEM_STATUS":
       return `${ev.entry?.subsystem} ${ev.entry?.state}`;
+    case "SETTINGS_CHANGED":
+      return (ev.changes ?? []).map(settingChangeText).join(", ");
     case "NODE_ERROR":
       return `${ev.stage}: ${ev.error_message}`;
     default:

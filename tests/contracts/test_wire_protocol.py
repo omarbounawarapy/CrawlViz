@@ -46,6 +46,8 @@ MODELLED_INTERFACES: dict[str, type[BaseModel]] = {
     "ExportStatus": contracts.ExportStatus,
     "StatusBoardSnapshot": contracts.StatusBoardSnapshot,
     "SubsystemStatusMsg": contracts.SubsystemStatusMessage,
+    "SettingChange": contracts.SettingChange,
+    "SettingsChangedMsg": contracts.SettingsChangedMessage,
 }
 MODELLED_UNIONS: dict[str, object] = {
     "SubsystemName": contracts.SubsystemName,
