@@ -14,13 +14,17 @@ from crawlviz.storage import ExportSink
 from crawlviz.storage.export_tables import table_name_for
 
 
-def _store(db: Path, base_url: str, blueprint_id: str, item: dict[str, Any]) -> list[Any]:
+def _store(
+    db: Path, base_url: str, blueprint_id: str, item: dict[str, Any], score: int | None = None
+) -> list[Any]:
     """Export one item of a page of the site and return every stored row."""
     blueprint = {"extraction": {"fields": {name: {"export_type": "text"} for name in item}}}
 
     async def run() -> None:
         sink = ExportSink("c1", blueprint_id, blueprint, EventBroker(), db_path=str(db))
         node = Node(1, url="/a", domain=Domain("site", base_url, "a"))
+        assert node.link is not None
+        node.link.score = score
         await sink.put(TransformationCompletedEvent("1", node, [], [(item, "h1")], 1))
         await sink.stop()
         await sink.start()
@@ -61,3 +65,11 @@ def test_a_field_added_to_the_blueprint_later_is_stored(tmp_path: Path) -> None:
 
 def test_an_ordinary_site_keeps_the_table_it_had() -> None:
     assert table_name_for("https://en.wikipedia.org", "bp") == "en_wikipedia_org_bp"
+
+
+@pytest.mark.parametrize(("score", "stored"), [(None, None), (0, 0.0), (87, 87.0)])
+def test_a_page_the_llm_did_not_rate_is_stored_without_a_score(
+    tmp_path: Path, score: int | None, stored: float | None
+) -> None:
+    (row,) = _store(tmp_path / "items.db", "https://example.com", "bp", {"title": "t"}, score)
+    assert row[4] == stored

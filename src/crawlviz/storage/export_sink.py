@@ -15,7 +15,13 @@ from crawlviz.events import (
     TransformationCompletedEvent,
 )
 from crawlviz.shared import BackgroundTasks, Node
-from crawlviz.storage.export_tables import column_for, ensure_table, quoted, table_name_for
+from crawlviz.storage.export_tables import (
+    SCORE_COLUMN,
+    column_for,
+    ensure_table,
+    quoted,
+    table_name_for,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -294,6 +300,8 @@ class ExportSink:
             "crawl_id": self.crawl_id,
             "url": node.get_full_url(),
             "created_at": utc_now.isoformat(),
+            # From the link, not the node: the node holds 0 for a page the LLM never rated.
+            SCORE_COLUMN: getattr(getattr(node, "link", None), "score", None),
         }
 
         for field, value in item.items():
