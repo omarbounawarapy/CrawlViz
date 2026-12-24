@@ -18,6 +18,6 @@ export {
   type StageStat,
 } from "./model/crawlState";
 export { deriveMetrics, type CrawlFigures } from "./model/metrics";
-export { PIPELINE_STAGE_LABELS, PIPELINE_STAGES } from "./model/nodeStates";
+export { NODE_STATE_ORDER, PIPELINE_STAGE_LABELS, PIPELINE_STAGES } from "./model/nodeStates";
 export { crawlReducer } from "./model/reducer";
 export type { LlmFacts, SubsystemEntry, SubsystemName, Subsystems, SubsystemState } from "./model/subsystems";
