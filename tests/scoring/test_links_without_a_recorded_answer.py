@@ -2,7 +2,7 @@
 is not scored again, which would fetch it again."""
 
 import asyncio
-from typing import Any
+from typing import Any, cast
 
 from crawlviz.events import (
     EmptyScoreResultsEvent,
@@ -12,7 +12,7 @@ from crawlviz.events import (
 )
 from crawlviz.llm import AnswerNotRecordedError
 from crawlviz.scoring import ScoreStage
-from crawlviz.shared import Link
+from crawlviz.shared import Link, Node
 
 
 class _Broker:
@@ -73,7 +73,7 @@ async def test_links_without_an_answer_are_followed_on_their_nlp_score() -> None
         llm_batch_size=2,
     )
 
-    await stage._process(_Node(links), worker_id=0)
+    await stage._process(cast(Node, _Node(links)), worker_id=0)
 
     def urls(event_type: type, name: str) -> list[str]:
         found = [event for event in broker.events if isinstance(event, event_type)]

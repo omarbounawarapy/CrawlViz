@@ -1,5 +1,6 @@
 import os
 
+from crawlviz.events import LlmSender
 from crawlviz.llm import PromptBuilder
 from crawlviz.scoring.results_mapper import ResultMapper
 from crawlviz.scoring.scoring_context import ScoringContext
@@ -21,7 +22,7 @@ class ScoringService:
 
     def __init__(
         self,
-        llm_handler,
+        llm_handler: LlmSender,
         target_topic: str,
         strategy: str,
         scoring_type: str,
@@ -60,7 +61,7 @@ class ScoringService:
         return prefix[: prefix.rfind("/") + 1]
 
     @staticmethod
-    def _normalize_results(results):
+    def _normalize_results(results: object) -> object:
         """Coerce the LLM's answer to the ``{url: entry}`` shape ResultMapper expects.
 
         The prompt's OUTPUT FORMAT asks for ``{"results": [{"url": ..., "score": ...}]}``,
@@ -74,7 +75,7 @@ class ScoringService:
         return results
 
     @staticmethod
-    def _restore_urls(results, prefix: str):
+    def _restore_urls(results: object, prefix: str) -> object:
         """Re-attach `prefix` to result keys the LLM echoed back shortened.
 
         Keys that already start with the prefix (or a scheme) are left as is.

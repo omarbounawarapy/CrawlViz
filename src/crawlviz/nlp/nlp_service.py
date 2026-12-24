@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from crawlviz.events import LlmSender, NullStatusReporter, StatusReporter, TraceSink
+from crawlviz.events import LlmSender, NullStatusReporter, StatusReporter
 from crawlviz.nlp.buffer_manager import BufferManager
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine, create_embedding_engine
 from crawlviz.nlp.link_features import FeatureSettings, LinkFeatureScorer
@@ -12,7 +12,7 @@ from crawlviz.nlp.nlp_status import NlpStatus
 from crawlviz.nlp.space_bootstrap import SpaceBootstrapper
 from crawlviz.nlp.space_store import SpaceStore
 from crawlviz.nlp.vector_space import VectorSpace
-from crawlviz.shared import Link
+from crawlviz.shared import EventEmitter, Link
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +64,7 @@ class NLPService:
         persist_space: When False (default) the stored space is read-only after
             its first bootstrap, so every run starts from the same state. When
             True, the run writes its growth back.
-        tracer: Optional TraceSink; when None, tracing is a no-op.
+        tracer: Optional EventEmitter; when None, tracing is a no-op.
         buffer_manager: The live crawl's BufferManager (drained by
             SpaceUpdater). When provided, ``update_space()`` forwards
             encoded expansions there instead of buffering locally.
@@ -81,7 +81,7 @@ class NLPService:
         model_name: str = "all-MiniLM-L6-v2",
         store_base_dir: str = ".space_store",
         persist_space: bool = False,
-        tracer: TraceSink | None = None,
+        tracer: EventEmitter | None = None,
         buffer_manager: "BufferManager | None" = None,
         engine: BaseEmbeddingEngine | None = None,
         composite_weights: dict[str, float] | None = None,

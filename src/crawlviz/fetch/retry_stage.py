@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from typing import Any
 
 from crawlviz.events import (
     BasePipeline,
@@ -9,10 +10,17 @@ from crawlviz.events import (
     ScoreRescheduledEvent,
     ScoringFailedEvent,
 )
+from crawlviz.fetch.fetch_stage import FetchStage
 from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.http_failure import is_permanent_failure
 from crawlviz.fetch.robots import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE
-from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks, describe_error
+from crawlviz.shared import (
+    REJECTION_ERROR_NAMES,
+    BackgroundTasks,
+    EventEmitter,
+    Node,
+    describe_error,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,8 +43,8 @@ class RetryStage(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
-        requests_pipeline=None,
+        event_broker: EventEmitter,
+        requests_pipeline: FetchStage | None = None,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
         max_request_retries: int = 3,
@@ -62,7 +70,7 @@ class RetryStage(BasePipeline):
         # Per-node retry attempt counter, keyed by node id.
         self._retry_counts: dict[int, int] = {}
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         self.handlers = {
             RequestFailedEvent: self._on_request_failed,
@@ -70,7 +78,7 @@ class RetryStage(BasePipeline):
             ScoringFailedEvent: self._on_scoring_failed,
         }
 
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         try:
             handler = self.handlers.get(type(event))
             if handler:
@@ -98,7 +106,7 @@ class RetryStage(BasePipeline):
         await self._reschedule_scoring(event.node, event.error_message, event.error_type)
 
     async def _reschedule_scoring(
-        self, node, reason: str, error_type: str, demote: int = 0
+        self, node: Node, reason: str, error_type: str, demote: float = 0
     ) -> None:
         node_id = node.get_id()
         attempts = self._scoring_retry_counts.get(node_id, 0) + 1
@@ -177,7 +185,8 @@ class RetryStage(BasePipeline):
             node.fail()
             return
 
-        if self.requests_pipeline is None:
+        fetch_stage = self.requests_pipeline
+        if fetch_stage is None:
             logger.warning(
                 "RequestFailedEvent for node %s but RetryStage has no "
                 "requests_pipeline wired in -- cannot retry (%s: %s)",
@@ -201,7 +210,7 @@ class RetryStage(BasePipeline):
         async def _requeue() -> None:
             await asyncio.sleep(self.retry_base_delay * self.retry_growth ** (attempts - 1))
             self._fetch_status.retry_released()
-            await self.requests_pipeline.queue.put(node)
+            await fetch_stage.queue.put(node)
 
         self._fetch_status.retry_queued()
         self._pending.spawn(_requeue(), name=f"retry-requeue-{node_id}")

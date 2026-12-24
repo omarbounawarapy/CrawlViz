@@ -1,6 +1,8 @@
 import asyncio
 import random
+from collections.abc import Awaitable, Callable
 from functools import partial
+from typing import Any
 
 from crawlviz.events import (
     SHUTDOWN,
@@ -19,7 +21,7 @@ from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy, RobotsRefusedError
 from crawlviz.fetch.settings import DEFAULT_USER_AGENT
-from crawlviz.shared import BackgroundTasks, FrontierQueue, bind_node, describe_error
+from crawlviz.shared import BackgroundTasks, EventEmitter, FrontierQueue, bind_node, describe_error
 
 # Content types the extraction can parse; anything else is refused unread.
 PAGE_CONTENT_TYPES = ("text/html", "application/xhtml+xml")
@@ -46,7 +48,7 @@ class FetchStage:
 
     def __init__(
         self,
-        event_broker,
+        event_broker: EventEmitter,
         fetcher: Fetcher,
         max_concurrency: int = 4,
         max_queue_size: int = 0,
@@ -76,7 +78,7 @@ class FetchStage:
         self.network_client: Fetcher = fetcher
 
         self.max_concurrency = max_concurrency
-        self.workers = []
+        self.workers: list[asyncio.Task[None]] = []
 
         self.headers = {
             "User-Agent": user_agent,
@@ -93,7 +95,7 @@ class FetchStage:
             else None
         )
 
-        self.handlers = {
+        self.handlers: dict[type, Callable[[Any], Awaitable[None]]] = {
             NodeAddedEvent: self._on_node_added,
             StopCrawlEvent: self._on_stop,
         }

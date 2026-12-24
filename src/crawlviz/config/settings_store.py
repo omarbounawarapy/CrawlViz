@@ -33,7 +33,7 @@ from crawlviz.shared import file_lock, sanitize_url, save_json, url_carries_cred
 logger = logging.getLogger(__name__)
 
 
-def deep_merge(base: dict, over: dict) -> dict:
+def deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
     """Recursive dict merge; non-dict values in `over` replace `base`."""
     out = dict(base)
     for key, value in over.items():
@@ -60,7 +60,7 @@ def _refused_document(
     )
 
 
-def with_current_names(patch: dict) -> dict:
+def with_current_names(patch: dict[str, Any]) -> dict[str, Any]:
     """``patch`` with its ``pipelines`` sections under their current keys.
 
     A patch from an older client, preset or file names the stages ``requests``, ``scoring``
@@ -74,7 +74,7 @@ def with_current_names(patch: dict) -> dict:
         ) from exc
 
 
-def load_uploaded_settings(uploaded: dict) -> dict:
+def load_uploaded_settings(uploaded: dict[str, Any]) -> dict[str, Any]:
     """The settings patch in an uploaded ``settings.json`` copy, at the current version.
 
     An upload goes through the same loader as the stored file, so a file with
@@ -93,7 +93,7 @@ def load_uploaded_settings(uploaded: dict) -> dict:
         ) from exc
 
 
-def diff(base: dict, new: dict) -> dict:
+def diff(base: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """The entries of `new` that differ from `base` (nested)."""
     out: dict[str, Any] = {}
     for key, value in new.items():
@@ -112,7 +112,9 @@ def diff(base: dict, new: dict) -> dict:
     return out
 
 
-def changed_fields(old: dict, new: dict, _prefix: str = "") -> list[dict[str, Any]]:
+def changed_fields(
+    old: dict[str, Any], new: dict[str, Any], _prefix: str = ""
+) -> list[dict[str, Any]]:
     """Every leaf that differs between two configs, as ``{"path", "old", "new"}`` in key order.
 
     Paths are dotted (``fetch.min_delay``). Lists and scalars are leaves; a key present on
@@ -149,7 +151,7 @@ def validation_errors(exc: ValidationError) -> list[dict[str, Any]]:
     ]
 
 
-def drop_endpoint_credentials(stored: dict) -> list[str]:
+def drop_endpoint_credentials(stored: dict[str, Any]) -> list[str]:
     """Strip user info and credential-like queries from each stored provider endpoint, in
     place. Returns the names of the providers that were changed. Used for the settings file
     and for each saved preset."""
@@ -165,7 +167,7 @@ def drop_endpoint_credentials(stored: dict) -> list[str]:
     return cleaned
 
 
-def read_stored(path: Path) -> dict:
+def read_stored(path: Path) -> dict[str, Any]:
     """The raw stored overrides: ``{}`` when no file exists yet.
 
     Raises ``SettingsFileError`` when the file exists but is unreadable or is not a
@@ -176,7 +178,7 @@ def read_stored(path: Path) -> dict:
         return _read_and_clean(path)
 
 
-def _read_and_clean(path: Path) -> dict:
+def _read_and_clean(path: Path) -> dict[str, Any]:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -223,11 +225,13 @@ def _read_and_clean(path: Path) -> dict:
     return stored
 
 
-def _write(path: Path, data: dict) -> None:
+def _write(path: Path, data: dict[str, Any]) -> None:
     save_json(path, dump_settings_document(data), sort_keys=True)
 
 
-def _validate(merged: dict, settings_file: Path | None, stored: dict) -> RuntimeConfig:
+def _validate(
+    merged: dict[str, Any], settings_file: Path | None, stored: dict[str, Any]
+) -> RuntimeConfig:
     """``merged`` as a ``RuntimeConfig``.
 
     A failure caused by the stored settings alone is a ``SettingsFileError`` that names
@@ -241,7 +245,7 @@ def _validate(merged: dict, settings_file: Path | None, stored: dict) -> Runtime
         raise
 
 
-def _raise_if_stored_settings_invalid(settings_file: Path, stored: dict) -> None:
+def _raise_if_stored_settings_invalid(settings_file: Path, stored: dict[str, Any]) -> None:
     try:
         RuntimeConfig.model_validate(deep_merge(default_runtime_config().model_dump(), stored))
     except ValidationError as stored_error:
@@ -256,7 +260,7 @@ def _raise_if_stored_settings_invalid(settings_file: Path, stored: dict) -> None
 
 
 def load_runtime_config(
-    settings_file: Path | None = None, overrides: dict | None = None
+    settings_file: Path | None = None, overrides: dict[str, Any] | None = None
 ) -> RuntimeConfig:
     """Defaults + stored settings + `overrides`, validated.
 
@@ -270,7 +274,7 @@ def load_runtime_config(
     return _validate(merged, settings_file, stored)
 
 
-def save_settings(settings_file: Path, patch: dict) -> RuntimeConfig:
+def save_settings(settings_file: Path, patch: dict[str, Any]) -> RuntimeConfig:
     """Merge `patch` into the stored settings and persist the difference
     from the defaults. Returns the new effective config; raises
     ``ValidationError`` (and writes nothing) when the patch is invalid and
@@ -284,7 +288,7 @@ def save_settings(settings_file: Path, patch: dict) -> RuntimeConfig:
     return cfg
 
 
-def replace_settings(settings_file: Path, full: dict) -> RuntimeConfig:
+def replace_settings(settings_file: Path, full: dict[str, Any]) -> RuntimeConfig:
     """Replace the stored settings with `full` (a complete config)."""
     defaults = default_runtime_config().model_dump()
     cfg = RuntimeConfig.model_validate(deep_merge(defaults, with_current_names(full)))

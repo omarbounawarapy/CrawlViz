@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from crawlviz.shared import Link
+
 # =========================================================
 # 1. ENQUEUE / BACKPRESSURE
 # =========================================================
@@ -70,7 +72,7 @@ class ItemFilteringCompletedEvent:
 class ContentFilteredEvent:
     correlation_id: str
     node: Any
-    links: list[str]
+    links: list[Link]
     items: list[Any]
     accepted_links_count: int
     rejected_links_count: int

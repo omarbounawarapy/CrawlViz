@@ -74,7 +74,7 @@ from .redaction import (
 )
 from .settings_fields import ConfigSection, settings_field
 from .trace_context import bind_node, get_trace, new_trace_id, set_trace
-from .trace_emitter import TraceEmitter
+from .trace_emitter import EventEmitter, TraceEmitter
 from .traced_network_client import TracedNetworkClient
 from .url_guard import PublicAddressResolver, ensure_public_url, is_blocked_address
 
@@ -95,6 +95,7 @@ __all__ = [
     "Domain",
     "ErrorCode",
     "ErrorParam",
+    "EventEmitter",
     "FetchRejectedError",
     "FrontierQueue",
     "GetRequestStrategy",

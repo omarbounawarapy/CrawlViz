@@ -11,7 +11,7 @@ from crawlviz.events import (
     PriorityInputSnapshotEvent,
 )
 from crawlviz.priority.strategy import StrategyFn, get_strategy
-from crawlviz.shared import Node, describe_error
+from crawlviz.shared import EventEmitter, Link, Node, describe_error
 
 
 class PrioritizeStage(BasePipeline):
@@ -27,13 +27,13 @@ class PrioritizeStage(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
+        event_broker: EventEmitter,
         nlp_bias: float = 60,
         llm_bias: float = 40,
         strategy_name: str = "balanced",
         max_queue_size: int = 0,
         max_concurrency: int = 10,
-        strategy_weights: dict | None = None,
+        strategy_weights: dict[str, float] | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
@@ -50,7 +50,7 @@ class PrioritizeStage(BasePipeline):
         self.strategy_name = strategy_name
         self.strategy: StrategyFn = get_strategy(strategy_name, strategy_weights)
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         self.handlers = {
             LinksScoredEvent: self._on_links_scored,
@@ -87,7 +87,7 @@ class PrioritizeStage(BasePipeline):
     # PROCESS ONE QUEUED (node, links) PAIR
     # =========================================================
 
-    async def _process(self, item, worker_id: int) -> None:
+    async def _process(self, item: Any, worker_id: int) -> None:
         node, links = item
 
         try:
@@ -137,7 +137,7 @@ class PrioritizeStage(BasePipeline):
     # PRIORITY COMPUTATION -- PURE, NO SIDE EFFECTS
     # =========================================================
 
-    def compute_priorities(self, node: Node, links: list) -> list[dict[str, Any]]:
+    def compute_priorities(self, node: Node, links: list[Link]) -> list[dict[str, Any]]:
         """Apply `self.strategy` to every link.
 
         Returns:

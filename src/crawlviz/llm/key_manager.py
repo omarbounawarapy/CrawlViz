@@ -70,12 +70,12 @@ class KeyManager:
             turn = self.indexes[provider_name]
             in_turn = [*range(turn, len(keys)), *range(turn)]
             position = min(in_turn, key=lambda each: free_at_of[each])
-            key, free_at = keys[position], free_at_of[position]
-            last_used[key] = free_at  # taken from then on, so the next call plans around it
+            chosen, free_at = keys[position], free_at_of[position]
+            last_used[chosen] = free_at  # taken from then on, so the next call plans around it
             self.indexes[provider_name] = (position + 1) % len(keys)
         if free_at > now:
             await asyncio.sleep(free_at - now)
-        return key
+        return chosen
 
     async def mark_invalid(self, provider_name: str, key: str | None) -> bool:
         """Drop a rejected (401/403) key from `provider_name`'s rotation.

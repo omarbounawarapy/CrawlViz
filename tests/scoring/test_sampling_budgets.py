@@ -1,12 +1,12 @@
 """How many links of a page are sent to the LLM, when the share is not a whole number."""
 
 import random
-from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
 from crawlviz.scoring import ScoreStage
+from crawlviz.shared import Link
 
 PAGES = 4000
 
@@ -26,8 +26,11 @@ def stage(seed: int = 0) -> ScoreStage:
     )
 
 
-def links(count: int, nlp_score: float) -> list[SimpleNamespace]:
-    return [SimpleNamespace(_nlp_score=nlp_score) for _ in range(count)]
+def links(count: int, nlp_score: float) -> list[Link]:
+    found = [Link("https://example.test/a", "a", "") for _ in range(count)]
+    for link in found:
+        link._nlp_score = nlp_score
+    return found
 
 
 @pytest.mark.parametrize(("nlp_score", "share"), [(0.1, 0.1), (0.9, 0.3)])
