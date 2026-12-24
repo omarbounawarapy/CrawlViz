@@ -109,7 +109,6 @@ max-complexity = 10
 "src/crawlviz/api/config.py" = ["B904", "E501"]
 "src/crawlviz/api/run.py" = ["N815"]
 "src/crawlviz/api/templates.py" = ["B904", "I001"]
-"src/crawlviz/api/validation.py" = ["B904", "RUF001"]
 "src/crawlviz/nlp/nlp_service.py" = ["PLR0913"]
 "src/crawlviz/scoring/scoring_service.py" = ["PLR0913", "PLR2004"]
 "tests/benchmark/test_benchmark.py" = ["I001", "PLC0415", "PLW1510", "RUF012"]
@@ -236,8 +235,6 @@ module = [
     "crawlviz.api.config",
     "crawlviz.api.run",
     "crawlviz.api.templates",
-    "crawlviz.api.validation",
-    "crawlviz.api.validation_db",
     "crawlviz.llm.llm_contracts",
     "crawlviz.scoring.results_mapper",
     "crawlviz.scoring.scoring_service",

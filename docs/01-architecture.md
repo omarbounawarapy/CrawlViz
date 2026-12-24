@@ -12,9 +12,9 @@ flowchart TB
         API["FastAPI app (crawlviz.app)"]
         TemplatesR["api/templates.py<br/>CRUD over JSON blueprints"]
         RunR["api/run.py<br/>start / stop / status"]
-        ValidationR["api/validation.py<br/>read-only items.db sampling"]
+        DatasetsR["api/datasets.py<br/>read-only records and export"]
         ConfigR["api/config.py<br/>runtime config schema (read-only)"]
-        API --> TemplatesR & RunR & ValidationR & ConfigR
+        API --> TemplatesR & RunR & DatasetsR & ConfigR
     end
 
     subgraph DataPlane["Data plane (one instance per running crawl)"]
@@ -83,16 +83,16 @@ flowchart TB
 
 ## The control-plane / data-plane split
 
-The API's routers (`templates`, `run`, `validation`, `config` and the rest, mounted in `src/crawlviz/app/main.py`) are always live, independent of whether a crawl is executing. The split is close to CQRS: commands (`POST /run`, `POST /stop`) go through `src/crawlviz/api/run.py` and mutate the running `Crawler` instance; queries about a *finished* crawl's data go through `src/crawlviz/api/validation.py` and read `items.db` directly, never touching the live in-memory `Storage`. The live in-memory graph, meanwhile, is exposed only through the WebSocket data plane (`UIWebSocketGateway`), not through REST. A REST client cannot ask "what does the graph look like right now"; only a WebSocket client, subscribed to the live event stream, can. The report describes the same control-plane and data-plane split: [Chapter 3: Design, "Global View"](../report/rapport-english.pdf#page=29).
+The API's routers (`templates`, `run`, `datasets`, `config` and the rest, mounted in `src/crawlviz/app/main.py`) are always live, independent of whether a crawl is executing. The split is close to CQRS: commands (`POST /run`, `POST /stop`) go through `src/crawlviz/api/run.py` and mutate the running `Crawler` instance; queries about a *finished* crawl's data go through `src/crawlviz/api/datasets.py` and read `items.db` directly, never touching the live in-memory `Storage`. The live in-memory graph, meanwhile, is exposed only through the WebSocket data plane (`UIWebSocketGateway`), not through REST. A REST client cannot ask "what does the graph look like right now"; only a WebSocket client, subscribed to the live event stream, can. The report describes the same control-plane and data-plane split: [Chapter 3: Design, "Global View"](../report/rapport-english.pdf#page=29).
 
-This separation lets `src/crawlviz/api/validation.py` stay a small, read-only, allowlisted SQL layer (`src/crawlviz/api/validation_db.py`). Table names are checked against a regex and a blocklist of SQLite internals before ever being interpolated into a query string, every query is `LIMIT`-bounded (max 50 rows), and the connection is opened `mode=ro`. It has no reason to be more than that, because it was never asked to also serve live state.
+This separation keeps `src/crawlviz/api/datasets.py` a small, read-only layer over `src/crawlviz/storage/datasets.py`. A dataset id is compared with the tables that exist before it goes into a query, a page holds at most 200 records, exports are streamed row by row, and the connection is opened `mode=ro`.
 
 ## Storage: two different things named similarly
 
 The report and the code both separate two persistence concepts that are easy to confuse ([Chapter 3: Design, "Global View"](../report/rapport-english.pdf#page=29), on the in-memory storage object versus the export database):
 
 1. **The in-memory `Storage` object** (`src/crawlviz/storage/storage.py`): a set of dicts holding `Node`, `Link`, `Domain`, and extracted-item objects, keyed by ID, with content-hash-based dedup sets for both links and items. This is mutated exclusively by `StorageSink` and is the graph the UI is watching live. It does not survive process exit.
-2. **`items.db`**: a SQLite database, one table per `(domain, blueprint_id)` pair, written exclusively by `ExportSink` in response to `TransformationCompletedEvent`. This is what `src/crawlviz/api/validation.py` reads, and what actually survives a crawl.
+2. **`items.db`**: a SQLite database, one table per `(domain, blueprint_id)` pair, written exclusively by `ExportSink` in response to `TransformationCompletedEvent`. This is what `src/crawlviz/storage/datasets.py` reads, and what actually survives a crawl.
 
 A node's *links* live only in-memory (they're needed for graph traversal, not for the export sink); a node's *extracted items* are the only thing that reaches `items.db`. The two pipelines that write each (`StorageSink` and `ExportSink`) both subscribe to `TransformationCompletedEvent`. They're two independent consumers of the same signal, not a producer/consumer chain between them.
 
