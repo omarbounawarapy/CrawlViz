@@ -5,17 +5,18 @@ import { getTheme } from "../../theme";
 import { SectionTitle, Button, Field, Grid, Select, Status, TextInput, useFocusableWhenScrolling } from "../common";
 import { NumberField } from "../../shared/ui";
 import { formatCount } from "../../shared/lib";
+import { armName } from "./arms";
 import useBenchmarkJob from "./useBenchmarkJob";
 
 const { text, background } = getTheme().colors;
 
 // Every invocation also re-runs the four baselines (they are deterministic per seed).
 const ARMS = [
-  ["cascade", "Cascade (live LLM)", { cascade: true }, "cascade"],
-  ["replay", "Cascade replay (from cache, no LLM)", { cascade: true, replay_only: true }, null],
-  ["llm_all", "llm_all (live LLM)", { cascade: true, llm_all: true }, "llm_all"],
-  ["no_llm", "no_llm (replays the cascade's expansion)", { cascade: true, no_llm: true }, null],
-  ["baselines", "Baselines only (bfs, random, anchor_lexical, oracle)", {}, null],
+  ["cascade", `${armName("cascade")} (live LLM)`, { cascade: true }, "cascade"],
+  ["replay", `${armName("cascade")}, replayed from the cache (no LLM)`, { cascade: true, replay_only: true }, null],
+  ["llm_all", `${armName("llm_all")} (live LLM)`, { cascade: true, llm_all: true }, "llm_all"],
+  ["no_llm", `${armName("no_llm")} (replays its expansion)`, { cascade: true, no_llm: true }, null],
+  ["baselines", `Baselines only: ${["bfs", "random", "anchor_lexical", "oracle"].map(armName).join(", ")}`, {}, null],
 ];
 
 const DAILY_CAP = 200_000; // Groq's daily token cap
@@ -81,7 +82,10 @@ export default function JobPanel() {
             onChange={(reps) => setForm((f) => ({ ...f, reps }))}
           />
         </Field>
-        <Field label="LLM cache" hint="Replay and no_llm read it; keep it the same across the grid.">
+        <Field
+          label="LLM cache"
+          hint="A replay and the cascade without the LLM read it; keep it the same for runs you compare."
+        >
           <TextInput value={form.llm_cache} onChange={set("llm_cache")} disabled={running} />
         </Field>
         <Field label="Recorded runs file">
@@ -97,10 +101,10 @@ export default function JobPanel() {
           }}
         >
           {estimate == null ? (
-            `No recorded ${armDef[3]} run to estimate tokens from (Groq's daily cap is 200k).`
+            `No recorded run of "${armName(armDef[3])}" to estimate tokens from (Groq's daily cap is 200k).`
           ) : (
             <>
-              About {formatCount(estimate)} tokens, from {recorded.runs} recorded {armDef[3]} run(s) at{" "}
+              About {formatCount(estimate)} tokens, from {recorded.runs} recorded run(s) of "{armName(armDef[3])}" at{" "}
               {Math.round(recorded.tokens_per_page)} per page: {Math.round((estimate / DAILY_CAP) * 100)}% of Groq's
               200k daily cap.
               {estimate > DAILY_CAP * 0.5 && " Run in smaller pieces."}
