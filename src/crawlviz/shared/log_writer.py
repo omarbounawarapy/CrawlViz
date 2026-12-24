@@ -20,7 +20,7 @@ class LogWriter(AsyncFileHandler):
         logging.getLogger("crawlviz.trace").info(log)
         await super().write_line(log + "\n")
 
-    async def write_record(self, record: dict) -> None:
+    async def write_record(self, record: dict[str, object]) -> None:
         """One JSON object per line, UTC timestamp first, to the file and
         the ``crawlviz.crawl`` stdlib logger (console)."""
         stamped = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **record}

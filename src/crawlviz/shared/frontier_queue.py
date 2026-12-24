@@ -1,9 +1,10 @@
 import asyncio
 import heapq
 import itertools
+from typing import Any
 
 
-class FrontierQueue(asyncio.PriorityQueue):
+class FrontierQueue(asyncio.PriorityQueue[Any]):  # Any: Nodes and the shutdown sentinel
     """Queue that pops the highest-priority Node first.
 
     asyncio.PriorityQueue is a min-heap, so ordering by `Node.priority`
@@ -15,14 +16,14 @@ class FrontierQueue(asyncio.PriorityQueue):
     shutdown sentinel) sorts first so it wakes a worker immediately.
     """
 
-    def _init(self, maxsize):
-        self._queue = []
+    def _init(self, maxsize: int) -> None:
+        self._queue: list[tuple[float, int, Any]] = []
         self._seq = itertools.count()
 
-    def _put(self, item):
+    def _put(self, item: Any) -> None:
         priority = getattr(item, "priority", None)
         key = float("-inf") if priority is None else -priority
         heapq.heappush(self._queue, (key, next(self._seq), item))
 
-    def _get(self):
+    def _get(self) -> Any:
         return heapq.heappop(self._queue)[2]

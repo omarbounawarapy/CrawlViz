@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal  # Any: a blueprint section as JSON
 
 BASE_PROMPT = """
 You are a semantic feature generation engine for NLP retrieval systems.
@@ -47,7 +47,7 @@ class ExpansionConfig:
 class ExpansionPromptBuilder:
     """Builds the prompt used to generate semantic expansions for a topic."""
 
-    def build(self, topic: str, config: "ExpansionConfig | dict | None" = None) -> str:
+    def build(self, topic: str, config: "ExpansionConfig | dict[str, Any] | None" = None) -> str:
         if config is None:
             config = ExpansionConfig()
         elif isinstance(config, dict):

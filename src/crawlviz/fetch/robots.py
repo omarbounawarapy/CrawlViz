@@ -92,7 +92,7 @@ class RobotsPolicy:
         self,
         fetcher: Fetcher,
         user_agent: str,
-        headers: dict | None = None,
+        headers: dict[str, str] | None = None,
         ttl: float = 0.0,
         status_reporter: StatusReporter | None = None,
     ):

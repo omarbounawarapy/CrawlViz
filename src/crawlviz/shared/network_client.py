@@ -53,7 +53,7 @@ class RequestStrategy(ABC):
         self.max_response_bytes = max_response_bytes
 
     @abstractmethod
-    async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
+    async def execute(self, session: aiohttp.ClientSession, params: dict[str, Any]) -> Any:
         pass
 
     async def _read_body(self, response: aiohttp.ClientResponse) -> bytearray:
@@ -81,7 +81,7 @@ def _without_credentials(headers: dict[str, str] | None) -> dict[str, str]:
 
 
 class GetRequestStrategy(RequestStrategy):
-    async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
+    async def execute(self, session: aiohttp.ClientSession, params: dict[str, Any]) -> Any:
         """GET `params["url"]`, following at most `MAX_REDIRECTS` redirects
         itself so each target is checked before it is connected to.
 
@@ -128,7 +128,7 @@ class GetRequestStrategy(RequestStrategy):
 
 
 class PostRequestStrategy(RequestStrategy):
-    async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
+    async def execute(self, session: aiohttp.ClientSession, params: dict[str, Any]) -> Any:
         if self.check_addresses:
             ensure_public_url(params["url"])
         async with session.post(
@@ -189,7 +189,7 @@ class NetworkClient:
             "POST": PostRequestStrategy(check_addresses, max_response_bytes),
         }
 
-    async def emit_request(self, params: dict) -> Any:
+    async def emit_request(self, params: dict[str, Any]) -> Any:
         """Dispatch one request per `params["method"]` (default "GET").
 
         Raises:

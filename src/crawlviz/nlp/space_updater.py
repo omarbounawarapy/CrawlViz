@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Protocol
+from typing import Any, Protocol  # Any: figures of mixed types
 
 from crawlviz.events import StopCrawlEvent
 
@@ -126,7 +126,7 @@ class SpaceUpdater:
         """
         self._stop_event.set()
 
-    async def put(self, event) -> None:
+    async def put(self, event: StopCrawlEvent) -> None:
         """EventBroker entry point -- lets this be subscribed directly
         to StopCrawlEvent instead of needing a bespoke shutdown path.
         """
@@ -155,10 +155,13 @@ class SpaceUpdater:
             return
 
         # inject into nlp_service buffer and flush to space
+        space = self.nlp_service.space
+        if space is None:
+            raise RuntimeError("the semantic space must be loaded before vectors are committed")
         for key, vec, meta in items:
-            self.nlp_service.space.add_vector(key, vec, meta)
+            space.add_vector(key, vec, meta)
 
-        self.nlp_service.space.version += 1
+        space.version += 1
         self.nlp_service.save_space()
         if self._status is not None:
             self._status.space_ready(self.nlp_service.space_size())
@@ -180,7 +183,7 @@ class SpaceUpdater:
     # STATS
     # =========================================================
 
-    def stats(self) -> dict:
+    def stats(self) -> dict[str, Any]:
         return {
             "flush_count": self._flush_count,
             "buffer_stats": self.buffer.stats(),

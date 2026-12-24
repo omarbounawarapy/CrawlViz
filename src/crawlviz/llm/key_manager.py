@@ -29,10 +29,12 @@ class KeyManager:
 
     def __init__(self, keys_file: Path, cooldown: float = 0) -> None:
         self.keys_file = keys_file
-        self.registry = self.load_keys()
+        self.registry: dict[str, list[str]] = self.load_keys()
         self.cooldown = cooldown
-        self.indexes = dict.fromkeys(self.registry, 0)
-        self.timestamps = {p: dict.fromkeys(keys, 0.0) for p, keys in self.registry.items()}
+        self.indexes: dict[str, int] = dict.fromkeys(self.registry, 0)
+        self.timestamps: dict[str, dict[str, float]] = {
+            p: dict.fromkeys(keys, 0.0) for p, keys in self.registry.items()
+        }
         self.lock = asyncio.Lock()
 
     @classmethod
@@ -67,7 +69,7 @@ class KeyManager:
             free_at_of = [max(last_used[key] + self.cooldown, now) for key in keys]
             turn = self.indexes[provider_name]
             in_turn = [*range(turn, len(keys)), *range(turn)]
-            position = min(in_turn, key=free_at_of.__getitem__)
+            position = min(in_turn, key=lambda each: free_at_of[each])
             key, free_at = keys[position], free_at_of[position]
             last_used[key] = free_at  # taken from then on, so the next call plans around it
             self.indexes[provider_name] = (position + 1) % len(keys)
@@ -99,10 +101,10 @@ class KeyManager:
         """Stable short id for a key that does not reveal it."""
         return hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
 
-    def snapshot(self) -> dict[str, list[dict]]:
+    def snapshot(self) -> dict[str, list[dict[str, str | float | None]]]:
         """Masked view for the UI: ``{provider: [{id, last4, last_used}]}``.
         Full keys never leave this object."""
-        out: dict[str, list[dict]] = {}
+        out: dict[str, list[dict[str, str | float | None]]] = {}
         for provider, keys in self.registry.items():
             out[provider] = [
                 {
@@ -212,7 +214,7 @@ class KeyManager:
             KEYS_FILE_MODE,
         )
 
-    def load_keys(self) -> dict:
+    def load_keys(self) -> dict[str, list[str]]:
         """Read and validate ``keys.json``.
 
         Returns:
@@ -233,7 +235,7 @@ class KeyManager:
         self._restrict_permissions(Path(file_path))
 
         with open(file_path, encoding="utf-8") as f:
-            data = json.load(f)
+            data: object = json.load(f)
 
         if not isinstance(data, dict):
             raise ValueError("Invalid JSON format: root must be an object")

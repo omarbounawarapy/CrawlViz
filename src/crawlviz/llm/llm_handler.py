@@ -268,7 +268,7 @@ class LlmHandler:
     def timeout_seconds(self, seconds: float) -> None:
         self.timeouts = RequestTimeouts(seconds, seconds)
 
-    def _apply_options(self, llm_type: str, params: dict) -> None:
+    def _apply_options(self, llm_type: str, params: dict[str, Any]) -> None:
         """Set the configured max_tokens/temperature in the provider's own
         request shape (Gemini nests them under generationConfig)."""
         data = params.get("data")
@@ -286,7 +286,9 @@ class LlmHandler:
         if self.temperature is not None:
             data["temperature"] = self.temperature
 
-    def _apply_endpoint(self, llm_type: str, params: dict, context) -> None:
+    def _apply_endpoint(
+        self, llm_type: str, params: dict[str, Any], context: HandlerContext
+    ) -> None:
         endpoint = self.endpoints.get(llm_type)
         if not endpoint:
             return
@@ -294,7 +296,7 @@ class LlmHandler:
             endpoint = f"{endpoint.rstrip('/')}/{context.get_model_information()}:generateContent"
         params["url"] = endpoint
 
-    async def send(self, context) -> dict:
+    async def send(self, context: HandlerContext) -> dict[str, Any]:  # Any: provider JSON
         """Send one LLM request end to end: key, translate, dispatch, normalize.
 
         With a `call_log`, the call is recorded whether it is answered or fails.
@@ -436,7 +438,7 @@ class LlmHandler:
                 context.set_usage(call.usage.input_tokens, call.usage.output_tokens)
         return translator_cls.translate_response(response)
 
-    async def _dispatch(self, params: dict, call: str, seconds: float) -> object:
+    async def _dispatch(self, params: dict[str, Any], call: str, seconds: float) -> object:
         """One HTTP attempt, abandoned after `seconds`.
 
         Raises:

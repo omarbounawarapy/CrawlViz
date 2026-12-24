@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from typing import Any  # Any: metadata is free-form JSON
 
 import numpy as np
 
@@ -19,7 +20,7 @@ class BufferManager:
     """
 
     def __init__(self, max_size: int = 500):
-        self._buffer: list[tuple[str, np.ndarray, dict]] = []
+        self._buffer: list[tuple[str, np.ndarray, dict[str, Any]]] = []
         self._lock = asyncio.Lock()
         self.max_size = max_size
         self._total_added = 0
@@ -29,7 +30,9 @@ class BufferManager:
     # ADD
     # =========================================================
 
-    async def add(self, key: str, vector: np.ndarray, metadata: dict | None = None) -> None:
+    async def add(
+        self, key: str, vector: np.ndarray, metadata: dict[str, Any] | None = None
+    ) -> None:
         """Add a single vector to the buffer."""
         async with self._lock:
             if len(self._buffer) >= self.max_size:
@@ -38,7 +41,7 @@ class BufferManager:
             self._buffer.append((key, vector, metadata or {}))
             self._total_added += 1
 
-    async def add_batch(self, items: list[tuple[str, np.ndarray, dict]]) -> None:
+    async def add_batch(self, items: list[tuple[str, np.ndarray, dict[str, Any]]]) -> None:
         """Add multiple vectors at once."""
         async with self._lock:
             available = self.max_size - len(self._buffer)
@@ -53,7 +56,7 @@ class BufferManager:
     # DRAIN
     # =========================================================
 
-    async def drain(self) -> list[tuple[str, np.ndarray, dict]]:
+    async def drain(self) -> list[tuple[str, np.ndarray, dict[str, Any]]]:
         """Atomically drain and return the full buffer; the buffer is
         cleared as part of the same locked operation.
         """
@@ -75,7 +78,7 @@ class BufferManager:
         """Check without a lock -- approximate, safe for monitoring."""
         return len(self._buffer) >= threshold
 
-    def stats(self) -> dict:
+    def stats(self) -> dict[str, int]:
         return {
             "buffer_size": len(self._buffer),
             "total_added": self._total_added,

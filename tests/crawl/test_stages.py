@@ -10,6 +10,7 @@ from crawlviz.events import CrawlStage, NullStatusReporter
 from crawlviz.extract import FilterStage
 from crawlviz.fetch import RetryStage
 from crawlviz.llm import CallBudget
+from crawlviz.shared import Link
 from crawlviz.storage import Storage
 
 BLUEPRINT: dict[str, Any] = {
@@ -35,10 +36,10 @@ class Inert:
     async def close(self) -> None:
         return None
 
-    async def score_links(self, *args: object) -> list[object]:
+    async def score_links(self, *args: Any, **kwargs: Any) -> list[Link]:
         return []
 
-    async def update_space(self, links: list[object]) -> None:
+    async def update_space(self, links: list[Link]) -> None:
         return None
 
 
