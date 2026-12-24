@@ -55,6 +55,28 @@
   color: var(--color-ink-2);
 }
 
+.tick {
+  inline-size: 4.5rem;
+}
+
+.tick input {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+}
+
+/* Holds the height of its buttons, so ticking a run does not move the table. */
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 2.25rem;
+  margin-block-end: var(--space-sm);
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+}
+
 /* The strip over the graph while a recorded run is shown. */
 .banner {
   display: flex;

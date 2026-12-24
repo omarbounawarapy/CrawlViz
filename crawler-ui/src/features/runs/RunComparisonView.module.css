@@ -1,0 +1,50 @@
+.heading {
+  margin: var(--space-lg) 0 var(--space-sm);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  inline-size: 33%;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-block-end: 1px solid var(--color-row-rule);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table th {
+  font-weight: 600;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-lg);
+}
+
+.pages {
+  margin: 0 0 var(--space-sm);
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.pages li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-xs);
+  border-block-end: 1px solid var(--color-row-rule);
+}
+
+.url {
+  overflow-wrap: anywhere;
+}
