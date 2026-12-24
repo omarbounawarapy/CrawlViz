@@ -1,0 +1,10 @@
+/* The box itself is the text input's; this one only grows downwards. */
+.area {
+  padding-block: var(--space-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.code {
+  font-family: var(--type-data-family);
+}

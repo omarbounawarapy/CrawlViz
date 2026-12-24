@@ -20,4 +20,5 @@ export type { GlossaryDefinitions } from "./Term/glossaryContext";
 export { Select, type SelectProps } from "./Select/Select";
 export { StageFailure, type StageFailureProps } from "./StageFailure/StageFailure";
 export { Status, type StatusProps } from "./Status/Status";
+export { TextArea, type TextAreaProps } from "./TextArea/TextArea";
 export { TabPanel, Tabs, type TabPanelProps, type TabsProps } from "./Tabs/Tabs";

@@ -1,25 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getTheme } from "../../theme";
-import { nextChoice } from "../common";
-import { Button } from "../../shared/ui";
+import { Button, TabPanel, Tabs, TextArea } from "../../shared/ui";
 import { previewPrompt } from "./api";
 import { STRATEGY_HELP, estimateTokens, lineDiff } from "./promptModel";
 
 const theme = getTheme();
 const { text, background, accent } = theme.colors;
 
-const boxStyle = {
+// Read-only text: no control boundary.
+const readBox = {
   width: "100%",
-  minHeight: 96,
   font: "13px/1.5 ui-monospace, monospace",
   padding: 10,
-  resize: "vertical",
   color: text.primary,
   background: background.primary,
-  border: `1px solid ${theme.colors.control}`,
+  border: `1px solid ${background.border}`,
   borderRadius: theme.radii.md,
 };
-const readBox = { ...boxStyle, border: `1px solid ${background.border}` }; // read-only text: no control boundary
+
+const focusName = (strategy) => strategy.replace(/_/g, " ").toLowerCase();
 
 function Diff({ before, after }) {
   const lines = lineDiff(before, after);
@@ -30,7 +29,7 @@ function Diff({ before, after }) {
       <figcaption className="sr-only">
         Difference from the built-in wording. Added lines start with plus, removed lines with minus.
       </figcaption>
-      <pre style={{ ...readBox, minHeight: 0, whiteSpace: "pre-wrap", margin: 0 }}>
+      <pre style={{ ...readBox, whiteSpace: "pre-wrap", margin: 0 }}>
         {lines.map((l, i) => (
           <div
             key={i}
@@ -57,11 +56,12 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
       <p id={`${id}-note`} style={{ fontSize: 13, color: text.secondary, margin: "2px 0 6px" }}>
         {note}
       </p>
-      <textarea
+      <TextArea
+        code
+        rows={5}
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={boxStyle}
         aria-describedby={`${id}-note ${id}-size`}
       />
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
@@ -69,7 +69,7 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
           {value.length} characters, about {estimateTokens(value)} tokens
         </span>
         <span style={{ flex: 1 }} />
-        <Button variant="quiet" disabled={!changed} onClick={() => setDiff((d) => !d)} aria-pressed={diff}>
+        <Button variant="quiet" disabled={!changed} onClick={() => setDiff((d) => !d)} aria-expanded={diff}>
           Show changes
         </Button>
         <Button
@@ -93,7 +93,6 @@ function EditableBlock({ id, title, note, value, builtin, onChange }) {
 export default function PromptStudio({ prompts, defaults, onChange, preview = previewPrompt, target = "bananas" }) {
   const strategies = Object.keys(prompts.strategy_contexts);
   const [strategy, setStrategy] = useState(strategies[0]);
-  const focusRefs = useRef([]);
   const [view, setView] = useState({ state: "loading" });
   const [showFull, setShowFull] = useState(false);
   const draftKey = JSON.stringify([prompts, strategy, target]);
@@ -140,51 +139,23 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
           One sentence per scoring focus that tilts how the model scores. These are the LLM's focuses, not the priority
           strategies on the Priority page. Each blueprint picks one focus with its scoring strategy (scoring.strategy).
         </p>
-        <div role="tablist" aria-label="Scoring focuses" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {strategies.map((s, i) => (
-            <button
-              key={s}
-              role="tab"
-              type="button"
-              aria-selected={s === strategy}
-              tabIndex={s === strategy ? 0 : -1}
-              id={`prompt-focus-tab-${s}`}
-              aria-controls={s === strategy ? "prompt-focus-panel" : undefined}
-              ref={(el) => {
-                focusRefs.current[i] = el;
-              }}
-              onKeyDown={(e) => {
-                const n = nextChoice(e, i, strategies.length);
-                if (n === null) return;
-                setStrategy(strategies[n]);
-                focusRefs.current[n]?.focus();
-              }}
-              onClick={() => setStrategy(s)}
-              style={{
-                font: "inherit",
-                fontSize: 13,
-                padding: "4px 10px",
-                cursor: "pointer",
-                color: text.primary,
-                background: s === strategy ? "color-mix(in srgb, var(--color-ink) 6%, transparent)" : "transparent",
-                border: `${s === strategy ? 2 : 1}px solid ${s === strategy ? text.primary : theme.colors.control}`,
-                borderRadius: theme.radii.md,
-              }}
-            >
-              {s.replace(/_/g, " ").toLowerCase()}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id="prompt-focus-panel" aria-labelledby={`prompt-focus-tab-${strategy}`}>
+        <Tabs
+          id="prompt-focus"
+          label="Scoring focuses"
+          value={strategy}
+          onChange={setStrategy}
+          options={strategies.map((name) => [name, focusName(name)])}
+        />
+        <TabPanel tabsId="prompt-focus" value={strategy}>
           <EditableBlock
             id="prompt-strategy"
-            title={`Wording for the ${strategy.replace(/_/g, " ").toLowerCase()} focus`}
+            title={`Wording for the ${focusName(strategy)} focus`}
             note={STRATEGY_HELP[strategy] ?? "Soft bias added to the context block."}
             value={contextValue}
             builtin={builtinContext}
             onChange={(v) => onChange("prompts.strategy_contexts", { ...prompts.strategy_contexts, [strategy]: v })}
           />
-        </div>
+        </TabPanel>
       </div>
       <EditableBlock
         id="prompt-rules"
@@ -213,7 +184,7 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
       </div>
 
       <div style={{ padding: "8px 0" }}>
-        <Button variant="quiet" aria-pressed={showFull} onClick={() => setShowFull((v) => !v)}>
+        <Button variant="quiet" aria-expanded={showFull} onClick={() => setShowFull((v) => !v)}>
           {showFull ? "Hide the full prompt" : "Show the full prompt"}
         </Button>
         {tokens != null && (
@@ -231,7 +202,6 @@ export default function PromptStudio({ prompts, defaults, onChange, preview = pr
                 key={b.id}
                 style={{
                   ...readBox,
-                  minHeight: 0,
                   whiteSpace: "pre-wrap",
                   margin: "0 0 6px",
                   background:

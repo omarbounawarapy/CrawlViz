@@ -1,0 +1,42 @@
+/* Wide screens have the side index instead. */
+.picker {
+  display: none;
+}
+
+@media (width <= 900px) {
+  .picker {
+    display: flex;
+  }
+}
+
+.index {
+  position: sticky;
+  inset-block-start: 0;
+  flex-shrink: 0;
+  align-self: flex-start;
+  inline-size: 12.5rem;
+  padding-block-start: 4.75rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  list-style: none;
+}
+
+.link {
+  display: inline-block;
+  min-block-size: var(--size-target-min);
+  padding-block-end: 2px;
+  border-block-end: 2px solid transparent;
+  color: var(--color-ink-2);
+  font-size: var(--type-nav-size);
+  text-decoration: none;
+
+  &[aria-current="page"] {
+    border-block-end-color: var(--color-ink);
+    color: var(--color-ink);
+    font-weight: var(--type-strong-weight);
+  }
+}

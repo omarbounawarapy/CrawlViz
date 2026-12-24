@@ -34,4 +34,16 @@ describe("PromptStudio", () => {
     expect(screen.getByLabelText("Wording for the exploration focus").value).toBe("roam");
     await waitFor(() => expect(screen.getByText(/Parser reads this JSON shape/)).toBeTruthy());
   });
+
+  it("says whether the changes and the full prompt are shown", () => {
+    const prompts = { ...defaults, scoring_system: "CHANGED" };
+    render(<PromptStudio prompts={prompts} defaults={defaults} onChange={vi.fn()} preview={preview} />);
+    const [changes] = screen.getAllByRole("button", { name: "Show changes" });
+    expect(changes.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(changes);
+    expect(changes.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the full prompt" }));
+    expect(screen.getByRole("button", { name: "Hide the full prompt" }).getAttribute("aria-expanded")).toBe("true");
+  });
 });
