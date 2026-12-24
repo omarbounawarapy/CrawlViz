@@ -2,8 +2,9 @@ import { fetchBenchmarkOverview } from "./api";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Row } from "../common";
+import ArmLabel from "./ArmLabel";
 import Loading from "./Loading";
-import { num } from "./shared";
+import { LABEL, num } from "./shared";
 import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
@@ -26,7 +27,7 @@ function ProtocolSections({ protocol, runs }) {
       <SectionTitle>Design</SectionTitle>
       <Row label="Budgets (fetched pages)">{protocol.budgets.join(" / ")}</Row>
       {protocol.arms.map((a) => (
-        <Row key={a.arm} label={a.arm} note={`${a.scopes}; LLM: ${a.llm}`}>
+        <Row key={a.arm} label={<ArmLabel id={a.arm} />} note={`${a.scopes}; LLM: ${a.llm}`}>
           {a.repeats}
         </Row>
       ))}
@@ -83,20 +84,23 @@ export default function OverviewTab() {
               <Row label="Pages / edges">
                 {formatCount(g.pages)} / {formatCount(g.edges)}
               </Row>
-              <Row label="Labels 0 / 1 / 2">
+              <Row
+                label="Pages by label"
+                note={`${LABEL[0].name} / ${LABEL[1].name} / ${LABEL[2].name}. The last two count as relevant.`}
+              >
                 {g.labels[0]} / {g.labels[1]} / {g.labels[2]}
               </Row>
               <Row label="Out-degree mean / median / max">
                 {num(g.out_degree.mean, 1)} / {g.out_degree.median} / {g.out_degree.max}
               </Row>
-              <Row label="Links to absent pages" note="Zero means the graph is closed (GRAPH_RULE.md).">
+              <Row label="Links to absent pages" note="Zero means every link leads to a page of the graph.">
                 {g.absent_links}
               </Row>
               <Row label="Relevant pages unreachable from the seed">{g.relevant_unreachable}</Row>
               <table style={{ marginTop: 12, fontSize: 13, borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
-                    {["Depth", "Pages", "Label 1", "Label 2"].map((h) => (
+                    {["Depth", "Pages", LABEL[1].name, LABEL[2].name].map((h) => (
                       <th
                         scope="col"
                         key={h}

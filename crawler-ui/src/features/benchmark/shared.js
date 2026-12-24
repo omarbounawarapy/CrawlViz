@@ -7,7 +7,7 @@ const { text, relevance } = getTheme().colors;
 // vermilion strengthening for 1 and 2. Shape (radius) repeats it.
 export const LABEL = {
   // Pale fill, drawn with a 3:1 outline wherever it is a mark on its own (WCAG 1.4.11).
-  0: { name: "Not relevant", fill: "var(--color-row-rule)", ink: text.muted, r: 3 },
+  0: { name: "Not relevant (0)", fill: "var(--color-row-rule)", ink: text.muted, r: 3 },
   1: { name: "Topical (1)", fill: relevance.ramp[2], ink: relevance.mark, r: 5 },
   2: { name: "Target (2)", fill: relevance.mark, ink: relevance.mark, r: 8 },
 };

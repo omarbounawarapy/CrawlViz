@@ -1,5 +1,6 @@
 import { getTheme } from "../../theme";
 import { ScrollRegion } from "../common";
+import { armName } from "./arms";
 import { num } from "./shared";
 
 const { text, background } = getTheme().colors;
@@ -22,7 +23,7 @@ export default function CurveTable({ series, policies }) {
               </th>
               {policies.map((p) => (
                 <th scope="col" key={p} style={{ ...cell, color: text.muted }}>
-                  {p}
+                  {armName(p)}
                 </th>
               ))}
             </tr>

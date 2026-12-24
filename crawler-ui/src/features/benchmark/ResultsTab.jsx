@@ -4,11 +4,12 @@ import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Tabs, TabPanel, ScrollRegion } from "../common";
 import { Explain } from "../../shared/ui";
+import ArmLabel from "./ArmLabel";
 import CurveTable from "./CurveTable";
 import HarvestChart from "./HarvestChart";
 import Loading from "./Loading";
 import { POLICY_STYLE } from "./policyStyle";
-import { POLICY_ORDER, num } from "./shared";
+import { LABEL, POLICY_ORDER, num } from "./shared";
 
 const { text, background } = getTheme().colors;
 
@@ -23,8 +24,8 @@ export default function ResultsTab() {
         value={grade}
         onChange={setGrade}
         options={[
-          ["1", "Label ≥ 1"],
-          ["2", "Label 2 only"],
+          ["1", "Every relevant page"],
+          ["2", `${LABEL[2].name} only`],
         ]}
       />
       <TabPanel tabsId="grade" value={grade}>
@@ -46,7 +47,7 @@ function Body({ d }) {
     <>
       <SectionTitle>Harvest@k</SectionTitle>
       <p style={{ fontSize: 13, color: text.muted, marginBottom: 10 }}>
-        <Explain text="Share of the first k fetched pages that are relevant, mean over repeats (n in brackets). Band: cascade 95% CI." />{" "}
+        <Explain text="Share of the first k fetched pages that are relevant, mean over the runs that count (how many, in brackets). Band: cascade 95% CI." />{" "}
         "Short" counts runs that stopped well under their budget; check them on the Runs tab before averaging.
       </p>
       <HarvestChart series={d.series} />
@@ -69,7 +70,7 @@ function Body({ d }) {
               <svg width="26" height="8" aria-hidden="true">
                 <line x1="0" x2="26" y1="4" y2="4" stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash} />
               </svg>
-              {p}
+              <ArmLabel id={p} />
             </li>
           );
         })}
@@ -80,17 +81,25 @@ function Body({ d }) {
         <table style={{ fontSize: 13, borderCollapse: "collapse", width: "100%" }}>
           <thead>
             <tr>
-              {["Policy", "n", "@10", "@30", "@50", "Rel / call", "Rel / 1k tok", "Valid / invalid", "Short"].map(
-                (h, i) => (
-                  <th
-                    scope="col"
-                    key={h}
-                    style={{ textAlign: i ? "right" : "left", padding: "6px 8px", color: text.muted, fontWeight: 600 }}
-                  >
-                    {h}
-                  </th>
-                ),
-              )}
+              {[
+                "Arm",
+                "Runs",
+                "@10",
+                "@30",
+                "@50",
+                "Relevant / call",
+                "Relevant / 1k tokens",
+                "Valid / invalid",
+                "Short",
+              ].map((h, i) => (
+                <th
+                  scope="col"
+                  key={h}
+                  style={{ textAlign: i ? "right" : "left", padding: "6px 8px", color: text.muted, fontWeight: 600 }}
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -103,7 +112,7 @@ function Body({ d }) {
               return (
                 <tr key={p} style={{ borderTop: `1px solid ${background.border}` }}>
                   <th scope="row" style={{ padding: "6px 8px", fontWeight: 600, textAlign: "left" }}>
-                    {p}
+                    <ArmLabel id={p} />
                   </th>
                   <td className="num" style={{ textAlign: "right", padding: "6px 8px" }}>
                     {d.series[p].runs}

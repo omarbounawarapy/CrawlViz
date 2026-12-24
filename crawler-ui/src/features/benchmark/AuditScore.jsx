@@ -1,7 +1,7 @@
 import { fetchAuditScore } from "./api";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { num } from "./shared";
+import { LABEL, num } from "./shared";
 
 const { text, background } = getTheme().colors;
 
@@ -33,7 +33,7 @@ export default function AuditScore({ annotator, refreshKey }) {
             </th>
             {[0, 1, 2].map((c) => (
               <th scope="col" key={c} style={{ padding: "4px 10px", color: text.muted }}>
-                {c}
+                {LABEL[c].name}
               </th>
             ))}
           </tr>
@@ -42,7 +42,7 @@ export default function AuditScore({ annotator, refreshKey }) {
           {s.confusion.map((row, r) => (
             <tr key={r}>
               <th scope="row" style={{ padding: "4px 10px", color: text.muted }}>
-                {r}
+                {LABEL[r].name}
               </th>
               {row.map((v, c) => (
                 <td

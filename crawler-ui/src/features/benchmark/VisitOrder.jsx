@@ -29,7 +29,7 @@ export default function VisitOrder({ run }) {
         {run.labels.map((l, i) => (
           <span
             key={i}
-            title={`${i + 1}. ${page(i)} (label ${l})`}
+            title={`${i + 1}. ${page(i)}: ${LABEL[l]?.name ?? l}`}
             style={{
               width: 14,
               height: 14,

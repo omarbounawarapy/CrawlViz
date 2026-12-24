@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { getTheme } from "../../theme";
 import { nextChoice } from "../common";
+import { LABEL } from "./shared";
 
 const { text, background } = getTheme().colors;
 
@@ -11,7 +12,11 @@ export default function LabelChoice({ id, value, onPick, onFocus, onKeyDown }) {
   const options = [0, 1, 2];
   const anyOn = options.includes(value);
   return (
-    <div role="radiogroup" aria-labelledby={`audit-${id}`} style={{ display: "flex", gap: 6, marginTop: 8 }}>
+    <div
+      role="radiogroup"
+      aria-labelledby={`audit-${id}`}
+      style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}
+    >
       {options.map((v, i) => {
         const on = value === v;
         return (
@@ -20,7 +25,6 @@ export default function LabelChoice({ id, value, onPick, onFocus, onKeyDown }) {
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={`Label ${v}`}
             tabIndex={on || (!anyOn && i === 0) ? 0 : -1}
             ref={(el) => {
               refs.current[i] = el;
@@ -37,7 +41,7 @@ export default function LabelChoice({ id, value, onPick, onFocus, onKeyDown }) {
               refs.current[n]?.focus();
             }}
             style={{
-              minWidth: 32,
+              paddingInline: 10,
               minHeight: 28,
               fontSize: 13,
               fontWeight: 600,
@@ -47,7 +51,7 @@ export default function LabelChoice({ id, value, onPick, onFocus, onKeyDown }) {
               border: `1px solid ${on ? text.primary : getTheme().colors.control}`,
             }}
           >
-            {v}
+            {LABEL[v].name}
           </button>
         );
       })}

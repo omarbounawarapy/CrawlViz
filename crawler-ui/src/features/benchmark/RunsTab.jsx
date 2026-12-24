@@ -4,6 +4,8 @@ import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Button, Chip, Status, ScrollRegion } from "../common";
 import { formatCount } from "../../shared/lib";
+import ArmLabel from "./ArmLabel";
+import { armName } from "./arms";
 import JobPanel from "./JobPanel";
 import Loading from "./Loading";
 import { num } from "./shared";
@@ -37,14 +39,18 @@ export default function RunsTab() {
           Refresh
         </Button>
       </div>
+      <p style={{ fontSize: 13, color: text.muted, margin: "0 0 8px", maxWidth: "66ch" }}>
+        An invalid run did not do what it was started for, so it is in no average; its reason is in the last column. A
+        replay repeats a live run from stored answers and is not counted as another run.
+      </p>
       <Loading state={runs}>
         {(list) => (
           <ScrollRegion label="Runs table">
             <table style={{ fontSize: 13, borderCollapse: "collapse", width: "100%" }}>
-              <caption className="sr-only">Recorded runs. Choose a policy to see its visit order.</caption>
+              <caption className="sr-only">Recorded runs. Choose an arm to see its visit order.</caption>
               <thead>
                 <tr>
-                  {["Policy", "Rep", "Budget", "Fetched", "Found", "@30", "Tokens", "Status"].map((h, i) => (
+                  {["Arm", "Repeat", "Budget", "Fetched", "Found", "@30", "Tokens", "Status"].map((h, i) => (
                     <th
                       scope="col"
                       key={h}
@@ -83,12 +89,13 @@ export default function RunsTab() {
                             setSel(r.name);
                           }}
                           aria-pressed={sel === r.name}
-                          aria-label={`${r.policy}${r.replay ? " (replay)" : ""}, rep ${r.rep}`}
+                          aria-label={`${armName(r.policy)}${r.replay ? " (replay)" : ""}, repeat ${r.rep}`}
                           style={{
                             background: "none",
                             border: "none",
                             padding: 0,
                             font: "inherit",
+                            textAlign: "start",
                             fontWeight: 600,
                             color: text.primary,
                             cursor: "pointer",
@@ -96,7 +103,7 @@ export default function RunsTab() {
                             textUnderlineOffset: 3,
                           }}
                         >
-                          {r.policy}
+                          <ArmLabel id={r.policy} />
                           {r.replay ? " (replay)" : ""}
                         </button>
                       </th>
@@ -122,6 +129,13 @@ export default function RunsTab() {
                         <Status live={false} ok={r.valid && !r.short}>
                           {!r.valid ? "invalid" : r.short ? "short" : r.status}
                         </Status>
+                        {!r.valid && r.problems?.length > 0 && (
+                          <span
+                            style={{ display: "block", color: text.muted, maxWidth: "36ch", marginInlineStart: "auto" }}
+                          >
+                            {r.problems.join("; ")}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

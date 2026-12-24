@@ -561,25 +561,25 @@ describe("other pages", () => {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       await waitFor(() => expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toBe("Loading…"));
       if (tab === "Runs") {
-        fireEvent.click(await screen.findByRole("button", { name: "cascade, rep 0" }));
+        fireEvent.click(await screen.findByRole("button", { name: "The cascade, repeat 0" }));
         await screen.findByText("Visit order as a list");
       }
       if (tab === "Results") await screen.findByText("The curves as a table");
       if (tab === "Audit") {
-        const radios = await screen.findAllByRole("radio", { name: "Label 1" });
+        const radios = await screen.findAllByRole("radio", { name: "Topical (1)" });
         expect(radios[1].getAttribute("aria-checked")).toBe("true");
         // Every arrow key moves the answer inside a group (WAI radio pattern).
-        const first = screen.getAllByRole("radio", { name: "Label 0" })[0];
+        const first = screen.getAllByRole("radio", { name: "Not relevant (0)" })[0];
         first.focus();
         fireEvent.keyDown(first, { key: "ArrowDown" });
         await waitFor(() =>
-          expect(screen.getAllByRole("radio", { name: "Label 1" })[0].getAttribute("aria-checked")).toBe("true"),
+          expect(screen.getAllByRole("radio", { name: "Topical (1)" })[0].getAttribute("aria-checked")).toBe("true"),
         );
-        expect(document.activeElement.getAttribute("aria-label")).toBe("Label 1");
+        expect(document.activeElement.textContent).toBe("Topical (1)");
         // A digit answers the item in focus and moves to the next item's answers.
         fireEvent.keyDown(document.activeElement, { key: "2" });
         await waitFor(() =>
-          expect(screen.getAllByRole("radio", { name: "Label 2" })[0].getAttribute("aria-checked")).toBe("true"),
+          expect(screen.getAllByRole("radio", { name: "Target (2)" })[0].getAttribute("aria-checked")).toBe("true"),
         );
         await waitFor(() =>
           expect(document.activeElement.closest("li")?.querySelector("h3")?.textContent).toBe("Page two"),

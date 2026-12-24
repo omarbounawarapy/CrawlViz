@@ -58,7 +58,11 @@ vi.mock("./api", () => ({
       series: { cascade: curve(0.5), bfs: curve(0.25) },
       validity: { cascade: { valid: 2, invalid: 1 } },
     }),
-  fetchBenchmarkRuns: () => Promise.resolve([RUN]),
+  fetchBenchmarkRuns: () =>
+    Promise.resolve([
+      RUN,
+      { ...RUN, name: "bad", policy: "no_llm", valid: false, problems: ["stalled after 3 of 50 pages"] },
+    ]),
   fetchBenchmarkRun: () =>
     Promise.resolve({ labels: [0, 2], sequence: ["Seed%20page", "Target"], manifest: {}, settings: {} }),
   fetchBenchmarkEstimate: () => Promise.resolve({ arms: {} }),
@@ -91,7 +95,7 @@ describe("BenchmarkPage", () => {
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
     expect(await screen.findByText("Page one")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Label 1" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Topical (1)" }));
     await waitFor(() => expect(putAuditLabel).toHaveBeenCalledWith("1", 1, "1"));
     expect(screen.queryByText(/judge_label/)).toBeNull();
   });
@@ -102,7 +106,7 @@ describe("BenchmarkPage", () => {
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
     await screen.findByText("Page one");
-    const radio = screen.getByRole("radio", { name: "Label 0" });
+    const radio = screen.getByRole("radio", { name: "Not relevant (0)" });
     radio.focus();
     fireEvent.keyDown(radio, { key: "2" });
     await waitFor(() => expect(putAuditLabel).toHaveBeenLastCalledWith("1", 2, "1"));
@@ -118,7 +122,7 @@ describe("BenchmarkPage", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Annotator 2" }));
     expect(screen.queryByText("1 of 1 answered")).toBeNull();
     expect(await screen.findByText("0 of 1 answered")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Label 2" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("radio", { name: "Target (2)" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("starts a run with the repeats typed into the number box", async () => {
@@ -138,7 +142,7 @@ describe("BenchmarkPage", () => {
   it("draws the harvest curves and gives the same values as tables", async () => {
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Results" }));
-    expect(await screen.findByRole("img", { name: /At k = 10: cascade 0.50, bfs 0.25/ })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: /At k = 10: The cascade 0.50, Breadth first 0.25/ })).toBeTruthy();
     expect(screen.getByText("The curves as a table")).toBeTruthy();
     expect(screen.getByText("2 / 1")).toBeTruthy();
   });
@@ -146,8 +150,16 @@ describe("BenchmarkPage", () => {
   it("shows the visit order of the run that is chosen", async () => {
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
-    fireEvent.click(await screen.findByRole("button", { name: "cascade, rep 0" }));
+    fireEvent.click(await screen.findByRole("button", { name: "The cascade, repeat 0" }));
     expect(await screen.findByText(/1 relevant of 2 fetched/)).toBeTruthy();
     expect(screen.getByText(/Seed page: Not relevant/)).toBeTruthy();
+  });
+
+  it("says why a run is invalid, and names each arm in words beside its id", async () => {
+    render(<BenchmarkPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
+    expect(await screen.findByText("stalled after 3 of 50 pages")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "The cascade without the LLM, repeat 0" })).toBeTruthy();
+    expect(screen.getByText("no_llm")).toBeTruthy();
   });
 });

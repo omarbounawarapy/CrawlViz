@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTheme } from "../../theme";
+import { armName } from "./arms";
 import { POLICY_ORDER } from "./shared";
 import { POLICY_STYLE } from "./policyStyle";
 import { formatDecimal } from "../../shared/lib";
@@ -7,7 +8,9 @@ import { formatDecimal } from "../../shared/lib";
 const { text, background } = getTheme().colors;
 const W = 640,
   H = 300,
-  M = { l: 44, r: 110, t: 12, b: 42 };
+  M = { l: 44, r: 205, t: 12, b: 42 };
+
+const HOVER_WIDTH = 215;
 
 export default function HarvestChart({ series }) {
   const policies = POLICY_ORDER.filter((p) => series[p]).concat(
@@ -47,14 +50,14 @@ export default function HarvestChart({ series }) {
     .map((p) => [p, series[p].points[kEnd - 1]?.mean])
     .filter(([, v]) => v != null)
     .sort((a, b) => b[1] - a[1])
-    .map(([p, v]) => `${p} ${formatDecimal(v, 2)}`)
+    .map(([p, v]) => `${armName(p)} ${formatDecimal(v, 2)}`)
     .join(", ");
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
       style={{ width: "100%", maxWidth: W }}
-      aria-label={`Harvest rate against pages fetched, one line per policy. At k = ${kEnd}: ${ranking}. The table under the chart has the values.`}
+      aria-label={`Harvest rate against pages fetched, one line per arm. At k = ${kEnd}: ${ranking}. The table under the chart has the values.`}
       onMouseLeave={() => setHover(null)}
       onMouseMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -118,7 +121,7 @@ export default function HarvestChart({ series }) {
             />
             {last && (
               <text x={x(last.k) + 6} y={labelY[p]} fontSize="11" fill={text.primary}>
-                {p} ({series[p].runs})
+                {armName(p)} ({series[p].runs})
               </text>
             )}
           </g>
@@ -131,14 +134,14 @@ export default function HarvestChart({ series }) {
             .filter(([, v]) => v != null)
             .sort((a, b) => b[1] - a[1]);
           const left = x(hover) > W / 2;
-          const bx = left ? x(hover) - 132 : x(hover) + 8;
+          const bx = left ? x(hover) - HOVER_WIDTH - 8 : x(hover) + 8;
           return (
             <g pointerEvents="none">
               <line x1={x(hover)} x2={x(hover)} y1={M.t} y2={H - M.b} stroke={text.muted} strokeDasharray="2 2" />
               <rect
                 x={bx}
                 y={M.t}
-                width="124"
+                width={HOVER_WIDTH}
                 height={20 + rows.length * 15}
                 fill={background.panel}
                 stroke={background.border}
@@ -148,7 +151,7 @@ export default function HarvestChart({ series }) {
               </text>
               {rows.map(([p, v], i) => (
                 <text key={p} x={bx + 8} y={M.t + 29 + i * 15} fontSize="11" fill={text.primary}>
-                  {p}: {formatDecimal(v, 2)}
+                  {armName(p)}: {formatDecimal(v, 2)}
                 </text>
               ))}
             </g>
