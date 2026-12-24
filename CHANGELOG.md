@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Links are followed to the address a browser would open: relative links start from the page they are on (or its `<base>`, or where a redirect ended) instead of the site's root.
+- Pages that open with an XML encoding declaration are read. Before, their extraction failed and scoring saw them as empty.
+- `mailto:`, `javascript:` and other links that lead to no web page are no longer queued.
 - Scoring links is much faster and gives the same scores: a profiled offline crawl of 1000 pages took 15 s instead of 44 s.
 - The graph connects within a second of a crawl's live feed opening. After an idle spell it could take 15 seconds and miss a short crawl.
 - The long offline demo crawls for its full 180 seconds again. Its start page linked only to pages the scoring drops, so it ended after one page.

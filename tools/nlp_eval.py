@@ -57,6 +57,9 @@ class _Node:
     def get_url(self):
         return "eval"
 
+    def get_full_url(self):
+        return self.d["base_url"]
+
 
 def _fetch(url: str) -> str:
     """HTML of `url`, cached under tools/eval_data/pages (wikimd is flaky)."""

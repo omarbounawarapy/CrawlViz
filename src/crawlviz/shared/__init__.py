@@ -32,6 +32,7 @@ from .html_utils import (
     is_absolute_url,
     is_relative_url,
     normalize_url,
+    parse_html,
 )
 from .jsonio import load_json, save_json
 from .link import Link
@@ -44,7 +45,7 @@ from .llm_trace_events import (
 )
 from .log_writer import LogWriter
 from .logging_setup import configure_logging, log_context
-from .network_client import MAX_REDIRECTS, GetRequestStrategy, NetworkClient
+from .network_client import MAX_REDIRECTS, GetRequestStrategy, NetworkClient, PageText
 from .network_trace_events import (
     NET_RequestCreated,
     NET_RequestDispatched,
@@ -108,6 +109,7 @@ __all__ = [
     "NET_RetryAttempted",
     "NetworkClient",
     "Node",
+    "PageText",
     "PublicAddressResolver",
     "ResponseTooLargeError",
     "TooManyRedirectsError",
@@ -136,6 +138,7 @@ __all__ = [
     "log_context",
     "new_trace_id",
     "normalize_url",
+    "parse_html",
     "redact_bounded_text",
     "redact_secrets",
     "redact_text",

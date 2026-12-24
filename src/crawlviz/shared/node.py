@@ -1,5 +1,6 @@
 import logging
 from asyncio import Future
+from functools import cached_property
 from typing import Any
 
 from .domain import Domain
@@ -45,8 +46,6 @@ class Node:
         self.llm_score = llm_score
         self.priority = priority
 
-        self.ready: Future = Future()
-
         self.parent = parent
         self.items: dict[str, Any] = {}
         self.links: list[Link] = []
@@ -65,6 +64,12 @@ class Node:
                 logger.error("Node %s has a parent but no link (invariant violation)", node_id)
             self.link = link
             self.domain = parent.get_domain()
+
+    @cached_property
+    def ready(self) -> Future:
+        """Resolved once the page is fetched. Made on first use, as it needs a running loop
+        and a node does not."""
+        return Future()
 
     # =========================================================
     # COMPARISON (PRIORITY QUEUE)

@@ -21,6 +21,21 @@ DEFAULT_TEXT_ENCODING = "utf-8"
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 
 
+class PageText(str):
+    """The body of a fetched page as text, and the address it came from.
+
+    A redirect can end on another address than the one asked for, and that is the one the
+    page's relative links start from.
+    """
+
+    url: str
+
+    def __new__(cls, text: str, url: str) -> "PageText":
+        page = super().__new__(cls, text)
+        page.url = url
+        return page
+
+
 class RequestStrategy(ABC):
     """Executes one HTTP method against an aiohttp session.
 
@@ -84,7 +99,7 @@ class GetRequestStrategy(RequestStrategy):
 
     async def _read_text(
         self, response: aiohttp.ClientResponse, content_types: tuple[str, ...] | None
-    ) -> str:
+    ) -> PageText:
         """The body as text, refused unread when its type is not in
         `content_types` (None accepts any), read within `max_response_bytes`."""
         if content_types is not None and response.content_type not in content_types:
@@ -94,9 +109,10 @@ class GetRequestStrategy(RequestStrategy):
             )
         body = await self._read_body(response)
         try:
-            return body.decode(response.charset or DEFAULT_TEXT_ENCODING, errors="replace")
+            text = body.decode(response.charset or DEFAULT_TEXT_ENCODING, errors="replace")
         except LookupError:  # a charset name Python does not know
-            return body.decode(DEFAULT_TEXT_ENCODING, errors="replace")
+            text = body.decode(DEFAULT_TEXT_ENCODING, errors="replace")
+        return PageText(text, url=str(response.url))
 
 
 class PostRequestStrategy(RequestStrategy):

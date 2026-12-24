@@ -111,3 +111,27 @@ async def test_an_oversized_answer_to_a_post_is_refused() -> None:
     async with serve(lambda: web.json_response({"text": "x" * (LIMIT * 3)})) as url:
         with pytest.raises(ResponseTooLargeError):
             await post(url)
+
+
+async def test_a_page_knows_the_address_a_redirect_ended_on() -> None:
+    async def redirect(request: web.Request) -> web.Response:
+        raise web.HTTPMovedPermanently("/docs/")
+
+    async def page(request: web.Request) -> web.Response:
+        return web.Response(text="<p>hi</p>", content_type="text/html")
+
+    app = web.Application()
+    app.router.add_get("/docs", redirect)
+    app.router.add_get("/docs/", page)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", 0).start()
+    site = f"http://127.0.0.1:{runner.addresses[0][1]}"
+    client = NetworkClient(allow_private_addresses=True)
+    try:
+        body = await client.emit_request({"url": f"{site}/docs"})
+        assert body == "<p>hi</p>"
+        assert body.url == f"{site}/docs/"
+    finally:
+        await client.close()
+        await runner.cleanup()
