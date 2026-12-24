@@ -1,4 +1,4 @@
-/** The words of the graph's toolbar. */
+/** The words of the graph: its toolbar and what its pages say when focused. */
 import { formatCount, plural } from "../../shared/lib";
 
 export const graphMessages = {
@@ -6,10 +6,36 @@ export const graphMessages = {
   findExample: "Find a URL…",
   matches: (count: number) => `${formatCount(count)} ${plural(count, "page matches", "pages match")}`,
   showSkipped: (count: number) => `Show ${formatCount(count)} ${plural(count, "link", "links")} the crawler skipped`,
+  key: "How to read the graph",
+  howFar: "How far it got",
+  found: "Found",
+  expanded: "Expanded",
+  howPromising: "How promising",
+  low: "Low",
+  high: "High",
+  neverFetched: "Never fetched",
+  droppedMark: "Skipped as off-topic",
+  trustedMark: "Followed without the LLM",
+  zoom: "Zoom",
+  zoomLevel: "Zoom level",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  zoomFit: "Fit the whole graph",
+  zoomFocus: "Centre on the selected page",
+  withShortcut: (action: string, key: string) => `${action} (${key})`,
   readAnnotation: "Read the annotation",
   folded: (shown: number, total: number) =>
     `Showing the ${formatCount(shown)} most important of ${formatCount(total)} pages, so each stays legible.`,
   unfolded: (total: number) => `Showing all ${formatCount(total)} pages.`,
   showAll: "Show all",
   fold: "Fold to important",
+  foldedPages: (count: number) => `+${formatCount(count)} pages`,
+  showFolded: (count: number) => `Show ${formatCount(count)} more pages`,
+  seedPage: "seed page",
+  depth: (depth: number | undefined) => `depth ${depth === undefined ? "unknown" : formatCount(depth)}`,
+  relevance: (points: string) => `relevance ${points} of 100`,
+  children: (count: number) => `${formatCount(count)} ${plural(count, "child page", "child pages")}`,
+  skipped: (count: number) => `${formatCount(count)} ${plural(count, "link", "links")} skipped`,
+  trusted: (count: number) => `${formatCount(count)} followed without the LLM`,
+  missesSearch: "does not match the search",
 } as const;

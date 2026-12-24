@@ -52,7 +52,7 @@ const plate = {
 
     state: {
       // Fills: one neutral ramp, lightness = progress through the lifecycle.
-      CREATED: "var(--color-row-rule)",
+      CREATED: "var(--color-stage-created)",
       FETCHED: "var(--color-stage-fetched)",
       FILTERED: "var(--color-stage-filtered)",
       SCORED: "var(--color-stage-scored)",
@@ -63,7 +63,7 @@ const plate = {
       ERROR: "var(--color-plum-error)",
       label: {
         CREATED: "var(--color-stage-created-stroke)",
-        FETCHED: "var(--color-stage-scored)",
+        FETCHED: "var(--color-stage-fetched-stroke)",
         FILTERED: "var(--color-stage-filtered-stroke)",
         SCORED: "var(--color-stage-scored-stroke)",
         EXPANDED: ink,

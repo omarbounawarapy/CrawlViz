@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { MIN_PITCH_PX, aspectOf, chooseView } from "./layout";
+import { chooseView } from "./foldView";
+import { MIN_PITCH_PX, aspectOf } from "./layout";
 
 function useElementSize(ref) {
   const [size, setSize] = useState({ w: 1200, h: 600 });

@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import { getTheme } from "../../theme";
-import { relevanceOf } from "./layout";
+import { relevanceOf } from "./foldView";
 import { radiusOf } from "./pageText";
 import { spokenName } from "./spokenName";
 

@@ -1,16 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   radialTreeTargets,
-  chooseView,
-  depthsOf,
   fitTransform,
   labelCapacity,
-  importanceOf,
   edgeCurve,
   bezierPoint,
   PITCH_PX,
   MIN_PITCH_PX,
 } from "./layout";
+import { chooseView, depthsOf, importanceOf } from "./foldView";
 
 // A crawl as the reducer holds it: nodes by id, edges as "parent→child".
 function crawl(rows) {

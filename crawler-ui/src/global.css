@@ -460,24 +460,6 @@ svg .selection-ring {
   position: relative;
 }
 
-@media (width <= 600px) {
-  /* Phone width: the zoom buttons lie in a row along the bottom and the key folds above them,
-     so neither covers the toolbar or the plate. */
-  .graph-zoom {
-    flex-direction: row !important;
-    align-items: center !important;
-  }
-
-  .graph-zoom output {
-    padding: 0 6px !important;
-  }
-
-  .graph-legend {
-    bottom: 72px !important;
-    max-width: calc(100% - 32px) !important;
-  }
-}
-
 @media (width <= 600px), (height <= 480px) {
   /* The toolbar, the key and the zoom buttons need room besides the graph: the page scrolls instead of squeezing it. */
   .graph-page {
