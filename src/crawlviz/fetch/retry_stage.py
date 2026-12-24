@@ -25,7 +25,6 @@ class RetryStage(BasePipeline):
     from the crawl outright.
 
     Args:
-        storage: Shared crawl Storage.
         event_broker: The crawl's EventBroker.
         requests_pipeline: The live FetchStage instance. Required for
             RequestFailedEvent handling to actually retry -- without it,
@@ -36,7 +35,6 @@ class RetryStage(BasePipeline):
 
     def __init__(
         self,
-        storage,
         event_broker,
         requests_pipeline=None,
         max_queue_size: int = 0,
@@ -52,7 +50,6 @@ class RetryStage(BasePipeline):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
         self._fetch_status = fetch_status or FetchStatus()
-        self.storage = storage
         self.requests_pipeline = requests_pipeline
         self.max_request_retries = max_request_retries
         self.max_scoring_retries = max_scoring_retries

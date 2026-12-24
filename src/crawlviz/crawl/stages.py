@@ -175,7 +175,6 @@ def _retry(inputs: StageInputs, built: Built) -> CrawlStage:
     settings = inputs.config.pipelines.retry
     retries = inputs.config.retries
     return RetryStage(
-        inputs.storage,
         inputs.broker,
         requests_pipeline=built["requests"],
         max_queue_size=_queue_size(settings.max_queue_size),
@@ -230,7 +229,6 @@ def _priority(inputs: StageInputs, built: Built) -> CrawlStage:
     priority = inputs.config.priority
     strategy = inputs.priority_strategy
     return PrioritizeStage(
-        inputs.storage,
         inputs.broker,
         nlp_bias=priority.nlp_bias,
         llm_bias=priority.llm_bias,
