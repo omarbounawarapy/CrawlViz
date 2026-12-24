@@ -158,7 +158,7 @@ def read_blueprint(template_path: Path, template_name: str) -> Blueprint:
     )
 
 
-def _template_path(template_name: str) -> Path:
+def template_path_of(template_name: str) -> Path:
     try:
         template_path = resolve_template_path(TEMPLATES_DIR, template_name)
     except InvalidTemplateNameError as exc:
@@ -196,7 +196,7 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
     """
     controller.refuse_if_running()
     refuse_endpoint_overrides(request.overrides)
-    blueprint = read_blueprint(_template_path(request.template_name), request.template_name)
+    blueprint = read_blueprint(template_path_of(request.template_name), request.template_name)
     paths = default_runtime_paths()
     config = load_run_settings(paths, request.overrides)
     run_mode = await check_start(blueprint, config, paths)
@@ -211,6 +211,16 @@ async def check_start(
     Raises:
         PreflightFailedError: If a key is missing or the live graph's port is taken.
     """
+    run_mode, problems = await find_start_problems(blueprint, config, paths)
+    if problems:
+        raise PreflightFailedError(" ".join(problems))
+    return run_mode
+
+
+async def find_start_problems(
+    blueprint: Blueprint, config: RuntimeConfig, paths: RuntimePaths
+) -> tuple[RunModeInfo, list[str]]:
+    """How the crawl will run, and every reason it cannot start now, in plain words."""
     scoring = blueprint.scoring.params
     run_mode = resolve_run_mode(
         offline=is_offline(), provider=scoring.scoring_type, model=scoring.model_information
@@ -222,9 +232,7 @@ async def check_start(
         paths.keys_file,
         run_mode.mode == "offline",
     )
-    if problems:
-        raise PreflightFailedError(" ".join(problems))
-    return run_mode
+    return run_mode, problems
 
 
 def launch_crawl(controller: CrawlController, prepared: PreparedCrawl) -> str:

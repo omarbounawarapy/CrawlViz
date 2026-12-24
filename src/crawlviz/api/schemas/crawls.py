@@ -5,9 +5,9 @@ status board, page counts, LLM call budget and queues, and how the last crawl en
 Tokens, cache hits and the estimated cost are facts of the board's ``llm`` entry.
 """
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, NonNegativeInt
+from pydantic import BaseModel, ConfigDict, NonNegativeInt, model_validator
 
 from crawlviz.api.schemas.status import CrawlFailure, LlmCallsSnapshot, QueueDepth
 from crawlviz.contracts import CrawlEndState, CrawlState, SettingChange, StatusBoardSnapshot
@@ -51,6 +51,37 @@ class StartCrawlRequest(_Model):
     # Any: a partial settings object as JSON, deep-merged over the saved settings.
     overrides: dict[str, Any] | None = None
     seed: int | None = None
+
+
+class StartCheckRequest(_Model):
+    """The crawl to check: a blueprint file, or a recorded run to repeat."""
+
+    blueprint_file: str | None = None
+    run_id: str | None = None
+    overrides: dict[str, Any] | None = None  # Any: see StartCrawlRequest
+
+    @model_validator(mode="after")
+    def _names_one_crawl(self) -> "StartCheckRequest":
+        if (self.blueprint_file is None) == (self.run_id is None):
+            raise ValueError("Give a blueprint_file or a run_id, not both")
+        return self
+
+
+class CrawlLimitReply(_Model):
+    """A limit of the crawl, and the default, which is safe for a small site."""
+
+    name: Literal["max_nodes", "max_depth", "max_duration"]
+    value: float
+    safe_value: float
+
+
+class StartCheckReply(_Model):
+    """What to know before starting. ``problems`` are the reasons a start would be refused
+    now, each in plain words; a limit above its safe value is only a warning."""
+
+    limits: list[CrawlLimitReply]
+    llm_call_limit: int | None
+    problems: list[str]
 
 
 class RerunRequest(_Model):

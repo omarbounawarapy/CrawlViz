@@ -179,6 +179,7 @@ def test_each_route_names_its_client_function() -> None:
     assert operation_ids == {
         "fetchStatus",
         "startCrawl",
+        "checkCrawlStart",
         "rerunCrawl",
         "fetchRunInputs",
         "stopCrawl",
