@@ -11,6 +11,15 @@ from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
 from crawlviz.api.config_support import ConfigPatch, get_paths, validation_http_error
+from crawlviz.api.schemas import (
+    ApplyPresetReply,
+    ImportPresetsReply,
+    JsonObject,
+    PresetListReply,
+    PresetPreviewReply,
+    RemovePresetReply,
+    SavePresetReply,
+)
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.contracts import (
@@ -231,7 +240,7 @@ def _check_preset_name(name: str) -> None:
         raise HTTPException(status_code=422, detail=f"Invalid preset name '{name}'")
 
 
-@router.get("/config/presets")
+@router.get("/config/presets", response_model=PresetListReply)
 def list_presets() -> dict[str, Any]:
     return {
         "builtin": BUILTIN_PRESETS,
@@ -243,13 +252,13 @@ def list_presets() -> dict[str, Any]:
 
 
 @router.get("/config/presets/{name}/export")
-def export_preset(name: str) -> dict[str, Any]:
+def export_preset(name: str) -> JsonObject:
     """The preset alone, in the format of the saved presets file."""
     return dump_presets_document({name: _preset_values(name)})
 
 
 @router.post("/config/presets/import")
-def import_presets(document: dict[str, Any]) -> dict[str, Any]:
+def import_presets(document: JsonObject) -> ImportPresetsReply:
     """Add the presets of a file. A preset whose name is taken gets a number after its name."""
     added = _presets_in(document)
     imported = []
@@ -260,7 +269,7 @@ def import_presets(document: dict[str, Any]) -> dict[str, Any]:
             presets[free_name] = values
             imported.append(free_name)
         _write_presets(presets)
-    return {"imported": imported}
+    return ImportPresetsReply(imported=imported)
 
 
 def _presets_in(document: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -296,7 +305,7 @@ def _free_name(name: str, taken: set[str]) -> str:
 
 
 @router.put("/config/presets/{name}")
-def save_preset(name: str, body: ConfigPatch | None = None) -> dict[str, Any]:
+def save_preset(name: str, body: ConfigPatch | None = None) -> SavePresetReply:
     _check_preset_name(name)
     values = body.values if body and body.values else store.read_stored(get_paths().settings_file)
     try:
@@ -307,17 +316,17 @@ def save_preset(name: str, body: ConfigPatch | None = None) -> dict[str, Any]:
         presets = _read_presets()
         presets[name] = values
         _write_presets(presets)
-    return {"saved": name}
+    return SavePresetReply(saved=name)
 
 
 @router.delete("/config/presets/{name}")
-def delete_preset(name: str) -> dict[str, Any]:
+def delete_preset(name: str) -> RemovePresetReply:
     with file_lock(_presets_file()):
         presets = _read_presets()
         if presets.pop(name, None) is None:
             raise HTTPException(status_code=404, detail="Preset not found")
         _write_presets(presets)
-    return {"removed": name}
+    return RemovePresetReply(removed=name)
 
 
 def _preset_values(name: str) -> dict[str, Any]:
@@ -353,7 +362,7 @@ def _preset_http_error(name: str, exc: ValidationError) -> HTTPException:
     return HTTPException(status_code=422, detail={"errors": errors})
 
 
-@router.post("/config/presets/{name}/preview")
+@router.post("/config/presets/{name}/preview", response_model=PresetPreviewReply)
 def preview_preset(name: str) -> dict[str, Any]:
     """What applying the preset would change, without saving anything."""
     values = _preset_values(name)
@@ -365,7 +374,7 @@ def preview_preset(name: str) -> dict[str, Any]:
     return {"changes": store.changed_fields(current.model_dump(), after.model_dump())}
 
 
-@router.post("/config/presets/{name}/apply")
+@router.post("/config/presets/{name}/apply", response_model=ApplyPresetReply)
 def apply_preset(name: str) -> dict[str, Any]:
     """Merge the preset over the current settings. The reply is the new config plus `changes`."""
     values = _preset_values(name)

@@ -23,6 +23,7 @@ DEBUG_DIR_NAME = "debug"
 KEYS_FILE_NAME = "keys.json"
 SETTINGS_FILE_NAME = "settings.json"
 PRESETS_DIR_NAME = "presets"
+TEMPLATES_DIR_NAME = "templates"
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,8 @@ class RuntimePaths:
 
     @classmethod
     def under(cls, root: Path, **overrides) -> "RuntimePaths":
-        """Every writable root inside ``root``; ``templates_dir`` stays as
-        the repo's unless overridden, since blueprints are read-only input."""
+        """Every path inside ``root``, blueprints included, so nothing written through them
+        reaches the project. Pass ``templates_dir=TEMPLATES_DIR`` to read the bundled ones."""
         root = Path(root)
         base = {
             "items_db": root / ITEMS_DB_NAME,
@@ -51,6 +52,7 @@ class RuntimePaths:
             "keys_file": root / KEYS_FILE_NAME,
             "settings_file": root / SETTINGS_FILE_NAME,
             "presets_dir": root / PRESETS_DIR_NAME,
+            "templates_dir": root / TEMPLATES_DIR_NAME,
         }
         return cls(**{**base, **overrides})
 

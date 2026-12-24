@@ -76,6 +76,27 @@ def test_runs_and_curves(client):
     assert series["runs"] == 2 and series["points"][0]["k"] == 1
 
 
+def test_a_run_a_page_and_the_overview_keep_every_figure(client):
+    run = client.get("/benchmark/runs/g.json__bfs__rep0").json()
+    assert run["sequence"] == ["A", "B", "C"] and run["found"] == 2 and run["manifest"] == {}
+    page = client.get("/benchmark/page?graph=g.json&name=A").json()
+    assert page["links"] == [{"to": "B", "anchor": "b"}] and page["label"] == 0
+    overview = client.get("/benchmark/overview").json()
+    assert overview["graphs"]["g.json"]["labels"] == {"0": 1, "1": 1, "2": 0}
+    assert overview["graphs"]["g.json"]["depth"][1] == {
+        "depth": 1,
+        "pages": 1,
+        "label1": 1,
+        "label2": 0,
+    }
+    assert overview["audit"] is None and overview["runs"] == 2
+
+
+def test_the_job_is_idle_before_any_has_run(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "LAST_JOB_FILE", tmp_path / "none.json")
+    assert client.get("/benchmark/jobs/current").json() == {"state": "idle", "log": []}
+
+
 def test_graph_subgraph_has_labels_and_edges(client):
     g = client.get("/benchmark/graph?name=g.json&max_depth=1").json()
     assert {n["id"]: n["label"] for n in g["nodes"]} == {"A": 0, "B": 1}

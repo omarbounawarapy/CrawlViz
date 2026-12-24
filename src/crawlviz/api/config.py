@@ -20,7 +20,8 @@ POST /config/presets/import          add the presets of a presets file, without 
 GET  /config/presets/{name}/export   one saved preset as a presets file
 PUT  /config/presets/{name}          save a preset (body: values, or empty for the current settings)
 POST /config/presets/{name}/preview  what applying a preset would change (nothing is saved)
-POST /config/presets/{name}/apply    merge a preset over the current settings; replies with the config and `changes`
+POST /config/presets/{name}/apply    merge a preset over the current settings
+                        (replies with the config and `changes`)
 DELETE /config/presets/{name}
 PATCH /config/live      change ui_apply=live fields of the running crawl
 POST /config/reset      drop one section (?section=) or everything
@@ -37,7 +38,9 @@ construction. Fields flagged ``ui_apply: live`` can also be pushed to the
 running crawl with PATCH /config/live (not persisted; PUT /config does that).
 """
 
-import os
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Final, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
@@ -53,6 +56,14 @@ from crawlviz.api.config_support import (
 from crawlviz.api.keys import get_key_manager
 from crawlviz.api.keys import router as keys_router
 from crawlviz.api.provider_models import router as provider_models_router
+from crawlviz.api.schemas import (
+    JsonObject,
+    PromptBlock,
+    PromptPreviewReply,
+    ProviderSummary,
+    SettingProblem,
+    SettingsCheckReply,
+)
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import LiveSettingsError
@@ -71,19 +82,19 @@ SAVED_SETTINGS_INVALID_MESSAGE = (
 
 
 @router.get("/config/schema")
-def get_config_schema() -> dict:
+def get_config_schema() -> JsonObject:
     """JSON Schema for RuntimeConfig, including the ui_* hints used by the
     frontend's generic schema-driven form renderer."""
     return RuntimeConfig.model_json_schema()
 
 
-@router.get("/config")
-def get_config() -> dict:
+@router.get("/config", response_model=RuntimeConfig)
+def get_config() -> JsonObject:
     """The runtime configuration currently in effect."""
     try:
         return store.load_runtime_config(get_paths().settings_file).model_dump()
     except ValidationError as exc:
-        raise validation_http_error(exc, SAVED_SETTINGS_INVALID_MESSAGE)
+        raise validation_http_error(exc, SAVED_SETTINGS_INVALID_MESSAGE) from exc
     except store.SettingsFileError as exc:
         # Settings that parse but hold invalid values list each entry, so the form can show them.
         if isinstance(exc.__cause__, ValidationError):
@@ -91,68 +102,72 @@ def get_config() -> dict:
         raise
 
 
-@router.get("/config/defaults")
-def get_defaults() -> dict:
+@router.get("/config/defaults", response_model=RuntimeConfig)
+def get_defaults() -> JsonObject:
     return default_runtime_config().model_dump()
 
 
 @router.get("/config/stored")
-def get_stored() -> dict:
+def get_stored() -> JsonObject:
     return store.read_stored(get_paths().settings_file)
 
 
-@router.put("/config")
-def put_config(body: ConfigPatch) -> dict:
+@router.put("/config", response_model=RuntimeConfig)
+def put_config(body: ConfigPatch) -> JsonObject:
     try:
         return store.save_settings(get_paths().settings_file, body.values).model_dump()
     except ValidationError as exc:
-        raise validation_http_error(exc)
+        raise validation_http_error(exc) from exc
 
 
-@router.put("/config/replace")
-def replace_config(body: ConfigPatch) -> dict:
+@router.put("/config/replace", response_model=RuntimeConfig)
+def replace_config(body: ConfigPatch) -> JsonObject:
     try:
         uploaded = store.load_uploaded_settings(body.values)
         return store.replace_settings(get_paths().settings_file, uploaded).model_dump()
     except ValidationError as exc:
-        raise validation_http_error(exc)
+        raise validation_http_error(exc) from exc
 
 
-@router.post("/config/validate")
-def validate_config(body: ConfigPatch) -> dict:
+@router.post("/config/validate", response_model_exclude_unset=True)
+def validate_config(body: ConfigPatch) -> SettingsCheckReply:
     """Whether these settings can be used, and how this version of CrawlViz names them."""
     try:
         uploaded = store.load_uploaded_settings(body.values)
         store.load_runtime_config(get_paths().settings_file, uploaded)
     except ValidationError as exc:
-        return {"valid": False, "errors": store.validation_errors(exc)}
-    return {"valid": True, "errors": [], "values": uploaded}
+        problems = [SettingProblem(**problem) for problem in store.validation_errors(exc)]
+        return SettingsCheckReply(valid=False, errors=problems)
+    return SettingsCheckReply(valid=True, errors=[], values=uploaded)
 
 
-@router.post("/config/effective")
-def effective_config(body: ConfigPatch) -> dict:
+@router.post("/config/effective", response_model=RuntimeConfig)
+def effective_config(body: ConfigPatch) -> JsonObject:
     try:
         return store.load_runtime_config(get_paths().settings_file, body.values).model_dump()
     except ValidationError as exc:
-        raise validation_http_error(exc)
+        raise validation_http_error(exc) from exc
 
 
-@router.patch("/config/live")
-async def patch_live(body: ConfigPatch) -> dict:
+@router.patch("/config/live", response_model=RuntimeConfig)
+async def patch_live(body: ConfigPatch) -> JsonObject:
     # Async, as more workers are tasks started on the event loop the crawl runs on.
     crawler = current_crawl.controller.crawl
     if crawler is None:
         raise HTTPException(status_code=409, detail="No active crawl")
     try:
-        return crawler.apply_live(body.values).model_dump()
+        applied: RuntimeConfig = crawler.apply_live(body.values)
     except ValidationError as exc:
-        raise validation_http_error(exc)
+        raise validation_http_error(exc) from exc
     except LiveSettingsError as exc:
-        raise HTTPException(status_code=422, detail={"errors": [{"path": "", "message": str(exc)}]})
+        raise HTTPException(
+            status_code=422, detail={"errors": [{"path": "", "message": str(exc)}]}
+        ) from exc
+    return applied.model_dump()
 
 
-@router.post("/config/reset")
-def reset_config(section: str | None = None) -> dict:
+@router.post("/config/reset", response_model=RuntimeConfig)
+def reset_config(section: str | None = None) -> JsonObject:
     if section is not None and section not in RuntimeConfig.model_fields:
         raise HTTPException(status_code=404, detail=f"Unknown section '{section}'")
     return store.reset_settings(get_paths().settings_file, section).model_dump()
@@ -176,14 +191,16 @@ _SAMPLE_LINKS = [
     ),
 ]
 
+BlockKind = Literal["editable", "generated", "locked"]
 # What a person may change in each block, and why the rest is fixed.
-_BLOCK_INFO = {
+_BLOCK_INFO: Final[dict[str, tuple[str, BlockKind, str]]] = {
     "system": ("System prompt", "editable", "Who the model is and what it must return."),
     "task": ("Task", "generated", "Fixed wording; the parser expects scores from 0 to 100."),
     "context": (
         "Context",
         "generated",
-        "Built from the crawl target, the scoring strategy and its wording (edit that wording per strategy).",
+        "Built from the crawl target, the scoring strategy and its wording "
+        "(edit that wording per strategy).",
     ),
     "candidates": ("Candidates", "generated", "The links of one batch, filled in at crawl time."),
     "rules": ("Rules", "editable", "Scoring rules the model should follow."),
@@ -201,7 +218,7 @@ class PromptPreviewBody(BaseModel):
 
 
 @router.post("/config/prompts/preview")
-def preview_prompt(body: PromptPreviewBody) -> dict:
+def preview_prompt(body: PromptPreviewBody) -> PromptPreviewReply:
     """Render the scoring prompt with sample links, using draft wording
     (nothing is saved). Built by the same `PromptBuilder` a crawl uses."""
     if body.strategy not in STRATEGIES:
@@ -215,54 +232,51 @@ def preview_prompt(body: PromptPreviewBody) -> dict:
     )
     links = [Link(url, anchor, ctx) for url, anchor, ctx in _SAMPLE_LINKS]
     blocks = [
-        {
-            "id": name,
-            "title": _BLOCK_INFO[name][0],
-            "kind": _BLOCK_INFO[name][1],
-            "note": _BLOCK_INFO[name][2],
-            "text": text,
-        }
+        PromptBlock(
+            id=name,
+            title=_BLOCK_INFO[name][0],
+            kind=_BLOCK_INFO[name][1],
+            note=_BLOCK_INFO[name][2],
+            text=text,
+        )
         for name, text in builder.build_blocks(links)
     ]
-    return {"blocks": blocks, "prompt": "\n\n".join(b["text"] for b in blocks)}
+    return PromptPreviewReply(blocks=blocks, prompt="\n\n".join(block.text for block in blocks))
 
 
 @router.get("/config/providers")
-def get_providers() -> dict:
+def get_providers() -> dict[str, ProviderSummary]:
     """Registered LLM providers, with the models blueprints already use
     (read from templates/*.json) so the UI can offer them as choices."""
+    keys = get_key_manager().snapshot()
     providers = {
-        name: {"models": [], "keys": 0, "needs_key": name not in KEYLESS_PROVIDERS}
+        name: ProviderSummary(
+            models=[], keys=len(keys.get(name, [])), needs_key=name not in KEYLESS_PROVIDERS
+        )
         for name in LlmHandler.translators
     }
-    templates_dir = get_paths().templates_dir
-    try:
-        names = sorted(os.listdir(templates_dir))
-    except OSError:
-        names = []
-    for name in names:
-        if not name.endswith(".json"):
-            continue
-        try:
-            bp = load_json(os.path.join(templates_dir, name))
-            pairs = [
-                (
-                    bp["scoring"]["params"]["scoring_type"],
-                    bp["scoring"]["params"]["model_information"],
-                ),
-                (bp["expansion"]["llm_type"], bp["expansion"]["llm_model"]),
-            ]
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-        for provider, model in pairs:
-            if provider in providers and model not in providers[provider]["models"]:
-                providers[provider]["models"].append(model)
-    for provider, keys in get_key_manager().snapshot().items():
-        if provider in providers:
-            providers[provider]["keys"] = len(keys)
+    for provider, model in _models_in_blueprints(Path(get_paths().templates_dir)):
+        known = providers.get(provider)
+        if known is not None and model not in known.models:
+            known.models.append(model)
     return providers
 
 
+def _models_in_blueprints(templates_dir: Path) -> Iterator[tuple[str, str]]:
+    """The provider and model pairs of every blueprint file that names them."""
+    for path in sorted(templates_dir.glob("*.json")):
+        try:
+            blueprint = load_json(path)
+            scoring, expansion = blueprint["scoring"]["params"], blueprint["expansion"]
+            pairs = [
+                (scoring["scoring_type"], scoring["model_information"]),
+                (expansion["llm_type"], expansion["llm_model"]),
+            ]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # a draft without a model has none to offer; opening it says what is wrong
+        yield from (pair for pair in pairs if all(isinstance(name, str) for name in pair))
+
+
 @router.get("/config/export")
-def export_config() -> dict:
+def export_config() -> JsonObject:
     return store.read_stored(get_paths().settings_file)

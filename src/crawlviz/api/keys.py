@@ -1,12 +1,11 @@
 """Masked API key management. Full keys are never returned."""
 
-from typing import Any
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from crawlviz.api import current_crawl
 from crawlviz.api.config_support import get_paths
+from crawlviz.api.schemas import AddKeyReply, MaskedKey, RemoveKeyReply
 from crawlviz.llm import KeyManager, LlmHandler
 
 router = APIRouter(tags=["config"])
@@ -35,12 +34,16 @@ class KeyBody(BaseModel):
 
 
 @router.get("/keys")
-def list_keys() -> dict[str, Any]:
-    return get_key_manager().snapshot()
+def list_keys() -> dict[str, list[MaskedKey]]:
+    """The saved keys of each provider, masked."""
+    return {
+        provider: [MaskedKey.model_validate(key) for key in keys]
+        for provider, keys in get_key_manager().snapshot().items()
+    }
 
 
 @router.post("/keys")
-def add_key(body: KeyBody) -> dict[str, Any]:
+def add_key(body: KeyBody) -> AddKeyReply:
     if body.provider not in LlmHandler.translators:
         raise HTTPException(status_code=422, detail=f"Unknown provider '{body.provider}'")
     try:
@@ -48,12 +51,12 @@ def add_key(body: KeyBody) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     _reload_running_keys()
-    return {"id": key_id}
+    return AddKeyReply(id=key_id)
 
 
 @router.delete("/keys/{provider}/{key_id}")
-def delete_key(provider: str, key_id: str) -> dict[str, Any]:
+def delete_key(provider: str, key_id: str) -> RemoveKeyReply:
     if not get_key_manager().remove_key(provider, key_id):
         raise HTTPException(status_code=404, detail="Key not found")
     _reload_running_keys()
-    return {"removed": key_id}
+    return RemoveKeyReply(removed=key_id)

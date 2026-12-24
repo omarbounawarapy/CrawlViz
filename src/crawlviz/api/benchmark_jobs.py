@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from crawlviz.api.benchmark_paths import BENCH_DIR, DATA_DIR, RESULTS_DIR, ROOT
+from crawlviz.api.schemas import BenchmarkJobReply
 from crawlviz.benchmark import POLICIES
 from crawlviz.config import TEMPLATES_DIR
 from crawlviz.shared import (
@@ -275,7 +276,7 @@ async def _pump(job: _Job) -> None:
         )
 
 
-@router.post("/jobs")
+@router.post("/jobs", response_model=BenchmarkJobReply, response_model_exclude_unset=True)
 async def start_job(body: JobBody) -> dict[str, Any]:
     if _slot.job and _slot.job.returncode is None:
         raise HTTPException(status_code=409, detail="A benchmark job is already running")
@@ -292,7 +293,7 @@ async def start_job(body: JobBody) -> dict[str, Any]:
     return job.snapshot()
 
 
-@router.get("/jobs/current")
+@router.get("/jobs/current", response_model=BenchmarkJobReply, response_model_exclude_unset=True)
 def current_job() -> dict[str, Any]:
     if _slot.job:
         return _slot.job.snapshot()
@@ -306,7 +307,7 @@ def current_job() -> dict[str, Any]:
     return {"state": "idle", "log": []}
 
 
-@router.post("/jobs/stop")
+@router.post("/jobs/stop", response_model=BenchmarkJobReply, response_model_exclude_unset=True)
 async def stop_job() -> dict[str, Any]:
     job = _slot.job
     if not job or job.returncode is not None or job.proc is None:
