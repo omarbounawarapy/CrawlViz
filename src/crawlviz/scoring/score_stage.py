@@ -21,12 +21,12 @@ from crawlviz.events import (
     ScoringStartedEvent,
 )
 
-from crawlviz.llm import CallBudget
+from crawlviz.llm import AnswerNotRecordedError, CallBudget
 from crawlviz.shared import bind_node
 
 from crawlviz.events import BasePipeline
 from crawlviz.events import Annotator, RelevanceScorer
-from crawlviz.shared import FrontierQueue, Link
+from crawlviz.shared import FrontierQueue, Link, Node
 
 logger = logging.getLogger(__name__)
 
@@ -220,44 +220,22 @@ class ScoreStage(BasePipeline):
                     len(drop),
                 )
 
-                await self.event_broker.emit(
-                    HighScoreLinksEvent(
-                        correlation_id=str(node.get_id()),
-                        node=node,
-                        links=llm_skip,
-                        records=link_records(llm_skip),
-                        node_id=str(node.get_id()),
-                    )
-                )
-                await self.event_broker.emit(
-                    LowScoreLinksEvent(
-                        correlation_id=str(node.get_id()),
-                        node=node,
-                        links=drop,
-                        records=link_records(drop),
-                        node_id=str(node.get_id()),
-                    )
-                )
+                await self._emit_decided(HighScoreLinksEvent, node, llm_skip)
+                await self._emit_decided(LowScoreLinksEvent, node, drop)
 
                 # Core scoring call (LLM, sampled links only).
                 # An empty sample is a bucketing outcome, not a failure; only
                 # a call that returned nothing usable is reported as empty.
-                if not sampled:
-                    scored_links = []
-                else:
-                    size = self.llm_batch_size or len(sampled)
-                    scored_links = []
-                    for start in range(0, len(sampled), size):
-                        scored_links += await self.scoring_service.score_links(
-                            node, sampled[start : start + size]
+                scored_links, unanswered = await self._ask_llm(node, sampled)
+                if unanswered:
+                    await self._emit_decided(HighScoreLinksEvent, node, unanswered)
+                if sampled and not scored_links and not unanswered:
+                    await self.event_broker.emit(
+                        EmptyScoreResultsEvent(
+                            correlation_id=str(node.get_id()),
+                            node=node,
                         )
-                    if not scored_links:
-                        await self.event_broker.emit(
-                            EmptyScoreResultsEvent(
-                                correlation_id=str(node.get_id()),
-                                node=node,
-                            )
-                        )
+                    )
 
                 if scored_links:
                     # Forward any LLM-generated expansions into the
@@ -301,6 +279,35 @@ class ScoreStage(BasePipeline):
                     error_message=safe_error_message(e),
                 )
             )
+
+    async def _emit_decided(
+        self, event_type: type[HighScoreLinksEvent | LowScoreLinksEvent], node: Node, links: list
+    ) -> None:
+        """Say which of the page's links were followed or dropped without asking the LLM."""
+        node_id = str(node.get_id())
+        await self.event_broker.emit(
+            event_type(
+                correlation_id=node_id,
+                node=node,
+                links=links,
+                records=link_records(links),
+                node_id=node_id,
+            )
+        )
+
+    async def _ask_llm(self, node: Node, links: list) -> tuple[list, list]:
+        """The links the LLM scored, and those of a replayed run that has no answer about them.
+        The second kind keeps its NLP score, like the links the call budget cannot pay for."""
+        scored: list = []
+        unanswered: list = []
+        size = self.llm_batch_size or len(links) or 1
+        for start in range(0, len(links), size):
+            batch = links[start : start + size]
+            try:
+                scored += await self.scoring_service.score_links(node, batch)
+            except AnswerNotRecordedError:
+                unanswered += batch
+        return scored, unanswered
 
     def _take_llm_calls(self, sampled: list, llm_skip: list) -> tuple[list, list]:
         """Keep only the LLM-bound links the call budget can pay for; the rest are
