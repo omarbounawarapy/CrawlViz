@@ -49,6 +49,13 @@ describe("the summary of a crawl that ended", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("starts folded on a small screen, where it would push the graph away", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const { container } = show(events);
+    vi.unstubAllGlobals();
+    expect(container.querySelector("details")?.open).toBe(false);
+  });
+
   it("lists the five best fetched pages, best first, and opens one", () => {
     const { onSelectPage } = show(events);
     const buttons = within(screen.getByRole("list")).getAllByRole("button");

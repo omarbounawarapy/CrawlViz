@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { formatCount, formatDuration, formatScore, formatTokens, MISSING } from "../../shared/lib";
 import { Button } from "../../shared/ui";
 import { pathOf } from "../../utils/formatters";
@@ -9,6 +9,7 @@ import styles from "./RunSummaryCard.module.css";
 
 const PAGES_SHOWN = 5;
 const MS_PER_SECOND = 1000;
+const ROOMY_SCREEN = "(min-width: 601px)";
 
 export interface RunSummaryCardProps {
   state: {
@@ -37,12 +38,16 @@ function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metr
   ];
 }
 
+// On a phone the open card would leave no room for the graph, so it starts folded, like the legend.
+const startsOpen = () => (typeof window.matchMedia === "function" ? window.matchMedia(ROOMY_SCREEN).matches : true);
+
 /** What a crawl that has ended achieved: its figures, why it ended and its best pages. */
 export function RunSummaryCard({ state, metrics, onSelectPage }: RunSummaryCardProps) {
   const best = useMemo(() => bestPages(state.nodes, state.nodeDetails, PAGES_SHOWN), [state.nodes, state.nodeDetails]);
+  const [open] = useState(startsOpen);
   const { word, reason } = crawlStatusWords(state);
   return (
-    <details className={styles.card} open>
+    <details className={styles.card} open={open}>
       <summary className={styles.heading}>
         <h2 className={styles.title}>{copy.title}</h2>
         <span>{reason ? `${word}: ${reason}` : word}</span>
@@ -59,7 +64,7 @@ export function RunSummaryCard({ state, metrics, onSelectPage }: RunSummaryCardP
         {best.length === 0 ? (
           <p className={styles.note}>{copy.noScores}</p>
         ) : (
-          <section>
+          <section className={styles.best}>
             <h3 className={styles.title}>{copy.best(best.length)}</h3>
             <p className={styles.note}>{copy.bestNote}</p>
             <ol className={styles.pages}>
