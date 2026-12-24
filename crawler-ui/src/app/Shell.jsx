@@ -118,6 +118,7 @@ export default function Shell({
   const live = activeSection === "graph" || activeSection === "run";
   return (
     <div
+      className="shell"
       style={{
         display: "flex",
         flexDirection: "column",

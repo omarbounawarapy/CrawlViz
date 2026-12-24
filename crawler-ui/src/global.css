@@ -478,7 +478,7 @@ svg .selection-ring {
   }
 }
 
-@media (width <= 600px) {
+@media (width <= 600px), (height <= 480px) {
   /* The toolbar, the key and the zoom buttons need room besides the graph: the page scrolls instead of squeezing it. */
   .graph-page {
     overflow-y: auto;
@@ -490,5 +490,17 @@ svg .selection-ring {
 
   .graph-page:not(.events-open) .graph-area {
     min-height: 28rem !important;
+  }
+}
+
+/* A short window, or a large zoom: the header scrolls away and the page gets the whole height,
+   instead of the header leaving it none (WCAG 1.4.10). */
+@media (height <= 480px) {
+  .shell {
+    overflow-y: auto !important;
+  }
+
+  .shell > main {
+    flex: 0 0 100% !important;
   }
 }
