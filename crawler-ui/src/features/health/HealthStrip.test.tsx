@@ -83,4 +83,9 @@ describe("HealthStrip", () => {
     );
     expect(await axeViolations(container)).toEqual([]);
   });
+
+  it("says how the crawl runs, also once every part is done", () => {
+    render(<HealthStrip subsystems={{}} running={false} mode="Offline, scripted scores" />);
+    expect(screen.getByRole("region", { name: "Crawl health" }).textContent).toBe("Offline, scripted scores");
+  });
 });

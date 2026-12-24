@@ -10,6 +10,8 @@ export interface HealthStripProps {
   subsystems: Subsystems;
   /** Whether the crawl still runs. Afterwards only failures and the LLM use are of interest. */
   running: boolean;
+  /** How the crawl on screen runs, in words; null when that is not known. */
+  mode?: string | null;
 }
 
 /** Each state has a shape of its own, so it does not depend on colour. */
@@ -64,15 +66,16 @@ function LlmUse({ facts }: { facts: LlmFacts }) {
 }
 
 /** What each part of the crawl is doing, what it waits for, and what the LLM has cost so far. */
-export function HealthStrip({ subsystems, running }: HealthStripProps) {
+export function HealthStrip({ subsystems, running, mode = null }: HealthStripProps) {
   const reported = ORDER.flatMap((name) => subsystems[name] ?? []).filter((entry) => entry.state !== "off");
   const shown = running ? reported : reported.filter((entry) => entry.state === "failed");
   const llm = subsystems.llm;
   const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
-  if (shown.length === 0 && !used) return null;
+  if (shown.length === 0 && !used && mode === null) return null;
   return (
     <section className={styles.strip} aria-label={copy.title}>
       <div className={styles.row}>
+        {mode !== null && <p className={styles.mode}>{mode}</p>}
         <ul className={styles.parts}>
           {shown.map((entry) => (
             <li key={entry.subsystem} className={styles.part}>

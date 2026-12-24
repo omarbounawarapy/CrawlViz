@@ -24,6 +24,8 @@ import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage, Run
 import { NodeInspector } from "./features/inspector";
 import { GraphView } from "./features/graph";
 import { HealthStrip } from "./features/health";
+import { fetchRunMode, modeLabel } from "./features/run-mode";
+import { useApiResource } from "./shared/api";
 import { TimelinePage as TimelineDock } from "./features/timeline";
 import { stopCrawl } from "./features/run";
 import { RecordedRunBanner, useRecordedRun } from "./features/runs";
@@ -139,6 +141,11 @@ export default function App() {
 
   const onGraph = activeSection === "graph";
 
+  // A recorded run states its own mode; the live crawl runs the way the backend does.
+  const backendMode = useApiResource(live ? "run-mode" : null, fetchRunMode).data;
+  const mode = state.nodes.size === 0 ? null : recordedRun ? recordedRun.mode : live ? backendMode : null;
+  const llm = state.subsystems.llm?.facts ?? { provider: null, model: recordedRun?.model ?? null };
+
   let crawlSource = { kind: "live" };
   if (demoMode) crawlSource = { kind: "sample" };
   else if (recordedRun) crawlSource = { kind: "recorded", runId: recordedRun.run_id };
@@ -195,7 +202,11 @@ export default function App() {
           className={eventsOpen ? "graph-page events-open" : "graph-page"}
           style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
         >
-          <HealthStrip subsystems={state.subsystems} running={state.status === "RUNNING"} />
+          <HealthStrip
+            subsystems={state.subsystems}
+            running={state.status === "RUNNING"}
+            mode={mode ? modeLabel(mode, llm) : null}
+          />
           <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
             <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}

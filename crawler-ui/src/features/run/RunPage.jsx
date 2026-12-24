@@ -7,6 +7,8 @@ import { crawlStatusWords } from "../crawl-session";
 import { Page, SectionTitle, Row, buttonPrimary, buttonOutline } from "../common";
 import RunOverrides from "./RunOverrides";
 import { useCrawlCost } from "../config";
+import { fetchRunMode, modeNote, providerRow } from "../run-mode";
+import { useApiResource } from "../../shared/api";
 import { Explain } from "../../shared/ui";
 
 const theme = getTheme();
@@ -24,7 +26,12 @@ function CostRow({ pages }) {
   );
 }
 
-function BlueprintPreview({ blueprint }) {
+const llmOf = (blueprint) => ({
+  provider: blueprint?.scoring?.params?.scoring_type ?? null,
+  model: blueprint?.scoring?.params?.model_information ?? null,
+});
+
+function BlueprintPreview({ blueprint, mode }) {
   if (!blueprint) return null;
   const scoring = blueprint.scoring || {};
   const stop = blueprint.stop_conditions || {};
@@ -47,6 +54,7 @@ function BlueprintPreview({ blueprint }) {
       >
         {blueprint.target_topic || "No target topic set."}
       </p>
+      {scoring.params?.scoring_type && <Row label="LLM">{providerRow(mode, llmOf(blueprint))}</Row>}
       {scoring.strategy && <Row label="Scoring strategy">{scoring.strategy}</Row>}
       {stop.priority_strategy && <Row label={<Explain text="Priority strategy" />}>{stop.priority_strategy}</Row>}
       {stop.max_nodes && <Row label="Stops after">{formatCount(stop.max_nodes)} pages</Row>}
@@ -79,6 +87,7 @@ function SessionSummary({ state, metrics }) {
 /** `state` is the crawl session being watched, or null while the graph plays the sample. */
 export default function RunPage({ onNavigate, state, metrics, onStarted, onUserStopped }) {
   const { templates, templatesError, selected, setSelected, blueprint, status, refetchStatus } = useRunPageData();
+  const mode = useApiResource("run-mode", fetchRunMode).data;
   const [msg, setMsg] = useState(null); // { ok, text }
   const [loading, setLoading] = useState(false);
   const llmCalls = status?.llm_calls ?? null;
@@ -205,9 +214,15 @@ export default function RunPage({ onNavigate, state, metrics, onStarted, onUserS
         </p>
       )}
 
+      {mode && blueprint && (
+        <p style={{ fontSize: 14, color: theme.colors.text.secondary, margin: "12px 0 0", maxWidth: "65ch" }}>
+          {modeNote(mode, llmOf(blueprint))}
+        </p>
+      )}
+
       <RunOverrides onPatch={onPatch} disabled={isRunning} />
 
-      <BlueprintPreview blueprint={blueprint} />
+      <BlueprintPreview blueprint={blueprint} mode={mode} />
       <SessionSummary state={state} metrics={metrics} />
     </Page>
   );
