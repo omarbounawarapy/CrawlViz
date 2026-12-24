@@ -1,0 +1,73 @@
+.key {
+  position: absolute;
+  inset-block-end: var(--space-lg);
+  inset-inline-start: var(--space-lg);
+  z-index: 5;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 6rem);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-md);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+
+  & > summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--size-control);
+    color: var(--color-ink);
+    font-weight: var(--type-strong-weight);
+    cursor: pointer;
+  }
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  align-items: flex-start;
+  padding-block: var(--space-xs);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+
+  & > strong {
+    color: var(--color-ink);
+    font-weight: var(--type-strong-weight);
+  }
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  inline-size: var(--scale-width);
+}
+
+.mark {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.dropped {
+  fill: var(--color-paper);
+  stroke: var(--color-muted);
+  stroke-dasharray: 2 1.5;
+}
+
+.trusted {
+  fill: var(--color-ink-2);
+}
+
+/* Phone width: the key folds above the row of zoom buttons. */
+@media (width <= 600px) {
+  .key {
+    inset-block-end: 4.5rem;
+    max-inline-size: calc(100% - 2 * var(--space-lg));
+  }
+}

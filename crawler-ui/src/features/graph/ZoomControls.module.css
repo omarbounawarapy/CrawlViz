@@ -1,0 +1,70 @@
+.controls {
+  position: absolute;
+  inset-block-end: var(--space-lg);
+  inset-inline-end: var(--space-lg);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  align-items: stretch;
+  padding: var(--space-xs);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+}
+
+.level {
+  padding-block: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--size-control);
+  min-inline-size: var(--size-control);
+  padding: 0;
+  border: var(--stroke-hairline) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+
+  &:disabled {
+    border-color: var(--color-rule);
+    color: var(--color-muted);
+  }
+}
+
+.icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+/* Phone width: the buttons lie in a row along the bottom and the key folds above them,
+   so neither covers the toolbar or the plate. */
+@media (width <= 600px) {
+  .controls {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .level {
+    padding-inline: var(--space-xs);
+  }
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-block-size: var(--size-target-touch);
+    min-inline-size: var(--size-target-touch);
+  }
+}
