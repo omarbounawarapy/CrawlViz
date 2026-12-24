@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The annotation panel names a page's parent by its address instead of its internal id.
 - On a touch screen the first tap on a dotted hint opens its explanation. Before, the same tap closed it again.
 - The measurements panel lists how many pages each pipeline stage completed once instead of twice.
 - With a gap set between uses of an API key, a call now waits for a key when all were used lately. Before, one key was used over and over.

@@ -27,6 +27,10 @@
   transition: transform var(--motion-glide) var(--motion-ease-out);
 }
 
+.hatched {
+  background: repeating-linear-gradient(45deg, var(--color-ink-2) 0 2px, transparent 2px 5px);
+}
+
 /* A mark in a stage's own colour, which can be as pale as the track: the outline shows where it ends. */
 .tall {
   block-size: 1.125rem;
