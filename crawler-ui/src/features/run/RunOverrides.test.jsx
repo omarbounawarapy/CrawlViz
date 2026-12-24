@@ -17,6 +17,7 @@ const schema = {
     },
   },
 };
+const INITIAL = { fetch: { min_delay: 4 } };
 const defaults = { fetch: { min_delay: 1 } };
 
 const toggle = () => fireEvent.click(screen.getByRole("button", { name: /settings for this run/ }));
@@ -59,5 +60,15 @@ describe("RunOverrides", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Cannot reach the backend/);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("searchbox")).toBeTruthy();
+  });
+
+  it("begins with the settings of an earlier run, also before the panel has loaded, and clears them", async () => {
+    const onPatch = vi.fn();
+    render(<RunOverrides onPatch={onPatch} initial={INITIAL} />);
+    expect(onPatch).toHaveBeenLastCalledWith(INITIAL);
+    expect(await screen.findByText(/1 setting overridden/)).toBeTruthy();
+    expect(onPatch).toHaveBeenLastCalledWith(INITIAL);
+    fireEvent.click(screen.getByRole("button", { name: "Clear overrides" }));
+    await waitFor(() => expect(onPatch).toHaveBeenLastCalledWith({}));
   });
 });

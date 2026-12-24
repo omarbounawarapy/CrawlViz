@@ -91,6 +91,8 @@ export default function App() {
 
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
+  // The recorded run the Run page starts again with changes, or null for a blueprint file.
+  const [repeatedRun, setRepeatedRun] = useState(null);
   const { run: recordedRun, open: openRun, close: closeRun } = useRecordedRun(dispatch);
   const live = !demoMode && !recordedRun;
   const expectFeed = useCrawlStream(liveDispatch, live ? wsUrl : null);
@@ -112,6 +114,7 @@ export default function App() {
   // A real crawl started while the sample plays takes over from it, also after a reload.
   const handleCrawlStarted = useCallback(() => {
     if (recordedRun) closeRun();
+    setRepeatedRun(null);
     expectFeed();
     if (!demoMode) return;
     setDemoMode(false);
@@ -134,6 +137,15 @@ export default function App() {
     setSelectedNodeId(null);
     navigate("/graph");
   }, [handleCrawlStarted, navigate]);
+
+  const handleEditRun = useCallback(
+    (run) => {
+      setRepeatedRun(run);
+      navigate("/run");
+    },
+    [navigate],
+  );
+  const dropRepeat = useCallback(() => setRepeatedRun(null), []);
 
   const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
   const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
@@ -230,9 +242,13 @@ export default function App() {
             metrics={metrics}
             onStarted={handleCrawlStarted}
             onUserStopped={handleUserStopped}
+            repeat={repeatedRun}
+            onRepeatDropped={dropRepeat}
           />
         )}
-        {activeSection === "runs" && <RunsPage onOpen={handleOpenRun} onStarted={handleRerunStarted} />}
+        {activeSection === "runs" && (
+          <RunsPage onOpen={handleOpenRun} onStarted={handleRerunStarted} onEdit={handleEditRun} />
+        )}
         {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
         {activeSection === "data" && (
           <DataExplorer

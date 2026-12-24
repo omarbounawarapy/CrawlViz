@@ -17,12 +17,14 @@ export interface RunsPageProps {
   onOpen: (run: RunSummary) => Promise<void>;
   /** A crawl was started from here, so the app can show it. */
   onStarted: () => void;
+  /** Take the run to the Run page, to change something before it starts. */
+  onEdit: (run: RunSummary) => void;
 }
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** The recorded crawls: open one in the graph, or delete it and take that back. */
-export default function RunsPage({ onOpen, onStarted }: RunsPageProps) {
+export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
   const [offset, setOffset] = useState(0);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<RunSummary | null>(null);
@@ -97,6 +99,7 @@ export default function RunsPage({ onOpen, onStarted }: RunsPageProps) {
             onOpen={handleOpen}
             onDelete={handleDelete}
             onRerun={handleRerun}
+            onEdit={onEdit}
           />
           <nav className={styles.pages} aria-label={copy.caption}>
             <span>

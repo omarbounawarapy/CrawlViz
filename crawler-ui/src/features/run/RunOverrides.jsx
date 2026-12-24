@@ -20,15 +20,17 @@ const { text } = theme.colors;
 /**
  * Settings for one run only. Starts from the saved settings; whatever is
  * changed here is sent as `overrides` with the run and never saved.
- * Reports the patch (or {} ) through `onPatch`.
+ * Reports the patch (or {} ) through `onPatch`. `initial` is a patch to begin with, such as the settings
+ * of an earlier run; the panel then opens by itself and shows what it changes.
  */
-export default function RunOverrides({ onPatch, disabled }) {
-  const [open, setOpen] = useState(false);
-  const [opened, setOpened] = useState(false); // stays true, so closing the panel keeps what was loaded
+export default function RunOverrides({ onPatch, disabled, initial = null }) {
+  const [open, setOpen] = useState(initial !== null);
+  const [opened, setOpened] = useState(initial !== null); // stays true, so closing the panel keeps what was loaded
   const { data, error, refetch } = useApiResource(opened ? "settings" : null, loadSettings);
   const { schema, saved, defaults } = data ?? {};
   const [edited, setEdited] = useState(null);
-  const draft = edited ?? saved;
+  const start = useMemo(() => (saved && initial ? withPatch(saved, initial) : saved), [saved, initial]);
+  const draft = edited ?? start;
   const [query, setQuery] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [section, setSection] = useState("");
@@ -41,8 +43,9 @@ export default function RunOverrides({ onPatch, disabled }) {
   const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
   const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
   useEffect(() => {
-    onPatch(patch);
-  }, [patch, onPatch]);
+    // Until the settings are there to compare with, what the run begins with still holds.
+    onPatch(saved ? patch : (initial ?? {}));
+  }, [patch, onPatch, saved, initial]);
   const count = Object.keys(fields.length ? flat(patch) : {}).length;
   // What "Clear overrides" will put back: every leaf the draft holds differently from the saved settings.
   const overridden = useMemo(() => (draft && saved ? presetChanges(draft, saved) : []), [draft, saved]);
@@ -99,7 +102,7 @@ export default function RunOverrides({ onPatch, disabled }) {
                 <Chip pressed={advanced} onClick={() => setAdvanced((v) => !v)}>
                   Advanced
                 </Chip>
-                <Button variant="quiet" disabled={overridden.length === 0} onClick={() => setEdited(null)}>
+                <Button variant="quiet" disabled={overridden.length === 0} onClick={() => setEdited(saved)}>
                   Clear overrides
                 </Button>
               </div>
@@ -123,7 +126,7 @@ export default function RunOverrides({ onPatch, disabled }) {
                 draft={draft}
                 defaults={defaults}
                 saved={saved}
-                onChange={(path, v) => setEdited((current) => setIn(current ?? saved, path, v))}
+                onChange={(path, v) => setEdited((current) => setIn(current ?? start, path, v))}
                 query={query}
                 showAdvanced={advanced}
                 section={section || undefined}
@@ -135,6 +138,14 @@ export default function RunOverrides({ onPatch, disabled }) {
       )}
     </section>
   );
+}
+
+function withPatch(settings, patch) {
+  return Object.entries(patch).reduce((merged, [key, value]) => {
+    const inner = settings[key];
+    const bothObjects = [value, inner].every((v) => v && typeof v === "object" && !Array.isArray(v));
+    return { ...merged, [key]: bothObjects ? withPatch(inner, value) : value };
+  }, settings);
 }
 
 function flat(obj, prefix = "") {

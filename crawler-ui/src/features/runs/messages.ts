@@ -27,6 +27,8 @@ export const runsMessages = {
   openLabel: (name: string) => `Open the run ${name}`,
   rerun: "Run again",
   rerunLabel: (name: string) => `Run ${name} again`,
+  edit: "Edit and run",
+  editLabel: (name: string) => `Edit ${name} and run it again`,
   rerunConfirm: "Start this crawl again?",
   repeats: (runId: string) => `Repeats ${runId}`,
   delete: "Delete",

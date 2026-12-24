@@ -31,8 +31,9 @@ const serve = (runs: RunSummary[], total = runs.length) => {
   vi.mocked(fetchRuns).mockResolvedValue({ total, runs });
 };
 const onStarted = vi.fn();
+const onEdit = vi.fn();
 const page = (onOpen = vi.fn().mockResolvedValue(undefined)) =>
-  render(<RunsPage onOpen={onOpen} onStarted={onStarted} />);
+  render(<RunsPage onOpen={onOpen} onStarted={onStarted} onEdit={onEdit} />);
 
 describe("RunsPage", () => {
   beforeEach(() => {
@@ -105,6 +106,12 @@ describe("RunsPage", () => {
     const { container } = page();
     await screen.findByRole("table");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("hands a run over to be edited", async () => {
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit wiki.* and run it again$/ }));
+    expect(onEdit).toHaveBeenCalledWith(RUN);
   });
 
   it("runs a crawl again once that is confirmed, and says why when it cannot", async () => {
