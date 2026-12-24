@@ -1,6 +1,7 @@
 import { GraphView } from "../features/graph";
 import { HealthStrip } from "../features/health";
 import { LiveSettingsDrawer } from "../features/live-settings";
+import { RunSummaryCard } from "../features/run-summary";
 import { Button } from "../shared/ui";
 import { TimelinePage as TimelineDock } from "../features/timeline";
 import { getTheme } from "../theme";
@@ -48,6 +49,9 @@ export default function GraphPage({
           )
         }
       />
+      {(state.status === "STOPPED" || state.status === "FAILED") && state.nodes.size > 0 && (
+        <RunSummaryCard state={state} metrics={metrics} onSelectPage={onSelectNode} />
+      )}
       <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
           {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}

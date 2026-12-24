@@ -1,0 +1,73 @@
+/* Above the graph, and never so tall that the graph is pushed off the screen. */
+.card {
+  flex: none;
+  max-block-size: 45%;
+  overflow: auto;
+  padding: var(--space-sm) var(--space-lg);
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  color: var(--color-ink-2);
+  font-family: var(--type-body-family);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.heading {
+  min-block-size: 1.5rem;
+  cursor: pointer;
+}
+
+.title {
+  display: inline;
+  margin: 0 var(--space-sm) 0 0;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) calc(2 * var(--space-lg));
+  padding-block: var(--space-sm);
+}
+
+.figures {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  margin: 0;
+}
+
+.figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.figures dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.best {
+  min-inline-size: 0;
+}
+
+.pages {
+  margin: var(--space-xs) 0 0;
+  padding-inline-start: var(--space-lg);
+  overflow-wrap: anywhere;
+}
+
+.pages button {
+  display: inline;
+  white-space: normal;
+  text-align: start;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-muted);
+}

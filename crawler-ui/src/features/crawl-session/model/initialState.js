@@ -21,6 +21,7 @@ export const INITIAL_STATE = {
   status: "IDLE", // crawl lifecycle: IDLE (no crawl seen yet) | RUNNING | STOPPED | FAILED
   stop_reason: null,
   stop_detail: null, // the sentence behind stop_reason, e.g. which limit was reached
+  duration_seconds: null, // how long the crawl ran, once it has said so
   stopped_by_user: false, // set client-side when the user's stop request was accepted
   eventLog: [], // append-only; used for replay
   _replayIndex: null,

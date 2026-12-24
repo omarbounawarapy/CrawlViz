@@ -131,6 +131,7 @@ export function applyEvent(state, event) {
         status: "STOPPED",
         stop_reason: event.reason ?? event.stop_reason ?? null,
         stop_detail: event.detail ?? null,
+        duration_seconds: event.duration ?? null,
         metrics: event.metrics || state.metrics,
       };
     }
