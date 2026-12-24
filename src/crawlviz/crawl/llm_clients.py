@@ -12,6 +12,7 @@ from crawlviz.llm import (
     LlmCallRecorder,
     LlmHandler,
     LlmStatusTracker,
+    RequestTimeouts,
     TracedLlmHandler,
 )
 from crawlviz.shared import NetworkClient, TracedNetworkClient, TraceEmitter
@@ -33,12 +34,13 @@ def build_traced_llm(
 ) -> tuple[TracedNetworkClient, TracedLlmHandler]:
     """The LLM client stack: every request and response also emits a trace event."""
     fetch = config.fetch
+    timeouts = RequestTimeouts.from_settings(
+        config.llm.request_timeout_seconds, fetch.http_total_timeout
+    )
     # LLM endpoints are chosen by the operator (a local server is allowed),
     # unlike page URLs, which come from crawled pages.
     traced_network = TracedNetworkClient(
-        NetworkClient(
-            fetch.http_total_timeout, fetch.http_connect_timeout, allow_private_addresses=True
-        ),
+        NetworkClient(timeouts.longest, fetch.http_connect_timeout, allow_private_addresses=True),
         tracer,
     )
     traced_llm = TracedLlmHandler(
@@ -49,6 +51,7 @@ def build_traced_llm(
             temperature=config.llm.temperature,
             endpoints=config.providers.endpoints,
             call_log=call_log,
+            timeouts=timeouts,
         ),
         tracer,
     )

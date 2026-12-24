@@ -49,6 +49,18 @@ class LlmConfig(ConfigSection):
             "them more repeatable."
         ),
     )
+    request_timeout_seconds: float | None = settings_field(
+        None,
+        "Longest wait for one LLM reply; empty gives a local model 5 minutes and any other "
+        "provider the page timeout.",
+        "LLM",
+        unit="s",
+        gt=0.0,
+        effect=(
+            "Raise it when a slow model runs out of time. A call that takes longer counts as "
+            "failed."
+        ),
+    )
     key_cooldown_seconds: float = settings_field(
         0.0,
         "Minimum gap before the same API key is reused.",

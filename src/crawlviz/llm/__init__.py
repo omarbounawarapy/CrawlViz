@@ -10,7 +10,7 @@ from .call_budget import CallBudget
 from .call_log import LlmCallLog
 from .call_recorder import LLM_CALLS_FILE_NAME, LlmCallRecorder, LlmCallTotals
 from .cost_table import CostTable, ModelPrice, load_cost_table
-from .endpoints import default_llm_endpoints
+from .endpoints import KEYLESS_PROVIDERS, default_llm_endpoints
 from .gemini_translator import GeminiTranslator
 from .groq_translator import GroqTranslator
 from .hugging_face_translator import HuggingFaceTranslator
@@ -43,6 +43,7 @@ from .prompt_reading import candidate_urls, full_candidate_urls
 from .prompt_registry import PromptFileError, PromptRegistry, RenderedPrompt
 from .prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, STRATEGIES, PromptBuilder
 from .recorded_sender import RecordedSender
+from .request_timeouts import RequestTimeouts
 from .settings import LLM_DEFAULT_ENDPOINTS, LlmConfig, PromptsConfig, ProvidersConfig
 from .traced_llm_handler import TracedLlmHandler
 from .types import (
@@ -62,6 +63,7 @@ from .types import (
 )
 
 __all__ = [
+    "KEYLESS_PROVIDERS",
     "LLM_CALLS_FILE_NAME",
     "LLM_CALL_RECORD_SCHEMA_VERSION",
     "LLM_DEFAULT_ENDPOINTS",
@@ -114,6 +116,7 @@ __all__ = [
     "RecordedSender",
     "RenderedPrompt",
     "RepairCall",
+    "RequestTimeouts",
     "RetryPolicy",
     "ScoredLink",
     "TokenUsage",

@@ -8,7 +8,7 @@ import aiohttp
 import pytest
 
 from crawlviz.llm import CallOutcome, KeyManager, LlmHandler, LlmTimeoutError, RetryPolicy
-from crawlviz.llm.llm_handler import DEFAULT_TIMEOUT_SECONDS
+from crawlviz.llm.request_timeouts import DEFAULT_TIMEOUT_SECONDS
 from crawlviz.scoring import ScoringContext
 
 PROVIDER = "openai"

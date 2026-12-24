@@ -9,7 +9,11 @@ _DEFAULT_ENDPOINTS: dict[str, str] = {
     "nvidia": "https://integrate.api.nvidia.com/v1/chat/completions",
     "groq": "https://api.groq.com/openai/v1/chat/completions",
     "huggingface": "https://router.huggingface.co/v1/chat/completions",
+    # A model on this machine; the address is Ollama's.
+    "local": "http://localhost:11434/v1/chat/completions",
 }
+# Providers that answer without an API key. A stored key is still sent.
+KEYLESS_PROVIDERS = frozenset({"local"})
 
 
 def default_llm_endpoints() -> dict[str, str]:

@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from crawlviz.shared import CrawlvizError, ErrorCode
 
+from .endpoints import KEYLESS_PROVIDERS
 from .llm_handler import RequestSender
 
 CATALOG_AGE_SECONDS = 3600.0
@@ -24,7 +25,7 @@ ANTHROPIC_VERSION = "2023-06-01"
 GEMINI_PREFIX = "models/"
 GEMINI_CHAT_METHOD = "generateContent"
 # Providers that show their list to anyone; the others need a stored key.
-PUBLIC_LISTS = frozenset({"openrouter", "huggingface", "nvidia"})
+PUBLIC_LISTS = frozenset({"openrouter", "huggingface", "nvidia"}) | KEYLESS_PROVIDERS
 # Parts of names in OpenAI-style lists that also hold models which answer no chat request.
 NOT_CHAT = (
     *("embed", "whisper", "tts", "dall-e", "moderation", "transcribe", "realtime", "image"),
@@ -180,7 +181,8 @@ class ModelCatalog:
             )
         url = models_url(provider, endpoint)
         fetched_at, known = self._lists.get(url, (0.0, []))
-        if known and time.monotonic() - fetched_at < CATALOG_AGE_SECONDS:
+        lasting = provider not in KEYLESS_PROVIDERS  # a local model is there once it is pulled
+        if lasting and known and time.monotonic() - fetched_at < CATALOG_AGE_SECONDS:
             return known
         try:
             text = await client.emit_request({"url": url, "headers": _headers(provider, key)})

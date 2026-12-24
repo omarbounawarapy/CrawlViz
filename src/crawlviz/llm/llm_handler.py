@@ -15,21 +15,21 @@ from crawlviz.shared import NetworkClient
 
 from .anthropic_translator import AnthropicTranslator
 from .call_log import CallTiming, LlmCallLog, PromptContext, call_error, legacy_request
-from .endpoints import default_llm_endpoints
+from .endpoints import KEYLESS_PROVIDERS, default_llm_endpoints
 from .gemini_translator import GeminiTranslator
 from .groq_translator import GroqTranslator
 from .hugging_face_translator import HuggingFaceTranslator
 from .key_manager import KeyManager
+from .local_translator import LocalTranslator
 from .nvidia_translator import NvidiaTranslator
 from .open_router_translator import OpenRouterTranslator
 from .openai_translator import OpenAITranslator
 from .provider_statuses import REJECTED_KEY_STATUSES, SERVER_ERROR_STATUSES, TOO_MANY_REQUESTS
+from .request_timeouts import RequestTimeouts
 from .types import CallOutcome, LlmCallError, LlmMissingKeyError, LlmTimeoutError, TokenUsage
 
 logger = logging.getLogger(__name__)
 
-# Longest wait for one HTTP attempt; reasoning models can take tens of seconds.
-DEFAULT_TIMEOUT_SECONDS = 60.0
 MILLISECONDS_PER_SECOND = 1000
 # Where the translators put the key, in lower case.
 CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key", "x-goog-api-key"})
@@ -214,7 +214,8 @@ class LlmHandler:
             caller that runs its own retries. Each retry asks the KeyManager
             for a key again, so it moves to the next key when there are several.
         timeout_seconds: Longest wait for one HTTP attempt, a positive number.
-            Set it on an instance to change it. An attempt that gets no answer
+            Set it on an instance to change it for every provider; `timeouts`
+            gives a local model its own. An attempt that gets no answer
             in time ends the call with `LlmTimeoutError` and is not retried;
             the client's own timeout still applies when it is shorter.
         call_log: Records every call: tokens, cost, latency, attempts and
@@ -233,6 +234,7 @@ class LlmHandler:
         "nvidia": NvidiaTranslator,
         "groq": GroqTranslator,
         "huggingface": HuggingFaceTranslator,
+        "local": LocalTranslator,
     }
 
     def __init__(  # noqa: PLR0913 (optional collaborators and request options, each defaulted)
@@ -244,10 +246,11 @@ class LlmHandler:
         endpoints: dict[str, str] | None = None,
         *,
         call_log: LlmCallLog | None = None,
+        timeouts: RequestTimeouts | None = None,
     ):
         self.call_log = call_log
         self.client: RequestSender = client or NetworkClient()
-        self.timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        self.timeouts = timeouts or RequestTimeouts()
         self.key_manager = key_manager
         # Optional request parameters; None leaves the provider's default.
         self.max_tokens = max_tokens
@@ -259,13 +262,11 @@ class LlmHandler:
 
     @property
     def timeout_seconds(self) -> float:
-        return self._timeout_seconds
+        return self.timeouts.hosted
 
     @timeout_seconds.setter
     def timeout_seconds(self, seconds: float) -> None:
-        if not 0 < seconds < math.inf:
-            raise ValueError(f"timeout_seconds must be a positive number, not {seconds}")
-        self._timeout_seconds = seconds
+        self.timeouts = RequestTimeouts(seconds, seconds)
 
     def _apply_options(self, llm_type: str, params: dict) -> None:
         """Set the configured max_tokens/temperature in the provider's own
@@ -374,14 +375,15 @@ class LlmHandler:
         translator_cls: LegacyTranslator,
         key: str | None,
     ) -> dict[str, Any]:  # Any: provider JSON
-        """The request to send. Without a key only the operator's own server is asked.
+        """The request to send. Without a key only a local model or the operator's own
+        server is asked.
 
         Raises:
             LlmMissingKeyError: If the provider needs a key and none is stored.
         """
         if key is not None:
             context.set_key(key)
-        elif llm_type not in self.endpoints:
+        elif llm_type not in self.endpoints and llm_type not in KEYLESS_PROVIDERS:
             raise LlmMissingKeyError(llm_type)
         params = translator_cls.translate_request(context)
         if key is None:
@@ -404,7 +406,9 @@ class LlmHandler:
             params = self._request(context, llm_type, translator_cls, key)
             call.attempts += 1
             try:
-                response = await self._dispatch(params, call.name)
+                response = await self._dispatch(
+                    params, call.name, self.timeouts.for_provider(llm_type)
+                )
                 break
             except TimeoutError as e:
                 logger.warning("%s; the call is given up at attempt %d", e, call.attempts)
@@ -432,21 +436,21 @@ class LlmHandler:
                 context.set_usage(call.usage.input_tokens, call.usage.output_tokens)
         return translator_cls.translate_response(response)
 
-    async def _dispatch(self, params: dict, call: str) -> object:
-        """One HTTP attempt, abandoned after `timeout_seconds`.
+    async def _dispatch(self, params: dict, call: str, seconds: float) -> object:
+        """One HTTP attempt, abandoned after `seconds`.
 
         Raises:
             TimeoutError: If no answer came in time. The message names the
                 provider and model (`call`) and which timeout fired, never the
                 key or URL, so it is safe to log and record.
         """
-        deadline = asyncio.timeout(self.timeout_seconds)
+        deadline = asyncio.timeout(seconds)
         try:
             async with deadline:
                 return await self.client.emit_request(params)
         except TimeoutError as e:
             if deadline.expired():
-                reason = f"gave no answer within {self.timeout_seconds:g} s"
+                reason = f"gave no answer within {seconds:g} s"
             else:  # the network client's own, shorter timeout
                 reason = "timed out in the network client"
             raise TimeoutError(f"LLM {call} {reason}") from e

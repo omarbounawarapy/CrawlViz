@@ -14,6 +14,7 @@ from pathlib import Path
 import aiohttp
 import pytest
 from crawlviz.nlp import ExpansionContext
+from crawlviz.llm.local_translator import LocalTranslator
 from crawlviz.scoring import ScoringContext
 
 from crawlviz.llm import (
@@ -67,6 +68,7 @@ class TestProviderSelection:
             "nvidia": NvidiaTranslator,
             "groq": GroqTranslator,
             "huggingface": HuggingFaceTranslator,
+            "local": LocalTranslator,
         }
 
     async def test_unknown_provider_raises_before_any_request_is_sent(self, monkeypatch):
