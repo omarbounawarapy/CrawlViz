@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatCount } from "../../shared/lib";
-import { getTheme } from "../../theme";
-import { createComponentStyles } from "../../theme/components";
 import GraphControls from "./GraphControls";
+import styles from "./GraphView.module.css";
 import Legend from "./Legend";
 import ZoomControls from "./ZoomControls";
 import { ZOOM_STEP } from "./graphConstants";
 import { handleZoomKey } from "./graphKeys";
 import useGraphView from "./useGraphView";
 import usePlate from "./usePlate";
-
-const theme = getTheme();
-const styles = createComponentStyles(theme);
 
 /** @type {readonly import("../../../../docs/crawl_messages").CandidateRecord[]} */
 const NO_CANDIDATES = [];
@@ -89,7 +85,7 @@ export default function GraphView({
   };
 
   return (
-    <div ref={graphWrapRef} style={styles.graphWrap}>
+    <div ref={graphWrapRef} className={styles.wrap}>
       {heading && <h1 className="sr-only">{heading}</h1>}
       {/* The toolbar comes first in the tab order, as it reads on screen: find, then the plate. */}
       {nodes.size > 0 && (
@@ -104,14 +100,10 @@ export default function GraphView({
           annotation={selectedNodeId && annotationId ? annotationId : null}
         />
       )}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
-      />
+      <canvas ref={canvasRef} aria-hidden="true" className={styles.canvas} />
       <svg
         ref={svgRef}
-        style={{ ...styles.graphSvg, position: "relative" }}
+        className={styles.plate}
         role="group"
         aria-roledescription="crawl graph"
         aria-label={`${formatCount(nodes.size)} ${nodes.size === 1 ? "page" : "pages"}. Arrow keys move between linked pages, Enter selects, plus and minus zoom.`}
@@ -128,7 +120,7 @@ export default function GraphView({
         />
       )}
       {replayIndex !== null && replayIndex !== undefined && (
-        <div style={styles.replayBadge}>Replaying · event {replayIndex + 1}</div>
+        <div className={styles.replay}>Replaying · event {replayIndex + 1}</div>
       )}
     </div>
   );

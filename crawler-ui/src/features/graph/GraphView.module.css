@@ -1,0 +1,33 @@
+.wrap {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.plate {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  background: transparent;
+}
+
+/* Drawn under the plate; every press belongs to the plate. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.replay {
+  position: absolute;
+  inset-block-start: var(--space-md);
+  inset-inline-end: var(--space-md);
+  padding: var(--space-xs) 0.625rem;
+  border: var(--stroke-hairline) solid color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+  font-size: var(--type-body-size);
+}
