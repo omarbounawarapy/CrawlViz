@@ -21,6 +21,7 @@ from typing import Any, Literal, Protocol
 
 from crawlviz.contracts import CrawlState, StatusBoardSnapshot
 from crawlviz.crawl.run_mode import RunMode
+from crawlviz.crawl.ui_layer import crawl_stream_url
 from crawlviz.shared import CrawlvizError, ErrorCode
 
 logger = logging.getLogger(__name__)
@@ -97,7 +98,7 @@ class CrawlStatus:
     budget's snapshot) and `queues` (items waiting per stage key) are filled when the crawl
     has them. `pages` counts the pages found and fetched. `run_mode` is None while the crawl
     is built. Once the crawl ended, `crawl_id`, `run_mode`, `board` and `pages` are the last
-    crawl's.
+    crawl's. `stream_url` is where the running crawl's live feed is, None without one.
     """
 
     running: bool
@@ -109,6 +110,7 @@ class CrawlStatus:
     # Any: CallBudget.snapshot() and Crawler.queue_depths() are plain JSON dicts.
     llm_calls: dict[str, Any] | None
     queues: dict[str, Any] | None
+    stream_url: str | None
     last_outcome: CrawlOutcome | None
 
 
@@ -194,6 +196,7 @@ class CrawlController:
         # Any: the live Crawler or a test double, as for `self.crawl`.
         crawl: Any = self.crawl if running else None
         budget = getattr(crawl, "call_budget", None)
+        feed_port = getattr(crawl, "ui_port", None)
         last = self.last_outcome
         run_mode: RunMode | None = None
         if running:
@@ -213,6 +216,7 @@ class CrawlController:
             pages=pages,
             llm_calls=budget.snapshot() if budget is not None else None,
             queues=crawl.queue_depths() if hasattr(crawl, "queue_depths") else None,
+            stream_url=crawl_stream_url(feed_port) if feed_port is not None else None,
             last_outcome=last,
         )
 

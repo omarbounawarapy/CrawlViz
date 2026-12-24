@@ -168,7 +168,7 @@ cd crawler-ui && npm test
 | `CRAWLVIZ_CORS_ORIGINS` | backend env | `http://localhost:5173` (exact origins, comma-separated) |
 | `CRAWLVIZ_CORS_ORIGIN_REGEX` | backend env | any `localhost` or `127.0.0.1` port, so Vite's fallback ports work. Set to an empty string for a deployment that should allow only `CRAWLVIZ_CORS_ORIGINS` |
 | `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000` |
-| `VITE_WS_URL` | `crawler-ui/.env.local` | `ws://localhost:8765` |
+| `VITE_WS_URL` | `crawler-ui/.env.local` | none: the UI asks the backend for the live feed address, so a changed port is followed. Set it when the browser reaches the feed through another address |
 | `TRACE_MODE` / `TRACE_SAMPLE_RATE` | backend env | `full` / `0.1`, see `src/crawlviz/shared/trace_emitter.py` |
 
 Scoring thresholds (`LOW`/`HIGH` bucket cutoffs), the embedding model name, and export batching are the defaults in `config/config.py`; the Config page overrides them without editing the file.

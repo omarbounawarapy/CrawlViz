@@ -3,6 +3,7 @@ import {
   INITIAL_STATE,
   crawlReducer,
   deriveMetrics,
+  fetchStreamUrl,
   useBatchedDispatch,
   useCrawlEndCheck,
   useCrawlStream,
@@ -25,7 +26,9 @@ import { stopCrawl } from "./features/run";
 import { RecordedRunBanner, useRecordedRun } from "./features/runs";
 import { NotFoundPage } from "./features/errors";
 
-const WS_URL = import.meta.env.VITE_WS_URL ?? "ws://localhost:8765";
+// A build made for another address opens that one; otherwise the backend says where the feed is.
+const BUILT_IN_STREAM_URL = import.meta.env.VITE_WS_URL;
+const findStreamUrl = BUILT_IN_STREAM_URL ? async () => BUILT_IN_STREAM_URL : fetchStreamUrl;
 
 // Routes. The graph is home. The old #/overview, #/pipeline and #/timeline
 // links still work: they land on the graph with the matching panel open.
@@ -57,7 +60,6 @@ export default function App() {
 
   const [state, dispatch] = useReducer(crawlReducer, INITIAL_STATE);
   const [demoMode, setDemoMode] = useState(initialDemo);
-  const [wsUrl] = useState(WS_URL);
 
   const [measuresOpen, setMeasuresOpen] = useState(route === "overview" || route === "pipeline");
   const [settingsWanted, setSettingsWanted] = useState(false);
@@ -96,7 +98,7 @@ export default function App() {
   const [repeatedRun, setRepeatedRun] = useState(null);
   const { run: recordedRun, open: openRun, close: closeRun } = useRecordedRun(dispatch);
   const live = !demoMode && !recordedRun;
-  const expectFeed = useCrawlStream(liveDispatch, live ? wsUrl : null);
+  const expectFeed = useCrawlStream(liveDispatch, live ? findStreamUrl : null);
   useCrawlEndCheck(state, liveDispatch, { enabled: live });
   useStatusBoard(state.connectionStatus, liveDispatch, { enabled: live });
   useDemoMode(liveDispatch, demoMode);

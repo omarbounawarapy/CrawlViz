@@ -72,6 +72,7 @@ async def test_status_before_any_crawl_is_idle(crawl_controller: CrawlController
         "pages": None,
         "llm_calls": None,
         "queues": None,
+        "stream_url": None,
         "outcome": None,
     }
 
@@ -99,6 +100,23 @@ async def test_status_has_the_page_counts_and_mode_while_the_crawl_runs_and_afte
         status = (await client.get("/api/v2/status")).json()
     assert (status["state"], status["pages"]) == ("stopped", counts)
     assert status["run_mode"] == "cached"
+
+
+async def test_status_gives_the_feed_address_of_the_running_crawl_only(
+    crawl_controller: CrawlController,
+) -> None:
+    class CrawlOnItsOwnPort(_HeldCrawl):
+        ui_port = 9123
+
+    crawl_controller.start("wikiMD.json", lambda: CrawlOnItsOwnPort("wikiMD-1"), "wikiMD-1")
+    await asyncio.sleep(0)
+    async with _client() as client:
+        assert (await client.get("/api/v2/status")).json()["stream_url"] == "ws://localhost:9123"
+
+        assert crawl_controller.task is not None
+        crawl_controller.task.cancel()
+        await asyncio.wait({crawl_controller.task})
+        assert (await client.get("/api/v2/status")).json()["stream_url"] is None
 
 
 async def test_status_says_why_the_last_crawl_failed(crawl_controller: CrawlController) -> None:
