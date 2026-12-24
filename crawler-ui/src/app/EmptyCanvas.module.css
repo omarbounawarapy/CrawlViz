@@ -1,0 +1,39 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xxl);
+  pointer-events: none;
+}
+
+.text {
+  max-inline-size: 32.5rem;
+  pointer-events: auto;
+}
+
+.title {
+  margin-block-end: var(--space-md);
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.lead {
+  max-inline-size: 60ch;
+  margin-block-end: var(--space-xl);
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
