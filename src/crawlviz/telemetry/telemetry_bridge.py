@@ -46,6 +46,7 @@ New in V2 (see docs/crawl_messages.ts):
     NODE_ERROR           -- a pipeline failure, tied to a node where possible
     SUBSYSTEM_STATUS     -- one subsystem's status entry changed (not from an event:
                             from the status board, see watch_status)
+    SETTINGS_CHANGED     -- settings of the running crawl changed (the crawler sends it)
 """
 
 from __future__ import annotations
@@ -55,7 +56,12 @@ import time
 from functools import partial
 from typing import Callable, Dict, Optional
 
-from crawlviz.contracts import SubsystemStatus, SubsystemStatusMessage
+from crawlviz.contracts import (
+    SettingChange,
+    SettingsChangedMessage,
+    SubsystemStatus,
+    SubsystemStatusMessage,
+)
 from crawlviz.telemetry.crawl_state_snapshot import CrawlStateSnapshot
 from crawlviz.telemetry.export_translators import EXPORT_TRANSLATORS
 from crawlviz.telemetry.node_translators import NODE_TRANSLATORS
@@ -149,6 +155,11 @@ class TelemetryBridge:
         """Broadcast ``{"type": "SUBSYSTEM_STATUS", "ts": ..., "entry": {...}}``."""
         message = SubsystemStatusMessage(ts=time.time(), entry=entry).model_dump(mode="json")
         await self.gateway.broadcast(message)
+
+    async def send_settings_changed(self, changes: list[SettingChange]) -> None:
+        """Broadcast ``{"type": "SETTINGS_CHANGED", "ts": ..., "changes": [...]}``."""
+        message = SettingsChangedMessage(ts=time.time(), changes=changes)
+        await self.gateway.broadcast(message.model_dump(mode="json"))
 
     @property
     def event_types(self) -> tuple[type, ...]:

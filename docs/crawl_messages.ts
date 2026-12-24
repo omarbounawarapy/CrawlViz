@@ -364,6 +364,21 @@ export interface SubsystemStatusMsg {
 }
 
 
+/** One setting and its value before and after; `path` is dotted, such as "fetch.min_delay". */
+export interface SettingChange {
+  path: string;
+  old:  number;
+  new:  number;
+}
+
+/** Settings were changed on the running crawl. */
+export interface SettingsChangedMsg {
+  type:    "SETTINGS_CHANGED";
+  ts:      number;
+  changes: SettingChange[];
+}
+
+
 // ─── Discriminated union ──────────────────────────────────────────────────────
 
 export type CrawlMessage =
@@ -376,7 +391,8 @@ export type CrawlMessage =
   | CandidateEvaluatedMsg
   | NodeScoredDetailMsg
   | NodeErrorMsg
-  | SubsystemStatusMsg;
+  | SubsystemStatusMsg
+  | SettingsChangedMsg;
 
 
 // ─── React integration ────────────────────────────────────────────────────────

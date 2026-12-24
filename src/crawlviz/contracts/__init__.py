@@ -6,6 +6,7 @@ from .pipeline_settings import (
     PIPELINES_SECTION,
     rename_pipeline_settings,
 )
+from .settings_messages import SETTINGS_CHANGED, SettingChange, SettingsChangedMessage
 from .status_messages import (
     CRAWL_END_STATES,
     CRAWL_STATES,
@@ -75,6 +76,7 @@ __all__ = [
     "RERUN_OF_KEY",
     "RUN_MODE_KEY",
     "SCHEMA_VERSION_KEY",
+    "SETTINGS_CHANGED",
     "STORED_FORMATS",
     "SUBSYSTEMS",
     "SUBSYSTEM_STATUS",
@@ -97,6 +99,8 @@ __all__ = [
     "RobotsFacts",
     "RobotsStatus",
     "SchemaVersionError",
+    "SettingChange",
+    "SettingsChangedMessage",
     "SpaceFacts",
     "SpaceStatus",
     "StatusBoardSnapshot",
