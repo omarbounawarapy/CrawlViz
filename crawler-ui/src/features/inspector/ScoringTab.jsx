@@ -1,33 +1,13 @@
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { MISSING, formatDecimal } from "../../shared/lib";
+import { SCORE_SCALES, formatCount, formatScore } from "../../shared/lib";
+import { GlossaryProvider, Term } from "../../shared/ui";
 import { subhead } from "./inspectorStyles";
+import { SIGNAL_DEFINITIONS, orderedSignals } from "./nlpSignals";
 import Row from "./Row";
 
 const theme = getTheme();
 const S = createComponentStyles(theme);
-
-// Every named sub-signal the cascade's NLP stage can produce (see
-// nlp/feature_extractor.py FeatureExtractor.extract_all / traceability's
-// NLP_SimilarityScored) -- fixed order so the breakdown reads the same way
-// for every node instead of reshuffling by whatever keys happened to be present.
-const NLP_SIGNAL_ORDER = [
-  "target_similarity",
-  "contextual_consistency",
-  "novelty_injection",
-  "region_density",
-  "cluster_distance",
-  "coverage_gap",
-  "lexical_overlap",
-  "semantic_delta",
-];
-
-function orderedSignals(breakdown) {
-  if (!breakdown) return [];
-  const known = NLP_SIGNAL_ORDER.filter((k) => k in breakdown).map((k) => [k, breakdown[k]]);
-  const rest = Object.entries(breakdown).filter(([k]) => !NLP_SIGNAL_ORDER.includes(k));
-  return [...known, ...rest];
-}
 
 export default function ScoringTab({ detail }) {
   if (!detail) {
@@ -45,20 +25,20 @@ export default function ScoringTab({ detail }) {
   const maxAbs = Math.max(0.001, ...signals.map(([, v]) => Math.abs(v)));
 
   return (
-    <div>
-      <h3 style={subhead}>NLP breakdown</h3>
+    <GlossaryProvider definitions={SIGNAL_DEFINITIONS}>
+      <h3 style={subhead}>NLP signals, on a scale to 100</h3>
       {signals.length === 0 ? (
         <div style={{ fontSize: theme.typography.size.xxs, color: theme.colors.text.muted, marginBottom: 12 }}>
           No sub-signal breakdown available.
         </div>
       ) : (
-        signals.map(([key, value]) => {
+        signals.map(([name, value]) => {
           const pct = Math.min(100, (Math.abs(value) / maxAbs) * 100);
           const positive = value >= 0;
           return (
-            <div key={key} style={S.breakdownRow}>
-              <div style={S.breakdownLabel} title={key}>
-                {key.replace(/_/g, " ")}
+            <div key={name} style={S.breakdownRow}>
+              <div style={S.breakdownLabel}>
+                <Term term={name} />
               </div>
               <div style={S.breakdownBarTrack} aria-hidden="true">
                 <div
@@ -70,7 +50,7 @@ export default function ScoringTab({ detail }) {
                   )}
                 />
               </div>
-              <div style={S.breakdownValue}>{formatDecimal(value, 2)}</div>
+              <div style={S.breakdownValue}>{formatCount(Math.round(value * SCORE_SCALES.nlp))}</div>
             </div>
           );
         })
@@ -79,26 +59,20 @@ export default function ScoringTab({ detail }) {
       <div style={{ height: 1, background: theme.colors.background.border, margin: "14px 0" }} />
 
       <dl style={{ margin: 0 }}>
-        <Row
-          label="NLP score"
-          value={typeof detail.nlp_score === "number" ? formatDecimal(detail.nlp_score, 3) : MISSING}
-        />
+        <Row label="NLP score" value={formatScore("nlp", detail.nlp_score)} />
         <Row
           label="LLM score"
           value={
             detail.llm_score != null ? (
-              detail.llm_score
+              formatScore("llm", detail.llm_score)
             ) : (
               <span style={{ color: theme.colors.state.label.TRUSTED }}>skipped, trusted on NLP alone</span>
             )
           }
         />
-        <Row
-          label="Final priority"
-          value={typeof detail.priority === "number" ? formatDecimal(detail.priority, 3) : MISSING}
-        />
+        <Row label="Final priority" value={formatScore("priority", detail.priority)} />
         <Row label="Strategy" value={detail.priority_strategy} />
       </dl>
-    </div>
+    </GlossaryProvider>
   );
 }

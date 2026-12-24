@@ -139,6 +139,10 @@ export default function App() {
 
   const onGraph = activeSection === "graph";
 
+  let crawlSource = { kind: "live" };
+  if (demoMode) crawlSource = { kind: "sample" };
+  else if (recordedRun) crawlSource = { kind: "recorded", runId: recordedRun.run_id };
+
   const inspector =
     onGraph && selectedNode ? (
       <NodeInspector
@@ -147,6 +151,7 @@ export default function App() {
         allNodes={state.nodes}
         errors={state.errors}
         eventLog={state.eventLog}
+        source={crawlSource}
         onSelectNode={setSelectedNodeId}
         onClose={handleCloseInspector}
       />

@@ -1,0 +1,57 @@
+.text {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.verdict {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 0.9375rem;
+}
+
+.heading {
+  margin: var(--space-lg) 0 var(--space-xs);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rules {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+}
+
+.facts {
+  margin: var(--space-sm) 0;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-xs);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.evidence summary {
+  min-block-size: var(--size-target-min);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.evidence pre {
+  margin: var(--space-xs) 0 var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-rule);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

@@ -1,7 +1,7 @@
 import { getTheme } from "../../theme";
 import { createComponentStyles } from "../../theme/components";
-import { hasScore, hostnameOf, pathOf, shortId } from "../../utils/formatters";
-import { MISSING, formatDecimal } from "../../shared/lib";
+import { hostnameOf, pathOf, shortId } from "../../utils/formatters";
+import { formatScore } from "../../shared/lib";
 import { subhead, linkBtnStyle } from "./inspectorStyles";
 import Row from "./Row";
 import StateBadge from "./StateBadge";
@@ -28,11 +28,8 @@ export default function OverviewTab({ node, children, onSelectNode }) {
         </div>
         <Row label="State" value={<StateBadge state={node.state} />} />
         <Row label="Depth" value={node.depth} />
-        <Row
-          label="Queue priority"
-          value={typeof node.priority === "number" ? formatDecimal(node.priority, 3) : MISSING}
-        />
-        <Row label="LLM score (0–100)" value={hasScore(node.llm_score) ? node.llm_score : "—"} />
+        <Row label="Queue priority" value={formatScore("priority", node.priority)} />
+        <Row label="LLM score" value={formatScore("llm", node.llm_score)} />
         <Row
           label="Parent"
           value={

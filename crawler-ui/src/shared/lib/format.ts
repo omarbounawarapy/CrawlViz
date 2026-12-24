@@ -6,6 +6,7 @@
  * file calls `Intl`, `toFixed` or `toLocaleString`. A missing value is shown as an
  * em dash, `MISSING`.
  */
+import scoreScales from "./scoreScales.json";
 
 export const MISSING = "—";
 
@@ -156,18 +157,23 @@ export function formatCost(usd: number | null | undefined): string {
   return `${amount} (estimate)`;
 }
 
-/** What takes each score kind to the 0 to 100 display scale; served by GET /api/v2/ui-config. */
+/**
+ * What takes each score kind to the 0 to 100 display scale: the table of
+ * `crawlviz.scoring.display_scale`. A backend test fails when the two differ.
+ */
 export interface ScoreScales {
   nlp: number;
   llm: number;
   priority: number;
 }
 
+export const SCORE_SCALES: ScoreScales = scoreScales;
+
 export type ScoreKind = keyof ScoreScales;
 
 /** A score on the 0 to 100 display scale, as a whole number: an NLP score of 0.42 is "42". */
-export function formatScore(kind: ScoreKind, raw: number | null | undefined, scales: ScoreScales): string {
+export function formatScore(kind: ScoreKind, raw: number | null | undefined): string {
   if (isMissing(raw)) return MISSING;
-  const shown = Math.max(0, Math.min(PERCENT, raw * scales[kind]));
+  const shown = Math.max(0, Math.min(PERCENT, raw * SCORE_SCALES[kind]));
   return formatCount(shown);
 }
