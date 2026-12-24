@@ -4,6 +4,8 @@ export const MAX_ANIMATED = 300;
 export const ARROW_MIN_PX = 40;
 // The lowest rating that earns a printed score (the plate prints the ones that matter).
 export const SCORE_MIN = 0.5;
+// An LLM score is out of this many points.
+export const SCORE_POINTS = 100;
 // Folded "+N pages" nodes rank just above unremarkable pages, so they usually get a label.
 export const AGGREGATE_IMPORTANCE = 0.3;
 // Zoom limits and the step a button or key takes (each press is one multiplicative step).

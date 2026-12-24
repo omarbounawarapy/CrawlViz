@@ -1,5 +1,6 @@
 import { AGGREGATE_IMPORTANCE } from "./graphConstants";
-import { aspectOf, depthsOf, importanceOf, radialTreeTargets, relevanceOf } from "./layout";
+import { depthsOf, importanceOf, relevanceOf } from "./foldView";
+import { aspectOf, radialTreeTargets } from "./layout";
 
 /** Brings the plate's pages and links in step with the view, and gives each page its place in the tree. */
 export function layoutPages(plate, svgEl, { vNodes, vEdges, maxPriority }) {
