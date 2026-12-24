@@ -1,10 +1,5 @@
-.select {
+/* The select fills its box; in the header it stays as wide as its longest name. */
+.theme {
   flex-shrink: 0;
-  min-block-size: 30px;
-  padding-inline: 8px;
-  border: 1px solid var(--color-control);
-  border-radius: var(--radius-md);
-  background: var(--color-sheet);
-  color: var(--color-ink);
-  font-size: 0.8125rem;
+  inline-size: 6.5rem;
 }
