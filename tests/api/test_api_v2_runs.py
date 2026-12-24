@@ -64,8 +64,10 @@ def test_a_page_larger_than_the_limit_is_refused(client: TestClient) -> None:
     assert client.get("/api/v2/runs", params={"limit": 100_000}).status_code == 422
 
 
-def test_a_page_of_a_run_is_explained_or_named_as_missing(client: TestClient) -> None:
-    run_dir = runs.default_runtime_paths().export_dir / OLD_STYLE_ID
+def test_a_page_of_a_run_is_explained_or_named_as_missing(
+    client: TestClient, tmp_path: Path
+) -> None:
+    run_dir = RuntimePaths.under(tmp_path).export_dir / OLD_STYLE_ID
     seed = {"node_id": "0", "url": "https://x.org/", "parent_id": None}
     (run_dir / "events.jsonl").write_text(json.dumps({"type": "NODE_ADDED", "node": seed}) + "\n")
 
