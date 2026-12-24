@@ -181,20 +181,6 @@ input[type="checkbox"] {
   }
 }
 
-/* Narrow screens: the crawl is a desktop task, but the frame must not clip
-   or hide the controls an operator needs (status, Stop, Measurements). */
-.shell-nav {
-  flex-shrink: 0;
-}
-
-/* Every section stays in view: the page counts give way first (Measurements repeats them), then the
-   sections take their own line. */
-@media (width <= 1360px) {
-  .shell-status .shell-summary {
-    display: none;
-  }
-}
-
 g[role="button"]:focus,
 g[role="button"]:focus-visible {
   outline: none;
@@ -203,41 +189,6 @@ g[role="button"]:focus-visible {
 g[role="button"]:focus-visible circle:first-of-type {
   stroke: var(--ink);
   stroke-width: 3px;
-}
-
-@media (width <= 1200px) {
-  .shell-header {
-    flex-wrap: wrap;
-    height: auto !important;
-    gap: 0 12px !important;
-    padding: 0 12px !important;
-  }
-
-  .shell-header > span:first-child {
-    height: 48px;
-    display: flex;
-    align-items: center;
-  }
-
-  .shell-nav {
-    order: 3;
-    flex-basis: 100%;
-    border-top: 1px solid var(--rule);
-  }
-
-  .shell-spacer {
-    flex: 1 1 0;
-  }
-
-  .shell-status {
-    order: 2;
-    height: 48px;
-    gap: 10px !important;
-  }
-
-  .shell-status .shell-detail {
-    display: none;
-  }
 }
 
 @media (width <= 900px) {
@@ -266,10 +217,6 @@ g[role="button"]:focus-visible circle:first-of-type {
     min-height: 44px;
   }
 
-  .shell-nav button {
-    min-height: 44px;
-  }
-
   input[type="checkbox"] {
     width: 20px;
     height: 20px;
@@ -277,16 +224,6 @@ g[role="button"]:focus-visible circle:first-of-type {
 
   input[type="range"] {
     height: 28px;
-  }
-
-  .measures-drawer {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 6;
-    width: min(460px, 100%) !important;
-    box-shadow: -8px 0 24px rgb(15 27 45 / 12%);
   }
 }
 
@@ -428,14 +365,6 @@ svg .selection-ring {
     flex-basis: 100% !important;
   }
 
-  /* A phone has no room for the graph and the event list together, so the open list takes the graph's
-     place. The graph keeps its size behind it, and comes back as it was when the list closes. */
-  .events-open .graph-area {
-    position: absolute;
-    inset: 0;
-    visibility: hidden;
-  }
-
   .events-open .timeline-dock {
     flex: 1 1 0 !important;
     min-height: 0;
@@ -447,42 +376,7 @@ svg .selection-ring {
   }
 }
 
-@media (width <= 600px) {
-  /* Six short section names wrap to two rows rather than hiding behind a scroll with no scrollbar. */
-  .shell-nav {
-    flex-wrap: wrap;
-    height: auto !important;
-  }
-}
-
 /* Screen-reader-only text is positioned inside the page that scrolls, not past its end. */
 .page-scroll {
   position: relative;
-}
-
-@media (width <= 600px), (height <= 480px) {
-  /* The toolbar, the key and the zoom buttons need room besides the graph: the page scrolls instead of squeezing it. */
-  .graph-page {
-    overflow-y: auto;
-  }
-
-  .graph-page > * {
-    flex-shrink: 0;
-  }
-
-  .graph-page:not(.events-open) .graph-area {
-    min-height: 28rem !important;
-  }
-}
-
-/* A short window, or a large zoom: the header scrolls away and the page gets the whole height,
-   instead of the header leaving it none (WCAG 1.4.10). */
-@media (height <= 480px) {
-  .shell {
-    overflow-y: auto !important;
-  }
-
-  .shell > main {
-    flex: 0 0 100% !important;
-  }
 }

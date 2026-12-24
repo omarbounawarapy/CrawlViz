@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { fetchCrawlStatus } from "../features/crawl-session";
 import { useApiResource } from "../shared/api";
-import { getTheme } from "../theme";
-
-const theme = getTheme();
+import { classNames } from "../shared/ui";
+import styles from "./Banners.module.css";
 
 const STATUS_POLL_MS = 3000;
 
@@ -16,24 +15,14 @@ export default function FailedCrawlBanner() {
   const { data, refetch } = useApiResource("status", fetchCrawlStatus);
   useEffect(() => {
     const id = setInterval(refetch, STATUS_POLL_MS);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+    };
   }, [refetch]);
 
   if (!data?.last_error) return null;
   return (
-    <p
-      role="alert"
-      style={{
-        flexShrink: 0,
-        margin: 0,
-        padding: "8px 20px",
-        fontSize: 13,
-        fontWeight: 500,
-        background: theme.colors.background.panel,
-        color: theme.colors.text.primary,
-        borderBottom: `1px solid ${theme.colors.accent.red}`,
-      }}
-    >
+    <p role="alert" className={classNames(styles.banner, styles.failure)}>
       {data.last_error.message}
     </p>
   );

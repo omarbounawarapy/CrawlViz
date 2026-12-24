@@ -13,6 +13,9 @@ import usePlate from "./usePlate";
 const theme = getTheme();
 const styles = createComponentStyles(theme);
 
+/** @type {readonly import("../../../../docs/crawl_messages").CandidateRecord[]} */
+const NO_CANDIDATES = [];
+
 /**
  * The crawl plate. For the keyboard it is one tab stop: the focused page holds tabindex 0
  * (roving tabindex), arrow keys walk the tree (Up: parent, Down: first child, Left/Right:
@@ -24,7 +27,7 @@ const styles = createComponentStyles(theme);
 export default function GraphView({
   nodes,
   edges,
-  candidates = [],
+  candidates = NO_CANDIDATES,
   replayIndex,
   onNodeClick,
   onSkippedClick,

@@ -1,0 +1,27 @@
+/* A strip under the top rule. */
+.banner {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-sm) var(--space-lg);
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+}
+
+.failure {
+  border-block-end-color: var(--color-plum-error);
+}
+
+.leave {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-ink);
+  font-weight: 600;
+}

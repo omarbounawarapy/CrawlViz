@@ -1,0 +1,123 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--color-paper);
+  font-family: var(--type-body-family);
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1.75rem;
+  block-size: 3rem;
+  padding-inline: 1.25rem;
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 3rem;
+  color: var(--color-ink);
+  font-family: var(--type-wordmark-family);
+  font-size: var(--type-wordmark-size);
+  font-weight: var(--type-wordmark-weight);
+  letter-spacing: var(--type-wordmark-letter-spacing);
+  text-decoration: none;
+}
+
+.sections {
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+}
+
+.section {
+  position: relative;
+  flex-shrink: 0;
+  min-block-size: 3rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-family: var(--type-nav-family);
+  font-size: var(--type-nav-size);
+  font-weight: var(--type-nav-weight);
+
+  &[aria-current="page"] {
+    border-block-end-color: var(--color-ink);
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}
+
+.alert {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.25rem;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  background: var(--color-plum-error);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.page {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+/* Every section stays in view: they take a line of their own. */
+@media (width <= 1200px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    block-size: auto;
+    padding-inline: var(--space-md);
+  }
+
+  .sections {
+    flex-basis: 100%;
+    order: 3;
+    border-block-start: 1px solid var(--color-rule);
+  }
+}
+
+/* The section names wrap rather than hide behind a scroll with no scrollbar. */
+@media (width <= 600px) {
+  .sections {
+    flex-wrap: wrap;
+  }
+}
+
+/* A short window, or a large zoom: the header scrolls away and the page gets the whole height,
+   instead of the header leaving it none (WCAG 1.4.10). */
+@media (height <= 480px) {
+  .shell {
+    overflow-y: auto;
+  }
+
+  .main {
+    flex: 0 0 100%;
+  }
+}

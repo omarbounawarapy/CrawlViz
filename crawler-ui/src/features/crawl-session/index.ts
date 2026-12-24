@@ -9,7 +9,7 @@ export { useCrawlStream } from "./hooks/useCrawlStream";
 export { useStatusBoard } from "./hooks/useStatusBoard";
 export { TYPE_BADGE } from "./model/eventBadges";
 export { crawlStatusWords } from "./model/crawlStatus";
-export type { CrawlAction, CrawlDispatch, CrawlEvent, LoggedEvent } from "./model/crawlEvents";
+export type { CrawlAction, CrawlDispatch, CrawlEvent, EventDispatch, LoggedEvent } from "./model/crawlEvents";
 export {
   INITIAL_STATE,
   type CrawlLifecycle,

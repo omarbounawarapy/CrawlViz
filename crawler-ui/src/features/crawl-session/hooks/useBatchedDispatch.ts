@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { CrawlDispatch, CrawlEvent } from "../model/crawlEvents";
+import type { CrawlDispatch, CrawlEvent, EventDispatch } from "../model/crawlEvents";
 
 /**
  * Wraps a reducer dispatch so a burst of events renders once per animation frame.
  * A big crawl emits hundreds of events a second; dispatching each one re-renders the
  * app and re-joins the whole graph every time.
  */
-export function useBatchedDispatch(dispatch: CrawlDispatch): (event: CrawlEvent) => void {
+export function useBatchedDispatch(dispatch: CrawlDispatch): EventDispatch {
   const queue = useRef<CrawlEvent[]>([]);
   const frame = useRef(0);
 

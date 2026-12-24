@@ -1,20 +1,9 @@
 // /theme/tokens.js
 // Base token shape — all themes must implement these keys.
 //
-// V2: `colors.state` used to list CREATED / QUEUED / FETCHING / FETCHED /
-// EXPANDING / EXPANDED / STORED / ERROR -- four of which (QUEUED, FETCHING,
-// EXPANDING, STORED) never corresponded to anything the backend actually
-// sends (the real lifecycle is CREATED → FETCHED → FILTERED → SCORED →
-// EXPANDED; see state/nodeStates.js), while the fifth real state,
-// FILTERED, was missing entirely. NodeDetailsPanel.jsx independently
-// invented its own REJECTED/SKIPPED colors reaching for the same thing.
-// This is now the one place the palette is defined for node-related
-// concepts: the five real lifecycle states, plus DROPPED / TRUSTED for
-// the two cascade candidate decisions (links that were evaluated but
-// never became full nodes, or were fast-tracked without an LLM call --
-// see docs/crawl_messages.ts CandidateDecision). ERROR remains as an
-// *indicator* color (a node can be, say, FETCHED and still have an
-// associated NODE_ERROR from a later stage) rather than a lifecycle state.
+// `colors.state` holds the five stages of a page (docs/crawl_messages.ts, NodeState), DROPPED and
+// TRUSTED for links the cascade decided on without the LLM, and ERROR, which marks a page that
+// had an error at some stage and is no stage itself.
 
 export const tokenShape = {
   colors: {

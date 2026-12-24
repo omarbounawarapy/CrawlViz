@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { fetchStatusBoard } from "../api";
-import type { CrawlDispatch } from "../model/crawlEvents";
+import type { EventDispatch } from "../model/crawlEvents";
 import type { CrawlState } from "../model/crawlState";
 
 /**
@@ -9,7 +9,7 @@ import type { CrawlState } from "../model/crawlState";
  */
 export function useStatusBoard(
   connectionStatus: CrawlState["connectionStatus"],
-  dispatch: CrawlDispatch,
+  dispatch: EventDispatch,
   { enabled = true }: { enabled?: boolean } = {},
 ): void {
   const connected = enabled && connectionStatus === "CONNECTED";
