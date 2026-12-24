@@ -43,6 +43,7 @@ from .openai_translator import OpenAITranslator
 from .prompt_reading import candidate_urls, full_candidate_urls
 from .prompt_registry import PromptFileError, PromptRegistry, RenderedPrompt
 from .prompts import SCORING_RULES, SCORING_SYSTEM_PROMPT, STRATEGIES, PromptBuilder
+from .recorded_answers import AnswerNotRecordedError, AnswerReplay, RecordedAnswers, ReplayedLlm
 from .recorded_sender import RecordedSender
 from .request_timeouts import RequestTimeouts
 from .settings import LLM_DEFAULT_ENDPOINTS, LlmConfig, PromptsConfig, ProvidersConfig
@@ -72,6 +73,8 @@ __all__ = [
     "SCORING_SYSTEM_PROMPT",
     "STRATEGIES",
     "VALID_RELEVANCE_TYPES",
+    "AnswerNotRecordedError",
+    "AnswerReplay",
     "AnthropicTranslator",
     "CallBudget",
     "CallOutcome",
@@ -117,9 +120,11 @@ __all__ = [
     "PromptsConfig",
     "ProvidersConfig",
     "RecentCalls",
+    "RecordedAnswers",
     "RecordedSender",
     "RenderedPrompt",
     "RepairCall",
+    "ReplayedLlm",
     "RequestTimeouts",
     "RetryPolicy",
     "ScoredLink",

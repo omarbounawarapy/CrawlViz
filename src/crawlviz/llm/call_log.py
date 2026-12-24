@@ -126,14 +126,18 @@ class LlmCallLog:
         result: dict[str, Any],  # Any: the parsed reply, provider JSON
         usage: TokenUsage,
         timing: CallTiming,
+        *,
+        cache_hit: bool = False,
     ) -> LlmCallRecord:
-        """Record a call the provider answered; returns the record as stored."""
+        """Record a call that was answered, by the provider or with ``cache_hit`` by an earlier
+        run; returns the record as stored."""
         response = LlmResponse(
             text=json.dumps(result, ensure_ascii=False),
             model=request.model,
             usage=usage,
             attempts=timing.attempts,
             latency_ms=timing.latency_ms,
+            cache_hit=cache_hit,
         )
         outcome = CallOutcome.OK if result else CallOutcome.INVALID_OUTPUT
         record = LlmCallRecord.from_response(

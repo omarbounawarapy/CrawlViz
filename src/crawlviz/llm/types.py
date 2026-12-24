@@ -34,6 +34,7 @@ class CallOutcome(StrEnum):
     BAD_RESPONSE = "bad_response"  # an answer that is not a chat completion
     NO_KEY = "no_key"  # no key is stored for the provider, so nothing was sent
     CANCELLED = "cancelled"  # the crawl stopped the call after it was sent, before the answer
+    NOT_RECORDED = "not_recorded"  # a replayed run holds no answer, and no model was asked
 
 
 # Outcomes of a call that ended without a valid answer.
