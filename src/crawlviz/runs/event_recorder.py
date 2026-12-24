@@ -21,12 +21,15 @@ from crawlviz.shared import save_json
 
 log = logging.getLogger("ui_bridge.recorder")
 
+EVENTS_FILE_NAME = "events.jsonl"
+MANIFEST_FILE_NAME = "manifest.json"
+
 
 class EventRecorder:
     def __init__(self, run_dir: Path) -> None:
         self.run_dir = Path(run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.events_path = self.run_dir / "events.jsonl"
+        self.events_path = self.run_dir / EVENTS_FILE_NAME
         self._fh = open(self.events_path, "w", encoding="utf-8")
 
     def record(self, message: dict) -> None:
@@ -36,7 +39,7 @@ class EventRecorder:
         self._fh.flush()
 
     def write_manifest(self, manifest: dict) -> None:
-        path = self.run_dir / "manifest.json"
+        path = self.run_dir / MANIFEST_FILE_NAME
         save_json(path, manifest, default=str)
 
     def close(self) -> None:
