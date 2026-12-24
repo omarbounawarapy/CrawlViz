@@ -34,7 +34,8 @@ class PageCounts(_Model):
 
 class StatusReply(_Model):
     """Where the crawl is. Before any crawl, `state` is ``idle`` and the rest is null.
-    `run_mode`, `board` and `pages` keep the last crawl's values until the next one starts."""
+    `run_mode`, `board` and `pages` keep the last crawl's values until the next one starts.
+    `stream_url` is the WebSocket address of the running crawl's live feed."""
 
     state: CrawlState
     crawl_id: str | None
@@ -43,6 +44,7 @@ class StatusReply(_Model):
     pages: PageCounts | None
     llm_calls: LlmCallsSnapshot | None
     queues: dict[str, QueueDepth] | None
+    stream_url: str | None
     outcome: CrawlOutcomeReply | None
 
 

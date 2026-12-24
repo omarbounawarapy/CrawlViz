@@ -19,8 +19,11 @@ class FakeSocket {
   }
 }
 
-function Harness({ dispatch, url = "ws://test" }) {
-  useCrawlStream(dispatch, url);
+const atTest = () => Promise.resolve("ws://test");
+const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+
+function Harness({ dispatch, findUrl = atTest }) {
+  useCrawlStream(dispatch, findUrl);
   return null;
 }
 
@@ -55,12 +58,13 @@ describe("useCrawlStream under StrictMode", () => {
     expect(pipeline).toHaveLength(1);
   });
 
-  it("opens nothing for a null URL, and drops the open socket when the URL becomes null", async () => {
+  it("opens nothing without an address to ask for, and drops the open socket when that is taken away", async () => {
     const dispatch = vi.fn();
     const { rerender } = render(<Harness dispatch={dispatch} />);
+    await settle();
     expect(sockets).toHaveLength(1);
 
-    rerender(<Harness dispatch={dispatch} url={null} />);
+    rerender(<Harness dispatch={dispatch} findUrl={null} />);
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(sockets).toHaveLength(1);
     expect(sockets[0].closed).toBe(true);
@@ -69,7 +73,9 @@ describe("useCrawlStream under StrictMode", () => {
 
   it("tries every second for the feed of a crawl that was just started", async () => {
     const refuse = () => sockets.at(-1).close();
-    const { result } = renderHook(() => useCrawlStream(vi.fn(), "ws://test"));
+    const dispatch = vi.fn();
+    const { result } = renderHook(() => useCrawlStream(dispatch, atTest));
+    await settle();
     // Idle long enough for the wait between tries to grow to its longest.
     for (let i = 0; i < 6; i++) {
       refuse();
@@ -80,11 +86,55 @@ describe("useCrawlStream under StrictMode", () => {
     const idle = sockets.length;
 
     act(() => result.current());
+    await settle();
     expect(sockets).toHaveLength(idle + 1);
     for (let i = 1; i <= 4; i++) {
       refuse();
       await act(() => vi.advanceTimersByTimeAsync(1000));
       expect(sockets).toHaveLength(idle + 1 + i);
     }
+  });
+
+  it("asks for the address again before every try, so a crawl on another port is found", async () => {
+    let port = 8765;
+    const findUrl = () => Promise.resolve(`ws://test:${port}`);
+    const dispatch = vi.fn();
+    renderHook(() => useCrawlStream(dispatch, findUrl));
+    await settle();
+    port = 9000;
+    sockets[0].close();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(sockets.map((socket) => socket.url)).toEqual(["ws://test:8765", "ws://test:9000"]);
+  });
+
+  it("tries again when the backend cannot give the address", async () => {
+    const findUrl = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue("ws://test");
+    const dispatch = vi.fn();
+    renderHook(() => useCrawlStream(dispatch, findUrl));
+    await settle();
+    expect(sockets).toHaveLength(0);
+
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("drops an address that arrives after a newer try or after the page is gone", async () => {
+    const answers = [];
+    const findUrl = () => new Promise((resolve) => answers.push(resolve));
+    const dispatch = vi.fn();
+    const { result, unmount } = renderHook(() => useCrawlStream(dispatch, findUrl));
+    act(() => result.current());
+    answers[0]("ws://old");
+    answers[1]("ws://new");
+    await settle();
+    expect(sockets.map((socket) => socket.url)).toEqual(["ws://new"]);
+
+    act(() => sockets[0].close());
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    unmount();
+    answers[2]("ws://late");
+    await settle();
+    expect(sockets).toHaveLength(1);
   });
 });

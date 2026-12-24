@@ -2,7 +2,7 @@
  * The crawl session's public surface (ARCH-2): the one store of the crawl being watched,
  * fed by the stream hook, and the words and stage lists the pages show it with.
  */
-export { fetchCrawlStatus, type CrawlStatus, type LlmCallCount } from "./api";
+export { fetchCrawlStatus, fetchStreamUrl, type CrawlStatus, type LlmCallCount } from "./api";
 export { useBatchedDispatch } from "./hooks/useBatchedDispatch";
 export { useCrawlEndCheck } from "./hooks/useCrawlEndCheck";
 export { useCrawlStream } from "./hooks/useCrawlStream";

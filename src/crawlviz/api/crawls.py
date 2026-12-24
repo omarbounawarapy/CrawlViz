@@ -91,6 +91,7 @@ def fetch_status() -> StatusReply:
             if queues is not None
             else None
         ),
+        stream_url=status.stream_url,
         outcome=_outcome_reply(status.last_outcome),
     )
 

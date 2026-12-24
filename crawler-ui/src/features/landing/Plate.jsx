@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { formatScore } from "../../shared/lib";
 import { buildPlate } from "./plate";
 
 const STAGE = [
@@ -153,7 +154,7 @@ export default function Plate({ seed, branches, compact = false, selective = tru
           <rect x={note.bx - 10} y={note.by - 6} width={note.W + 20} height={note.H + 12} className="plate-card" />
           <g textAnchor={note.dx > 0 ? "start" : "end"}>
             <text x={note.dx > 0 ? note.bx : note.bx + note.W} y={note.by + 16} className="plate-score">
-              {Math.round(lead.score * 100)}
+              {formatScore("nlp", lead.score)}
             </text>
             <text x={note.dx > 0 ? note.bx : note.bx + note.W} y={note.by + 36} className="plate-note">
               Matches the topic; page lists

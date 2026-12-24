@@ -7,28 +7,43 @@ const LONGEST_RETRY_MS = 15000;
 const FEED_EXPECTED_MS = 180_000;
 
 /**
- * Feeds the crawl's live messages to `dispatch`, reconnecting with backoff. A null URL opens nothing.
+ * Feeds the crawl's live messages to `dispatch`, reconnecting with backoff.
+ *
+ * `findUrl` answers with the feed's address and is asked before every try, as the port is a setting
+ * and a run can have its own. When it fails, the backend is down and the try counts as a failed one.
+ * A null `findUrl` opens nothing.
  *
  * Returns `expectFeed`, to call when a crawl was started: the feed exists only while a crawl runs,
  * and after an idle hour the next try is 15 seconds away, longer than a short crawl lives. It tries
  * at once and then every second until the feed opens.
  */
-export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
+export function useCrawlStream(dispatch, findUrl) {
   const wsRef = useRef(null);
   const retryTimer = useRef(0);
   const retryDelay = useRef(FIRST_RETRY_MS);
   const expectedUntil = useRef(0);
   const alive = useRef(true);
+  // Counts the tries, so an address that arrives after a newer try or an unmount is dropped.
+  const attempt = useRef(0);
   // Reconnect-with-backoff calls connect() from within connect()'s own
   // onclose handler. Holding the latest connect in a ref (rather than
   // referencing the `connect` binding directly) keeps that recursive call
   // from being a static reference-before-declaration.
   const connectRef = useRef(null);
 
-  const connect = useCallback(() => {
-    if (!alive.current || wsUrl === null) return;
+  const connect = useCallback(async () => {
+    if (!alive.current || findUrl === null) return;
+    const thisAttempt = ++attempt.current;
+    const isCurrent = () => alive.current && thisAttempt === attempt.current;
+    const retryLater = () => {
+      retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
+      retryDelay.current =
+        Date.now() < expectedUntil.current ? FIRST_RETRY_MS : Math.min(retryDelay.current * 2, LONGEST_RETRY_MS);
+    };
     try {
-      const ws = new WebSocket(wsUrl);
+      const url = await findUrl();
+      if (!isCurrent()) return;
+      const ws = new WebSocket(url);
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -49,16 +64,15 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
         // dispatch or reconnect, or every event would arrive twice.
         if (!alive.current || wsRef.current !== ws) return;
         dispatch({ type: "__WS_DISCONNECTED" });
-        retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
-        retryDelay.current =
-          Date.now() < expectedUntil.current ? FIRST_RETRY_MS : Math.min(retryDelay.current * 2, LONGEST_RETRY_MS);
+        retryLater();
       };
 
       ws.onerror = () => ws.close();
     } catch {
-      retryTimer.current = setTimeout(() => connectRef.current?.(), retryDelay.current);
+      // No address (the API client announces a backend that is down) or one that cannot be opened.
+      if (isCurrent()) retryLater();
     }
-  }, [dispatch, wsUrl]);
+  }, [dispatch, findUrl]);
 
   useEffect(() => {
     connectRef.current = connect;
@@ -69,6 +83,7 @@ export function useCrawlStream(dispatch, wsUrl = "ws://localhost:8765") {
     connect();
     return () => {
       alive.current = false;
+      attempt.current += 1;
       clearTimeout(retryTimer.current);
       const ws = wsRef.current;
       wsRef.current = null; // its onclose must not reconnect

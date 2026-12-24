@@ -1,4 +1,5 @@
 import { getTheme } from "../../theme";
+import { formatPercent } from "../../shared/lib";
 import { ZOOM_MAX, ZOOM_MIN } from "./graphConstants";
 
 const theme = getTheme();
@@ -96,7 +97,7 @@ export default function ZoomControls({ k, canFocus, onIn, onOut, onFit, onFocus 
         aria-label="Zoom level"
         style={{ fontSize: 12, textAlign: "center", color: theme.colors.text.secondary, padding: "2px 0 4px" }}
       >
-        {Math.round(k * 100)}%
+        {formatPercent(k)}
       </output>
       <ZoomButton label="Zoom in" icon="in" shortcut="+" onClick={onIn} disabled={k >= ZOOM_MAX * 0.99} />
       <ZoomButton label="Zoom out" icon="out" shortcut="-" onClick={onOut} disabled={k <= ZOOM_MIN * 1.01} />

@@ -4,7 +4,7 @@ import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { SectionTitle, Button, Field, Grid, Select, Status, TextInput, useFocusableWhenScrolling } from "../common";
 import { NumberField } from "../../shared/ui";
-import { formatCount } from "../../shared/lib";
+import { formatCount, formatPercent } from "../../shared/lib";
 import { armName } from "./arms";
 import useBenchmarkJob from "./useBenchmarkJob";
 
@@ -105,8 +105,8 @@ export default function JobPanel() {
           ) : (
             <>
               About {formatCount(estimate)} tokens, from {recorded.runs} recorded run(s) of "{armName(armDef[3])}" at{" "}
-              {Math.round(recorded.tokens_per_page)} per page: {Math.round((estimate / DAILY_CAP) * 100)}% of Groq's
-              200k daily cap.
+              {formatCount(recorded.tokens_per_page)} per page: {formatPercent(estimate / DAILY_CAP)} of Groq's 200k
+              daily cap.
               {estimate > DAILY_CAP * 0.5 && " Run in smaller pieces."}
             </>
           )}

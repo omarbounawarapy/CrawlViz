@@ -1,4 +1,4 @@
-/** The crawl session's call to the API: whether a crawl is running, and its LLM call count. */
+/** The crawl session's calls to the API: whether a crawl runs, its LLM calls, its parts and its live feed. */
 import { request } from "../../shared/api";
 import type { StatusBoard } from "./model/subsystems";
 
@@ -29,3 +29,13 @@ export const fetchCrawlStatus = (signal?: AbortSignal) => request<CrawlStatus>("
 /** What each part of the crawl is doing now; null before the first crawl. */
 export const fetchStatusBoard = (signal?: AbortSignal) =>
   request<{ board: StatusBoard | null }>("GET", "/api/v2/status", { signal }).then((reply) => reply.board);
+
+/**
+ * Where to follow a crawl: the running crawl's own address, or the one the saved settings give the
+ * next crawl. A run can use another port than the saved one, so the crawl's address comes first.
+ */
+export const fetchStreamUrl = async (): Promise<string> => {
+  const { stream_url: running } = await request<{ stream_url: string | null }>("GET", "/api/v2/status");
+  if (running) return running;
+  return (await request<{ crawl_stream_url: string }>("GET", "/api/v2/ui-config")).crawl_stream_url;
+};
