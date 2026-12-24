@@ -7,6 +7,7 @@ import aiohttp
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
 
 from crawlviz.api import config_support, extraction_proposal
@@ -31,7 +32,9 @@ class Fetcher:
         self.asked.append(params["url"])
         if params["url"] in SITE:
             return SITE[params["url"]]
-        info = aiohttp.RequestInfo(URL(params["url"]), "GET", {}, URL(params["url"]))  # type: ignore[arg-type]
+        info = aiohttp.RequestInfo(
+            URL(params["url"]), "GET", CIMultiDictProxy(CIMultiDict()), URL(params["url"])
+        )
         raise aiohttp.ClientResponseError(info, (), status=404)
 
     async def close(self) -> None:
