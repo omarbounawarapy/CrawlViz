@@ -65,7 +65,12 @@ export interface RunInputs {
   blueprint: Record<string, unknown>;
   overrides: Record<string, unknown>;
   seed: number | null;
+  /** Prompts with a recorded answer that a new crawl can reuse. */
+  recorded_answers: number;
 }
+
+/** Where a repeated run gets its LLM scores: from the model, from its recording, or from both. */
+export type LlmAnswers = "ask_model" | "recorded" | "recorded_then_model";
 
 export const fetchRunInputs = (runId: string, signal?: AbortSignal) =>
   request<RunInputs>("GET", `${runPath(runId)}/inputs`, { signal });
@@ -74,8 +79,10 @@ export const fetchRunInputs = (runId: string, signal?: AbortSignal) =>
  * Start a crawl with the run's own blueprint, settings and random seed. With `overrides` it has
  * the saved settings and these instead of the recorded settings.
  */
-export const rerunCrawl = (runId: string, overrides?: Record<string, unknown>) =>
-  request<{ crawl_id: string }>("POST", `${runPath(runId)}/rerun`, { body: overrides ? { overrides } : {} });
+export const rerunCrawl = (runId: string, overrides?: Record<string, unknown>, llmAnswers: LlmAnswers = "ask_model") =>
+  request<{ crawl_id: string }>("POST", `${runPath(runId)}/rerun`, {
+    body: { ...(overrides ? { overrides } : {}), llm_answers: llmAnswers },
+  });
 
 /** One value two runs were started with that is not the same; null when a run did not have it. */
 export interface InputDifference {

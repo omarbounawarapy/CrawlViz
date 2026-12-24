@@ -21,7 +21,7 @@ export const runsMessages = {
   },
   pagesOf: (fetched: string, found: string) => `${fetched} of ${found} found`,
   calls: (count: string, one: boolean) => `${count} ${one ? "call" : "calls"}`,
-  modes: { offline: "Offline demo", live: "Live" } as Record<string, string>,
+  modes: { offline: "Offline demo", live: "Live", cached: "Recorded answers" } as Record<string, string>,
   modeUnknown: "Mode not recorded",
   open: "Open",
   opening: "Opening…",

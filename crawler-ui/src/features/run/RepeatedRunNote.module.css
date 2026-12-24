@@ -9,3 +9,9 @@
 .note p {
   margin: 0;
 }
+
+.calls {
+  margin: 0 0 var(--space-md);
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}

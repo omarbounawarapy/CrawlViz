@@ -46,7 +46,7 @@
   "relevant page": "A page judged on topic. In the benchmark, a page labelled 1 or 2. For a live crawl the rule is not fixed yet; it is written here when the runs list (R-RUNS) defines it.",
   "replay": "A run repeated from its recorded LLM answers, making no new LLM calls.",
   "run": "A crawl that has been recorded and can be opened again, with its blueprint, settings and every event. Live or finished, a crawl and its run are the same thing seen at different times.",
-  "run mode": "How the crawl gets its LLM answers: offline (scripted answers, no network, for demos and tests), cached (answers recorded by an earlier run, no new calls) or live (a real provider and model, which costs requests).",
+  "run mode": "How the crawl gets its LLM answers: offline (scripted answers, no network, for demos and tests), cached (answers recorded by an earlier run; the model is asked only for missing ones, and only if you chose that) or live (a real provider and model, which costs requests).",
   "run override": "A settings value changed for one crawl only, at start, without changing the stored settings.",
   "sample": "The UI-only demo crawl that never contacts the backend. It is not the offline run mode and its results are not real.",
   "score": "A number that says how relevant a link or page looks. Every score is shown on one scale from 0 to 100, where higher is more relevant.",

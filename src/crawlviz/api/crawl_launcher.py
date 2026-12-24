@@ -27,8 +27,11 @@ from crawlviz.config.settings_store import SettingsFileError, load_runtime_confi
 from crawlviz.config.template_names import InvalidTemplateNameError, resolve_template_path
 from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.crawl import (
+    ASK_MODEL,
+    RECORDED_ONLY,
     CrawlController,
     Crawler,
+    LlmAnswers,
     RunMode,
     RunModeInfo,
     RunnableCrawl,
@@ -36,6 +39,7 @@ from crawlviz.crawl import (
     new_crawl_id,
     resolve_run_mode,
 )
+from crawlviz.llm import AnswerReplay
 from crawlviz.offline import build_offline_session, is_offline
 from crawlviz.shared import CrawlvizError, ErrorCode
 
@@ -94,6 +98,8 @@ class PreparedCrawl:
     # Set when a recorded run is repeated: its blueprint, whatever the file holds now, and its id.
     blueprint: dict[str, Any] | None = None  # Any: a blueprint is JSON
     rerun_of: str | None = None
+    # The recorded answers it scores with; None asks the model.
+    answer_replay: AnswerReplay | None = None
 
 
 class _CrawlOrigin(TypedDict):
@@ -123,7 +129,7 @@ def build_crawler(prepared: PreparedCrawl, crawl_id: str) -> RunnableCrawl:
         return Crawler(
             name, config=session.config, llm=session.llm, fetcher=session.fetcher, **recorded
         )
-    return Crawler(name, config=config, **recorded)
+    return Crawler(name, config=config, answer_replay=prepared.answer_replay, **recorded)
 
 
 def refuse_endpoint_overrides(overrides: dict[str, Any] | None) -> None:
@@ -204,33 +210,42 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
 
 
 async def check_start(
-    blueprint: Blueprint, config: RuntimeConfig, paths: RuntimePaths
+    blueprint: Blueprint,
+    config: RuntimeConfig,
+    paths: RuntimePaths,
+    llm_answers: LlmAnswers = ASK_MODEL,
 ) -> RunModeInfo:
     """How the crawl will run.
 
     Raises:
         PreflightFailedError: If a key is missing or the live graph's port is taken.
     """
-    run_mode, problems = await find_start_problems(blueprint, config, paths)
+    run_mode, problems = await find_start_problems(blueprint, config, paths, llm_answers)
     if problems:
         raise PreflightFailedError(" ".join(problems))
     return run_mode
 
 
 async def find_start_problems(
-    blueprint: Blueprint, config: RuntimeConfig, paths: RuntimePaths
+    blueprint: Blueprint,
+    config: RuntimeConfig,
+    paths: RuntimePaths,
+    llm_answers: LlmAnswers = ASK_MODEL,
 ) -> tuple[RunModeInfo, list[str]]:
     """How the crawl will run, and every reason it cannot start now, in plain words."""
     scoring = blueprint.scoring.params
     run_mode = resolve_run_mode(
-        offline=is_offline(), provider=scoring.scoring_type, model=scoring.model_information
+        offline=is_offline(),
+        provider=scoring.scoring_type,
+        model=scoring.model_information,
+        replays_answers=llm_answers != ASK_MODEL,
     )
     problems = await asyncio.to_thread(
         find_preflight_problems,
         scoring.scoring_type,
         config,
         paths.keys_file,
-        run_mode.mode == "offline",
+        run_mode.mode == "offline" or llm_answers == RECORDED_ONLY,
     )
     return run_mode, problems
 

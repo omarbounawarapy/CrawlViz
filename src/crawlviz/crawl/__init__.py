@@ -22,7 +22,14 @@ from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
 from .preflight import find_preflight_problems
-from .run_mode import RunMode, RunModeInfo, resolve_run_mode
+from .run_mode import (
+    ASK_MODEL,
+    RECORDED_ONLY,
+    LlmAnswers,
+    RunMode,
+    RunModeInfo,
+    resolve_run_mode,
+)
 from .stages import (
     STAGES,
     StageInputs,
@@ -36,8 +43,10 @@ from .stop_controller import IDLE_CONFIRMATION_CHECKS, StopConditions, StopContr
 from .ui_layer import crawl_stream_url
 
 __all__ = [
+    "ASK_MODEL",
     "IDLE_CONFIRMATION_CHECKS",
     "LIVE_BINDINGS",
+    "RECORDED_ONLY",
     "STAGES",
     "BootStrapper",
     "CrawlAlreadyRunningError",
@@ -49,6 +58,7 @@ __all__ = [
     "EventBroker",
     "EventRegistry",
     "LiveSettingsError",
+    "LlmAnswers",
     "RunMode",
     "RunModeInfo",
     "RunnableCrawl",

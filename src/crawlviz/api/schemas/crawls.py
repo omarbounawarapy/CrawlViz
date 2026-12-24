@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, model_validator
 
 from crawlviz.api.schemas.status import CrawlFailure, LlmCallsSnapshot, QueueDepth
 from crawlviz.contracts import CrawlEndState, CrawlState, SettingChange, StatusBoardSnapshot
+from crawlviz.crawl import ASK_MODEL, LlmAnswers, RunMode
 
 
 class _Model(BaseModel):
@@ -33,10 +34,11 @@ class PageCounts(_Model):
 
 class StatusReply(_Model):
     """Where the crawl is. Before any crawl, `state` is ``idle`` and the rest is null.
-    `board` and `pages` keep the last crawl's values until the next one starts."""
+    `run_mode`, `board` and `pages` keep the last crawl's values until the next one starts."""
 
     state: CrawlState
     crawl_id: str | None
+    run_mode: RunMode | None
     board: StatusBoardSnapshot | None
     pages: PageCounts | None
     llm_calls: LlmCallsSnapshot | None
@@ -54,16 +56,20 @@ class StartCrawlRequest(_Model):
 
 
 class StartCheckRequest(_Model):
-    """The crawl to check: a blueprint file, or a recorded run to repeat."""
+    """The crawl to check: a blueprint file, or a recorded run to repeat and where its LLM
+    answers come from (see ``RerunRequest``)."""
 
     blueprint_file: str | None = None
     run_id: str | None = None
     overrides: dict[str, Any] | None = None  # Any: see StartCrawlRequest
+    llm_answers: LlmAnswers = ASK_MODEL
 
     @model_validator(mode="after")
     def _names_one_crawl(self) -> "StartCheckRequest":
         if (self.blueprint_file is None) == (self.run_id is None):
             raise ValueError("Give a blueprint_file or a run_id, not both")
+        if self.run_id is None and self.llm_answers != ASK_MODEL:
+            raise ValueError("Only a recorded run has answers to reuse")
         return self
 
 
@@ -86,9 +92,14 @@ class StartCheckReply(_Model):
 
 class RerunRequest(_Model):
     """Without ``overrides`` the crawl has the recorded settings; with them, the saved settings
-    and these. ``GET .../inputs`` gives the overrides that amount to the recorded settings."""
+    and these. ``GET .../inputs`` gives the overrides that amount to the recorded settings.
+
+    ``llm_answers`` says where the scores come from: ``ask_model`` calls the model again,
+    ``recorded`` uses the run's recorded answers and makes no call (links without one keep
+    their NLP score), ``recorded_then_model`` asks the model only for the missing ones."""
 
     overrides: dict[str, Any] | None = None  # Any: see StartCrawlRequest
+    llm_answers: LlmAnswers = ASK_MODEL
 
 
 class RunInputsReply(_Model):
@@ -99,6 +110,8 @@ class RunInputsReply(_Model):
     blueprint: dict[str, Any]
     overrides: dict[str, Any]
     seed: int | None
+    # How many prompts have a recorded answer that a new crawl can reuse.
+    recorded_answers: NonNegativeInt
 
 
 class LiveSettingsReply(_Model):

@@ -20,6 +20,7 @@ from http import HTTPStatus
 from typing import Any, Literal, Protocol
 
 from crawlviz.contracts import CrawlState, StatusBoardSnapshot
+from crawlviz.crawl.run_mode import RunMode
 from crawlviz.shared import CrawlvizError, ErrorCode
 
 logger = logging.getLogger(__name__)
@@ -68,7 +69,7 @@ class CrawlAlreadyRunningError(CrawlvizError):
 
 @dataclass(frozen=True)
 class CrawlOutcome:
-    """How the last crawl ended, with its id, final status board and final page counts."""
+    """How the last crawl ended, with its id, mode, final status board and page counts."""
 
     template: str
     state: EndState
@@ -77,6 +78,7 @@ class CrawlOutcome:
     crawl_id: str | None = None
     board: StatusBoardSnapshot | None = None
     pages: dict[str, int] | None = None
+    run_mode: RunMode | None = None
 
 
 @dataclass(frozen=True)
@@ -93,13 +95,15 @@ class CrawlStatus:
 
     While a crawl runs, `crawl_id` and `board` are its own and `llm_calls` (the call
     budget's snapshot) and `queues` (items waiting per stage key) are filled when the crawl
-    has them. `pages` counts the pages found and fetched. Once the crawl ended, `crawl_id`,
-    `board` and `pages` are the last crawl's.
+    has them. `pages` counts the pages found and fetched. `run_mode` is None while the crawl
+    is built. Once the crawl ended, `crawl_id`, `run_mode`, `board` and `pages` are the last
+    crawl's.
     """
 
     running: bool
     state: CrawlState
     crawl_id: str | None
+    run_mode: RunMode | None
     board: StatusBoardSnapshot | None
     pages: dict[str, int] | None
     # Any: CallBudget.snapshot() and Crawler.queue_depths() are plain JSON dicts.
@@ -191,17 +195,20 @@ class CrawlController:
         crawl: Any = self.crawl if running else None
         budget = getattr(crawl, "call_budget", None)
         last = self.last_outcome
+        run_mode: RunMode | None = None
         if running:
             crawl_id, board = self.crawl_id, crawl_identity(crawl)[1]
-            pages = page_counts(crawl)
+            pages, run_mode = page_counts(crawl), getattr(crawl, "run_mode", None)
         elif last is not None:
             crawl_id, board, pages = last.crawl_id, last.board, last.pages
+            run_mode = last.run_mode
         else:
             crawl_id, board, pages = None, None, None
         return CrawlStatus(
             running=running,
             state=self.state(),
             crawl_id=crawl_id,
+            run_mode=run_mode,
             board=board,
             pages=pages,
             llm_calls=budget.snapshot() if budget is not None else None,
@@ -252,13 +259,14 @@ class CrawlController:
             outcome = failed_outcome(template_name, error)
         finally:
             crawl_id, board = crawl_identity(self.crawl)
-            pages = page_counts(self.crawl)
+            pages, run_mode = page_counts(self.crawl), getattr(self.crawl, "run_mode", None)
             self.crawl = None
             self.last_outcome = replace(
                 outcome,
                 crawl_id=crawl_id if crawl_id is not None else self.requested_crawl_id,
                 board=board,
                 pages=pages,
+                run_mode=run_mode,
             )
 
     def running_crawl(self, crawl_id: str) -> Any:

@@ -40,11 +40,13 @@ def test_no_problems_when_a_key_is_saved_and_the_port_is_free(
 ) -> None:
     keys = tmp_path / "keys.json"
     keys.write_text(json.dumps({PROVIDER: [DUMMY_KEY]}), encoding="utf-8")
-    assert find_preflight_problems(PROVIDER, config, keys, offline=False) == []
+    assert find_preflight_problems(PROVIDER, config, keys, asks_no_model=False) == []
 
 
 def test_missing_keys_file_says_which_key_to_add(tmp_path: Path, config: RuntimeConfig) -> None:
-    problems = find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", offline=False)
+    problems = find_preflight_problems(
+        PROVIDER, config, tmp_path / "keys.json", asks_no_model=False
+    )
     assert len(problems) == 1
     assert f"no {PROVIDER} API key is saved" in problems[0] and "Configuration page" in problems[0]
 
@@ -54,7 +56,7 @@ def test_unreadable_keys_file_says_so_without_echoing_keys(
 ) -> None:
     keys = tmp_path / "keys.json"
     keys.write_text(json.dumps({PROVIDER: DUMMY_KEY}), encoding="utf-8")
-    (problem,) = find_preflight_problems(PROVIDER, config, keys, offline=False)
+    (problem,) = find_preflight_problems(PROVIDER, config, keys, asks_no_model=False)
     assert "could not be read" in problem and DUMMY_KEY not in problem
 
 
@@ -62,18 +64,24 @@ def test_a_provider_pointed_at_your_own_server_needs_no_key(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
     config.providers.endpoints[PROVIDER] = "http://localhost:11434/v1/chat/completions"
-    assert find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", offline=False) == []
+    assert (
+        find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", asks_no_model=False) == []
+    )
 
 
 def test_an_unknown_provider_lists_the_supported_ones(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
-    (problem,) = find_preflight_problems("nope", config, tmp_path / "keys.json", offline=False)
+    (problem,) = find_preflight_problems(
+        "nope", config, tmp_path / "keys.json", asks_no_model=False
+    )
     assert "'nope'" in problem and all(name in problem for name in LLM_DEFAULT_ENDPOINTS)
 
 
 def test_offline_crawls_need_no_key(tmp_path: Path, config: RuntimeConfig) -> None:
-    assert find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", offline=True) == []
+    assert (
+        find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", asks_no_model=True) == []
+    )
 
 
 def test_a_busy_port_is_reported_with_what_to_do(tmp_path: Path, config: RuntimeConfig) -> None:
@@ -81,7 +89,9 @@ def test_a_busy_port_is_reported_with_what_to_do(tmp_path: Path, config: Runtime
         holder.bind(("localhost", 0))
         holder.listen()
         config.observability.ui_port = holder.getsockname()[1]
-        problems = find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", offline=True)
+        problems = find_preflight_problems(
+            PROVIDER, config, tmp_path / "keys.json", asks_no_model=True
+        )
     assert len(problems) == 1
     assert "already in use" in problems[0] and "Observability" in problems[0]
 

@@ -3,6 +3,7 @@
  * load is cancelled when the page leaves the screen.
  */
 import { request } from "../../shared/api";
+import type { LlmAnswers } from "../runs";
 
 export { fetchTemplate, type TemplateReply } from "../blueprints";
 export { fetchCrawlStatus, type CrawlStatus, type LlmCallCount } from "../crawl-session";
@@ -30,6 +31,7 @@ export interface CrawlToCheck {
   blueprint_file?: string;
   run_id?: string;
   overrides: Record<string, unknown>;
+  llm_answers?: LlmAnswers;
 }
 
 export const fetchBlueprints = (signal?: AbortSignal) =>

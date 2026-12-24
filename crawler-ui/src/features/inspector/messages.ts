@@ -19,6 +19,7 @@ const OUTCOMES: Record<string, string> = {
   network_error: "The provider could not be reached",
   timeout: "No answer in time",
   no_key: "Not sent: no key is stored for the provider",
+  not_recorded: "Not asked: the replayed run holds no answer to this prompt",
   cancelled: "Cancelled when the crawl ended",
 };
 

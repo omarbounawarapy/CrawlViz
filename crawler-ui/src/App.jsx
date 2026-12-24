@@ -19,7 +19,7 @@ import { BackendDownBanner, SampleBanner } from "./app/banners";
 import useApiDown from "./app/useApiDown";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage, RunsPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
-import { fetchRunMode, modeLabel } from "./features/run-mode";
+import { fetchCrawlMode, modeLabel } from "./features/run-mode";
 import { useApiResource } from "./shared/api";
 import { stopCrawl } from "./features/run";
 import { RecordedRunBanner, useRecordedRun } from "./features/runs";
@@ -156,9 +156,9 @@ export default function App() {
 
   const onGraph = activeSection === "graph";
 
-  // A recorded run states its own mode; the live crawl runs the way the backend does.
-  const backendMode = useApiResource(live ? "run-mode" : null, fetchRunMode).data;
-  const mode = state.nodes.size === 0 ? null : recordedRun ? recordedRun.mode : live ? backendMode : null;
+  // A recorded run states its own mode. The live feed closes with each crawl, so its state renews the question.
+  const crawlMode = useApiResource(live ? `crawl-mode:${state.connectionStatus}` : null, fetchCrawlMode).data;
+  const mode = state.nodes.size === 0 ? null : recordedRun ? recordedRun.mode : live ? crawlMode : null;
   const llm = state.subsystems.llm?.facts ?? { provider: null, model: recordedRun?.model ?? null };
 
   let crawlSource = { kind: "live" };

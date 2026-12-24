@@ -13,7 +13,7 @@ from crawlviz.shared import (
 )
 
 if TYPE_CHECKING:
-    from crawlviz.llm.llm_handler import LlmHandler
+    from crawlviz.events import LlmSender
     from crawlviz.shared import TraceEmitter
 
 
@@ -26,7 +26,7 @@ class TracedLlmHandler:
         # pass traced_llm wherever llm_handler is used
     """
 
-    def __init__(self, inner: "LlmHandler", tracer: "TraceEmitter"):
+    def __init__(self, inner: "LlmSender", tracer: "TraceEmitter"):
         self._inner = inner
         self._tracer = tracer
 

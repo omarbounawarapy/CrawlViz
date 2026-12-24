@@ -27,6 +27,7 @@ export const healthMessages = {
   calls: (used: string, limit: string | null) =>
     limit === null ? `${used} LLM calls` : `${used} of ${limit} LLM calls`,
   fromCache: (count: string) => `${count} from cache`,
+  notRecorded: (count: string) => `${count} without a recorded answer`,
   refused: (count: string) => `${count} not made, limit reached`,
   usage: "LLM use",
 } as const;

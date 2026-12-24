@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,8 @@ from crawlviz.api.error_handlers import install_error_handlers
 from crawlviz.config import RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.contracts import dump_run_manifest
-from crawlviz.crawl import CrawlController, Crawler, crawler, template_file_of
+from crawlviz.crawl import CrawlController, Crawler, LlmAnswers, crawler, template_file_of
+from crawlviz.llm import LLM_CALLS_FILE_NAME, CallOutcome, LlmCallRecord
 from crawlviz.runs import RunNotFoundError
 from crawlviz.shared import REDACTED, CrawlvizError, ErrorCode
 
@@ -203,6 +205,7 @@ async def test_the_inputs_route_says_how_the_run_differs_and_they_repeat_it(
         "blueprint": recorded["blueprint"],
         "overrides": {"fetch": {"min_delay": 7.5}},
         "seed": 11,
+        "recorded_answers": 0,
     }
     assert refused.json()["error"]["code"] == "endpoint_override_refused"
     changed = {"fetch": {"min_delay": 7.5}, "url": {"strip_fragment": False}}
@@ -221,3 +224,60 @@ def test_the_embedding_backend_the_offline_mode_chose_is_no_change_to_the_settin
     inputs = crawl_rerun.load_recorded_inputs(paths, RUN_ID)
 
     assert crawl_rerun.recorded_overrides(paths, inputs.config) == {}
+
+
+def _record_answers(paths: RuntimePaths) -> None:
+    call = LlmCallRecord(
+        started_at=datetime.now(UTC),
+        provider="groq",
+        model="m",
+        prompt_hash="a" * 64,
+        latency_ms=900,
+        attempts=1,
+        outcome=CallOutcome.OK,
+        raw_reply='{"results": []}',
+    )
+    (paths.export_dir / RUN_ID / LLM_CALLS_FILE_NAME).write_text(call.model_dump_json() + "\n")
+
+
+@pytest.mark.parametrize(
+    ("llm_answers", "asks_model"), [("recorded", False), ("recorded_then_model", True)]
+)
+async def test_a_live_run_starts_again_on_its_recorded_answers(
+    paths: RuntimePaths, monkeypatch: pytest.MonkeyPatch, llm_answers: LlmAnswers, asks_model: bool
+) -> None:
+    monkeypatch.setenv(OFFLINE, "0")
+    _record(paths, run_mode="live")
+    _record_answers(paths)
+    key = {"groq": ["k"], "openrouter": ["k"]} if asks_model else None
+    if key is not None:
+        paths.keys_file.write_text(json.dumps(key))
+
+    prepared = await crawl_rerun.prepare_rerun(CrawlController(), RUN_ID, None, llm_answers)
+
+    replay = prepared.answer_replay
+    assert replay is not None
+    assert (len(replay.answers), replay.ask_model_when_missing) == (1, asks_model)
+    assert prepared.run_mode.mode == "cached"
+
+
+async def test_missing_answers_need_a_key_when_the_model_may_be_asked(
+    paths: RuntimePaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(OFFLINE, "0")
+    _record(paths, run_mode="live")
+    _record_answers(paths)
+    with pytest.raises(CrawlvizError) as raised:
+        await crawl_rerun.prepare_rerun(CrawlController(), RUN_ID, None, "recorded_then_model")
+    assert raised.value.code == ErrorCode.PREFLIGHT_FAILED
+
+
+@pytest.mark.parametrize("offline", ["0", "1"])
+async def test_a_run_without_recorded_answers_cannot_replay_them(
+    paths: RuntimePaths, monkeypatch: pytest.MonkeyPatch, offline: str
+) -> None:
+    monkeypatch.setenv(OFFLINE, offline)
+    _record(paths, run_mode="offline" if offline == "1" else "live")
+    with pytest.raises(CrawlvizError) as raised:
+        await crawl_rerun.prepare_rerun(CrawlController(), RUN_ID, None, "recorded")
+    assert raised.value.code == ErrorCode.RUN_NOT_REPEATABLE
