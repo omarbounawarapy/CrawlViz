@@ -154,6 +154,9 @@ def test_deleting_a_preset_keeps_the_file_owner_only(
 def test_two_presets_saved_at_once_are_both_kept(
     client: TestClient, paths: RuntimePaths, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # FastAPI builds its route list during the first request, without a lock. The server routes on
+    # one thread, but two test threads would share the first request and one could get a 404.
+    client.get("/config/presets")
     run_overlapping(
         monkeypatch,
         config_presets,
