@@ -1,3 +1,4 @@
+import { withBoard } from "./subsystems";
 import { INITIAL_STATE, SNAPSHOT_INTERVAL, MAX_CANDIDATES, MAX_ERRORS, MAX_CHECKPOINTS } from "./initialState";
 
 // The backend's end states for a crawl that ran to its end. Any other answer means it was cut
@@ -234,8 +235,9 @@ export function applyEvent(state, event) {
     // -- V1 appended these to the event log for the timeline to show but
     // never actually updated any state, so a dropped connection during a
     // long crawl looked identical to a healthy one.
+    // A feed that opens belongs to the crawl running now, so what is known of the last one goes.
     case "__WS_CONNECTED":
-      return { ...state, connectionStatus: "CONNECTED" };
+      return { ...state, connectionStatus: "CONNECTED", subsystems: {} };
     case "__WS_DISCONNECTED":
       return { ...state, connectionStatus: "DISCONNECTED" };
 
@@ -255,6 +257,16 @@ export function applyEvent(state, event) {
         stopped_by_user: state.stopped_by_user || event.crawl_state === "stopped",
       };
     }
+
+    case "SUBSYSTEM_STATUS": {
+      const { entry } = event;
+      if (!entry?.subsystem) return state;
+      return { ...state, subsystems: { ...state.subsystems, [entry.subsystem]: entry } };
+    }
+
+    // The backend's whole board, asked for when the feed opened.
+    case "__STATUS_BOARD":
+      return { ...state, subsystems: withBoard(state.subsystems, event.board) };
 
     default:
       return state;

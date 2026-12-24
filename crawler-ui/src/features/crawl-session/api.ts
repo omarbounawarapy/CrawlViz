@@ -1,5 +1,6 @@
 /** The crawl session's call to the API: whether a crawl is running, and its LLM call count. */
 import { request } from "../../shared/api";
+import type { StatusBoard } from "./model/subsystems";
 
 export interface LlmCallCount {
   used: number;
@@ -24,3 +25,7 @@ export interface CrawlStatus {
 }
 
 export const fetchCrawlStatus = (signal?: AbortSignal) => request<CrawlStatus>("GET", "/status", { signal });
+
+/** What each part of the crawl is doing now; null before the first crawl. */
+export const fetchStatusBoard = (signal?: AbortSignal) =>
+  request<{ board: StatusBoard | null }>("GET", "/api/v2/status", { signal }).then((reply) => reply.board);

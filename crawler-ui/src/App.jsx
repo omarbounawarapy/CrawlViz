@@ -6,6 +6,7 @@ import {
   useBatchedDispatch,
   useCrawlEndCheck,
   useCrawlStream,
+  useStatusBoard,
 } from "./features/crawl-session";
 import { useDemoMode } from "./hooks/useDemoMode";
 import { useRoute } from "./hooks/useRoute";
@@ -22,6 +23,7 @@ import useApiDown from "./app/useApiDown";
 import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
 import { GraphView } from "./features/graph";
+import { HealthStrip } from "./features/health";
 import { TimelinePage as TimelineDock } from "./features/timeline";
 import { stopCrawl } from "./features/run";
 import { NotFoundPage } from "./features/errors";
@@ -91,6 +93,7 @@ export default function App() {
   const liveDispatch = useBatchedDispatch(dispatch);
   const expectFeed = useCrawlStream(liveDispatch, demoMode ? null : wsUrl);
   useCrawlEndCheck(state, liveDispatch, { enabled: !demoMode });
+  useStatusBoard(state.connectionStatus, liveDispatch, { enabled: !demoMode });
   useDemoMode(liveDispatch, demoMode);
 
   // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
@@ -171,6 +174,7 @@ export default function App() {
           className={eventsOpen ? "graph-page events-open" : "graph-page"}
           style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
         >
+          <HealthStrip subsystems={state.subsystems} running={state.status === "RUNNING"} />
           <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
             <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
               {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}

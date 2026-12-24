@@ -24,6 +24,11 @@ export const TYPE_BADGE = {
     fg: "var(--color-ink)",
     label: "Expanded",
   },
+  SUBSYSTEM_STATUS: {
+    bg: "color-mix(in srgb, var(--color-ink) 6%, var(--color-sheet))",
+    fg: "var(--color-ink-2)",
+    label: "Status",
+  },
   CRAWL_STOPPED: {
     bg: "color-mix(in srgb, var(--color-plum-error) 10%, var(--color-sheet))",
     fg: "var(--color-plum-error)",
