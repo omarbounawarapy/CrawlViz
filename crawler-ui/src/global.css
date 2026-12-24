@@ -192,24 +192,6 @@ g[role="button"]:focus-visible circle:first-of-type {
 }
 
 @media (width <= 900px) {
-  .tl-bar {
-    gap: 12px !important;
-    padding: 0 12px !important;
-  }
-
-  .tl-mode {
-    width: auto !important;
-  }
-
-  .tl-count {
-    width: auto !important;
-    white-space: nowrap;
-  }
-
-  .tl-transport > button:not(:nth-child(3)) {
-    display: none;
-  }
-
   button,
   select,
   summary,
@@ -348,31 +330,6 @@ svg .selection-ring {
 
   .setting-control {
     width: 100%;
-  }
-}
-
-@media (width <= 600px) {
-  /* The timeline bar wraps: the scrubber takes its own line rather than shrinking to nothing. */
-  .tl-bar {
-    flex-wrap: wrap;
-    height: auto !important;
-    padding: 6px 12px !important;
-    row-gap: 4px;
-  }
-
-  .tl-scrub {
-    order: 5;
-    flex-basis: 100% !important;
-  }
-
-  .events-open .timeline-dock {
-    flex: 1 1 0 !important;
-    min-height: 0;
-  }
-
-  .events-open #timeline-events {
-    flex: 1 1 0;
-    min-height: 0;
   }
 }
 

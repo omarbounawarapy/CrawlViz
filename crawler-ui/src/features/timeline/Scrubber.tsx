@@ -4,6 +4,7 @@ import { classNames } from "../../shared/ui";
 import { recordSlices } from "./recordSlices";
 import { Playhead, PointerLine, ScrubberBand, ScrubberNote, type EventNote } from "./ScrubberBand";
 import styles from "./Scrubber.module.css";
+import { timelineMessages } from "./messages";
 
 // One bar with the gap after it, and the room left free at each end of the band.
 const BAR_PITCH_PX = 5;
@@ -102,7 +103,7 @@ export default function Scrubber(props: ScrubberProps) {
       aria-valuemin={1}
       aria-valuemax={Math.max(total, 1)}
       aria-valuenow={Math.min(position + 1, Math.max(total, 1))}
-      aria-valuetext={total ? describe(position).spoken : "No events yet"}
+      aria-valuetext={total ? describe(position).spoken : timelineMessages.noEvents}
       aria-disabled={disabled || undefined}
       className={classNames("focus-box", styles.scrubber)}
       onPointerDown={(event) => {
