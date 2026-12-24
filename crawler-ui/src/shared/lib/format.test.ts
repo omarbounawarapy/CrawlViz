@@ -29,6 +29,10 @@ describe("format in English", () => {
     expect(formatDuration(340)).toBe("340ms");
     expect(formatDuration(1200)).toBe("1.2s");
     expect(formatDuration(124_000)).toBe("2m 04s");
+    expect(formatDuration(119_700)).toBe("2m 00s");
+    expect(formatDuration(3_600_000)).toBe("1h 00m");
+    expect(formatDuration(11_100_000)).toBe("3h 05m");
+    expect(formatDuration(900_000_000)).toBe("10d 10h");
   });
 
   it("shows the event time of day in UTC", () => {
