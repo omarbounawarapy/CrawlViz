@@ -32,6 +32,7 @@ from crawlviz.crawl import (
     CrawlController,
     Crawler,
     LlmAnswers,
+    ModelChoice,
     RunMode,
     RunModeInfo,
     RunnableCrawl,
@@ -242,9 +243,10 @@ async def find_start_problems(
     )
     problems = await asyncio.to_thread(
         find_preflight_problems,
-        scoring.scoring_type,
+        ModelChoice(scoring.scoring_type, scoring.model_information),
+        ModelChoice(blueprint.expansion.llm_type, blueprint.expansion.llm_model),
         config,
-        paths.keys_file,
+        paths,
         run_mode.mode == "offline" or llm_answers == RECORDED_ONLY,
     )
     return run_mode, problems

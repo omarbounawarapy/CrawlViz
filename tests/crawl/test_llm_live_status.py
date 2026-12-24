@@ -18,6 +18,7 @@ from crawlviz.llm import (
     KeyManager,
     LlmHandler,
     RetryPolicy,
+    TokenUsage,
 )
 from crawlviz.scoring import ScoringContext
 from crawlviz.telemetry import StatusBoard
@@ -62,9 +63,11 @@ def key_manager(monkeypatch: pytest.MonkeyPatch) -> KeyManager:
 class LiveLlm:
     """The handler a crawl builds, with a scripted provider behind it."""
 
-    def __init__(self, run_dir: Path, key_manager: KeyManager, *answers: object) -> None:
+    def __init__(
+        self, run_dir: Path, key_manager: KeyManager, *answers: object, **caps: int
+    ) -> None:
         self.board = StatusBoard()
-        self.budget = CallBudget(CALL_CAP)
+        self.budget = CallBudget(CALL_CAP, **caps)
         self.calls_file = run_dir / LLM_CALLS_FILE_NAME
         self.waits: list[LlmStatus] = []
         self.handler = LlmHandler(
@@ -194,6 +197,32 @@ def test_the_crawler_gives_its_handler_the_call_log(
     assert call_log.recorder.path == paths.export_dir / crawler.crawl_id / LLM_CALLS_FILE_NAME
     assert call_log.recorder.budget is crawler.call_budget
     assert call_log.status.reporter is crawler.status_board
+
+
+def test_the_crawler_estimates_costs_from_the_price_file(
+    tmp_path: Path, key_manager: KeyManager
+) -> None:
+    paths = RuntimePaths.under(tmp_path)
+    price = {"input_usd_per_million": 1.0, "output_usd_per_million": 2.0}
+    paths.llm_prices_file.write_text(json.dumps({"prices": {PROVIDER: {MODEL: price}}}))
+
+    handler = Crawler("wikiMD.json", paths=paths, key_manager=key_manager)._setup_traceability()[2]
+
+    usage = TokenUsage(input_tokens=1_000_000, output_tokens=500_000)
+    prices = handler.call_log.recorder.cost_table
+    assert prices.estimate_cost_usd(PROVIDER, MODEL, usage) == 2.0
+    assert prices.estimate_cost_usd("local", "any", usage) == 0.0
+
+
+async def test_the_board_shows_the_caps_and_says_when_tokens_run_out(
+    tmp_path: Path, key_manager: KeyManager
+) -> None:
+    live = LiveLlm(tmp_path / "run", key_manager, ANSWER, max_tokens=100)
+
+    await live.call()
+
+    assert live.entry().facts.budget_tokens == 100
+    assert (live.entry().state, live.entry().reason) == ("waiting", "budget_exhausted")
 
 
 def test_a_crawl_is_built_without_a_keys_file_as_a_local_model_needs_none(tmp_path: Path) -> None:

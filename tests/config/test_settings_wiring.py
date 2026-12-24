@@ -150,12 +150,17 @@ def test_cascade_fractions_export_and_run_settings(tmp_path):
     overrides = {
         "scoring_cascade": fractions,
         "export": {"batch_size": 7},
-        "llm": {"max_calls_per_crawl": 19},
+        "llm": {
+            "max_calls_per_crawl": 19,
+            "max_tokens_per_crawl": 5000,
+            "max_cost_usd_per_crawl": 0.25,
+        },
     }
     crawler, p = build(tmp_path, overrides)
     assert {name: getattr(p["scoring"], name) for name in fractions} == fractions
     assert p["exporting"].batch_size == 7
-    assert p["scoring"].call_budget.limit == 19
+    budget = p["scoring"].call_budget
+    assert (budget.limit, budget.max_tokens, budget.max_cost_usd) == (19, 5000, 0.25)
 
 
 def test_retry_cascade_priority_settings(tmp_path):

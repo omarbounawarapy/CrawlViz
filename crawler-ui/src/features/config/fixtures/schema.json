@@ -355,6 +355,46 @@
           "ui_unit": "calls",
           "ui_widget": "number"
         },
+        "max_tokens_per_crawl": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Total LLM tokens, read and written, one crawl may use; empty means no cap.",
+          "title": "Max Tokens Per Crawl",
+          "ui_advanced": false,
+          "ui_apply": "next_run",
+          "ui_effect": "At the cap the crawl keeps going without the LLM. Calls already sent still finish, so the total can end a little above it.",
+          "ui_section": "LLM",
+          "ui_unit": "tokens",
+          "ui_widget": "number"
+        },
+        "max_cost_usd_per_crawl": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Estimated cost one crawl may reach; empty means no cap.",
+          "title": "Max Cost Usd Per Crawl",
+          "ui_advanced": false,
+          "ui_apply": "next_run",
+          "ui_effect": "At the cap the crawl keeps going without the LLM. The estimate uses the prices in llm_prices.json, so a crawl cannot start while its model has no price there.",
+          "ui_section": "LLM",
+          "ui_unit": "USD",
+          "ui_widget": "number"
+        },
         "max_tokens": {
           "anyOf": [
             {
@@ -736,7 +776,7 @@
           "ui_widget": "textarea"
         },
         "scoring_rules": {
-          "default": "RULES:\n- Each candidate URL is independent\n- Use strategy_context as soft bias only\n- Score range: integer 0\u2013100\n- Assign exactly one relevance_type:\n  direct | partial | irrelevant | ambiguous\n- Generate 2\u20134 semantic expansions per link\n- Expansions must be conceptual, not copied text",
+          "default": "RULES:\n- Each candidate URL is independent\n- Use strategy_context as soft bias only\n- Score range: integer 0–100\n- Assign exactly one relevance_type:\n  direct | partial | irrelevant | ambiguous\n- Generate 2–4 semantic expansions per link\n- Expansions must be conceptual, not copied text",
           "description": "RULES block of the scoring prompt.",
           "minLength": 1,
           "title": "Scoring Rules",

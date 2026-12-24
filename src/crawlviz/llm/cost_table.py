@@ -24,6 +24,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .endpoints import KEYLESS_PROVIDERS
 from .types import TokenUsage
 
 COST_TABLE_SCHEMA_VERSION: Final = 1
@@ -79,3 +80,13 @@ def load_cost_table(path: Path) -> CostTable:
     if size > MAX_COST_TABLE_BYTES:
         raise ValueError(f"{path}: {size} bytes, over the {MAX_COST_TABLE_BYTES} limit")
     return CostTable.model_validate_json(path.read_bytes())
+
+
+def load_crawl_prices(path: Path) -> CostTable:
+    """The operator's prices, or an empty table when there is no file; a local model is free.
+
+    Raises:
+        ValueError, OSError: As ``load_cost_table``, for a file that is there.
+    """
+    table = load_cost_table(path) if path.exists() else CostTable()
+    return table.model_copy(update={"free_providers": table.free_providers | KEYLESS_PROVIDERS})

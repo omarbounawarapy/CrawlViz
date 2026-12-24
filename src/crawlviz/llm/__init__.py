@@ -10,7 +10,7 @@ from .call_budget import CallBudget
 from .call_log import LlmCallLog
 from .call_recorder import LLM_CALLS_FILE_NAME, LlmCallRecorder, LlmCallTotals
 from .connection_check import ConnectionCheck, ConnectionProblem, ConnectionReport
-from .cost_table import CostTable, ModelPrice, load_cost_table
+from .cost_table import CostTable, ModelPrice, load_cost_table, load_crawl_prices
 from .endpoints import KEYLESS_PROVIDERS, default_llm_endpoints
 from .gemini_translator import GeminiTranslator
 from .groq_translator import GroqTranslator
@@ -138,6 +138,7 @@ __all__ = [
     "llm_facts",
     "llm_state",
     "load_cost_table",
+    "load_crawl_prices",
     "parse_and_validate",
     "parse_expansion_seeds",
     "parse_llm_json",

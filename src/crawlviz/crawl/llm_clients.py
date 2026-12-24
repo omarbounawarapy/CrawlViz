@@ -8,6 +8,7 @@ from crawlviz.llm import (
     LLM_CALLS_FILE_NAME,
     AnswerReplay,
     CallBudget,
+    CostTable,
     KeyManager,
     LlmCallLog,
     LlmCallRecorder,
@@ -20,11 +21,20 @@ from crawlviz.llm import (
 from crawlviz.shared import NetworkClient, TracedNetworkClient, TraceEmitter
 
 
-def build_call_log(run_dir: Path, budget: CallBudget, reporter: StatusReporter) -> LlmCallLog:
+def build_call_log(
+    run_dir: Path,
+    budget: CallBudget,
+    reporter: StatusReporter,
+    prices: CostTable | None = None,
+) -> LlmCallLog:
     """Records a crawl's LLM calls beside its event log and reports them to its status board."""
     # The prompt and the reply are kept: they are the evidence behind a page's score.
     recorder = LlmCallRecorder(
-        run_dir / LLM_CALLS_FILE_NAME, budget_calls=budget.limit, budget=budget, store_text=True
+        run_dir / LLM_CALLS_FILE_NAME,
+        cost_table=prices,
+        budget_calls=budget.limit,
+        budget=budget,
+        store_text=True,
     )
     status = LlmStatusTracker(reporter, budget=budget)
     budget.on_refused = status.refresh

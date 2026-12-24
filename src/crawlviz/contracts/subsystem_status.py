@@ -74,9 +74,10 @@ class LlmFacts(_Contract):
     """LLM use so far in this crawl.
 
     The counters keep the names of ``LlmCallTotals`` (``crawlviz.llm``), so one key means
-    the same thing in the call records, the board and the UI (NAME-5). ``budget_calls`` is
-    null when calls are not capped, and ``estimated_cost_usd`` while no call has a known
-    price. ``outcomes`` counts calls by how they ended, keyed by the outcome code.
+    the same thing in the call records, the board and the UI (NAME-5). ``budget_calls``,
+    ``budget_tokens`` and ``budget_cost_usd`` are null for what is not capped, and
+    ``estimated_cost_usd`` while no call has a known price. ``outcomes`` counts calls by how
+    they ended, keyed by the outcome code.
     ``unsaved_records`` counts calls whose record could not be written to the run's folder.
     """
 
@@ -84,6 +85,8 @@ class LlmFacts(_Contract):
     model: str | None = None
     calls: NonNegativeInt = 0
     budget_calls: NonNegativeInt | None = None
+    budget_tokens: NonNegativeInt | None = None
+    budget_cost_usd: float | None = Field(default=None, ge=0)
     calls_refused: NonNegativeInt = 0
     cache_hits: NonNegativeInt = 0
     failed_calls: NonNegativeInt = 0

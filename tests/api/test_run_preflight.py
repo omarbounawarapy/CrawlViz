@@ -13,10 +13,11 @@ from crawlviz.api import crawl_launcher
 from crawlviz.api import run as run_routes
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
-from crawlviz.crawl import CrawlController, find_preflight_problems
+from crawlviz.crawl import CrawlController, ModelChoice, find_preflight_problems
 from crawlviz.crawl.crawl_controller import CrawlFactory
 
 PROVIDER = "groq"
+MODEL = ModelChoice(PROVIDER, "model-x")
 DUMMY_KEY = "dummy-key-for-tests-0000"
 
 
@@ -35,18 +36,27 @@ def config(free_port: int) -> RuntimeConfig:
     return config
 
 
+def _problems(
+    folder: Path,
+    config: RuntimeConfig,
+    scoring: ModelChoice = MODEL,
+    expansion: ModelChoice = MODEL,
+    asks_no_model: bool = False,
+) -> list[str]:
+    paths = RuntimePaths.under(folder)
+    return find_preflight_problems(scoring, expansion, config, paths, asks_no_model)
+
+
 def test_no_problems_when_a_key_is_saved_and_the_port_is_free(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
     keys = tmp_path / "keys.json"
     keys.write_text(json.dumps({PROVIDER: [DUMMY_KEY]}), encoding="utf-8")
-    assert find_preflight_problems(PROVIDER, config, keys, asks_no_model=False) == []
+    assert _problems(tmp_path, config) == []
 
 
 def test_missing_keys_file_says_which_key_to_add(tmp_path: Path, config: RuntimeConfig) -> None:
-    problems = find_preflight_problems(
-        PROVIDER, config, tmp_path / "keys.json", asks_no_model=False
-    )
+    problems = _problems(tmp_path, config)
     assert len(problems) == 1
     assert f"no {PROVIDER} API key is saved" in problems[0] and "Configuration page" in problems[0]
 
@@ -56,7 +66,7 @@ def test_unreadable_keys_file_says_so_without_echoing_keys(
 ) -> None:
     keys = tmp_path / "keys.json"
     keys.write_text(json.dumps({PROVIDER: DUMMY_KEY}), encoding="utf-8")
-    (problem,) = find_preflight_problems(PROVIDER, config, keys, asks_no_model=False)
+    (problem,) = _problems(tmp_path, config)
     assert "could not be read" in problem and DUMMY_KEY not in problem
 
 
@@ -65,22 +75,55 @@ def test_a_provider_pointed_at_your_own_server_needs_no_key(
 ) -> None:
     config.providers.endpoints[PROVIDER] = "http://localhost:11434/v1/chat/completions"
     assert (
-        find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", asks_no_model=False) == []
+        _problems(tmp_path, config) == []
     )
 
 
 def test_an_unknown_provider_lists_the_supported_ones(
     tmp_path: Path, config: RuntimeConfig
 ) -> None:
-    (problem,) = find_preflight_problems(
-        "nope", config, tmp_path / "keys.json", asks_no_model=False
-    )
+    (problem,) = _problems(tmp_path, config, scoring=ModelChoice("nope", "model-x"))
     assert "'nope'" in problem and all(name in problem for name in LLM_DEFAULT_ENDPOINTS)
+
+
+PRICE = {"input_usd_per_million": 1.0, "output_usd_per_million": 2.0}
+
+
+def _save_key_and_prices(folder: Path, prices: dict[str, dict[str, dict[str, float]]]) -> None:
+    (folder / "keys.json").write_text(json.dumps({PROVIDER: [DUMMY_KEY]}), encoding="utf-8")
+    (folder / "llm_prices.json").write_text(json.dumps({"prices": prices}), encoding="utf-8")
+
+
+def test_a_cost_limit_needs_a_price_for_every_model(tmp_path: Path, config: RuntimeConfig) -> None:
+    _save_key_and_prices(tmp_path, {PROVIDER: {"model-x": PRICE}})
+    other = ModelChoice(PROVIDER, "model-y")
+    assert _problems(tmp_path, config, expansion=other) == []  # no limit to keep
+
+    config.llm.max_cost_usd_per_crawl = 0.5
+
+    assert _problems(tmp_path, config) == []
+    (problem,) = _problems(tmp_path, config, expansion=other)
+    assert "no price for groq model-y." in problem
+
+
+def test_a_local_model_is_free_under_a_cost_limit(tmp_path: Path, config: RuntimeConfig) -> None:
+    config.llm.max_cost_usd_per_crawl = 0.5
+    local = ModelChoice("local", "any")
+    assert _problems(tmp_path, config, scoring=local, expansion=local) == []
+
+
+def test_a_broken_price_file_is_a_problem_even_without_a_limit(
+    tmp_path: Path, config: RuntimeConfig
+) -> None:
+    _save_key_and_prices(tmp_path, {})
+    (tmp_path / "llm_prices.json").write_text("{", encoding="utf-8")
+    (problem,) = _problems(tmp_path, config)
+    assert "llm_prices.json could not be read" in problem
 
 
 def test_offline_crawls_need_no_key(tmp_path: Path, config: RuntimeConfig) -> None:
     assert (
-        find_preflight_problems(PROVIDER, config, tmp_path / "keys.json", asks_no_model=True) == []
+        _problems(tmp_path, config, asks_no_model=True) == []
     )
 
 
@@ -89,9 +132,7 @@ def test_a_busy_port_is_reported_with_what_to_do(tmp_path: Path, config: Runtime
         holder.bind(("localhost", 0))
         holder.listen()
         config.observability.ui_port = holder.getsockname()[1]
-        problems = find_preflight_problems(
-            PROVIDER, config, tmp_path / "keys.json", asks_no_model=True
-        )
+        problems = _problems(tmp_path, config, asks_no_model=True)
     assert len(problems) == 1
     assert "already in use" in problems[0] and "Observability" in problems[0]
 

@@ -127,6 +127,8 @@ async def check_crawl_start(body: StartCheckRequest) -> StartCheckReply:
     return StartCheckReply(
         limits=[CrawlLimitReply(**asdict(limit)) for limit in check.limits],
         llm_call_limit=check.llm_call_limit,
+        llm_token_limit=check.llm_token_limit,
+        llm_cost_limit_usd=check.llm_cost_limit_usd,
         problems=check.problems,
     )
 

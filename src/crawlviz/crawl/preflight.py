@@ -4,14 +4,26 @@ Each problem is a sentence that says what is wrong and what to do about it. Noth
 here reaches the network; the keys file is read only to see whether a key exists.
 """
 
+import logging
 import os
 import socket
+from collections.abc import Iterable
 from pathlib import Path
+from typing import NamedTuple
 
-from crawlviz.config import LLM_DEFAULT_ENDPOINTS
+from crawlviz.config import LLM_DEFAULT_ENDPOINTS, RuntimePaths
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.crawl.ui_layer import GATEWAY_HOST
-from crawlviz.llm import KEYLESS_PROVIDERS, KeyManager
+from crawlviz.llm import KEYLESS_PROVIDERS, KeyManager, TokenUsage, load_crawl_prices
+
+logger = logging.getLogger(__name__)
+
+
+class ModelChoice(NamedTuple):
+    """A model the blueprint asks, by provider and model id."""
+
+    provider: str
+    model: str
 
 
 def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> str | None:
@@ -43,6 +55,35 @@ def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> 
     )
 
 
+def _price_problem(
+    models: Iterable[ModelChoice], config: RuntimeConfig, prices_file: Path
+) -> str | None:
+    """Why the crawl's cost cannot be estimated, or None when it can or need not be."""
+    try:
+        prices = load_crawl_prices(prices_file)
+    except (OSError, ValueError) as exc:
+        logger.warning("Could not read the LLM prices in %s: %s", prices_file, exc)
+        return (
+            f"The LLM prices file {prices_file} could not be read. Correct it, or remove it to "
+            "crawl without cost estimates. The developer guide shows its format."
+        )
+    if config.llm.max_cost_usd_per_crawl is None:
+        return None
+    unpriced = sorted(
+        {
+            f"{choice.provider} {choice.model}"
+            for choice in models
+            if prices.estimate_cost_usd(choice.provider, choice.model, TokenUsage()) is None
+        }
+    )
+    if not unpriced:
+        return None
+    return (
+        f"The cost limit cannot be kept, because {prices_file} has no price for "
+        f"{' and '.join(unpriced)}. Add it, or clear the limit on the Configuration page."
+    )
+
+
 def _port_problem(port: int) -> str | None:
     """Why the gateway cannot listen on ``port``, or None when it can."""
     with socket.socket() as probe:
@@ -61,15 +102,23 @@ def _port_problem(port: int) -> str | None:
 
 
 def find_preflight_problems(
-    scoring_provider: str, config: RuntimeConfig, keys_file: Path, asks_no_model: bool
+    scoring: ModelChoice,
+    expansion: ModelChoice,
+    config: RuntimeConfig,
+    paths: RuntimePaths,
+    asks_no_model: bool,
 ) -> list[str]:
     """Every reason the crawl cannot start right now, each in plain words.
 
-    A crawl that ``asks_no_model`` (offline, or on recorded answers alone) needs no key.
+    ``scoring`` judges the links and ``expansion`` describes the topic at the start.
+
+    A crawl that ``asks_no_model`` (offline, or on recorded answers alone) needs no key and
+    costs nothing.
     The checks read files and probe a port, so call this off the event loop.
     """
     problems = []
     if not asks_no_model:
-        problems.append(_provider_problem(scoring_provider, config, keys_file))
+        problems.append(_provider_problem(scoring.provider, config, paths.keys_file))
+        problems.append(_price_problem((scoring, expansion), config, paths.llm_prices_file))
     problems.append(_port_problem(config.observability.ui_port))
     return [problem for problem in problems if problem is not None]

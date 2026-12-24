@@ -29,6 +29,7 @@ benchmark/data/smoke_*
 
 # Local UI-edited settings and presets
 /settings.json*
+/llm_prices.json
 /presets.json*
 /presets/
 

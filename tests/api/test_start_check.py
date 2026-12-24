@@ -62,13 +62,18 @@ async def test_a_missing_key_is_a_problem_and_nothing_starts(
     assert not crawl_controller.running
 
 
-async def test_the_call_limit_is_the_one_of_this_run(tmp_path: Path) -> None:
+async def test_the_llm_limits_are_the_ones_of_this_run(tmp_path: Path) -> None:
     _save(tmp_path)
-    overrides = {"llm": {"max_calls_per_crawl": 7}}
+    limits = {
+        "max_calls_per_crawl": 7,
+        "max_tokens_per_crawl": 9000,
+        "max_cost_usd_per_crawl": 0.5,
+    }
 
-    reply = await _check(blueprint_file="site.json", overrides=overrides)
+    reply = (await _check(blueprint_file="site.json", overrides={"llm": limits})).json()
 
-    assert reply.json()["llm_call_limit"] == 7
+    names = ("llm_call_limit", "llm_token_limit", "llm_cost_limit_usd")
+    assert [reply[name] for name in names] == [7, 9000, 0.5]
 
 
 async def test_a_recorded_run_is_checked_with_its_own_blueprint(
