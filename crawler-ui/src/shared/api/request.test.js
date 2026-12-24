@@ -33,7 +33,7 @@ describe("request errors", () => {
     window.addEventListener(API_STATUS_EVENT, listener);
     const controller = new AbortController();
 
-    const error = await request("GET", "/validation/pages/sample", { signal: controller.signal }).catch((e) => e);
+    const error = await request("GET", "/api/v2/datasets/pages/records", { signal: controller.signal }).catch((e) => e);
     window.removeEventListener(API_STATUS_EVENT, listener);
 
     expect(fn.mock.calls[0][1].signal).toBe(controller.signal);

@@ -122,7 +122,7 @@ def test_session_and_documentation_need_no_token(guarded_client: TestClient, pat
 
 def test_the_real_app_requires_the_token_on_every_router() -> None:
     client = TestClient(app, base_url="http://localhost:8000")
-    paths = ["/templates", "/config", "/status", "/keys", "/benchmark/runs", "/validation/tables"]
+    paths = ["/templates", "/config", "/status", "/keys", "/benchmark/runs", "/api/v2/datasets"]
     for path in paths:
         assert client.get(path).status_code == 401, path
     reply = client.get("/session")

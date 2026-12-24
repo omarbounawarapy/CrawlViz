@@ -62,7 +62,7 @@ make dev-frontend  # cd crawler-ui && npm run dev
 |---|---|
 | Templates | `GET /templates`, `GET /templates/{name}`, `POST /templates?name=`, `PUT /templates/{name}`, `DELETE /templates/{name}` |
 | Crawl control | `POST /run`, `POST /stop`, `GET /status` |
-| Validation (read-only) | `GET /validation/tables`, `GET /validation/{table}/crawls`, `GET /validation/{table}/sample` |
+| Extracted records (read-only) | `GET /api/v2/datasets`, `GET /api/v2/datasets/{dataset_id}/records`, `GET /api/v2/datasets/{dataset_id}/export?format=csv\|jsonl&run_id=` |
 | Config | schema, values, save, presets, live apply, keys over `RuntimeConfig`, see note below |
 
 **Config is editable from the API and the Config page.** `config/runtime_config.py` is a validated Pydantic model; the effective values are code defaults, then `settings.json` (only the difference from the defaults is stored), then per-run overrides sent with `POST /run`. Pipelines copy their values at construction, so a saved change applies from the next crawl. Fields flagged `ui_apply: live` (fetch delay and jitter, backoff cap, retry limits, per-pipeline worker counts) can also be pushed to the crawl in progress with `PATCH /config/live`; anything else is rejected with 422. Prompt wording (`prompts`) and provider request URLs (`providers.endpoints`) are settings too; the scoring output format is not editable because the response parser depends on it. `POST /config/validate` and `PUT /config/replace` both accept a copy of `settings.json` that carries `schema_version` and the old pipeline section names, and read it at the current version. A `schema_version` newer than this build is refused: `PUT /config/replace` answers 422 with a message telling the user to update CrawlViz, and `POST /config/validate` reports the same message with `valid: false`. Keys added or removed through `/keys` reach a running crawl immediately. Set `CRAWLVIZ_API_TOKEN` to require `Authorization: Bearer <token>` on the config and key routes (the UI sends `VITE_API_TOKEN`); unset, the API is open and should stay bound to localhost. The logging and canonicalization pipelines stay single-worker on purpose, to preserve output order.
@@ -74,6 +74,18 @@ make dev-frontend  # cd crawler-ui && npm run dev
 - Trace events and scoring failure events record an error's class and HTTP status, not its text. Network trace URLs drop user info, query and fragment. The scoring failure log line keeps the error text with secrets masked. The masking rules are in `config/redaction.py`.
 - The benchmark job log masks secrets (Authorization and Cookie headers, Bearer and Basic tokens, key-like names and query values) before it is shown or saved, and cuts a line over 4096 characters with a ` ...[cut]` mark. A job ends even if its output cannot be read.
 - A request validation error (422) from any route returns `{"detail": {"errors": [{"path", "message"}]}}` and never echoes the submitted value. `GET /config` returns 422 with a `message` when the stored settings are invalid, instead of 500.
+
+**Exported records.** A dataset holds the records of one site and blueprint. Its export has the extracted fields first, then these columns:
+
+| Column | What it holds |
+|---|---|
+| `url` | address of the page |
+| `run_id` | the crawl that saved the record |
+| `run_mode` | `live` or `offline` (scripted scores, no network); empty when the run did not record it or its files were deleted |
+| `score` | the LLM's relevance score of the page, 0 to 100; empty when the LLM was not asked, and for records saved before scores were stored |
+| `saved_at` | when the record was saved, ISO 8601 in UTC |
+
+An extracted field with one of these names is exported as `<name>_field`. In a CSV file, text that a spreadsheet would run as a formula (it starts with `=`, `+`, `-` or `@`) gets an apostrophe in front. JSONL keeps the text as it is, and lists stay lists.
 
 ## Testing
 
@@ -229,7 +241,7 @@ Dependency audits run in `.github/workflows/audit.yml`, daily and on pull reques
 | Path | Contents |
 |---|---|
 | `src/crawlviz/app/` | FastAPI app (`crawlviz.app:app`) and the console script that serves it |
-| `src/crawlviz/api/` | REST routers: templates, run control, validation, config, keys, benchmark jobs |
+| `src/crawlviz/api/` | REST routers: templates, run control, extracted records, config, keys, benchmark jobs |
 | `src/crawlviz/crawl/` | Crawl controller, composition root, stage registry (`STAGES`), event broker and registry, bootstrap, stop controller |
 | `src/crawlviz/fetch/` | Fetch and retry stages, robots.txt, per-host pacing |
 | `src/crawlviz/extract/` | Link and item extraction, canonicalisation, filtering, transforms |
