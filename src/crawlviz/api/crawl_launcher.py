@@ -92,11 +92,13 @@ class PreparedCrawl:
     run_mode: RunModeInfo
 
 
-def build_crawler(prepared: PreparedCrawl, crawl_id: str | None = None) -> RunnableCrawl:
+def build_crawler(prepared: PreparedCrawl, crawl_id: str) -> RunnableCrawl:
     """The crawl for a run; offline mode swaps in the scripted LLM and the local fetcher."""
     name, config, seed = prepared.template_name, prepared.config, prepared.seed
     if prepared.run_mode.mode == "offline":
-        session = build_offline_session(config, name)
+        session = build_offline_session(
+            config, name, run_dir=default_runtime_paths().export_dir / crawl_id
+        )
         return Crawler(
             name,
             config=session.config,

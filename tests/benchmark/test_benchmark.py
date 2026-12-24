@@ -4,7 +4,8 @@ import pytest
 
 from crawlviz.benchmark import POLICIES, run_policy, synthetic_graph
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
-from crawlviz.offline import ScriptedLlm, candidate_urls
+from crawlviz.llm import candidate_urls
+from crawlviz.offline import ScriptedLlm
 
 
 @pytest.mark.slow
