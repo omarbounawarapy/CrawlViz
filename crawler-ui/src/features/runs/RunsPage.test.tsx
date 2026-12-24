@@ -1,0 +1,106 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../../test/axe";
+import { deleteRun, fetchRuns, restoreRun, type RunSummary } from "./api";
+import RunsPage from "./RunsPage";
+
+vi.mock("./api", () => ({ fetchRuns: vi.fn(), deleteRun: vi.fn(), restoreRun: vi.fn() }));
+
+const RUN: RunSummary = {
+  run_id: "wiki-1",
+  blueprint_name: "wiki",
+  topic: "diabetes care",
+  started_at: 1_790_000_000,
+  mode: "offline",
+  model: "m",
+  pages_found: 1300,
+  pages_fetched: 40,
+  pages_expanded: 23,
+  llm_calls: 1,
+  input_tokens: 900,
+  output_tokens: 100,
+  duration_seconds: 12.5,
+  end_reason: "MAX_NODES_REACHED",
+  recording: false,
+  size_bytes: 10,
+  problem: null,
+};
+
+const serve = (runs: RunSummary[], total = runs.length) => {
+  vi.mocked(fetchRuns).mockResolvedValue({ total, runs });
+};
+const page = (onOpen = vi.fn().mockResolvedValue(undefined)) => render(<RunsPage onOpen={onOpen} />);
+
+describe("RunsPage", () => {
+  beforeEach(() => {
+    serve([RUN]);
+    vi.mocked(deleteRun).mockResolvedValue({ run_id: "wiki-1", restorable_until: 1 });
+    vi.mocked(restoreRun).mockResolvedValue(RUN);
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("says of each run what it was, how far it got and how it ended", async () => {
+    page();
+    const row = (await screen.findByRole("rowheader")).closest("tr");
+    for (const words of [/wiki/, /diabetes care/, /Offline demo/, /40 of 1,300 found/, /1 call1,000 tokens/, /12\.5s/])
+      expect(row?.textContent).toMatch(words);
+    expect(row?.textContent).not.toMatch(/MAX_NODES/);
+  });
+
+  it("opens a run, and says why when it cannot", async () => {
+    const onOpen = vi.fn().mockRejectedValue(new Error("The backend is gone."));
+    page(onOpen);
+    fireEvent.click(await screen.findByRole("button", { name: /^Open the run wiki/ }));
+    expect(onOpen).toHaveBeenCalledWith(RUN);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/did not work\. The backend is gone\./);
+  });
+
+  it("offers no way to open a run that cannot be opened, and no way to delete a running one", async () => {
+    serve([
+      { ...RUN, run_id: "newer", problem: "newer_format" },
+      { ...RUN, run_id: "now", recording: true, end_reason: null },
+    ]);
+    page();
+    expect(await screen.findByText(/Update CrawlViz to open it/)).toBeTruthy();
+    expect(screen.getByText("Still running")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Open/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Delete/ })).toHaveLength(1);
+  });
+
+  it("deletes on the second press and takes it back with Undo", async () => {
+    page();
+    const button = await screen.findByRole("button", { name: /^Delete the run wiki/ });
+    fireEvent.click(button);
+    expect(deleteRun).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    });
+    expect(deleteRun).toHaveBeenCalledWith("wiki-1");
+    expect(restoreRun).toHaveBeenCalledWith("wiki-1");
+  });
+
+  it("pages through a long list", async () => {
+    serve([RUN], 30);
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Older runs" }));
+    await waitFor(() => {
+      expect(fetchRuns).toHaveBeenLastCalledWith(25, 25, expect.anything());
+    });
+  });
+
+  it("says what to do when there is nothing yet", async () => {
+    serve([]);
+    page();
+    expect(await screen.findByText(/Start one on the Run page/)).toBeTruthy();
+  });
+
+  it("has no accessibility violations", async () => {
+    const { container } = page();
+    await screen.findByRole("table");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

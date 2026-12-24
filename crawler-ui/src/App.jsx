@@ -20,12 +20,13 @@ import PageSlot from "./app/PageSlot";
 import Shell from "./app/Shell";
 import { BackendDownBanner, SampleBanner } from "./app/banners";
 import useApiDown from "./app/useApiDown";
-import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage } from "./app/pages";
+import { BenchmarkPage, BlueprintManager, ConfigPage, DataExplorer, RunPage, RunsPage } from "./app/pages";
 import { NodeInspector } from "./features/inspector";
 import { GraphView } from "./features/graph";
 import { HealthStrip } from "./features/health";
 import { TimelinePage as TimelineDock } from "./features/timeline";
 import { stopCrawl } from "./features/run";
+import { RecordedRunBanner, useRecordedRun } from "./features/runs";
 import { NotFoundPage } from "./features/errors";
 
 const theme = getTheme();
@@ -33,11 +34,12 @@ const WS_URL = import.meta.env.VITE_WS_URL ?? "ws://localhost:8765";
 
 // Routes. The graph is home. The old #/overview, #/pipeline and #/timeline
 // links still work: they land on the graph with the matching panel open.
-const PAGE_ROUTES = new Set(["graph", "run", "blueprints", "data", "config", "benchmark"]);
+const PAGE_ROUTES = new Set(["graph", "run", "runs", "blueprints", "data", "config", "benchmark"]);
 const LEGACY_ROUTES = new Set(["overview", "pipeline", "timeline"]);
 const SECTION_TITLES = {
   graph: "Graph",
   run: "Run a crawl",
+  runs: "Runs",
   blueprints: "Blueprints",
   data: "Extracted data",
   config: "Configuration",
@@ -91,9 +93,11 @@ export default function App() {
 
   // Live events are applied once per frame; replay controls dispatch directly.
   const liveDispatch = useBatchedDispatch(dispatch);
-  const expectFeed = useCrawlStream(liveDispatch, demoMode ? null : wsUrl);
-  useCrawlEndCheck(state, liveDispatch, { enabled: !demoMode });
-  useStatusBoard(state.connectionStatus, liveDispatch, { enabled: !demoMode });
+  const { run: recordedRun, open: openRun, close: closeRun } = useRecordedRun(dispatch);
+  const live = !demoMode && !recordedRun;
+  const expectFeed = useCrawlStream(liveDispatch, live ? wsUrl : null);
+  useCrawlEndCheck(state, liveDispatch, { enabled: live });
+  useStatusBoard(state.connectionStatus, liveDispatch, { enabled: live });
   useDemoMode(liveDispatch, demoMode);
 
   // Remember the stop as the user's once the backend accepted it. A failed request is shown by the
@@ -109,12 +113,23 @@ export default function App() {
 
   // A real crawl started while the sample plays takes over from it, also after a reload.
   const handleCrawlStarted = useCallback(() => {
+    if (recordedRun) closeRun();
     expectFeed();
     if (!demoMode) return;
     setDemoMode(false);
     dispatch({ type: "__RESET" });
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-  }, [demoMode, expectFeed]);
+  }, [demoMode, expectFeed, recordedRun, closeRun]);
+
+  const handleOpenRun = useCallback(
+    async (run) => {
+      await openRun(run);
+      setDemoMode(false);
+      setSelectedNodeId(null);
+      navigate("/graph");
+    },
+    [openRun, navigate],
+  );
 
   const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
   const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
@@ -142,14 +157,15 @@ export default function App() {
   let banner = null;
   if (demoMode) banner = <SampleBanner />;
   else if (apiDown) banner = <BackendDownBanner />;
-  const feedClosed = !demoMode && state.connectionStatus !== "CONNECTED";
+  else if (recordedRun && onGraph) banner = <RecordedRunBanner run={recordedRun} onClose={closeRun} />;
+  const feedClosed = live && state.connectionStatus !== "CONNECTED";
 
   return (
     <Shell
       activeSection={activeSection}
       onNavigate={navigateSection}
       status={state.status}
-      connectionStatus={demoMode ? "SAMPLE" : state.connectionStatus}
+      connectionStatus={demoMode ? "SAMPLE" : recordedRun ? "RECORDED" : state.connectionStatus}
       stopReason={state.status === "STOPPED" ? state.stop_reason : null}
       stoppedByUser={state.stopped_by_user}
       summary={onGraph ? summary : null}
@@ -160,7 +176,7 @@ export default function App() {
         navigate("/graph");
         setMeasuresOpen(true);
       }}
-      onStop={demoMode ? undefined : handleStop}
+      onStop={live ? handleStop : undefined}
       banner={
         <>
           {banner}
@@ -223,6 +239,7 @@ export default function App() {
             replayIndex={replayIndex}
             onSeek={handleSeek}
             onExitReplay={handleExitReplay}
+            recorded={recordedRun !== null}
             expanded={eventsOpen}
             onToggleExpanded={() => setEventsOpen((o) => !o)}
           />
@@ -233,12 +250,13 @@ export default function App() {
         {activeSection === "run" && (
           <RunPage
             onNavigate={navigateSection}
-            state={demoMode ? null : state}
+            state={live ? state : null}
             metrics={metrics}
             onStarted={handleCrawlStarted}
             onUserStopped={handleUserStopped}
           />
         )}
+        {activeSection === "runs" && <RunsPage onOpen={handleOpenRun} />}
         {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
         {activeSection === "data" && (
           <DataExplorer

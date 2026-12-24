@@ -6,6 +6,7 @@ export {
   UnreachableError,
   isAbortError,
   request,
+  requestText,
   type ErrorParam,
   type FieldProblem,
   type HttpMethod,

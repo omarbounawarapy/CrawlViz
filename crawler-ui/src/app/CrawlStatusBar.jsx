@@ -52,6 +52,7 @@ export default function CrawlStatusBar({
   onStop,
 }) {
   const sample = connectionStatus === "SAMPLE";
+  const recorded = connectionStatus === "RECORDED";
   const connected = connectionStatus === "CONNECTED";
   const statusWords = crawlStatusWords({ status, stop_reason: stopReason, stopped_by_user: stoppedByUser });
   return (
@@ -87,18 +88,22 @@ export default function CrawlStatusBar({
       <span className="shell-detail" style={{ fontSize: 12, color: shell.textMuted }}>
         <Hint
           text={
-            connected || sample
-              ? "The live feed of crawl updates (WebSocket) is open."
-              : "No live feed of crawl updates. The graph and the run status stop updating. Settings pages still work."
+            recorded
+              ? "This is a recorded run. Close it to follow the live crawl again."
+              : connected || sample
+                ? "The live feed of crawl updates (WebSocket) is open."
+                : "No live feed of crawl updates. The graph and the run status stop updating. Settings pages still work."
           }
         >
-          {sample
-            ? "Live feed: simulated"
-            : connected
-              ? "Live feed: connected"
-              : connectionStatus === "CONNECTING"
-                ? "Live feed: connecting…"
-                : "Live feed: disconnected"}
+          {recorded
+            ? "Recorded run"
+            : sample
+              ? "Live feed: simulated"
+              : connected
+                ? "Live feed: connected"
+                : connectionStatus === "CONNECTING"
+                  ? "Live feed: connecting…"
+                  : "Live feed: disconnected"}
         </Hint>
       </span>
       {errorCount > 0 && onShowErrors && (

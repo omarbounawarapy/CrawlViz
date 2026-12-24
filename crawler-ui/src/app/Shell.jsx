@@ -12,6 +12,7 @@ const { shell, typography: type } = theme;
 const SECTIONS = [
   { id: "graph", label: "Graph", question: "Why did the crawler traverse here?" },
   { id: "run", label: "Run", question: "What am I about to run, and what did the last run do?" },
+  { id: "runs", label: "Runs", question: "What did earlier crawls do?" },
   { id: "blueprints", label: "Blueprints", question: "What is this crawl configured to do?" },
   { id: "data", label: "Data", question: "What did the crawler extract?" },
   { id: "config", label: "Config", question: "What assumptions is this crawl operating under?" },
