@@ -14,8 +14,6 @@ import {
   plural,
 } from "./format";
 
-const SCALES = { nlp: 100, llm: 1, priority: 100 };
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -51,9 +49,9 @@ describe("format in English", () => {
   });
 
   it("puts every score kind on the 0 to 100 scale", () => {
-    expect(formatScore("nlp", 0.42, SCALES)).toBe("42");
-    expect(formatScore("llm", 73, SCALES)).toBe("73");
-    expect(formatScore("priority", 1.4, SCALES)).toBe("100");
+    expect(formatScore("nlp", 0.42)).toBe("42");
+    expect(formatScore("llm", 73)).toBe("73");
+    expect(formatScore("priority", 1.4)).toBe("100");
   });
 
   it("shows a date and time in the reader's own time zone", () => {
@@ -65,7 +63,7 @@ describe("format in English", () => {
   });
 
   it("shows a missing value as a dash", () => {
-    for (const shown of [formatCount(null), formatPercent(Number.NaN), formatScore("nlp", undefined, SCALES)]) {
+    for (const shown of [formatCount(null), formatPercent(Number.NaN), formatScore("nlp", undefined)]) {
       expect(shown).toBe(MISSING);
     }
   });
