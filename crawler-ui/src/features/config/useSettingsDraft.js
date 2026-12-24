@@ -12,6 +12,7 @@ import {
   schemaGaps,
   setIn,
   validateField,
+  withPatch,
 } from "./configModel";
 import { primeGlossary } from "./glossary";
 import { loadSettings } from "./loadSettings";
@@ -56,6 +57,7 @@ export default function useSettingsDraft() {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [before, setBefore] = useState(null); // what the last save replaced, for its undo
 
   const schema = data?.schema ?? null;
   const defaults = data?.defaults ?? null;
@@ -82,8 +84,16 @@ export default function useSettingsDraft() {
     [setValue],
   );
 
+  /** Put a preset's or a file's values into the draft; the other fields stay as they are. */
+  const merge = (values) => {
+    setEdited(withPatch(draft, values));
+    setStatus(null);
+    setErrors({});
+  };
+
   /** The settings on the server are now `values`: the draft starts over from them. */
   const replaceStored = (values) => {
+    setBefore(saved);
     setStored(values);
     setEdited(null);
     setErrors({});
@@ -106,6 +116,21 @@ export default function useSettingsDraft() {
     } catch (e) {
       showFailure(e);
       return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Put the settings back as they were before the last save or reset. */
+  const undo = async () => {
+    setSaving(true);
+    try {
+      const undone = await saveConfig(buildPatch(fields, before, saved));
+      replaceStored(undone);
+      setBefore(null);
+      setStatus({ ok: true, text: "Undone. The saved settings are as they were before." });
+    } catch (e) {
+      showFailure(e);
     } finally {
       setSaving(false);
     }
@@ -163,6 +188,7 @@ export default function useSettingsDraft() {
     revert,
     resetSection,
     resetAll,
-    replaceStored,
+    merge,
+    undo: before && !dirty && !saving ? undo : null,
   };
 }

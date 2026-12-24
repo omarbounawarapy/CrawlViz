@@ -34,7 +34,7 @@ def client(paths: RuntimePaths) -> TestClient:
 
 def test_validate_accepts_an_old_format_settings_file(client: TestClient) -> None:
     result = client.post("/config/validate", json={"values": OLD_FORMAT_UPLOAD}).json()
-    assert result == {"valid": True, "errors": []}
+    assert (result["valid"], result["errors"]) == (True, [])
 
 
 def test_validate_accepts_a_current_settings_file_with_its_version(client: TestClient) -> None:

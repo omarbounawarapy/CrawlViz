@@ -169,7 +169,6 @@ vi.mock("./features/config/api", () => {
     fetchConfig: ok(defaults),
     fetchConfigDefaults: ok(defaults),
     saveConfig: ok(defaults),
-    replaceConfig: ok(defaults),
     validateConfig: ok({ valid: true, errors: [] }),
     exportConfig: ok({}),
     resetConfig: ok(defaults),

@@ -9,6 +9,6 @@
 export { default as GlossaryScope } from "./GlossaryScope";
 export { default as SettingsEditor } from "./SettingsEditor";
 export { useCrawlCost } from "./crawlCost";
-export { buildFields, buildPatch, buildSections, sectionSlug, setIn } from "./configModel";
+export { buildFields, buildPatch, buildSections, sectionSlug, setIn, withPatch } from "./configModel";
 export { presetChanges, shown } from "./presetModel";
 export { loadSettings } from "./loadSettings";

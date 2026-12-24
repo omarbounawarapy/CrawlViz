@@ -150,6 +150,15 @@ export function setIn(obj, path, value) {
 
 export const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+/** The settings with a patch merged in, as the backend merges one. */
+export function withPatch(settings, patch) {
+  return Object.entries(patch).reduce((merged, [key, value]) => {
+    const inner = settings?.[key];
+    const bothObjects = [value, inner].every((v) => v && typeof v === "object" && !Array.isArray(v));
+    return { ...merged, [key]: bothObjects ? withPatch(inner, value) : value };
+  }, settings ?? {});
+}
+
 /** Nested patch holding only the leaves where `draft` differs from `base`. */
 export function buildPatch(fields, draft, base) {
   let patch = {};

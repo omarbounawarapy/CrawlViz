@@ -16,6 +16,8 @@ POST /config/validate   validate a partial config without saving
 POST /config/effective  saved settings with per-run overrides applied
 GET  /config/export     the stored settings, for download
 GET  /config/presets    built-in and saved presets
+POST /config/presets/import          add the presets of a presets file, without replacing one
+GET  /config/presets/{name}/export   one saved preset as a presets file
 PUT  /config/presets/{name}          save a preset (body: values, or empty for the current settings)
 POST /config/presets/{name}/preview  what applying a preset would change (nothing is saved)
 POST /config/presets/{name}/apply    merge a preset over the current settings; replies with the config and `changes`
@@ -118,12 +120,13 @@ def replace_config(body: ConfigPatch) -> dict:
 
 @router.post("/config/validate")
 def validate_config(body: ConfigPatch) -> dict:
+    """Whether these settings can be used, and how this version of CrawlViz names them."""
     try:
         uploaded = store.load_uploaded_settings(body.values)
         store.load_runtime_config(get_paths().settings_file, uploaded)
     except ValidationError as exc:
         return {"valid": False, "errors": store.validation_errors(exc)}
-    return {"valid": True, "errors": []}
+    return {"valid": True, "errors": [], "values": uploaded}
 
 
 @router.post("/config/effective")

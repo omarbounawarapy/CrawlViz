@@ -29,6 +29,7 @@ benchmark/data/smoke_*
 
 # Local UI-edited settings and presets
 /settings.json*
+/presets.json*
 /presets/
 
 # Runtime output and local tooling state
