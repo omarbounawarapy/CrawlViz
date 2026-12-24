@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { fetchProviderModels } from "./api";
+import { checkModelConnection, fetchProviderModels } from "./api";
 import { blueprintToForm, DEFAULT_BLUEPRINT } from "./blueprintModel";
 import RelevanceStep from "./RelevanceStep";
 
-vi.mock("./api", () => ({ fetchProviderModels: vi.fn() }));
+vi.mock("./api", () => ({ checkModelConnection: vi.fn(), fetchProviderModels: vi.fn() }));
 
 const model = (id, extra) => ({
   id,
@@ -60,5 +60,44 @@ describe("choosing a model", () => {
     fetchProviderModels.mockClear();
     render(<Step scoringType="gro" />);
     expect(fetchProviderModels).not.toHaveBeenCalled();
+  });
+});
+
+describe("a model on this machine", () => {
+  it("is chosen for both uses at once, and says when no server answers", async () => {
+    fetchProviderModels.mockRejectedValue(new Error("could not be listed"));
+    render(<Step scoringType="groq" />);
+    fireEvent.click(screen.getByRole("button", { name: "Use a model on this machine" }));
+    expect(screen.getByLabelText(/^Scoring provider/).value).toBe("local");
+    expect(screen.getByLabelText(/^LLM backend/).value).toBe("local");
+    expect(await screen.findAllByText(/No local server answers yet/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Use a model on this machine" })).toBeNull();
+  });
+
+  it("is tested, and the answer goes away with another choice", async () => {
+    fetchProviderModels.mockRejectedValueOnce(new Error("no server yet"));
+    fetchProviderModels.mockResolvedValue({ provider: "local", models: [model("qwen3:8b")] });
+    checkModelConnection.mockResolvedValue({
+      ok: false,
+      problem: "model_missing",
+      message: "With Ollama, get it with: ollama pull m",
+      latency_ms: 12,
+    });
+    render(<Step scoringType="local" />);
+    fireEvent.change(screen.getByLabelText(/^Scoring model/), { target: { value: "m" } });
+    fireEvent.click(screen.getByRole("button", { name: "Test the scoring model" }));
+    await screen.findByText(/ollama pull m/);
+    expect(checkModelConnection).toHaveBeenCalledWith("local", "m");
+    await screen.findByText(/pick from the 1 model your local server offers/);
+    fireEvent.change(screen.getByLabelText(/^Scoring model/), { target: { value: "qwen3:8b" } });
+    expect(screen.queryByText(/ollama pull m/)).toBeNull();
+  });
+
+  it("says when the test itself fails", async () => {
+    checkModelConnection.mockRejectedValue(new Error("CrawlViz runs offline, so no model is asked."));
+    render(<Step scoringType="groq" />);
+    fireEvent.change(screen.getByLabelText(/^Scoring model/), { target: { value: "m" } });
+    fireEvent.click(screen.getByRole("button", { name: "Test the scoring model" }));
+    await screen.findByText(/runs offline/);
   });
 });

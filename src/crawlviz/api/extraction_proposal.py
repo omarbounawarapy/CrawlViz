@@ -19,7 +19,7 @@ from crawlviz.config import settings_store as store
 from crawlviz.crawl import build_page_fetcher
 from crawlviz.extract import ExtractionProposal, FieldProposer
 from crawlviz.fetch import FetchConfig, RobotsPolicy
-from crawlviz.llm import LlmCallError, LlmHandler, PromptRegistry
+from crawlviz.llm import LlmCallError, LlmHandler, PromptRegistry, RequestTimeouts
 from crawlviz.offline import is_offline
 from crawlviz.shared import CrawlvizError, ErrorCode, FetchRejectedError, NetworkClient
 
@@ -112,13 +112,17 @@ async def propose_extraction(body: ProposalRequest) -> ExtractionProposal:
     config = store.load_runtime_config(get_paths().settings_file)
     pages = await fetch_sample_pages(body.urls, config.fetch)
     # The operator chose the provider's address, so it may be on their own network.
-    client = NetworkClient(config.fetch.http_total_timeout, allow_private_addresses=True)
+    timeouts = RequestTimeouts.from_settings(
+        config.llm.request_timeout_seconds, config.fetch.http_total_timeout
+    )
+    client = NetworkClient(timeouts.longest, allow_private_addresses=True)
     llm = LlmHandler(
         get_key_manager(),
         client=client,
         max_tokens=config.llm.max_tokens,
         temperature=config.llm.temperature,
         endpoints=config.providers.endpoints,
+        timeouts=timeouts,
     )
     proposer = FieldProposer(llm, PromptRegistry(PROMPTS_DIR), body.provider, body.model)
     try:

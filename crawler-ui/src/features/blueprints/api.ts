@@ -43,6 +43,20 @@ export const deleteTemplate = (name: string) => request<unknown>("DELETE", templ
 export const fetchProviderModels = (provider: string, signal?: AbortSignal) =>
   request<ProviderModels>("GET", `/config/providers/${encodeURIComponent(provider)}/models`, { signal });
 
+/** Whether a model answered as scoring needs it to; `message` says what to do if it did not. */
+export interface ConnectionReport {
+  ok: boolean;
+  problem: string | null;
+  message: string;
+  latency_ms: number;
+}
+
+/** Sends the model one request of a few tokens. */
+export const checkModelConnection = (provider: string, model: string) =>
+  request<ConnectionReport>("POST", `/api/v2/llm/providers/${encodeURIComponent(provider)}/test`, {
+    body: { model },
+  });
+
 /** An extraction field a model proposed, with what its selector found on the sample pages. */
 export interface ProposedField {
   name: string;

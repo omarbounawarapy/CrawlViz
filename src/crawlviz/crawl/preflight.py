@@ -11,7 +11,7 @@ from pathlib import Path
 from crawlviz.config import LLM_DEFAULT_ENDPOINTS
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.crawl.ui_layer import GATEWAY_HOST
-from crawlviz.llm import KeyManager
+from crawlviz.llm import KEYLESS_PROVIDERS, KeyManager
 
 
 def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> str | None:
@@ -22,6 +22,8 @@ def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> 
             f"The blueprint scores pages with '{provider}', which CrawlViz does not support. "
             f"Choose one of {supported} in the blueprint's scoring settings."
         )
+    if provider in KEYLESS_PROVIDERS:
+        return None
     own_server = config.providers.endpoints.get(provider) != LLM_DEFAULT_ENDPOINTS[provider]
     try:
         registry = KeyManager(keys_file=keys_file).registry
@@ -36,8 +38,8 @@ def _provider_problem(provider: str, config: RuntimeConfig, keys_file: Path) -> 
         return None
     return (
         f"The blueprint scores pages with {provider}, but no {provider} API key is saved. "
-        f"Add one on the Configuration page, or point {provider} at your own server in the "
-        "provider endpoints."
+        f"Add one on the Configuration page, or choose the provider 'local' in the blueprint to "
+        "use a model on your own machine."
     )
 
 

@@ -6,6 +6,12 @@ import { ScrollRegion } from "../common";
 const theme = getTheme();
 const { text, background } = theme.colors;
 
+/** What the table says about a provider's keys. */
+function keysText({ keys, needs_key: needsKey }) {
+  if (keys > 0) return `${keys} stored`;
+  return needsKey === false ? "Not needed" : "No key stored";
+}
+
 /** One row per LLM provider: where its requests go, which models blueprints use with it,
  *  and how many API keys are stored. The URL is the draft, so it reflects unsaved edits. */
 export default function ProviderTable({ endpoints }) {
@@ -46,7 +52,6 @@ export default function ProviderTable({ endpoints }) {
         <tbody>
           {names.map((name) => {
             const info = providers?.[name];
-            const keys = info?.keys ?? 0;
             return (
               <tr key={name}>
                 <th scope="row" style={{ ...cell, fontWeight: 600 }}>
@@ -62,9 +67,7 @@ export default function ProviderTable({ endpoints }) {
                       ? "Unavailable"
                       : "Loading"}
                 </td>
-                <td style={cell}>
-                  {info ? (keys === 0 ? "No key stored" : `${keys} stored`) : failed ? "Unavailable" : "Loading"}
-                </td>
+                <td style={cell}>{info ? keysText(info) : failed ? "Unavailable" : "Loading"}</td>
               </tr>
             );
           })}

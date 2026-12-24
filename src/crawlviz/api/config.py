@@ -56,7 +56,7 @@ from crawlviz.api.provider_models import router as provider_models_router
 from crawlviz.config import settings_store as store
 from crawlviz.config.runtime_config import RuntimeConfig, default_runtime_config
 from crawlviz.crawl import LiveSettingsError
-from crawlviz.llm import STRATEGIES, LlmHandler, PromptBuilder
+from crawlviz.llm import KEYLESS_PROVIDERS, STRATEGIES, LlmHandler, PromptBuilder
 from crawlviz.shared import Link, load_json
 
 router = APIRouter(tags=["config"], dependencies=[Depends(report_settings_file_errors)])
@@ -231,7 +231,10 @@ def preview_prompt(body: PromptPreviewBody) -> dict:
 def get_providers() -> dict:
     """Registered LLM providers, with the models blueprints already use
     (read from templates/*.json) so the UI can offer them as choices."""
-    providers = {name: {"models": [], "keys": 0} for name in LlmHandler.translators}
+    providers = {
+        name: {"models": [], "keys": 0, "needs_key": name not in KEYLESS_PROVIDERS}
+        for name in LlmHandler.translators
+    }
     templates_dir = get_paths().templates_dir
     try:
         names = sorted(os.listdir(templates_dir))

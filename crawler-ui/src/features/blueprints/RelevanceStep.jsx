@@ -1,9 +1,35 @@
-import { Field, Grid, SectionTitle, Select, TextInput } from "../common";
-import { EXPANSION_STYLES, STRATEGIES } from "./blueprintModel";
+import { Button, Field, Grid, SectionTitle, Select, TextInput } from "../common";
+import { EXPANSION_STYLES, LOCAL_PROVIDER, STRATEGIES } from "./blueprintModel";
+import ConnectionTest from "./ConnectionTest";
 import FormNumberField from "./FormNumberField";
 import { bpId, fieldWith } from "./formField";
 import ModelInput from "./ModelInput";
 import { useProviderModels } from "./useProviderModels";
+
+/** One press for both uses of a model, since a local crawl should reach no hosted one. */
+function LocalModelChoice({ form, set }) {
+  if (form.scoringType === LOCAL_PROVIDER && form.llmType === LOCAL_PROVIDER) return null;
+  const choose = () =>
+    set({ scoringType: LOCAL_PROVIDER, modelInformation: "", llmType: LOCAL_PROVIDER, llmModel: "" });
+  return (
+    <p>
+      <Button onClick={choose}>Use a model on this machine</Button> No API key, no daily limit, and no page leaves the
+      machine. It needs a server such as Ollama.
+    </p>
+  );
+}
+
+function TestOf({ provider, model, purpose, onTested }) {
+  return (
+    <ConnectionTest
+      key={`${provider} ${model}`}
+      provider={provider}
+      model={model}
+      purpose={purpose}
+      onTested={onTested}
+    />
+  );
+}
 
 /** How links are scored and how the topic is expanded. */
 export default function RelevanceStep({ form, set, errorFor }) {
@@ -14,6 +40,7 @@ export default function RelevanceStep({ form, set, errorFor }) {
     <>
       <section aria-labelledby="sec-scoring">
         <SectionTitle id="sec-scoring">Scoring</SectionTitle>
+        <LocalModelChoice form={form} set={set} />
         <Field label="Strategy" id={bpId("strategy")} error={errorFor(bpId("strategy"))}>
           {(a) => (
             <Select {...a} value={form.scoringStrategy} onChange={(e) => set({ scoringStrategy: e.target.value })}>
@@ -55,6 +82,12 @@ export default function RelevanceStep({ form, set, errorFor }) {
             { hint: scoring.hint },
           )}
         </Grid>
+        <TestOf
+          provider={form.scoringType}
+          model={form.modelInformation}
+          purpose="scoring"
+          onTested={scoring.refetch}
+        />
       </section>
       <section aria-labelledby="sec-expansion">
         <SectionTitle id="sec-expansion">Expansion</SectionTitle>
@@ -109,6 +142,7 @@ export default function RelevanceStep({ form, set, errorFor }) {
             { hint: expansion.hint },
           )}
         </Grid>
+        <TestOf provider={form.llmType} model={form.llmModel} purpose="expansion" onTested={expansion.refetch} />
       </section>
     </>
   );

@@ -42,6 +42,7 @@ ANSWERS: dict[str, dict[str, Any]] = {
     },
     "openai": {"data": [{"id": "gpt-5"}, {"id": "text-embedding-3-small"}, {"id": "whisper-1"}]},
     "groq": {"data": [{"id": "llama", "context_window": 131072}, {"id": "whisper-large-v3"}]},
+    "local": {"data": [{"id": "qwen3:8b"}, {"id": "nomic-embed-text"}]},
     "nvidia": {"data": [{"id": "org/chat"}, "not an entry", {"no": "id"}]},
     "anthropic": {"data": [{"id": "claude-x", "display_name": "Claude X"}], "has_more": False},
     "gemini": {
@@ -62,6 +63,7 @@ CHAT_MODELS = {
     "openai": "gpt-5",
     "groq": "llama",
     "nvidia": "org/chat",
+    "local": "qwen3:8b",
     "anthropic": "claude-x",
     "gemini": "gemini-x",
 }

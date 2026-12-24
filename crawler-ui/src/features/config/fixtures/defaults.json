@@ -135,6 +135,7 @@
     "max_calls_per_crawl": null,
     "max_tokens": null,
     "temperature": null,
+    "request_timeout_seconds": null,
     "key_cooldown_seconds": 0.0
   },
   "observability": {
@@ -168,7 +169,8 @@
       "gemini": "https://generativelanguage.googleapis.com/v1beta/models",
       "nvidia": "https://integrate.api.nvidia.com/v1/chat/completions",
       "groq": "https://api.groq.com/openai/v1/chat/completions",
-      "huggingface": "https://router.huggingface.co/v1/chat/completions"
+      "huggingface": "https://router.huggingface.co/v1/chat/completions",
+      "local": "http://localhost:11434/v1/chat/completions"
     }
   }
 }

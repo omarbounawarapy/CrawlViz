@@ -101,13 +101,13 @@ class FetchConfig(ConfigSection):
     )
     http_total_timeout: float = settings_field(
         30.0,
-        "Whole-request timeout for page fetches and LLM calls.",
+        "Whole-request timeout for page fetches, and for LLM calls without a timeout of their own.",
         "Fetch",
         unit="s",
         gt=0.0,
         effect=(
-            "A page or LLM reply that takes longer than this counts as a failed request and is "
-            "retried."
+            "A page that takes longer than this counts as a failed request and is retried. It is "
+            "also the limit of an LLM reply while the LLM request timeout is empty."
         ),
     )
     http_connect_timeout: float = settings_field(

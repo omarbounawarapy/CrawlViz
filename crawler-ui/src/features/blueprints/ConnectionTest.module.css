@@ -1,0 +1,16 @@
+.test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-md);
+}
+
+.result {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
