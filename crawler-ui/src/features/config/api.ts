@@ -17,8 +17,6 @@ export const fetchConfig = (signal?: AbortSignal) => request<SettingsValues>("GE
 export const fetchConfigDefaults = (signal?: AbortSignal) =>
   request<SettingsValues>("GET", "/config/defaults", { signal });
 export const saveConfig = (values: SettingsValues) => request<SettingsValues>("PUT", "/config", { body: { values } });
-export const replaceConfig = (values: SettingsValues) =>
-  request<SettingsValues>("PUT", "/config/replace", { body: { values } });
 export const validateConfig = (values: SettingsValues) =>
   request<JsonObject>("POST", "/config/validate", { body: { values } });
 export const exportConfig = () => request<JsonObject>("GET", "/config/export");
@@ -32,7 +30,10 @@ export const fetchPresets = (signal?: AbortSignal) => request<JsonObject>("GET",
 export const savePreset = (name: string, values?: SettingsValues) =>
   request<JsonObject>("PUT", presetPath(name), values ? { body: { values } } : {});
 export const deletePreset = (name: string) => request<JsonObject>("DELETE", presetPath(name));
-export const applyPreset = (name: string) => request<SettingsValues>("POST", `${presetPath(name)}/apply`);
+/** One preset as a file `importPresets` takes back. */
+export const exportPreset = (name: string) => request<JsonObject>("GET", `${presetPath(name)}/export`);
+export const importPresets = (document: JsonObject) =>
+  request<{ imported: string[] }>("POST", "/config/presets/import", { body: document });
 
 export const fetchProviders = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/providers", { signal });
 export const fetchKeys = (signal?: AbortSignal) => request<JsonObject>("GET", "/keys", { signal });

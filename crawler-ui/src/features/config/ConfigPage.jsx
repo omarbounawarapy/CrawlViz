@@ -133,7 +133,7 @@ function ConfigPageContent() {
                 color: status.ok ? theme.colors.text.secondary : theme.colors.accent.red,
               }}
             >
-              {status.text}
+              {status.text} {status.ok && settings.undo && <Button onClick={settings.undo}>Undo</Button>}
             </p>
           )}
           {!query && (
@@ -169,7 +169,7 @@ function ConfigPageContent() {
             />
           )}
           {!query && current.slug === PRESETS.slug && (
-            <PresetsPanel dirty={dirty} fields={fields} onChanged={settings.replaceStored} />
+            <PresetsPanel dirty={dirty} fields={fields} saved={saved} draft={draft} onMerge={settings.merge} />
           )}
           {!query && current.slug === KEYS.slug && <KeysPanel />}
           {!query && current.slug === PRESETS.slug && (

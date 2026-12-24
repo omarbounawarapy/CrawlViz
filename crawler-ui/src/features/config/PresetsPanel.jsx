@@ -3,13 +3,13 @@ import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
 import { Button, ConfirmButton, Field, TextInput, SectionTitle } from "../common";
 import {
-  applyPreset,
   deletePreset,
   exportConfig,
+  exportPreset,
   fetchConfig,
   fetchConfigDefaults,
   fetchPresets,
-  replaceConfig,
+  importPresets,
   savePreset,
   validateConfig,
 } from "./api";
@@ -18,22 +18,33 @@ import { changesMarkdown, presetChanges } from "./presetModel";
 const theme = getTheme();
 const NO_PRESETS = { builtin: {}, descriptions: {}, user: {} };
 
-/** Named presets plus JSON import/export of the stored settings. Applying a
- *  preset or an import replaces the stored settings; `onChanged` hands the
- *  new effective config back to the page. */
-export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
+function downloadFile(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+const downloadJson = (name, value) => downloadFile(name, JSON.stringify(value, null, 2), "application/json");
+
+/**
+ * Named presets plus import and export of the settings. A preset or a settings file goes into the
+ * draft through `onMerge` and changes only the fields it names; nothing is stored until the page's
+ * Save. `saved` and `draft` are the stored settings and the ones on screen.
+ */
+export default function PresetsPanel({ onMerge, dirty, saved, draft, fields = [] }) {
   const {
     data: presets = NO_PRESETS,
-    error: presetsError,
+    error: loadError,
     refetch: reloadPresets,
   } = useApiResource("presets", fetchPresets);
-  const { data: current = null, error: currentError, refetch: reloadCurrent } = useApiResource("settings", fetchConfig);
   const [open, setOpen] = useState(null);
   const [name, setName] = useState("");
   const [outcome, setOutcome] = useState(null);
   const fileRef = useRef(null);
 
-  const loadError = presetsError ?? currentError;
   const msg = loadError ? { ok: false, text: loadError.message } : outcome;
 
   const guard = async (fn, okText) => {
@@ -47,17 +58,14 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
     }
   };
 
-  // The stored settings were replaced: the page and the "What changes" lists follow.
-  const replaced = (cfg) => {
-    onChanged(cfg);
-    reloadCurrent();
-  };
-
-  const apply = async (n) => {
-    if (dirty && !window.confirm("Applying a preset replaces your stored settings and drops unsaved edits. Continue?"))
-      return;
-    const cfg = await guard(() => applyPreset(n), `Preset “${n}” applied. It takes effect from the next crawl.`);
-    if (cfg) replaced(cfg);
+  const merge = (values, source) => {
+    const count = presetChanges(values, draft, fields).length;
+    if (count > 0) onMerge(values);
+    const text =
+      count > 0
+        ? `${source} is in your draft. Check the changes below, then save them.`
+        : `${source} changes nothing: your settings already match it.`;
+    setOutcome({ ok: true, text });
   };
 
   const save = async () => {
@@ -75,13 +83,12 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
 
   const download = async () => {
     const stored = await guard(() => exportConfig(), "Exported the stored settings.");
-    if (!stored) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(stored, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "crawlviz-settings.json";
-    a.click();
-    URL.revokeObjectURL(url);
+    if (stored) downloadJson("crawlviz-settings.json", stored);
+  };
+
+  const downloadPreset = async (n) => {
+    const file = await guard(() => exportPreset(n), `Exported the preset “${n}”.`);
+    if (file) downloadJson(`crawlviz-preset-${n}.json`, file);
   };
 
   const downloadChanges = async () => {
@@ -89,13 +96,7 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
       const [effective, defaults] = await Promise.all([fetchConfig(), fetchConfigDefaults()]);
       return changesMarkdown(effective, defaults, `Exported ${new Date().toISOString().slice(0, 10)}`, fields);
     }, "Exported the changes from defaults.");
-    if (!out) return;
-    const url = URL.createObjectURL(new Blob([out], { type: "text/markdown" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "crawlviz-settings-changes.md";
-    a.click();
-    URL.revokeObjectURL(url);
+    if (out) downloadFile("crawlviz-settings-changes.md", out, "text/markdown");
   };
 
   const upload = async (file) => {
@@ -107,15 +108,20 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
       setOutcome({ ok: false, text: "That file is not valid JSON." });
       return;
     }
+    if (values?.presets) {
+      const added = await guard(() => importPresets(values), "");
+      if (!added) return;
+      reloadPresets();
+      setOutcome({ ok: true, text: `Added to your presets: ${added.imported.join(", ")}.` });
+      return;
+    }
     const check = await guard(() => validateConfig(values), "");
     if (!check) return;
     if (!check.valid) {
       setOutcome({ ok: false, text: check.errors.map((e) => `${e.path}: ${e.message}`).join("; ") });
       return;
     }
-    if (dirty && !window.confirm("Importing replaces your stored settings and drops unsaved edits. Continue?")) return;
-    const cfg = await guard(() => replaceConfig(values), `Imported ${file.name}.`);
-    if (cfg) replaced(cfg);
+    merge(check.values, file.name);
   };
 
   // A built-in preset is listed under the name its goal card uses; a saved preset keeps its own.
@@ -151,8 +157,11 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
             >
               What changes
             </Button>
-            <Button onClick={() => apply(n)} aria-label={`Apply preset ${nameOf(n)}`}>
+            <Button onClick={() => merge(list[n], `Preset “${nameOf(n)}”`)} aria-label={`Apply preset ${nameOf(n)}`}>
               Apply
+            </Button>
+            <Button variant="quiet" onClick={() => downloadPreset(n)} aria-label={`Export preset ${nameOf(n)}`}>
+              Export
             </Button>
             {deletable && (
               <ConfirmButton
@@ -163,25 +172,18 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
               />
             )}
             {open === n && (
-              <ul
-                aria-label={`Changes made by ${nameOf(n)}`}
-                style={{ flexBasis: "100%", margin: "4px 0 0", paddingLeft: 18, fontSize: 13 }}
-              >
-                {(() => {
-                  const changes = presetChanges(list[n], current, fields);
-                  if (changes.length === 0) return <li>Nothing: your settings already match this preset.</li>;
-                  return changes.map((c) => (
-                    <li key={c.path}>
-                      {c.label}: {c.fromText} → <strong>{c.toText}</strong>
-                    </li>
-                  ));
-                })()}
-              </ul>
+              <ChangeList
+                label={`Changes made by ${nameOf(n)}`}
+                changes={presetChanges(list[n], draft, fields)}
+                none="Nothing: your settings already match this preset."
+              />
             )}
           </div>
         ))}
       </div>
     );
+
+  const unsaved = dirty ? presetChanges(draft, saved, fields) : [];
 
   return (
     <section aria-labelledby="cfg-presets">
@@ -221,6 +223,26 @@ export default function PresetsPanel({ onChanged, dirty, fields = [] }) {
           {msg.text}
         </p>
       )}
+      {unsaved.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 14, margin: "16px 0 0" }}>Not saved yet</h3>
+          <ChangeList label="Changes not saved yet" changes={unsaved} />
+        </>
+      )}
     </section>
+  );
+}
+
+/** What would change, one setting a line: the value now and the value after. */
+function ChangeList({ label, changes, none }) {
+  return (
+    <ul aria-label={label} style={{ flexBasis: "100%", margin: "4px 0 0", paddingLeft: 18, fontSize: 13 }}>
+      {changes.length === 0 && <li>{none}</li>}
+      {changes.map((c) => (
+        <li key={c.path}>
+          {c.label}: {c.fromText} → <strong>{c.toText}</strong>
+        </li>
+      ))}
+    </ul>
   );
 }

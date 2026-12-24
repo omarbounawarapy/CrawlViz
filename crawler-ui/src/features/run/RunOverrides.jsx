@@ -12,6 +12,7 @@ import {
   sectionSlug,
   setIn,
   shown,
+  withPatch,
 } from "../config";
 
 const theme = getTheme();
@@ -138,14 +139,6 @@ export default function RunOverrides({ onPatch, disabled, initial = null }) {
       )}
     </section>
   );
-}
-
-function withPatch(settings, patch) {
-  return Object.entries(patch).reduce((merged, [key, value]) => {
-    const inner = settings[key];
-    const bothObjects = [value, inner].every((v) => v && typeof v === "object" && !Array.isArray(v));
-    return { ...merged, [key]: bothObjects ? withPatch(inner, value) : value };
-  }, settings);
 }
 
 function flat(obj, prefix = "") {

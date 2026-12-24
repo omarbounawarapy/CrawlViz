@@ -22,7 +22,7 @@ vi.mock("./api", () => ({
   patchLiveConfig: vi.fn(() => Promise.resolve({})),
   fetchPresets: vi.fn(() =>
     Promise.resolve({
-      builtin: { polite: {} },
+      builtin: { polite: { fetch: { min_delay: 2 } } },
       user: { mine: {} },
       goals: {
         gentler: {
@@ -33,12 +33,10 @@ vi.mock("./api", () => ({
       },
     }),
   ),
-  applyPreset: vi.fn(() => Promise.resolve({ ...defaults, fetch: { ...defaults.fetch, min_delay: 2 } })),
   savePreset: vi.fn(() => Promise.resolve({ saved: "x" })),
   deletePreset: vi.fn(() => Promise.resolve({ removed: "mine" })),
   exportConfig: vi.fn(() => Promise.resolve({})),
   validateConfig: vi.fn(() => Promise.resolve({ valid: true, errors: [] })),
-  replaceConfig: vi.fn(() => Promise.resolve(defaults)),
   previewPrompt: vi.fn(() => Promise.resolve({ blocks: [], prompt: "" })),
 }));
 
@@ -180,7 +178,8 @@ describe("ConfigPage", () => {
     at("presets");
     render(<ConfigPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Apply preset polite" }));
-    await waitFor(() => expect(api.applyPreset).toHaveBeenCalledWith("polite"));
+    expect((await screen.findByLabelText("Changes not saved yet")).textContent).toMatch(/Min delay: 1.* → 2/);
+    expect(api.saveConfig).not.toHaveBeenCalled();
     // Deleting takes a second press; the first only arms the button.
     const del = await screen.findByRole("button", { name: "Delete preset mine" });
     fireEvent.click(del);
@@ -188,6 +187,22 @@ describe("ConfigPage", () => {
     expect(del.textContent).toBe("Confirm delete");
     fireEvent.click(del);
     await waitFor(() => expect(api.deletePreset).toHaveBeenCalledWith("mine"));
+  });
+
+  it("saves a preset from the draft and can undo that", async () => {
+    at("presets");
+    render(<ConfigPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Apply preset polite" }));
+    api.saveConfig.mockResolvedValueOnce({ ...defaults, fetch: { ...defaults.fetch, min_delay: 2 } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText(/^Saved\. New values apply/);
+    expect(api.saveConfig).toHaveBeenLastCalledWith({ fetch: { min_delay: 2 } });
+
+    api.saveConfig.mockResolvedValueOnce(defaults);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/^Undone\./)).toBeTruthy();
+    expect(api.saveConfig).toHaveBeenLastCalledWith({ fetch: { min_delay: 1 } });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("edits a prompt in a textarea", async () => {
