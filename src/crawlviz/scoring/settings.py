@@ -18,8 +18,8 @@ LOW_SCORE_SAMPLE_FRACTION: float = 0.01
 # Percentile bucketing: NLP scores from a sentence-embedding model cluster in
 # a narrow band (median ~0.4, max ~0.6), so the fixed thresholds above never
 # separate anything. When True, "low"/"high" are the given percentiles of each
-# node's own link scores instead (the absolute thresholds remain as the
-# fallback for batches smaller than PERCENTILE_MIN_LINKS).
+# node's own link scores instead. A page with fewer links than
+# PERCENTILE_MIN_LINKS drops none and keeps the absolute high threshold.
 NLP_PERCENTILE_BUCKETING: bool = True
 NLP_LOW_PERCENTILE: float = 20.0
 NLP_HIGH_PERCENTILE: float = 75.0

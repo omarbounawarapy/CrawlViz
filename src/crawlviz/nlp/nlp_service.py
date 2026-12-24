@@ -189,9 +189,10 @@ class NLPService:
         context = await self.features.parent_context(
             parent, space, self.target_vec, self.target_topic
         )
+        vectors = self.features.embed_links(links)
         for link in links:
             try:
-                await self.features.score_link(link, context)
+                await self.features.score_link(link, context, vectors)
             except Exception:
                 logger.exception("Failed to vectorize link: %s", link.url)
                 link.nlp_vector = {}

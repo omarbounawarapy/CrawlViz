@@ -49,10 +49,7 @@ class LinkExtractor:
                     continue
                 if redirected and normalize_url(href) == landed_on:
                     continue
-                anchor = "".join(link_node.itertext()).strip()
-                if not anchor:
-                    anchor = href.split("/")[-1].replace("-", " ")
-
+                anchor = LinkExtractor._anchor(link_node, href)
                 context = LinkExtractor._context_element(link_node)
                 context_text = ""
                 if context is not None:
@@ -67,7 +64,31 @@ class LinkExtractor:
                 continue
 
         logger.debug("Extracted %d links from %s", len(results), node.get_url())
-        return results
+        return LinkExtractor._one_link_per_page(results)
+
+    @staticmethod
+    def _anchor(link_node: Any, href: str) -> str:
+        """The link's text or, for a picture or an icon, the words that describe it. The last
+        part of the address stands in when there are none."""
+        text = "".join(link_node.itertext()).strip()
+        if text:
+            return text
+        for described in ("@aria-label", ".//img/@alt", "@title"):
+            words = " ".join(link_node.xpath(described)).strip()
+            if words:
+                return words
+        return href.rsplit("/", maxsplit=1)[-1].replace("-", " ")
+
+    @staticmethod
+    def _one_link_per_page(links: list[Link]) -> list[Link]:
+        """One link to each address, in page order. Of several, the one with the longest anchor
+        says most about where it leads; judging the others too would only cost LLM calls."""
+        best: dict[str, Link] = {}
+        for link in links:
+            kept = best.setdefault(link.url, link)
+            if len(link.anchor) > len(kept.anchor):
+                best[link.url] = link
+        return list(best.values())
 
     @staticmethod
     def _links_start_at(tree: Any, page_url: str) -> str:

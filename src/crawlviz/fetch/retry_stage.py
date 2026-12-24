@@ -10,9 +10,12 @@ from crawlviz.events import (
     ScoringFailedEvent,
 )
 from crawlviz.fetch.http_failure import is_permanent_failure
+from crawlviz.fetch.robots import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE
 from crawlviz.shared import REJECTION_ERROR_NAMES, BackgroundTasks, describe_error
 
 logger = logging.getLogger(__name__)
+
+NOT_RETRIED = REJECTION_ERROR_NAMES | {ROBOTS_DISALLOWED, ROBOTS_UNREADABLE}
 
 
 class RetryStage(BasePipeline):
@@ -143,9 +146,10 @@ class RetryStage(BasePipeline):
         """
         node = event.node
         node_id = node.get_id()
-        if event.error_type == "RobotsDisallowed" or event.error_type in REJECTION_ERROR_NAMES:
-            # A decision about the page (robots.txt, address, size, type), so
-            # asking again would get the same answer.
+        if event.error_type in NOT_RETRIED:
+            # A decision about the page (robots.txt, address, size, type), so asking again
+            # would get the same answer. An unreadable robots.txt is read again only after
+            # FAILED_READ_RETRY_SECONDS, longer than the retries here would wait.
             node.fail()
             return
         if is_permanent_failure(event.status_code):

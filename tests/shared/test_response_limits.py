@@ -56,6 +56,39 @@ async def test_declared_charset_is_used_and_bad_bytes_do_not_fail() -> None:
         assert (await fetch(url)).startswith("café")
 
 
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        ('<meta charset="iso-8859-1"><p>été</p>'.encode("latin-1"), "text/html"),
+        (
+            "<META http-equiv=Content-Type content='text/html; charset=windows-1256'>"
+            "<p>تونس</p>".encode("cp1256"),
+            "text/html",
+        ),
+        # The header is asked before the page, and a byte order mark before both.
+        ('<meta charset="utf-8"><p>été</p>'.encode("latin-1"), "text/html; charset=latin-1"),
+        ("<p>été</p>".encode("utf-8-sig"), "text/html; charset=latin-1"),
+        # Browsers read latin-1 as windows-1252, which has the euro sign and curly quotes.
+        ('<meta charset="iso-8859-1"><p>5 €</p>'.encode("cp1252"), "text/html"),
+        # A page that is read as ASCII up to here cannot be UTF-16, whatever it says.
+        ('<meta charset="utf-16"><p>été</p>'.encode(), "text/html"),
+        ('<meta charset="no-such-charset"><p>été</p>'.encode(), "text/html"),
+        # Python knows these names, but they are not charsets of text.
+        ('<meta charset="hex"><p>été</p>'.encode(), "text/html"),
+        ('<meta charset="idna"><p>été</p>'.encode(), "text/html"),
+        ("<p>été</p>".encode(), "text/html; charset=undefined"),
+        ("<p>été</p>".encode(), "text/html"),
+    ],
+)
+async def test_a_page_is_read_in_the_charset_it_declares(body: bytes, content_type: str) -> None:
+    async with serve(
+        lambda: web.Response(body=body, headers={"Content-Type": content_type})
+    ) as url:
+        text = await fetch(url)
+    assert any(word in text for word in ("<p>été</p>", "<p>تونس</p>", "<p>5 €</p>"))
+    assert not text.startswith("\ufeff")
+
+
 async def test_oversized_body_is_refused() -> None:
     async with serve(lambda: web.Response(text="x" * (LIMIT * 3), content_type="text/html")) as url:
         with pytest.raises(ResponseTooLargeError):

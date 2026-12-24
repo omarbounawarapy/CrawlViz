@@ -5,6 +5,7 @@ import pytest
 from yarl import URL
 
 from crawlviz.fetch import MAX_CRAWL_DELAY_SECONDS, RobotsPolicy, product_token
+from crawlviz.fetch.robots import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE, RobotsRefusal
 
 
 class Site:
@@ -74,6 +75,19 @@ def test_timeout_on_robots_disallows_everything():
 @pytest.mark.parametrize("status", [401, 403, 404, 410])
 def test_missing_robots_allows_everything(status):
     assert allowed(Site(status_error(status)), "http://x.test/anything")
+
+
+def refusal(robots) -> RobotsRefusal | None:
+    return asyncio.run(RobotsPolicy(Site(robots), "CrawlViz/1.0").refusal("http://x.test/private"))
+
+
+def test_a_refusal_says_whether_the_site_forbids_the_page_or_its_rules_could_not_be_read():
+    assert refusal("User-agent: *\nDisallow: /private\n").error_type == ROBOTS_DISALLOWED
+    for failure in (status_error(503), OSError("down"), TimeoutError()):
+        unreadable = refusal(failure)
+        assert unreadable.error_type == ROBOTS_UNREADABLE
+        assert "could not be read" in unreadable.message
+    assert refusal("User-agent: *\nDisallow: /other\n") is None
 
 
 def test_failed_read_is_retried_later():

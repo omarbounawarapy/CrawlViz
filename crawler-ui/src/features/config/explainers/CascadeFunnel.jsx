@@ -97,7 +97,8 @@ export default function CascadeFunnel({ cfg }) {
       </svg>
       {cfg.percentile_bucketing && !c.usedPercentiles && (
         <p style={{ fontSize: 13, color: text.muted, margin: "4px 0 0" }}>
-          This page has fewer than {cfg.percentile_min_links} links, so the fixed cut-offs apply.
+          This page has fewer than {cfg.percentile_min_links} links, so none is dropped and only the high cut-off
+          applies.
         </p>
       )}
       <p style={{ fontSize: 13, color: text.secondary, margin: "10px 0 0" }}>

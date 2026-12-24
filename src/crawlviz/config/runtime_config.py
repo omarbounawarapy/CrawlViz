@@ -153,11 +153,11 @@ class ScoringCascadeConfig(ConfigSection):
     )
     percentile_min_links: int = settings_field(
         PERCENTILE_MIN_LINKS,
-        "Fewer links than this on a page fall back to the absolute thresholds.",
+        "A page with fewer links than this drops none and keeps the absolute high threshold.",
         "Scoring cascade",
         unit="links",
         ge=1,
-        effect="Raising it makes small pages use the fixed cut-offs instead of percentiles.",
+        effect="Raising it makes more pages count as small: none of their links is dropped, so the LLM judges more.",
     )
     max_llm_links_per_node: int = settings_field(
         MAX_LLM_LINKS_PER_NODE,

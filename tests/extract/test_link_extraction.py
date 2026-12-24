@@ -3,15 +3,19 @@
 import pytest
 
 from crawlviz.extract import LinkExtractor
-from crawlviz.shared import Domain, Node, PageText
+from crawlviz.shared import Domain, Link, Node, PageText
 
 SITE = "https://site.test"
 PAGE = f"{SITE}/catalogue/books/index.html"
 
 
-def link_urls(page: str, url: str = PAGE) -> list[str]:
+def links_of(page: str, url: str = PAGE) -> list[Link]:
     node = Node(0, url=url, domain=Domain("site", SITE, "//a[@href]"))
-    return [link.url for link in LinkExtractor.extract_links(page, node)]
+    return LinkExtractor.extract_links(page, node)
+
+
+def link_urls(page: str, url: str = PAGE) -> list[str]:
+    return [link.url for link in links_of(page, url)]
 
 
 @pytest.mark.parametrize(
@@ -73,3 +77,27 @@ def test_an_xhtml_page_with_an_encoding_declaration_is_read() -> None:
         '<html xmlns="http://www.w3.org/1999/xhtml"><body><p><a href="/a">é</a></p></body></html>'
     )
     assert link_urls(page) == [f"{SITE}/a"]
+
+
+@pytest.mark.parametrize(
+    ("link", "anchor"),
+    [
+        ('<a href="/v"><img src="v.jpg" alt="Villa d\'Este"></a>', "Villa d'Este"),
+        ('<a href="/v" aria-label="Villa"><svg></svg></a>', "Villa"),
+        ('<a href="/v" title="Villa"><img src="v.jpg"></a>', "Villa"),
+        ('<a href="/v" title="Open"><img src="v.jpg" alt="Villa"></a>', "Villa"),
+        ('<a href="/v" title="more">Villa <img src="v.jpg" alt="photo"></a>', "Villa"),
+        ('<a href="/villa-d-este"><img src="v.jpg" alt=""></a>', "villa d este"),
+    ],
+)
+def test_a_link_without_text_is_named_by_what_describes_it(link: str, anchor: str) -> None:
+    assert [found.anchor for found in links_of(link)] == [anchor]
+
+
+def test_a_page_linked_twice_is_one_link_with_its_fullest_anchor() -> None:
+    page = """<p><a href="/v">Villa</a> <a href="/w">W</a>
+              <a href="/v#history">Villa d'Este</a> <a href="/v">more</a></p>"""
+    assert [(link.url, link.anchor) for link in links_of(page)] == [
+        ("https://site.test/v", "Villa d'Este"),
+        ("https://site.test/w", "W"),
+    ]

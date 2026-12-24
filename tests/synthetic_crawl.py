@@ -19,7 +19,6 @@ from crawlviz.offline import ScriptedLlm
 from crawlviz.offline.site_script import RateLimitedFetcher
 from tests.load.site import (
     LOAD_BLUEPRINT,
-    OUT_DEGREE,
     SITE_HEADROOM,
     build_site_script,
     write_load_blueprint,
@@ -72,7 +71,7 @@ class CrawlOptions:
     """What a test may vary about the crawl; the defaults are the harness's own."""
 
     debug_enabled: bool = True
-    out_degree: int = OUT_DEGREE
+    site_headroom: float = SITE_HEADROOM
     no_progress_seconds: float = NO_PROGRESS_SECONDS
     fetch_queue_size: int | None = None
     shutdown_grace_seconds: float = SHUTDOWN_GRACE_SECONDS
@@ -83,9 +82,9 @@ def build_synthetic_crawl(
     page_budget: int,
     options: CrawlOptions = CrawlOptions(),  # noqa: B008
 ) -> SyntheticCrawl:
-    """A crawl of ``page_budget`` pages on a site three times that size."""
-    site_pages = math.ceil(page_budget * SITE_HEADROOM)
-    script = build_site_script(site_pages, FETCH_WORKERS, SCORE_WORKERS, options.out_degree)
+    """A crawl of ``page_budget`` pages on a site ``site_headroom`` times that size."""
+    site_pages = math.ceil(page_budget * options.site_headroom)
+    script = build_site_script(site_pages, FETCH_WORKERS, SCORE_WORKERS)
     config: RuntimeConfig = script.apply_config(default_runtime_config())
     config.embeddings.backend = "hashing"
     config.observability.debug_enabled = options.debug_enabled

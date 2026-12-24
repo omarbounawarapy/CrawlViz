@@ -5,7 +5,9 @@ passes through it. ``NLPService.score_links`` builds one ``ParentContext``
 per page and calls ``LinkFeatureScorer.score_link`` for each of its links.
 """
 
+import logging
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +27,8 @@ from .composite_weights import default_composite_weights
 from .embedding_engine import BaseEmbeddingEngine
 from .feature_extractor import FeatureExtractor
 from .vector_space import VectorSpace
+
+logger = logging.getLogger(__name__)
 
 # Navigation / legal page phrases; a link that embeds close to one of these is
 # almost never topical content (see FeatureExtractor.boilerplate_score).
@@ -90,6 +94,27 @@ class ParentContext:
     cluster_centroids: dict[int, np.ndarray]
     trace_id: str
     node_id: str
+
+
+@dataclass(frozen=True)
+class LinkTexts:
+    """The texts of one link that are embedded."""
+
+    anchor: str
+    # Measured (tools/nlp_eval.py, AUC vs LLM labels, top_k=2): this
+    # marker-tagged text beats anchor-only (0.607), anchor+context (0.604)
+    # and slug variants (<=0.60), so keep it; the anchor is scored
+    # separately as `anchor_similarity`.
+    link: str
+    context: str
+
+    @classmethod
+    def of(cls, link: Link) -> "LinkTexts":
+        return cls(
+            anchor=(link.anchor or "").strip(),
+            link=f"[URL]{link.url} [ANCHOR]{link.anchor} [CTX]{link.context}",
+            context=link.context or "",
+        )
 
 
 class LinkFeatureScorer:
@@ -180,8 +205,32 @@ class LinkFeatureScorer:
         self._centroids, self._centroids_matrix = centroids, mat
         return centroids
 
-    async def score_link(self, link: Link, parent: ParentContext) -> None:
-        """Set ``link.nlp_vector`` and ``link._nlp_score``."""
+    def embed_links(self, links: Iterable[Link]) -> dict[str, np.ndarray]:
+        """The embedding of every text of these links, each distinct text once.
+
+        One call for a whole page is many times faster than one per text. When the call
+        fails the result is empty, and each link then embeds its own texts, so one bad
+        text costs one link and not the page.
+        """
+        texts = [LinkTexts.of(link) for link in links]
+        distinct = list(
+            dict.fromkeys(
+                text for link in texts for text in (link.anchor, link.link, link.context) if text
+            )
+        )
+        if not distinct:
+            return {}
+        try:
+            return dict(zip(distinct, self.engine.encode(distinct), strict=True))
+        except Exception:
+            logger.exception("Embedding a page's links together failed; trying them one by one")
+            return {}
+
+    async def score_link(
+        self, link: Link, parent: ParentContext, vectors: Mapping[str, np.ndarray]
+    ) -> None:
+        """Set ``link.nlp_vector`` and ``link._nlp_score``. ``vectors`` comes from
+        ``embed_links``; a text it does not hold is embedded here."""
         await self._emit(
             NLP_InputReceived(
                 trace_id=parent.trace_id,
@@ -191,7 +240,7 @@ class LinkFeatureScorer:
                 space_size=len(parent.space),
             )
         )
-        link.nlp_vector = await self.generate_vector(link, parent)
+        link.nlp_vector = await self.generate_vector(link, parent, vectors)
         link._nlp_score = await self.composite_score(
             link.nlp_vector, link_url=link.url, trace_id=parent.trace_id, node_id=parent.node_id
         )
@@ -205,19 +254,19 @@ class LinkFeatureScorer:
             )
         )
 
-    async def generate_vector(self, link: Link, parent: ParentContext) -> dict[str, float]:
-        anchor_text = (link.anchor or "").strip()
-        context_text = link.context or ""
-        # Measured (tools/nlp_eval.py, AUC vs LLM labels, top_k=2): this
-        # marker-tagged text beats anchor-only (0.607), anchor+context (0.604)
-        # and slug variants (<=0.60), so keep it; the anchor is scored
-        # separately as `anchor_similarity`.
-        link_text = f"[URL]{link.url} [ANCHOR]{link.anchor} [CTX]{link.context}"
+    async def generate_vector(
+        self, link: Link, parent: ParentContext, vectors: Mapping[str, np.ndarray]
+    ) -> dict[str, float]:
+        def embedded(text: str) -> np.ndarray:
+            vector = vectors.get(text)
+            return self.engine.encode(text) if vector is None else vector
 
-        anchor_vec = self.engine.encode(anchor_text) if anchor_text else None
-        link_vec = self.engine.encode(link_text)
-        context_vec = self.engine.encode(context_text) if context_text else link_vec
-        link._embedding = link_vec
+        texts = LinkTexts.of(link)
+        anchor_vec = embedded(texts.anchor) if texts.anchor else None
+        link_vec = embedded(texts.link)
+        context_vec = embedded(texts.context) if texts.context else link_vec
+        # A copy: a row of the page's batch would keep the whole batch in memory.
+        link._embedding = link_vec.copy()
 
         features = self.extractor.extract_all(
             link_vec=link_vec,
