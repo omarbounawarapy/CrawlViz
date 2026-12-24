@@ -90,12 +90,15 @@ export function hostnameOf(url) {
   }
 }
 
+/** The path of an address as a reader writes it: "/Université", not "/Universit%C3%A9". */
 export function pathOf(url) {
+  if (!URL.canParse(url)) return url || "";
+  const { pathname, search } = new URL(url);
+  const path = `${pathname}${search}` || "/";
   try {
-    const u = new URL(url);
-    return `${u.pathname}${u.search}` || "/";
+    return decodeURI(path);
   } catch {
-    return url || "";
+    return path; // a percent sign that starts no code
   }
 }
 

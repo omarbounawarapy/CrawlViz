@@ -5,11 +5,22 @@ import { ghostKey } from "./pageText";
 
 const theme = getTheme();
 
-/** Draws the links the crawler skipped or followed on trust, around the page they were found on. */
-export function drawGhosts(container, candidates) {
+const HIT_RADIUS = 8;
+
+/**
+ * Draws the links the crawler skipped or followed on trust, around the page they were found on.
+ * A click on a skipped link calls `onSkippedClick` with it. The marks are for the pointer only: from
+ * the keyboard, the page's Skipped tab lists the same links.
+ */
+export function drawGhosts(container, candidates, onSkippedClick) {
   const ghostSel = container.select(".ghosts").selectAll("g.ghost-group").data(candidates, ghostKey);
 
-  const ghostEnter = ghostSel.enter().append("g").attr("class", "ghost-group").style("cursor", "default");
+  const ghostEnter = ghostSel
+    .enter()
+    .append("g")
+    .attr("class", "ghost-group")
+    .style("cursor", (d) => (d.decision === "dropped" ? "pointer" : "default"));
+  ghostEnter.append("circle").attr("r", HIT_RADIUS).attr("fill", "transparent");
 
   // Dropped = hollow dashed square; trusted (no LLM) = filled diamond.
   ghostEnter
@@ -41,6 +52,15 @@ export function drawGhosts(container, candidates) {
       (d) =>
         `${d.decision === "dropped" ? "Skipped: judged off-topic" : "Followed on NLP alone, no LLM call"} (NLP score ${formatDecimal(d.nlp_score ?? 0, 2)})\n${d.url}`,
     );
+
+  container
+    .select(".ghosts")
+    .selectAll("g.ghost-group")
+    .on("click", (event, d) => {
+      if (d.decision !== "dropped") return;
+      event.stopPropagation();
+      onSkippedClick?.(d);
+    });
 
   ghostSel.exit().select("path").transition().duration(200).attr("opacity", 0);
   ghostSel.exit().transition().delay(200).remove();

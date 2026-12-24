@@ -62,7 +62,7 @@ make dev-frontend  # cd crawler-ui && npm run dev
 |---|---|
 | Templates | `GET /templates`, `GET /templates/{name}`, `POST /templates?name=`, `PUT /templates/{name}`, `DELETE /templates/{name}` |
 | Crawl control | `POST /run`, `POST /stop`, `GET /status` |
-| Recorded runs | `GET /api/v2/runs`, `GET /api/v2/runs/{run_id}`, `GET /api/v2/runs/{run_id}/events`, `GET /api/v2/runs/{run_id}/nodes/{node_id}/explanation`, `DELETE /api/v2/runs/{run_id}`, `POST /api/v2/runs/{run_id}/restore` |
+| Recorded runs | `GET /api/v2/runs`, `GET /api/v2/runs/{run_id}`, `GET /api/v2/runs/{run_id}/events`, `GET /api/v2/runs/{run_id}/nodes/{node_id}/explanation`, `GET /api/v2/runs/{run_id}/nodes/{node_id}/skipped-links`, `DELETE /api/v2/runs/{run_id}`, `POST /api/v2/runs/{run_id}/restore` |
 | Extracted records (read-only) | `GET /api/v2/datasets`, `GET /api/v2/datasets/{dataset_id}/records`, `GET /api/v2/datasets/{dataset_id}/export?format=csv\|jsonl&run_id=` |
 | Config | schema, values, save, presets, live apply, keys over `RuntimeConfig`, see note below |
 

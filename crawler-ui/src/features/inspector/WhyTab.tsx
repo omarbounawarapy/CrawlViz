@@ -1,46 +1,29 @@
-import { useApiResource } from "../../shared/api";
 import { formatCost, formatCount, formatDuration, formatTokens } from "../../shared/lib";
-import { Button } from "../../shared/ui";
 import { ScrollRegion } from "../common";
 import { OFFLINE_PROVIDER, cutOffs, verdict, whyMessages as copy } from "./messages";
-import { fetchScoreExplanation, type LlmCall } from "./scoreExplanation";
+import { RecordedPage } from "./RecordedPage";
+import type { CrawlSource, PageRef } from "./pageRecord";
+import { fetchScoreExplanation, type LlmCall, type ScoreExplanation } from "./scoreExplanation";
 import styles from "./WhyTab.module.css";
 
-/** Where the crawl on screen comes from: the backend's crawl, a recorded run or the sample. */
-export type CrawlSource = { kind: "live" } | { kind: "recorded"; runId: string } | { kind: "sample" };
-
 export interface WhyTabProps {
-  page: { node_id: string; url: string };
+  page: PageRef;
   source: CrawlSource;
 }
 
 /** What decided the page's score, with the prompt and the reply when the LLM gave it. */
 export function WhyTab({ page, source }: WhyTabProps) {
-  const runId = source.kind === "recorded" ? source.runId : null;
-  const key = source.kind === "sample" ? null : JSON.stringify([runId, page.node_id, page.url]);
-  const { data, error, loading, refetch } = useApiResource(key, (signal) => fetchScoreExplanation(runId, page, signal));
+  return (
+    <RecordedPage page={page} source={source} load={fetchScoreExplanation}>
+      {(explanation) => <Explanation data={explanation} />}
+    </RecordedPage>
+  );
+}
 
-  if (source.kind === "sample") return <p className={styles.text}>{copy.sample}</p>;
-  if (loading) {
-    return (
-      <p role="status" className={styles.text}>
-        {copy.loading}
-      </p>
-    );
-  }
-  if (error) {
-    return (
-      <div role="alert" className={styles.text}>
-        <p>{copy.failed(error.message)}</p>
-        <Button onClick={refetch}>{copy.retry}</Button>
-      </div>
-    );
-  }
-  if (!data) return <p className={styles.text}>{copy.otherCrawl}</p>;
-
+function Explanation({ data }: { data: ScoreExplanation }) {
   const asked = data.step === "sent_to_llm" || data.step === "llm_gave_no_score";
   return (
-    <div className={styles.text}>
+    <>
       <p className={styles.verdict}>{verdict(data)}</p>
       {asked && (
         <section>
@@ -62,7 +45,7 @@ export function WhyTab({ page, source }: WhyTabProps) {
           )}
         </section>
       )}
-    </div>
+    </>
   );
 }
 

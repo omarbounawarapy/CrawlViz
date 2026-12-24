@@ -1,3 +1,4 @@
+import { useState } from "react";
 // WCAG 2.1 AA checks across the app: axe-core on every page and panel (contrast is checked
 // separately, jsdom does no layout), plus the keyboard and labelling behaviour axe cannot see.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -395,10 +396,16 @@ describe("graph keyboard", () => {
   });
 });
 
+/** The annotation panel with its tab kept the way the app keeps it. */
+function AnnotationPanel(props) {
+  const [tab, setTab] = useState("overview");
+  return <NodeInspector {...props} tab={tab} onTabChange={setTab} />;
+}
+
 describe("panels", () => {
   it("the annotation panel is a named landmark with real tabs", async () => {
     const { container } = render(
-      <NodeInspector
+      <AnnotationPanel
         node={nodes.get("b")}
         detail={{ nlp_score: 0.5, llm_score: 70, priority: 0.7, nlp_breakdown: { target_similarity: 0.4 } }}
         allNodes={nodes}

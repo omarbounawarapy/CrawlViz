@@ -114,7 +114,7 @@ def explain_score(
         llm_score=detail.get("llm_score"),
         priority=detail.get("priority"),
         priority_strategy=detail.get("priority_strategy"),
-        cascade=_cascade_settings(manifest),
+        cascade=cascade_settings(manifest),
         llm_call=call,
     )
 
@@ -136,7 +136,8 @@ def _cascade_step(
     return "llm_gave_no_score"
 
 
-def _cascade_settings(manifest: dict[str, Any] | None) -> CascadeSettings | None:
+def cascade_settings(manifest: dict[str, Any] | None) -> CascadeSettings | None:
+    """The cut-offs the crawl started with, or None when its manifest does not hold them."""
     settings = (manifest or {}).get("runtime_config") or {}
     try:
         return CascadeSettings.model_validate(settings.get("scoring_cascade"))
@@ -148,7 +149,7 @@ def _cascade_settings(manifest: dict[str, Any] | None) -> CascadeSettings | None
 def _scoring_call(path: Path, parent_id: str, url: str) -> LlmCallView | None:
     """The last call that asked about ``url`` among those made for the page it was found on."""
     found = None
-    for record in _calls(path, parent_id):
+    for record in recorded_calls(path, parent_id):
         asked = map(unquote, full_candidate_urls(record.rendered_prompt or ""))
         if url in asked:
             found = record
@@ -157,7 +158,8 @@ def _scoring_call(path: Path, parent_id: str, url: str) -> LlmCallView | None:
     return LlmCallView.model_validate(found.model_dump(include=set(LlmCallView.model_fields)))
 
 
-def _calls(path: Path, node_id: str) -> Iterator[LlmCallRecord]:
+def recorded_calls(path: Path, node_id: str) -> Iterator[LlmCallRecord]:
+    """The LLM calls made for one page, oldest first."""
     if not path.is_file():
         return
     with path.open(encoding="utf-8") as lines:

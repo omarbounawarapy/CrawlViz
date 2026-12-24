@@ -13,7 +13,7 @@ from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.schemas import DeleteRunReply, ErrorReply
 from crawlviz.config import default_runtime_paths
-from crawlviz.runs import RunDetail, RunPage, RunStore, RunSummary, ScoreExplanation
+from crawlviz.runs import RunDetail, RunPage, RunStore, RunSummary, ScoreExplanation, SkippedLinks
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
@@ -72,6 +72,17 @@ def fetch_run_events(run_id: str) -> StreamingResponse:
 def fetch_score_explanation(run_id: str, node_id: str) -> ScoreExplanation:
     """What decided the score of one page, with the LLM's prompt and reply."""
     return _store().explain_score(run_id, node_id)
+
+
+@router.get(
+    "/{run_id}/nodes/{node_id}/skipped-links",
+    response_model=SkippedLinks,
+    operation_id="fetchSkippedLinks",
+    responses=ERROR_REPLIES,
+)
+def fetch_skipped_links(run_id: str, node_id: str) -> SkippedLinks:
+    """The links of one page that were not followed, each with its reason."""
+    return _store().skipped_links(run_id, node_id)
 
 
 @router.delete(
