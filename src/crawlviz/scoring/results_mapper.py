@@ -1,6 +1,7 @@
 from typing import Any
 
 from crawlviz.llm import VALID_RELEVANCE_TYPES, Outcomes, ScoredLink, parse_scored_link
+from crawlviz.shared import Link
 
 
 class ResultMapper:
@@ -24,7 +25,7 @@ class ResultMapper:
         # scored, missing, malformed_entry, malformed_response
         self.outcomes = Outcomes()
 
-    def map_results(self, results: dict[str, Any], links: list) -> list:
+    def map_results(self, results: object, links: list[Link]) -> list[Link]:
         """Apply LLM scoring results to `links` in place.
 
         A link not in `results` was not judged: it keeps the score it had (None the first
@@ -47,7 +48,7 @@ class ResultMapper:
 
         return links
 
-    def map_partial(self, results: dict[str, Any], links: list) -> list:
+    def map_partial(self, results: object, links: list[Link]) -> list[Link]:
         """Apply LLM scoring results only to links present in `results`.
 
         Links missing from `results` are left untouched.
@@ -67,7 +68,7 @@ class ResultMapper:
 
         return links
 
-    def _apply(self, link, entry: Any) -> None:
+    def _apply(self, link: Link, entry: Any) -> None:
         parsed = parse_scored_link(entry)
         if parsed is None:
             self.outcomes["malformed_entry"] += 1

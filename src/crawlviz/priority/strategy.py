@@ -28,14 +28,17 @@ concepts that happen to share a name.
 """
 
 from collections.abc import Callable
-from typing import Any
+
+from crawlviz.shared import Link, Node
+
+Weights = dict[str, float]  # feature name -> weight
 
 # =========================================================
 # HELPERS
 # =========================================================
 
 
-def _nlp(link, key: str, default: float = 0.0) -> float:
+def _nlp(link: Link, key: str, default: float = 0.0) -> float:
     """A feature of the link on the 0-1 scale the weights assume.
 
     Clamped here and not where it is computed, so the cascade's cut-offs still see how far
@@ -46,7 +49,7 @@ def _nlp(link, key: str, default: float = 0.0) -> float:
     return max(0.0, min(1.0, float(vec.get(key, default))))
 
 
-def _llm(link) -> float:
+def _llm(link: Link) -> float:
     """LLM score normalized to 0-1. Defaults to 0 if absent."""
     raw = getattr(link, "score", None)
     if raw is None:
@@ -54,7 +57,7 @@ def _llm(link) -> float:
     return max(0.0, min(1.0, float(raw) / 100.0))
 
 
-def _depth_factor(node, penalty: float) -> float:
+def _depth_factor(node: Node, penalty: float) -> float:
     """What is left of a priority at this depth: 1 at the seed, falling slowly and never to 0.
 
     A factor, because taking points off reached 0 within some 20 links of the seed, and
@@ -62,7 +65,7 @@ def _depth_factor(node, penalty: float) -> float:
     return 1.0 / (1.0 + penalty * node.get_depth())
 
 
-def _evidence(link, weights: dict[str, float]) -> float:
+def _evidence(link: Link, weights: dict[str, float]) -> float:
     """Weighted mean of the NLP features, on their own 0-1 scale whatever the weights add up to."""
     features = {key: weight for key, weight in weights.items() if key != "depth_penalty"}
     total = sum(abs(weight) for weight in features.values())
@@ -111,13 +114,17 @@ WEIGHT_KEYS = frozenset(
 )
 
 
-def _score(strategy: str, node, link, nlp_bias, llm_bias, weights) -> float:
+def _score(
+    strategy: str, node: Node, link: Link, nlp_bias: float, llm_bias: float, weights: Weights | None
+) -> float:
     w = weights if weights is not None else DEFAULT_WEIGHTS[strategy]
     mixed = nlp_bias * _evidence(link, w) + llm_bias * _llm(link)
     return round(max(0.0, mixed * _depth_factor(node, w.get("depth_penalty", 0.0))), 6)
 
 
-def aggressive(node, link, nlp_bias, llm_bias, weights=None) -> float:
+def aggressive(
+    node: Node, link: Link, nlp_bias: float, llm_bias: float, weights: Weights | None = None
+) -> float:
     """Most directly relevant links first; depth is a strong penalty, so
     shallow high-confidence paths win. Weights: DEFAULT_WEIGHTS["aggressive"]."""
     return _score("aggressive", node, link, nlp_bias, llm_bias, weights)
@@ -129,7 +136,13 @@ def aggressive(node, link, nlp_bias, llm_bias, weights=None) -> float:
 # =========================================================
 
 
-def balanced(node, link, nlp_bias: float = 0.5, llm_bias: float = 0.5, weights=None) -> float:
+def balanced(
+    node: Node,
+    link: Link,
+    nlp_bias: float = 0.5,
+    llm_bias: float = 0.5,
+    weights: Weights | None = None,
+) -> float:
     return _score("balanced", node, link, nlp_bias, llm_bias, weights)
 
 
@@ -140,7 +153,13 @@ def balanced(node, link, nlp_bias: float = 0.5, llm_bias: float = 0.5, weights=N
 # =========================================================
 
 
-def exploration(node, link, nlp_bias: float = 0.85, llm_bias: float = 0.15, weights=None) -> float:
+def exploration(
+    node: Node,
+    link: Link,
+    nlp_bias: float = 0.85,
+    llm_bias: float = 0.15,
+    weights: Weights | None = None,
+) -> float:
     return _score("exploration", node, link, nlp_bias, llm_bias, weights)
 
 
@@ -148,7 +167,8 @@ def exploration(node, link, nlp_bias: float = 0.85, llm_bias: float = 0.15, weig
 # REGISTRY
 # =========================================================
 
-StrategyFn = Callable[[Any, Any, float, float], float]
+# (node, link, nlp_bias, llm_bias) -> priority; the built-in ones also take `weights`.
+StrategyFn = Callable[..., float]
 
 STRATEGY_REGISTRY: dict[str, StrategyFn] = {
     "aggressive": aggressive,
@@ -160,7 +180,7 @@ STRATEGY_REGISTRY: dict[str, StrategyFn] = {
 DEFAULT_PRIORITY_STRATEGY = "balanced"
 
 
-def get_strategy(name: str, weights: dict[str, float] | None = None) -> StrategyFn:
+def get_strategy(name: str, weights: Weights | None = None) -> StrategyFn:
     """Resolve a strategy by name; `weights` replaces its built-in feature
     weights (keys: WEIGHT_KEYS) for the returned function.
 

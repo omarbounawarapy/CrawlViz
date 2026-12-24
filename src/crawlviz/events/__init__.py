@@ -130,7 +130,7 @@ from .nlp_events import (
 # =========================================================
 # STOP EVENTS
 # =========================================================
-from .stop_crawl_event import StopCrawlEvent
+from .stop_crawl_event import StopCrawlEvent, StopReason
 
 # =========================================================
 # PIPELINE BASE AND STAGE CONTRACTS
@@ -144,7 +144,6 @@ from .stage_contracts import (
     Fetcher,
     LlmSender,
     RelevanceScorer,
-    TraceSink,
 )
 from .status_reporter import NullStatusReporter, StatusReporter
 
@@ -231,6 +230,7 @@ __all__ = [
     "NLP_VectorComposed",
     # Stop
     "StopCrawlEvent",
+    "StopReason",
     # Pipeline base and stage contracts
     "SHUTDOWN",
     "Annotator",
@@ -243,5 +243,4 @@ __all__ = [
     "NullStatusReporter",
     "RelevanceScorer",
     "StatusReporter",
-    "TraceSink",
 ]

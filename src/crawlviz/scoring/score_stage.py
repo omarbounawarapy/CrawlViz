@@ -2,6 +2,7 @@ import asyncio
 import logging
 import math
 import random
+from typing import Any
 
 from crawlviz.events import (
     Annotator,
@@ -28,12 +29,20 @@ from crawlviz.scoring.link_buckets import (
     rounded_budget,
     split_by_score,
 )
-from crawlviz.shared import FrontierQueue, Node, bind_node, redact_bounded_text, safe_error_message
+from crawlviz.shared import (
+    EventEmitter,
+    FrontierQueue,
+    Link,
+    Node,
+    bind_node,
+    redact_bounded_text,
+    safe_error_message,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def link_records(links) -> list[dict]:
+def link_records(links: list[Link]) -> list[dict[str, Any]]:
     """Plain-value snapshot of links at decision time."""
     return [
         {
@@ -58,20 +67,20 @@ class ScoreStage(BasePipeline):
         self,
         scoring_service: Annotator,
         nlp_service: RelevanceScorer,
-        event_broker,
-        low_threshold,
-        high_threshold,
-        high_score_llm_fraction,
-        low_score_sample_fraction,
-        high_score_random_fraction,
-        max_queue_size=0,
-        max_concurrency=1,
-        percentile_bucketing=False,
-        low_percentile=20.0,
-        high_percentile=75.0,
-        percentile_min_links=10,
-        max_llm_links=None,
-        llm_batch_size=None,
+        event_broker: EventEmitter,
+        low_threshold: float,
+        high_threshold: float,
+        high_score_llm_fraction: float,
+        low_score_sample_fraction: float,
+        high_score_random_fraction: float,
+        max_queue_size: int = 0,
+        max_concurrency: int = 1,
+        percentile_bucketing: bool = False,
+        low_percentile: float = 20.0,
+        high_percentile: float = 75.0,
+        percentile_min_links: int = 10,
+        max_llm_links: int | None = None,
+        llm_batch_size: int | None = None,
         rng: random.Random | None = None,
         budget_rng: random.Random | None = None,
         call_budget: CallBudget | None = None,
@@ -98,7 +107,7 @@ class ScoreStage(BasePipeline):
         self.high_score_llm_fraction = high_score_llm_fraction
         self.low_score_sample_fraction = low_score_sample_fraction
         self.high_score_random_fraction = high_score_random_fraction
-        self.queue: asyncio.PriorityQueue = FrontierQueue(maxsize=max_queue_size)
+        self.queue = FrontierQueue(maxsize=max_queue_size)
         self._stopping = asyncio.Event()
 
         self.handlers = {
@@ -112,13 +121,14 @@ class ScoreStage(BasePipeline):
         self._stopping.set()
         await super().stop()
 
-    async def _await_ready(self, node) -> bool | None:
+    async def _await_ready(self, node: Node) -> bool | None:
         """node.ready, or None if the crawl stops first."""
         if node.ready.done():
             return node.ready.result()
-        stopped = asyncio.ensure_future(self._stopping.wait())
+        stopped: asyncio.Future[bool] = asyncio.ensure_future(self._stopping.wait())
         try:
-            await asyncio.wait({node.ready, stopped}, return_when=asyncio.FIRST_COMPLETED)
+            both: set[asyncio.Future[bool]] = {node.ready, stopped}
+            await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
         finally:
             stopped.cancel()  # never cancel node.ready: others wait on it
         return node.ready.result() if node.ready.done() else None
@@ -146,7 +156,7 @@ class ScoreStage(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED NODE (FULL DECISION TRACE)
     # =========================================================
-    async def _process(self, node, worker_id: int) -> None:
+    async def _process(self, node: Node, worker_id: int) -> None:
         bind_node(str(node.get_id()))
         try:
             ready = await self._await_ready(node)
@@ -260,7 +270,10 @@ class ScoreStage(BasePipeline):
             )
 
     async def _emit_decided(
-        self, event_type: type[HighScoreLinksEvent | LowScoreLinksEvent], node: Node, links: list
+        self,
+        event_type: type[HighScoreLinksEvent | LowScoreLinksEvent],
+        node: Node,
+        links: list[Link],
     ) -> None:
         """Say which of the page's links were followed or dropped without asking the LLM."""
         node_id = str(node.get_id())
@@ -274,11 +287,11 @@ class ScoreStage(BasePipeline):
             )
         )
 
-    async def _ask_llm(self, node: Node, links: list) -> tuple[list, list]:
+    async def _ask_llm(self, node: Node, links: list[Link]) -> tuple[list[Link], list[Link]]:
         """The links the LLM scored, and those of a replayed run that has no answer about them.
         The second kind keeps its NLP score, like the links the call budget cannot pay for."""
-        scored: list = []
-        unanswered: list = []
+        scored: list[Link] = []
+        unanswered: list[Link] = []
         size = self.llm_batch_size or len(links) or 1
         for start in range(0, len(links), size):
             batch = links[start : start + size]
@@ -288,7 +301,9 @@ class ScoreStage(BasePipeline):
                 unanswered += batch
         return scored, unanswered
 
-    def _take_llm_calls(self, sampled: list, llm_skip: list) -> tuple[list, list]:
+    def _take_llm_calls(
+        self, sampled: list[Link], llm_skip: list[Link]
+    ) -> tuple[list[Link], list[Link]]:
         """Keep only the LLM-bound links the call budget can pay for; the rest are
         scored on NLP alone, best-ranked first, like the per-node cap does."""
         if self.call_budget is None or not sampled:
@@ -302,7 +317,7 @@ class ScoreStage(BasePipeline):
         sampled = sorted(sampled, key=ranking_score, reverse=True)
         return sampled[:keep], llm_skip + sampled[keep:]
 
-    def bucket_links(self, links: list) -> tuple[list, list, list]:
+    def bucket_links(self, links: list[Link]) -> tuple[list[Link], list[Link], list[Link]]:
         """Split scored links into low/mid/high NLP-confidence buckets,
         then decide which ones actually need an LLM call.
 

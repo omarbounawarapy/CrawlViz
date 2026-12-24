@@ -21,6 +21,7 @@ from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.ranking import percentile_ranks, ranking_quality
 from crawlviz.benchmark.wiki_questions import RankingQuestion, load_questions
+from crawlviz.crawl import EventBroker
 from crawlviz.events import LlmSender
 from crawlviz.nlp import NLPService
 from crawlviz.priority import PrioritizeStage
@@ -58,7 +59,7 @@ class Methods:
 
     def __init__(self, topic: str, llm: LlmSender, nlp: NLPService) -> None:
         self.nlp = nlp
-        self.priorities = PrioritizeStage(event_broker=None)
+        self.priorities = PrioritizeStage(EventBroker())
         self.scorers = {
             "llm_topic": ScoringService(llm, topic, "TOPICAL", PROVIDER, MODEL),
             "llm_path": ScoringService(llm, topic, "PATHFINDING", PROVIDER, MODEL),

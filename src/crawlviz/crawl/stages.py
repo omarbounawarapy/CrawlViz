@@ -62,8 +62,8 @@ class StageInputs:
         return resolved_stop_conditions(self.blueprint, self.config)
 
     @property
-    def extraction(self) -> dict[str, Any] | None:
-        extraction: dict[str, Any] | None = self.blueprint.get("extraction")
+    def extraction(self) -> dict[str, Any]:
+        extraction: dict[str, Any] = self.blueprint["extraction"]
         return extraction
 
     @property
@@ -175,7 +175,7 @@ def _retry(inputs: StageInputs, built: Built) -> CrawlStage:
     retries = inputs.config.retries
     return RetryStage(
         inputs.broker,
-        requests_pipeline=built["requests"],
+        requests_pipeline=cast(FetchStage, built["requests"]),
         max_queue_size=_queue_size(settings.max_queue_size),
         max_concurrency=settings.workers,
         max_request_retries=retries.max_request_retries,
@@ -262,7 +262,7 @@ def _storage(inputs: StageInputs, built: Built) -> CrawlStage:
 def _exporting(inputs: StageInputs, built: Built) -> CrawlStage:
     return ExportSink(
         inputs.crawl_id,
-        inputs.blueprint.get("blueprint_id"),
+        inputs.blueprint["blueprint_id"],
         inputs.blueprint,
         inputs.broker,
         db_path=inputs.paths.items_db,

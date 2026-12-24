@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from crawlviz.shared import Link
+
 # =========================================================
 # 1. ENQUEUE / BACKPRESSURE
 # =========================================================
@@ -48,7 +50,7 @@ class TransformationStartedEvent:
 class TransformationCompletedEvent:
     correlation_id: str
     node: Any
-    links: list[str]
+    links: list[Link]
     transformed_items: list[tuple[Any, str]]
     output_count: int
 

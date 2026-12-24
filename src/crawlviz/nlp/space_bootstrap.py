@@ -20,14 +20,13 @@ from crawlviz.events import (
     EXP_SpaceBootstrapped,
     EXP_Triggered,
     LlmSender,
-    TraceSink,
 )
 from crawlviz.llm import Outcomes, parse_expansion_seeds
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine
 from crawlviz.nlp.expansion_context import ExpansionContext
 from crawlviz.nlp.expansion_prompt_builder import ExpansionPromptBuilder
 from crawlviz.nlp.vector_space import VectorSpace
-from crawlviz.shared import get_trace, new_trace_id
+from crawlviz.shared import EventEmitter, get_trace, new_trace_id
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +52,7 @@ class SpaceBootstrapper:
         llm_handler: Answers the expansion prompt.
         expansion_config: The blueprint's ``expansion`` section (llm_type,
             llm_model, style, num_descriptions, ...).
-        tracer: Optional TraceSink; when None, tracing is a no-op.
+        tracer: Optional EventEmitter; when None, tracing is a no-op.
     """
 
     def __init__(
@@ -63,7 +62,7 @@ class SpaceBootstrapper:
         llm_handler: LlmSender,
         # The blueprint's JSON section, as loaded.
         expansion_config: dict[str, Any],
-        tracer: TraceSink | None = None,
+        tracer: EventEmitter | None = None,
     ) -> None:
         self.blueprint_id = blueprint_id
         self.engine = engine

@@ -19,9 +19,8 @@ from crawlviz.events import (
     NLP_ScoreEmitted,
     NLP_SimilarityScored,
     NLP_VectorComposed,
-    TraceSink,
 )
-from crawlviz.shared import Link, document_text, get_trace
+from crawlviz.shared import EventEmitter, Link, document_text, get_trace
 
 from .composite_weights import default_composite_weights
 from .embedding_engine import BaseEmbeddingEngine
@@ -126,7 +125,7 @@ class LinkFeatureScorer:
         self,
         engine: BaseEmbeddingEngine,
         settings: FeatureSettings,
-        tracer: TraceSink | None = None,
+        tracer: EventEmitter | None = None,
     ) -> None:
         self.engine = engine
         self.settings = settings

@@ -3,7 +3,7 @@ URL, key or headers (SEC-3)."""
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, cast
 
 import aiohttp
 import pytest
@@ -12,6 +12,7 @@ from yarl import URL
 
 from crawlviz.events import ScoringFailedEvent
 from crawlviz.scoring import ScoreStage
+from crawlviz.shared import Node
 from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
 
 FAKE_KEY = "FAKEKEY-0123456789"
@@ -67,7 +68,7 @@ async def test_scoring_failure_event_carries_class_and_status_only() -> None:
     broker = _Broker()
     pipeline = _pipeline(broker, _FailingNlp())
 
-    await pipeline._process(_Node(), worker_id=0)
+    await pipeline._process(cast(Node, _Node()), worker_id=0)
 
     failed = [e for e in broker.events if isinstance(e, ScoringFailedEvent)]
     assert len(failed) == 1
@@ -84,7 +85,7 @@ async def test_scoring_failure_log_says_what_went_wrong_with_secrets_masked(
     pipeline = _pipeline(broker, _FailingNlp(error))
 
     with caplog.at_level(logging.WARNING, logger="pipelines.scoring_pipeline"):
-        await pipeline._process(_Node(), worker_id=0)
+        await pipeline._process(cast(Node, _Node()), worker_id=0)
 
     logged = "\n".join(record.getMessage() for record in caplog.records)
     assert "scores must be numbers" in logged
@@ -101,7 +102,7 @@ async def test_scoring_failure_log_keeps_a_long_message_to_the_limit_and_marks_t
     pipeline = _pipeline(broker, _FailingNlp(error))
 
     with caplog.at_level(logging.WARNING, logger="pipelines.scoring_pipeline"):
-        await pipeline._process(_Node(), worker_id=0)
+        await pipeline._process(cast(Node, _Node()), worker_id=0)
 
     logged = caplog.records[-1].getMessage()
     assert FAKE_KEY not in logged

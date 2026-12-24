@@ -1,13 +1,13 @@
 """Links with the same score are split the same way on every machine."""
 
 import random
-from types import SimpleNamespace
 from typing import Any, cast
 
 import numpy as np
 import pytest
 
 from crawlviz.scoring import ScoreStage
+from crawlviz.shared import Link
 
 TIED = 0.0967270
 # Another numpy build moves a float32 score by one step in either direction.
@@ -35,8 +35,10 @@ def split(tied_scores: tuple[float, float]) -> list[list[str]]:
         budget_rng=random.Random(1),
     )
     scores = [*SCORES[:2], *tied_scores, *SCORES[4:]]
-    links = [SimpleNamespace(name=f"l{i}", _nlp_score=score) for i, score in enumerate(scores)]
-    return [[link.name for link in part] for part in scoring.bucket_links(links)]
+    links = [Link(f"l{i}", "", "") for i in range(len(scores))]
+    for link, score in zip(links, scores, strict=True):
+        link._nlp_score = score
+    return [[link.url for link in part] for part in scoring.bucket_links(links)]
 
 
 @pytest.mark.parametrize(

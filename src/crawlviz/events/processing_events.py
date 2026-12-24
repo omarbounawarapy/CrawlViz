@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from crawlviz.shared import Link
+
 # =========================================================
 # 1. INPUT SNAPSHOT
 # =========================================================
@@ -59,7 +61,7 @@ class ItemExtractionCompletedEvent:
 class ContentExtractedEvent:
     correlation_id: str
     node: Any
-    links: list[str]
+    links: list[Link]
     items: list[Any]
 
 

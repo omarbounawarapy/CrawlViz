@@ -10,7 +10,7 @@ class ScoreRescheduledEvent:
 
 @dataclass
 class RetryOperationFailedEvent:
-    correlation_id: str
+    correlation_id: str | None
     stage: str
     error_type: str
     error_message: str
