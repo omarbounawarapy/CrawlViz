@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import ParseResult, quote, urldefrag, urljoin, urlparse, urlunparse
 
@@ -7,11 +8,37 @@ from lxml import etree, html
 # An XHTML page may open with <?xml ... encoding="..."?>. lxml refuses such a declaration in
 # text that is already decoded, so it is dropped before parsing.
 _XML_DECLARATION = re.compile(r"^\s*<\?xml[^>]*\?>")
+# Where a title is looked for. Some sites put long scripts before it; a bigger page
+# would hold up the event loop.
+HEAD_CHARS = 1_000_000
 
 
 def parse_html(page: str) -> html.HtmlElement:
     """The element tree of a page."""
-    return html.fromstring(_XML_DECLARATION.sub("", page.removeprefix("\ufeff"), count=1))
+    return html.fromstring(_without_xml_declaration(page))
+
+
+def _without_xml_declaration(page: str) -> str:
+    return _XML_DECLARATION.sub("", page.removeprefix("\ufeff"), count=1)
+
+
+@dataclass(frozen=True)
+class PageHead:
+    """What a page says about itself: its title ("" without one) and its language tag."""
+
+    title: str
+    language: str | None
+
+
+def read_page_head(page: str) -> PageHead:
+    """The page's own title and language, from its first `HEAD_CHARS` characters."""
+    try:
+        tree = html.document_fromstring(_without_xml_declaration(page[:HEAD_CHARS]))
+    except (ValueError, etree.ParserError):  # an empty page
+        return PageHead("", None)
+    titles = tree.xpath("//title[not(ancestor::svg)]")
+    title = " ".join(titles[0].text_content().split()) if titles else ""
+    return PageHead(title, tree.get("lang") or tree.get("xml:lang") or None)
 
 
 def apply_selector(context: Any, selector: str) -> list:
