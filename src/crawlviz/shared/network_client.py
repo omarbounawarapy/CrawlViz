@@ -84,7 +84,11 @@ class GetRequestStrategy(RequestStrategy):
     async def execute(self, session: aiohttp.ClientSession, params: dict) -> Any:
         """GET `params["url"]`, following at most `MAX_REDIRECTS` redirects
         itself so each target is checked before it is connected to.
+
+        `params["before_redirect"]`, when given, is awaited with each target's address
+        first; what it raises ends the request.
         """
+        before_redirect = params.get("before_redirect")
         url = params["url"]
         headers = params.get("headers")
         for _ in range(MAX_REDIRECTS + 1):
@@ -103,6 +107,8 @@ class GetRequestStrategy(RequestStrategy):
                 if target.origin() != response.url.origin():
                     headers = _without_credentials(headers)
                 url = str(target)
+            if before_redirect is not None:
+                await before_redirect(url)
         raise TooManyRedirectsError(
             f"More than {MAX_REDIRECTS} redirects from {params['url']}; the page was not fetched."
         )

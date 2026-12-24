@@ -1,5 +1,6 @@
 import asyncio
 import random
+from functools import partial
 
 from crawlviz.events import (
     SHUTDOWN,
@@ -16,7 +17,7 @@ from crawlviz.events import (
 from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
-from crawlviz.fetch.robots import RobotsPolicy
+from crawlviz.fetch.robots import RobotsPolicy, RobotsRefusedError
 from crawlviz.fetch.settings import DEFAULT_USER_AGENT
 from crawlviz.shared import BackgroundTasks, FrontierQueue, bind_node, describe_error
 
@@ -287,6 +288,14 @@ class FetchStage:
         if wait > 0:
             await asyncio.sleep(wait)
 
+    async def _before_redirect(self, asked_host: str, target: str) -> None:
+        """Treat a redirect as the request it is: the target needs its site's permission,
+        and a turn in the queue of its host when that is another one."""
+        if self.robots:
+            await self.robots.require_allowed(target)
+        if host_of(target) != asked_host:
+            await self._wait_for_slot(target)
+
     # =========================================================
     # WORKER LOOP (FULL TRACE)
     # =========================================================
@@ -314,18 +323,8 @@ class FetchStage:
                     )
                 )
 
-                refusal = await self.robots.refusal(node.get_full_url()) if self.robots else None
-                if refusal is not None:
-                    await self.event_broker.emit(
-                        RequestFailedEvent(
-                            correlation_id=str(node.get_id()),
-                            node=node,
-                            error_type=refusal.error_type,
-                            error_message=refusal.message,
-                        )
-                    )
-                    continue
-
+                if self.robots:
+                    await self.robots.require_allowed(node.get_full_url())
                 await self._wait_for_slot(node.get_full_url())
 
                 with self.status.request():
@@ -336,6 +335,9 @@ class FetchStage:
                             "data": "",
                             "method": "GET",
                             "content_types": PAGE_CONTENT_TYPES,
+                            "before_redirect": partial(
+                                self._before_redirect, host_of(node.get_full_url())
+                            ),
                         }
                     )
                 self.status.page_fetched(host_of(node.get_full_url()))
@@ -361,6 +363,17 @@ class FetchStage:
                     )
                 )
                 page_fetched = True
+
+            except RobotsRefusedError as refused:
+                # The site's own rule, not a failure: it says nothing about the site's pace.
+                await self.event_broker.emit(
+                    RequestFailedEvent(
+                        correlation_id=str(node.get_id()),
+                        node=node,
+                        error_type=refused.refusal.error_type,
+                        error_message=refused.refusal.message,
+                    )
+                )
 
             except Exception as e:
                 error_str = describe_error(e)

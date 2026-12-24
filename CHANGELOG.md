@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A redirect is checked against the robots.txt of the site it leads to, and waits its turn when that is another site. Before, only the address asked for was checked.
 - `documents.jsonl` holds each page's own title and language and the time in UTC. Before, the title was empty, the language always `en`, and local time was marked as UTC.
 - A crawl with a local model starts without a `keys.json`. Before, it failed until the file was made.
 - The crawl health strip says when LLM calls could not be saved with the run, for example on a full disk.

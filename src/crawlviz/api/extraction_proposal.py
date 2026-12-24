@@ -18,7 +18,7 @@ from crawlviz.config import PROMPTS_DIR
 from crawlviz.config import settings_store as store
 from crawlviz.crawl import build_page_fetcher
 from crawlviz.extract import ExtractionProposal, FieldProposer
-from crawlviz.fetch import FetchConfig, RobotsPolicy
+from crawlviz.fetch import FetchConfig, RobotsPolicy, RobotsRefusedError
 from crawlviz.llm import LlmCallError, LlmHandler, PromptRegistry, RequestTimeouts
 from crawlviz.offline import is_offline
 from crawlviz.shared import CrawlvizError, ErrorCode, FetchRejectedError, NetworkClient
@@ -51,11 +51,25 @@ class ProposalError(CrawlvizError):
     http_status: ClassVar[HTTPStatus] = HTTPStatus.BAD_GATEWAY
 
 
-async def _fetch_page(url: str, fetcher: NetworkClient, headers: dict[str, str]) -> str:
+async def _fetch_page(
+    url: str, fetcher: NetworkClient, headers: dict[str, str], robots: RobotsPolicy | None
+) -> str:
     try:
+        if robots:
+            await robots.require_allowed(url)
         page: str = await fetcher.emit_request(
-            {"url": url, "headers": headers, "content_types": PAGE_TYPES}
+            {
+                "url": url,
+                "headers": headers,
+                "content_types": PAGE_TYPES,
+                "before_redirect": robots.require_allowed if robots else None,
+            }
         )
+    except RobotsRefusedError as error:
+        raise SamplePageError(
+            f"The site's robots.txt does not let CrawlViz read {url}. Try another.",
+            params={"url": url},
+        ) from error
     except aiohttp.ClientResponseError as error:
         raise SamplePageError(
             f"{url} answered with status {error.status}. Check the address, or try another page.",
@@ -79,21 +93,14 @@ async def fetch_sample_pages(urls: list[str], fetch: FetchConfig) -> dict[str, s
     """
     headers = {"User-Agent": fetch.user_agent, "Accept": fetch.accept, **fetch.extra_headers}
     fetcher = build_page_fetcher(fetch)
-    robots = RobotsPolicy(fetcher, fetch.user_agent, headers)
+    robots = RobotsPolicy(fetcher, fetch.user_agent, headers) if fetch.respect_robots else None
     pages: dict[str, str] = {}
     try:
         for url in dict.fromkeys(urls):
-            delay = fetch.min_delay
-            if fetch.respect_robots:
-                if not await robots.allowed(url):
-                    raise SamplePageError(
-                        f"The site's robots.txt does not let CrawlViz read {url}. Try another.",
-                        params={"url": url},
-                    )
-                delay = max(delay, await robots.crawl_delay(url) or 0.0)
             if pages:
-                await asyncio.sleep(delay)
-            pages[url] = await _fetch_page(url, fetcher, headers)
+                asked_for = await robots.crawl_delay(url) if robots else None
+                await asyncio.sleep(max(fetch.min_delay, asked_for or 0.0))
+            pages[url] = await _fetch_page(url, fetcher, headers, robots)
     finally:
         await fetcher.close()
     return pages
