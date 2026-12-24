@@ -30,7 +30,7 @@ JsonObject = dict[str, Any]  # Any: manifests and settings are JSON
 
 @pytest.fixture
 def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RuntimePaths:
-    paths = RuntimePaths.under(tmp_path, templates_dir=tmp_path / "templates")
+    paths = RuntimePaths.under(tmp_path)
     for module in (crawl_launcher, crawl_rerun, crawls, crawler):
         monkeypatch.setattr(module, "default_runtime_paths", lambda: paths)
     monkeypatch.setenv(OFFLINE, "1")

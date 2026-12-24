@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from crawlviz.config import RuntimePaths
+from crawlviz.config import TEMPLATES_DIR, RuntimePaths
 from crawlviz.config.runtime_config import default_runtime_config
 from crawlviz.crawl import Crawler
 from crawlviz.offline import OFFLINE_ENV_VAR, build_offline_session, is_offline
@@ -52,7 +52,7 @@ async def test_offline_crawl_runs_to_its_stop_condition_without_keys(tmp_path: P
     config.fetch.min_delay = 0.0
     config.fetch.jitter_max = 0.0
     session = build_offline_session(config)
-    paths = RuntimePaths.under(tmp_path)  # no keys.json in it
+    paths = RuntimePaths.under(tmp_path, templates_dir=TEMPLATES_DIR)  # no keys.json in it
     crawler = Crawler(
         "offline_demo.json",
         config=session.config,

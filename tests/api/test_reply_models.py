@@ -16,7 +16,7 @@ from crawlviz.config.runtime_config import default_runtime_config
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    paths = RuntimePaths.under(tmp_path, templates_dir=tmp_path / "templates")
+    paths = RuntimePaths.under(tmp_path)
     monkeypatch.setattr(config_support, "default_runtime_paths", lambda: paths)
     app = FastAPI()
     app.include_router(config_router)
