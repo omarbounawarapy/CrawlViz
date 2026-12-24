@@ -1,9 +1,30 @@
-import { formatCount } from "../../shared/lib";
-import { getTheme } from "../../theme";
+import { Button, TextInput } from "../../shared/ui";
+import { graphMessages as copy } from "./messages";
+import styles from "./GraphControls.module.css";
 
-const theme = getTheme();
+export interface GraphFold {
+  /** True while only the most important pages are drawn. */
+  folded: boolean;
+  shown: number;
+  total: number;
+  onToggle: () => void;
+}
 
-// ── Filter bar: URL search + excluded-candidate toggle + fold control ──────
+export interface GraphControlsProps {
+  showCandidates: boolean;
+  onToggleCandidates: (show: boolean) => void;
+  candidateCount: number;
+  search: string;
+  onSearch: (text: string) => void;
+  /** Absent for a graph small enough to draw whole. */
+  fold?: GraphFold | null;
+  /** Pages the search text matches. */
+  matches: number;
+  /** The id of the panel that describes the selected page. */
+  annotation: string | null;
+}
+
+/** The bar over the graph: find a page, show skipped links, fold a large graph. */
 export default function GraphControls({
   showCandidates,
   onToggleCandidates,
@@ -13,115 +34,43 @@ export default function GraphControls({
   fold,
   matches,
   annotation,
-}) {
+}: GraphControlsProps) {
   return (
-    <div
-      className="graph-controls"
-      style={{
-        position: "absolute",
-        top: 16,
-        left: 16,
-        zIndex: 6,
-        display: "flex",
-        alignItems: "center",
-        gap: 16,
-        flexWrap: "wrap",
-        maxWidth: "calc(100% - 32px)",
-        background: theme.colors.background.panel,
-        border: `1px solid ${theme.colors.background.border}`,
-        borderRadius: theme.radii.lg,
-        padding: "8px 12px",
-        fontFamily: theme.typography.fontMono,
-      }}
-    >
-      {/* The toolbar floats over the plate, so its label is for assistive tech; the placeholder is an example. */}
-      <label htmlFor="graph-find" className="sr-only">
-        Find a page by URL
-      </label>
-      <input
-        id="graph-find"
-        type="search"
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-        placeholder="Find a URL…"
-        className="find-input"
-        style={{
-          background: "transparent",
-          borderTop: "none",
-          borderLeft: "none",
-          borderRight: "none",
-          borderBottom: `1px solid ${theme.colors.text.muted}`,
-          padding: "3px 2px",
-          fontSize: 13,
-          color: theme.colors.text.primary,
-          width: 180,
-          maxWidth: "100%",
-        }}
-      />
+    <div className={styles.bar}>
+      {/* The bar floats over the plate, so the box is named for assistive tech; the placeholder is an example. */}
+      <div className={styles.find}>
+        <TextInput
+          type="search"
+          aria-label={copy.find}
+          placeholder={copy.findExample}
+          value={search}
+          onChange={(event) => {
+            onSearch(event.target.value);
+          }}
+        />
+      </div>
       <p role="status" className="sr-only">
-        {search.trim() ? `${matches} ${matches === 1 ? "page matches" : "pages match"}` : ""}
+        {search.trim() ? copy.matches(matches) : ""}
       </p>
       {candidateCount > 0 && (
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontSize: 13,
-            color: theme.colors.text.secondary,
-            cursor: "pointer",
-          }}
-        >
-          <input type="checkbox" checked={showCandidates} onChange={(e) => onToggleCandidates(e.target.checked)} />
-          Show {candidateCount} links the crawler skipped
+        <label className={styles.choice}>
+          <input
+            type="checkbox"
+            checked={showCandidates}
+            onChange={(event) => {
+              onToggleCandidates(event.target.checked);
+            }}
+          />
+          {copy.showSkipped(candidateCount)}
         </label>
       )}
       {annotation && (
-        <button
-          type="button"
-          onClick={() => document.getElementById(annotation)?.focus()}
-          style={{
-            minHeight: 26,
-            padding: "0 10px",
-            borderRadius: theme.radii.md,
-            fontSize: 12,
-            fontWeight: 600,
-            background: "transparent",
-            color: theme.colors.text.primary,
-            border: `1px solid ${theme.colors.text.primary}`,
-          }}
-        >
-          Read the annotation
-        </button>
+        <Button onClick={() => document.getElementById(annotation)?.focus()}>{copy.readAnnotation}</Button>
       )}
       {fold && (
-        <span
-          style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: theme.colors.text.secondary }}
-        >
-          {fold.folded ? (
-            <>
-              Showing the {formatCount(fold.shown)} most important of {formatCount(fold.total)} pages, so each stays
-              legible.
-            </>
-          ) : (
-            <>Showing all {formatCount(fold.total)} pages.</>
-          )}
-          <button
-            type="button"
-            onClick={fold.onToggle}
-            style={{
-              minHeight: 26,
-              padding: "0 10px",
-              borderRadius: theme.radii.md,
-              fontSize: 12,
-              fontWeight: 600,
-              background: "transparent",
-              color: theme.colors.text.primary,
-              border: `1px solid ${theme.colors.text.primary}`,
-            }}
-          >
-            {fold.folded ? "Show all" : "Fold to important"}
-          </button>
+        <span className={styles.fold}>
+          {fold.folded ? copy.folded(fold.shown, fold.total) : copy.unfolded(fold.total)}
+          <Button onClick={fold.onToggle}>{fold.folded ? copy.showAll : copy.fold}</Button>
         </span>
       )}
     </div>

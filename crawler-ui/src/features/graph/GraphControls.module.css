@@ -1,0 +1,37 @@
+/* Floats over the plate's top corner and wraps before it reaches the other one. */
+.bar {
+  position: absolute;
+  inset-block-start: var(--space-lg);
+  inset-inline-start: var(--space-lg);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  align-items: center;
+  max-inline-size: calc(100% - 2 * var(--space-lg));
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+}
+
+.find {
+  inline-size: 12rem;
+  max-inline-size: 100%;
+}
+
+.choice,
+.fold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.choice {
+  min-block-size: var(--size-target-min);
+  cursor: pointer;
+}
