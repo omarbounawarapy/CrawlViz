@@ -134,3 +134,41 @@ def test_rules_match_the_product_token_not_the_whole_user_agent():
 )
 def test_product_token(user_agent, token):
     assert product_token(user_agent) == token
+
+
+@pytest.mark.parametrize(
+    ("robots", "path", "expected"),
+    [
+        pytest.param("User-agent: *\nDisallow: /a\nAllow: /a/b", "/a/b", True, id="longest-allow"),
+        pytest.param(
+            "User-agent: *\nAllow: /\nDisallow: /private", "/private/x", False, id="longest-refusal"
+        ),
+        pytest.param("User-agent: *\nDisallow: /p\nAllow: /p", "/p", True, id="tie-allows"),
+        pytest.param("User-agent: *\nDisallow: /*.pdf", "/doc/x.pdf", False, id="wildcard"),
+        pytest.param("User-agent: *\nDisallow: /x$", "/xy", True, id="end-anchor-misses"),
+        pytest.param("User-agent: *\nDisallow: /*.php$", "/i.php", False, id="end-anchor-hits"),
+        pytest.param("User-agent: *\nDisallow: /*?session=", "/p?session=1", False, id="query"),
+        pytest.param(
+            "User-agent: CrawlViz\nDisallow: /a\n\nUser-agent: CrawlViz\nDisallow: /b",
+            "/b",
+            False,
+            id="groups-of-one-agent-merge",
+        ),
+        pytest.param(
+            "User-agent: *\nDisallow: /\n\nUser-agent: CrawlViz\nDisallow: /p",
+            "/ok",
+            True,
+            id="own-group-beats-the-star",
+        ),
+        pytest.param("User-agent: *\n\nDisallow: /p", "/p", False, id="blank-line-in-a-group"),
+        pytest.param("User-agent: *\nDisallow: /caf%C3%A9", "/café", False, id="percent-encoding"),
+        pytest.param("\ufeffUser-agent: *\nDisallow: /p", "/p", False, id="byte-order-mark"),
+    ],
+)
+def test_rules_are_read_as_rfc_9309_says(robots, path, expected):
+    assert allowed(Site(robots), f"http://x.test{path}") is expected
+
+
+@pytest.mark.parametrize("robots", ["", "<html><body>Not found</body></html>", "Disallow: /p"])
+def test_a_file_without_a_group_for_us_allows_everything(robots):
+    assert allowed(Site(robots), "http://x.test/p")
