@@ -115,7 +115,7 @@ def on_content_filtered(bridge: TranslationContext, event: Any) -> list[Message]
 def on_links_scored(bridge: TranslationContext, event: Any) -> Message:
     node_id = str(event.node.get_id())
     bridge.snapshot.set_node_state(node_id, "SCORED")
-    bridge.snapshot.increment("nodes_scored")
+    bridge.snapshot.count_page("nodes_scored", node_id)
 
     return {
         "type": "NODE_STATE_CHANGED",
@@ -129,7 +129,7 @@ def on_links_scored(bridge: TranslationContext, event: Any) -> Message:
 def on_priority_calculated(bridge: TranslationContext, event: Any) -> list[Message]:
     parent_id = str(event.parent.get_id())
     bridge.snapshot.set_node_state(parent_id, "EXPANDED")
-    bridge.snapshot.increment("nodes_expanded")
+    bridge.snapshot.count_page("nodes_expanded", parent_id)
 
     # Stash each child's cascade breakdown under its (not-yet-a-node)
     # URL so on_node_added can attach it once the node itself exists.
