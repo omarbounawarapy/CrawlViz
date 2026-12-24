@@ -162,7 +162,7 @@ async def test_a_damaged_settings_file_is_reported_after_the_crawl_took_the_chan
     assert stage.min_delay == 3
 
 
-@pytest.mark.parametrize("path", [f"/api/v2/crawls/{CRAWL_ID}/settings"])
+@pytest.mark.parametrize("path", ["/config/live", f"/api/v2/crawls/{CRAWL_ID}/settings"])
 async def test_workers_can_be_added_while_the_stage_runs(
     stage: _FetchStage, paths: RuntimePaths, path: str
 ) -> None:

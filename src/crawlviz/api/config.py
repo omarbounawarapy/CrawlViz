@@ -138,7 +138,8 @@ def effective_config(body: ConfigPatch) -> dict:
 
 
 @router.patch("/config/live")
-def patch_live(body: ConfigPatch) -> dict:
+async def patch_live(body: ConfigPatch) -> dict:
+    # Async, as more workers are tasks started on the event loop the crawl runs on.
     crawler = current_crawl.controller.crawl
     if crawler is None:
         raise HTTPException(status_code=409, detail="No active crawl")
