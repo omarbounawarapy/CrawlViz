@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { axeViolations } from "../../test/axe";
-import type { LoggedEvent } from "./eventSummary";
+import type { LoggedEvent } from "../crawl-session";
 import EventList, { type EventListProps } from "./EventList";
 
 afterEach(cleanup);

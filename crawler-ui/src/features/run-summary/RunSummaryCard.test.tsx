@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../../test/axe";
-import { crawlReducer, deriveMetrics, INITIAL_STATE } from "../crawl-session";
-import { RunSummaryCard, type RunSummaryCardProps } from "./RunSummaryCard";
+import { crawlReducer, deriveMetrics, INITIAL_STATE, type CrawlEvent, type CrawlState } from "../crawl-session";
+import { RunSummaryCard } from "./RunSummaryCard";
 
 afterEach(cleanup);
 
@@ -19,11 +19,9 @@ const stopped = { type: "CRAWL_STOPPED", reason: "MAX_NODES_REACHED", duration: 
 
 /** The state as the crawl's messages leave it, which is also how a recorded run gets there. */
 function show(events: { type: string }[]) {
-  const state = events.reduce<unknown>(
-    (before, event) => crawlReducer(before, event),
-    INITIAL_STATE,
-  ) as RunSummaryCardProps["state"];
-  const metrics = deriveMetrics(state) as RunSummaryCardProps["metrics"];
+  // Only the fields the card reads.
+  const state = (events as CrawlEvent[]).reduce<CrawlState>(crawlReducer, INITIAL_STATE);
+  const metrics = deriveMetrics(state);
   const onSelectPage = vi.fn();
   const view = render(<RunSummaryCard state={state} metrics={metrics} onSelectPage={onSelectPage} />);
   return { ...view, onSelectPage };

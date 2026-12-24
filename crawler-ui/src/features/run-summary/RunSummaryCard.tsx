@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { formatCount, formatDuration, formatScore, formatTokens, MISSING } from "../../shared/lib";
 import { Button } from "../../shared/ui";
 import { pathOf } from "../../utils/formatters";
-import { crawlStatusWords, type LlmFacts, type Subsystems } from "../crawl-session";
+import { crawlStatusWords, type CrawlFigures, type CrawlState, type LlmFacts } from "../crawl-session";
 import { bestPages, type SummaryPage } from "./bestPages";
 import { summaryMessages as copy } from "./messages";
 import styles from "./RunSummaryCard.module.css";
@@ -12,16 +12,8 @@ const MS_PER_SECOND = 1000;
 const ROOMY_SCREEN = "(min-width: 601px)";
 
 export interface RunSummaryCardProps {
-  state: {
-    status: string;
-    stop_reason: string | null;
-    stopped_by_user: boolean;
-    duration_seconds: number | null;
-    nodes: ReadonlyMap<string, SummaryPage>;
-    nodeDetails: Readonly<Record<string, { priority?: number | null }>>;
-    subsystems: Subsystems;
-  };
-  metrics: { nodes_fetched: number; stateCounts: { EXPANDED: number } };
+  state: CrawlState;
+  metrics: CrawlFigures;
   onSelectPage: (page: SummaryPage) => void;
 }
 
@@ -30,7 +22,7 @@ const callWords = ({ calls, cache_hits: cached }: LlmFacts) =>
 
 function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metrics">): [string, string][] {
   const llm = state.subsystems.llm;
-  const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
+  const used = llm && llm.state !== "off" ? (llm.facts as LlmFacts) : null;
   const seconds = state.duration_seconds;
   return [
     [copy.figures.fetched, copy.ofFound(formatCount(metrics.nodes_fetched), formatCount(state.nodes.size))],

@@ -28,7 +28,7 @@ type Reducer = (state: CrawlState, action: object) => CrawlState;
 
 function setup() {
   return renderHook(() => {
-    const [state, dispatch] = useReducer(crawlReducer as Reducer, INITIAL_STATE as CrawlState);
+    const [state, dispatch] = useReducer(crawlReducer as Reducer, INITIAL_STATE as unknown as CrawlState);
     return { state, recorded: useRecordedRun(dispatch) };
   });
 }

@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import { formatEventTime } from "../../shared/lib";
 import { classNames, LongList } from "../../shared/ui";
 import { EmptyState } from "../common";
-import { TYPE_BADGE } from "../crawl-session";
+import { TYPE_BADGE, type LoggedEvent } from "../crawl-session";
 import styles from "./EventList.module.css";
-import { eventSummary, pageNames, type LoggedEvent } from "./eventSummary";
+import { eventSummary, pageNames } from "./eventSummary";
 
 interface Badge {
   bg: string;

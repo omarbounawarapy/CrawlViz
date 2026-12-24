@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { crawlReducer, applyEvent } from "./reducer";
-import { INITIAL_STATE, SNAPSHOT_INTERVAL, MAX_CHECKPOINTS } from "./initialState";
+import { INITIAL_STATE } from "./crawlState";
+import { applyEvent, crawlReducer, MAX_CHECKPOINTS, SNAPSHOT_INTERVAL } from "./reducer";
 
 function nodeAdded(id, parentId, ts) {
   return {

@@ -1,5 +1,10 @@
 import { withBoard } from "./subsystems";
-import { INITIAL_STATE, SNAPSHOT_INTERVAL, MAX_CANDIDATES, MAX_ERRORS, MAX_CHECKPOINTS } from "./initialState";
+import { INITIAL_STATE, MAX_CANDIDATES, MAX_ERRORS } from "./crawlState";
+
+/** A checkpoint is kept after every so many events, so a seek replays at most a few hundred. */
+export const SNAPSHOT_INTERVAL = 200;
+/** Each checkpoint holds a copy of the page map; past this many, every other one is dropped. */
+export const MAX_CHECKPOINTS = 120;
 
 // The backend's end states for a crawl that ran to its end. Any other answer means it was cut
 // off: "failed", or "idle" from a backend that restarted and no longer knows the crawl.

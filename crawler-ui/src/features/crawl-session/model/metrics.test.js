@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { deriveMetrics } from "./metrics";
-import { INITIAL_STATE } from "./initialState";
+import { INITIAL_STATE } from "./crawlState";
 
 function stateWithNodes(states) {
   const nodes = new Map(states.map((s, i) => [String(i), { node_id: String(i), state: s }]));

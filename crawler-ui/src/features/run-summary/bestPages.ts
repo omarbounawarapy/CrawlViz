@@ -19,7 +19,7 @@ const FOUND_ONLY = "CREATED";
 /** The `count` fetched pages with the highest priority, best first. */
 export function bestPages(
   nodes: ReadonlyMap<string, SummaryPage>,
-  details: Readonly<Record<string, { priority?: number | null }>>,
+  details: Readonly<Partial<Record<string, { priority?: number | null }>>>,
   count: number,
 ): BestPage[] {
   const scored = [...nodes.values()].flatMap((page) => {

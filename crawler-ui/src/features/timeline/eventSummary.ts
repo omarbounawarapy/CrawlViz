@@ -1,21 +1,12 @@
 import type {
   CandidateEvaluatedMsg,
-  CrawlMessage,
   NodeRecord,
   NodeStateChangedMsg,
   SettingChange,
 } from "../../../../docs/crawl_messages";
 import { formatCount, formatScore, pageName, plural } from "../../shared/lib";
 import { stateWord, stopReasonWords } from "../../utils/formatters";
-
-/** What the app adds to the log when a crawl ended without saying so. */
-interface CrawlEndedNote {
-  type: "__CRAWL_ENDED";
-  crawl_state: string | null;
-}
-
-/** An event as the log keeps it: a message of the crawl or a note of the app, and when it came. */
-export type LoggedEvent = (CrawlMessage | CrawlEndedNote) & { _receivedAt: number };
+import type { LoggedEvent } from "../crawl-session";
 
 const counted = (count: number, one: string, other: string) => `${formatCount(count)} ${plural(count, one, other)}`;
 

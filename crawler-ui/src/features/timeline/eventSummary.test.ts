@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { eventSummary, pageNames, type LoggedEvent } from "./eventSummary";
+import type { LoggedEvent } from "../crawl-session";
+import { eventSummary, pageNames } from "./eventSummary";
 
 const event = (fields: object) => ({ ts: 0, _receivedAt: 0, ...fields }) as LoggedEvent;
 const said = (fields: object, log: LoggedEvent[] = []) => eventSummary(event(fields), pageNames(log));
