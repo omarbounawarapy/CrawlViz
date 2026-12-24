@@ -76,6 +76,7 @@ class UIWebSocketGateway:
         self._allowed_origins: Sequence[OriginRule] = allowed_origins
         self._clients: Set[ServerConnection] = set()
         self._server: Server | None = None
+        self._stop_requested = False
 
     @property
     def port(self) -> int:
@@ -89,7 +90,7 @@ class UIWebSocketGateway:
     # ------------------------------------------------------------------
 
     async def start(self) -> None:
-        """Run the server until the crawl ends (cancelled externally)."""
+        """Run the server until ``stop()`` is called or this task is cancelled."""
         self._server = await serve(
             self._on_client_connected,
             self._host,
@@ -100,12 +101,15 @@ class UIWebSocketGateway:
         )
         log.info("UIWebSocketGateway listening on ws://%s:%d", self._host, self._port)
         try:
-            await self._server.wait_closed()
+            # A stop that came while the port was still being bound found no server to close.
+            if not self._stop_requested:
+                await self._server.wait_closed()
         finally:
             # A cancelled start() must not leave the port bound for the next crawl.
             await self.stop()
 
     async def stop(self) -> None:
+        self._stop_requested = True
         if self._server:
             self._server.close()
             await self._server.wait_closed()
