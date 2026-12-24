@@ -3,6 +3,8 @@ import json
 import logging
 import os
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 from crawlviz.events import BasePipeline, PageFetchedEvent
 from crawlviz.shared import AsyncFileHandler, read_page_head
@@ -17,12 +19,12 @@ class CanonicalizeStage(BasePipeline):
     saw, regardless of what the blueprint chose to extract.
     """
 
-    def __init__(self, crawl_id: str, export_path) -> None:
+    def __init__(self, crawl_id: str, export_path: str | Path) -> None:
         super().__init__(max_concurrency=1)
         self.export_path = export_path
         self.crawl_id = crawl_id
 
-        self.queue: asyncio.Queue = asyncio.Queue()
+        self.queue = asyncio.Queue()
 
         # File setup
         self.dir_path = os.path.join(export_path, crawl_id)
@@ -47,7 +49,7 @@ class CanonicalizeStage(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED EVENT
     # =========================================================
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         handler = self.handlers.get(type(event))
         if handler:
             await handler(event)

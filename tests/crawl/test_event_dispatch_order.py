@@ -30,6 +30,10 @@ class RecordingConsumer:
         self.name = name
         self.log = log
 
+    @property
+    def event_types(self) -> tuple[type, ...]:
+        return (PageSeen, StopCrawlEvent)
+
     async def put(self, event: object) -> None:
         self.log.append((self.name, event))
 
@@ -46,7 +50,8 @@ async def test_consumers_hear_each_event_in_subscription_order_then_stop_in_it()
     broker = EventBroker()
     names = ("first", "second", "third")
     for name in names:
-        broker.subscribe(RecordingConsumer(name, log), (PageSeen, StopCrawlEvent))
+        consumer = RecordingConsumer(name, log)
+        broker.subscribe(consumer, consumer.event_types)
     events = (PageSeen(1), PageSeen(2), _stop_event())
     for event in events:
         await broker.emit(event)

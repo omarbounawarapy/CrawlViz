@@ -1,6 +1,8 @@
 import asyncio
 import os
 from datetime import datetime
+from pathlib import Path
+from typing import Any
 
 from crawlviz.events import BasePipeline
 from crawlviz.shared import LogWriter
@@ -21,11 +23,11 @@ class DebugLogSink(BasePipeline):
 
     def __init__(
         self,
-        crawl_id,
+        crawl_id: str,
         enabled: bool = True,
         max_queue_size: int = 0,
         max_concurrency: int = 2,
-        debug_root="debug",
+        debug_root: str | Path = "debug",
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.enabled = enabled
@@ -36,15 +38,19 @@ class DebugLogSink(BasePipeline):
         path = os.path.join(debug_dir, crawl_id)
         self.log_writer = LogWriter(path)
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
-        # The event types it records, in subscription order (event_types reads the keys).
-        self.handlers = DEBUG_LINE_FORMATTERS
+        # The event types it records, in subscription order.
+        self.formatters = DEBUG_LINE_FORMATTERS
+
+    @property
+    def event_types(self) -> tuple[type, ...]:
+        return tuple(self.formatters)
 
     # =========================================================
     # ENTRY
     # =========================================================
-    async def put(self, event) -> None:
+    async def put(self, event: Any) -> None:
         if self.enabled:
             await self.queue.put(event)
 
@@ -62,9 +68,9 @@ class DebugLogSink(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED EVENT
     # =========================================================
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         try:
-            formatter = self.handlers.get(type(event))
+            formatter = self.formatters.get(type(event))
             if formatter:
                 await self.log_writer.write_log(f"{self._prefix(worker_id)} {formatter(event)}")
 

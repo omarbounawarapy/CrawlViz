@@ -22,11 +22,12 @@ import json
 import logging
 import re
 from collections.abc import Sequence
-from typing import Set
+from typing import Any, Set
 
 try:
     from websockets.asyncio.server import Server, ServerConnection, serve
     from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
+    from websockets.typing import Origin
 except ImportError:
     raise ImportError("The 'websockets' package is required. Install with: pip install websockets")
 
@@ -40,7 +41,7 @@ PING_TIMEOUT_SECONDS = 10
 
 # An entry the websockets library accepts: an exact origin, a pattern, or None for a client
 # that sends no Origin header (a script, not a browser page).
-OriginRule = str | re.Pattern[str] | None
+OriginRule = Origin | re.Pattern[str] | None
 
 
 def allowed_origins_for(
@@ -50,7 +51,7 @@ def allowed_origins_for(
 
     A browser page always sends its Origin on a WebSocket handshake, and a WebSocket is not
     bound by CORS, so without this check any web page could read the live crawl."""
-    rules: list[OriginRule] = [*cors_origins, None]
+    rules: list[OriginRule] = [*map(Origin, cors_origins), None]
     if cors_origin_regex:
         rules.append(re.compile(cors_origin_regex))
     return rules
@@ -82,7 +83,8 @@ class UIWebSocketGateway:
     def port(self) -> int:
         """The bound port (differs from the requested one when it was 0)."""
         if self._server is not None and self._server.sockets:
-            return self._server.sockets[0].getsockname()[1]
+            bound_port: int = self._server.sockets[0].getsockname()[1]
+            return bound_port
         return self._port
 
     # ------------------------------------------------------------------
@@ -143,7 +145,7 @@ class UIWebSocketGateway:
     # Broadcast  (called by TelemetryBridge only)
     # ------------------------------------------------------------------
 
-    async def broadcast(self, message: dict) -> None:
+    async def broadcast(self, message: dict[str, Any]) -> None:
         """
         Serialise message once, fan out to all connected clients.
 

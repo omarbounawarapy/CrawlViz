@@ -3,7 +3,10 @@ import json
 import logging
 import sqlite3
 import time
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 from crawlviz.contracts import ExportFacts
 from crawlviz.events import (
@@ -14,7 +17,7 @@ from crawlviz.events import (
     StopCrawlEvent,
     TransformationCompletedEvent,
 )
-from crawlviz.shared import BackgroundTasks, Node
+from crawlviz.shared import BackgroundTasks, EventEmitter, Node
 from crawlviz.storage.export_tables import (
     SCORE_COLUMN,
     column_for,
@@ -37,12 +40,12 @@ class ExportSink:
 
     def __init__(
         self,
-        crawl_id,
-        blueprint_id,
-        blueprint,
-        event_broker,
+        crawl_id: str,
+        blueprint_id: str,
+        blueprint: dict[str, Any],
+        event_broker: EventEmitter,
         *,
-        db_path,
+        db_path: str | Path,
         batch_size: int = 50,
         status_reporter: StatusReporter | None = None,
     ) -> None:
@@ -54,19 +57,18 @@ class ExportSink:
         self.batch_size = batch_size
         self.crawl_id = crawl_id
         self.blueprint_id = blueprint_id
-        self.queue = asyncio.Queue()
+        self.queue: asyncio.Queue[Any] = asyncio.Queue()  # Any: events and the shutdown mark
         self.extraction_blueprint = blueprint.get("extraction", {})
 
-        self.conn = None
-        self.cursor = None
+        self.conn: sqlite3.Connection | None = None
 
-        self._initialized_tables = set()
-        self._buffer = []
+        self._initialized_tables: set[str] = set()
+        self._buffer: list[tuple[str, Node, dict[str, Any], dict[str, Any], str]] = []
         self._background = BackgroundTasks()
 
         self.running = True  # internal lifecycle flag
 
-        self.handlers = {
+        self.handlers: dict[type, Callable[[Any], Awaitable[None]]] = {
             TransformationCompletedEvent: self._on_transformation_completed,
             StopCrawlEvent: self._on_stop_crawl,
         }
@@ -82,12 +84,17 @@ class ExportSink:
         self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
-        self.cursor = self.conn.cursor()
+
+    @property
+    def _open_db(self) -> sqlite3.Connection:
+        if self.conn is None:
+            raise RuntimeError("the export database is opened by start()")
+        return self.conn
 
     # =========================================================
     # ENTRY
     # =========================================================
-    async def put(self, event) -> None:
+    async def put(self, event: Any) -> None:
         handler = self.handlers.get(type(event))
         if handler:
             await handler(event)
@@ -152,7 +159,7 @@ class ExportSink:
 
                     if len(self._buffer) >= self.batch_size:
                         self._flush_with_events(table)
-                        self.conn.commit()
+                        self._open_db.commit()
 
                 except Exception:
                     logger.exception("Failed to process export batch")
@@ -197,13 +204,14 @@ class ExportSink:
         is rolled back, the rows stay buffered for the next flush, and the
         error is raised.
         """
+        db = self._open_db
         try:
-            self.cursor.execute("BEGIN")
+            db.execute("BEGIN")
             for table, node, item, extraction_blueprint, item_hash in self._buffer:
                 self._insert_row(table, node, item, extraction_blueprint, item_hash)
-            self.conn.commit()
+            db.commit()
         except Exception:
-            self.conn.rollback()
+            db.rollback()
             self._report(failed=True, unwritten=len(self._buffer))
             raise
         inserted = len(self._buffer)
@@ -265,13 +273,13 @@ class ExportSink:
     def _get_table_name(self, node: Node) -> str:
         return table_name_for(node.get_domain_base_url(), self.blueprint_id)
 
-    def _ensure_table(self, table_name: str, extraction_blueprint: dict) -> None:
+    def _ensure_table(self, table_name: str, extraction_blueprint: dict[str, Any]) -> None:
         if table_name in self._initialized_tables:
             return
-        ensure_table(self.cursor, table_name, extraction_blueprint)
+        ensure_table(self._open_db.cursor(), table_name, extraction_blueprint)
         self._initialized_tables.add(table_name)
 
-    def _cast(self, value, t: str, field: str):
+    def _cast(self, value: Any, t: str, field: str) -> Any:
         if value is None:
             return None
 
@@ -291,7 +299,12 @@ class ExportSink:
             return None
 
     def _insert_row(
-        self, table: str, node: Node, item: dict, extraction_blueprint: dict, item_hash: str
+        self,
+        table: str,
+        node: Node,
+        item: dict[str, Any],
+        extraction_blueprint: dict[str, Any],
+        item_hash: str,
     ) -> None:
         fields = extraction_blueprint.get("fields", {})
         utc_now = datetime.now(UTC)
@@ -315,9 +328,11 @@ class ExportSink:
         placeholders = ", ".join(["?"] * len(vals))
 
         sql = f"INSERT OR REPLACE INTO {quoted(table)} ({cols}) VALUES ({placeholders})"
-        self.cursor.execute(sql, vals)
+        self._open_db.execute(sql, vals)
 
-    def _normalize_item(self, item: dict, extraction_blueprint: dict) -> dict:
+    def _normalize_item(
+        self, item: dict[str, Any], extraction_blueprint: dict[str, Any]
+    ) -> dict[str, Any]:
         fields = extraction_blueprint.get("fields", {})
         normalized = {}
 

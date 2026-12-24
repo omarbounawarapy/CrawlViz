@@ -1,9 +1,10 @@
 import asyncio
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 from crawlviz.crawl.event_registry import EventRegistry
-from crawlviz.events import StopCrawlEvent
+from crawlviz.events import EventConsumer, StopCrawlEvent
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +19,10 @@ class EventBroker:
     """
 
     def __init__(self) -> None:
-        self.event_bus = asyncio.Queue()
+        self.event_bus: asyncio.Queue[Any] = asyncio.Queue()  # Any: every event type
         self.registry = EventRegistry()
         self.running = True
-        self.active_tasks: set[asyncio.Task] = set()
+        self.active_tasks: set[asyncio.Task[None]] = set()
         self._seq = 0
 
     @property
@@ -60,7 +61,7 @@ class EventBroker:
 
         await self._shutdown()
 
-    async def _dispatch(self, consumer, event: Any) -> None:
+    async def _dispatch(self, consumer: EventConsumer, event: Any) -> None:
         try:
             await consumer.put(event)
         except Exception:
@@ -80,7 +81,7 @@ class EventBroker:
             event.seq = self._seq
         await self.event_bus.put(event)
 
-    def subscribe(self, pipeline, event_types) -> None:
+    def subscribe(self, pipeline: EventConsumer, event_types: Iterable[type[Any]]) -> None:
         """Register `pipeline` to receive every event type in `event_types`."""
         self.registry.subscribe(pipeline, event_types)
 

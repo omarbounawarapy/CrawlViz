@@ -13,7 +13,7 @@ outside (the manual STOP endpoint in ``crawlviz.api.run``).
 import asyncio
 import logging
 import secrets
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Sequence
 from contextlib import AsyncExitStack
 from datetime import datetime
 from pathlib import Path
@@ -172,7 +172,7 @@ class Crawler:
             ).bootstrap()
             await self._run_session(blueprint)
 
-    async def _run_session(self, blueprint: dict) -> None:
+    async def _run_session(self, blueprint: dict[str, Any]) -> None:
         """Build the stages for `blueprint` and run them until the crawl ends.
 
         Whatever ends it -- a stop condition, a failure, a cancelled task --
@@ -227,7 +227,7 @@ class Crawler:
         await stopping.stop_on_request()
         return True
 
-    def queue_depths(self) -> dict:
+    def queue_depths(self) -> dict[str, Any]:
         """Items waiting in each stage's queue right now, keyed by the Pipelines setting name."""
         pipelines = getattr(self, "_pipelines", None) or {}
         out = {}
@@ -246,7 +246,7 @@ class Crawler:
         metrics = telemetry.snapshot.metrics
         return {"found": metrics.nodes_created, "fetched": metrics.nodes_fetched}
 
-    def apply_live(self, patch: dict) -> RuntimeConfig:
+    def apply_live(self, patch: dict[str, Any]) -> RuntimeConfig:
         """Change live-flagged settings of the running crawl (see
         src/crawlviz/crawl/live_settings.py)."""
         applier = LiveSettingsApplier(getattr(self, "_pipelines", {}))
@@ -307,7 +307,9 @@ class Crawler:
             await asyncio.gather(*running, return_exceptions=True)
 
     @staticmethod
-    async def _wait_for_end(closing: list[asyncio.Future], running: list[asyncio.Future]) -> bool:
+    async def _wait_for_end(
+        closing: Sequence[asyncio.Future[None]], running: Sequence[asyncio.Future[None]]
+    ) -> bool:
         """Wait until a closer has finished (True) or any task has raised (False)."""
         pending = set(running)
         while pending:
@@ -323,21 +325,21 @@ class Crawler:
     # =========================================================
     # The stages themselves come from the registry in src/crawlviz/crawl/stages.py.
 
-    def _load_blueprint_config(self, blueprint: dict) -> None:
+    def _load_blueprint_config(self, blueprint: dict[str, Any]) -> None:
         """Unpack the parts of the blueprint the crawler itself reads; the
         stages read theirs from `StageInputs` (src/crawlviz/crawl/stages.py).
         """
         self.blueprint = blueprint
-        self.blueprint_id = blueprint.get("blueprint_id")
+        self.blueprint_id = blueprint["blueprint_id"]
 
-        self.scoring_config = blueprint.get("scoring")
+        self.scoring_config = blueprint["scoring"]
         self.scoring_strategy = self.scoring_config.get("strategy")
         self.scoring_params = self.scoring_config.get("params")
         self.scoring_type = self.scoring_params.get("scoring_type")
         self.model_information = self.scoring_params.get("model_information")
 
-        self.target_topic = blueprint.get("target_topic")
-        self.expansion_config = blueprint.get("expansion")
+        self.target_topic = blueprint["target_topic"]
+        self.expansion_config = blueprint["expansion"]
 
     def _setup_traceability(
         self,
@@ -416,11 +418,11 @@ class Crawler:
 
     def _build_pipelines(
         self,
-        blueprint: dict,
+        blueprint: dict[str, Any],
         nlp_service: NLPService,
         scoring_service: ScoringService,
         fetcher: Fetcher,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Build every stage from the registry in src/crawlviz/crawl/stages.py, keyed by
         stage, and keep them for `queue_depths` and `apply_live`."""
         self._pipelines = build_stages(
@@ -443,7 +445,7 @@ class Crawler:
         )
         return self._pipelines
 
-    def _wire_subscriptions(self, p: dict, space_updater: SpaceUpdater) -> None:
+    def _wire_subscriptions(self, p: dict[str, Any], space_updater: SpaceUpdater) -> None:
         """Subscribe every stage, then the space updater, then the UI bridge, to the
         events it names in `event_types` (crawlviz.events.EventConsumer). This
         order is the order consumers receive an event in."""
@@ -486,7 +488,9 @@ class Crawler:
         if self.status_board is not None:
             self._telemetry.watch_status(self.status_board)
 
-    def _collect_stage_tasks(self, p: dict, space_updater: SpaceUpdater) -> list[Awaitable[None]]:
+    def _collect_stage_tasks(
+        self, p: dict[str, Any], space_updater: SpaceUpdater
+    ) -> list[Awaitable[None]]:
         return [
             *(stage.start() for stage in p.values()),
             space_updater.start(),

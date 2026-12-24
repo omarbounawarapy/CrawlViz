@@ -48,7 +48,8 @@ def live_fields() -> dict[str, str]:
     def walk(model: type[BaseModel], prefix: str) -> None:
         for name, field in model.model_fields.items():
             path = f"{prefix}{name}"
-            extra = field.json_schema_extra or {}
+            described = field.json_schema_extra
+            extra = described if isinstance(described, dict) else {}
             if extra.get("ui_apply") == "live":
                 out[path] = str(extra.get("ui_unit") or "")
             inner = field.annotation
@@ -63,7 +64,7 @@ class LiveSettingsError(ValueError):
     pass
 
 
-def _flatten(patch: dict, prefix: str = "") -> dict[str, Any]:
+def _flatten(patch: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in patch.items():
         path = f"{prefix}{key}"
@@ -85,7 +86,9 @@ def _lookup(config: RuntimeConfig, path: str) -> Any:
     return value
 
 
-def apply_live(config: RuntimeConfig, pipelines: dict, patch: dict) -> RuntimeConfig:
+def apply_live(
+    config: RuntimeConfig, pipelines: dict[str, Any], patch: dict[str, Any]
+) -> RuntimeConfig:
     """Validate `patch` on top of `config`, push the live fields onto
     `pipelines`, and return the new config. Raises ``LiveSettingsError``
     for a field that cannot change mid-run and ``ValidationError`` for an
@@ -141,9 +144,9 @@ def setting_changes(before: RuntimeConfig, after: RuntimeConfig) -> list[Setting
 class LiveSettingsApplier:
     """Applies live setting patches to the stages of one running crawl."""
 
-    def __init__(self, stages: dict) -> None:
+    def __init__(self, stages: dict[str, Any]) -> None:
         self._stages = stages
 
-    def apply(self, config: RuntimeConfig, patch: dict) -> RuntimeConfig:
+    def apply(self, config: RuntimeConfig, patch: dict[str, Any]) -> RuntimeConfig:
         """The new config after `patch`, with its live fields pushed onto the stages."""
         return apply_live(config, self._stages, patch)

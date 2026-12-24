@@ -2,15 +2,17 @@ import asyncio
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from crawlviz.events import (
     BasePipeline,
     NodeAddedEvent,
     PageFetchedEvent,
     StopCrawlEvent,
+    StopReason,
     StorageNodeUpdatedEvent,
 )
-from crawlviz.shared import BackgroundTasks
+from crawlviz.shared import BackgroundTasks, EventEmitter
 
 # How many checks in a row must find the crawl idle before the frontier counts as drained.
 # Every event is on the bus, in a dispatch task, in a stage queue or in a worker, so one idle
@@ -49,7 +51,7 @@ class StopController(BasePipeline):
 
     def __init__(
         self,
-        event_broker,
+        event_broker: EventEmitter,
         conditions: StopConditions,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
@@ -61,7 +63,7 @@ class StopController(BasePipeline):
         self._idle_checks = 0
         self.event_broker = event_broker
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         # Conditions
         self.max_nodes = conditions.max_nodes
@@ -116,7 +118,7 @@ class StopController(BasePipeline):
         if self._idle_checks >= IDLE_CONFIRMATION_CHECKS:
             await self._stop("FRONTIER_EXHAUSTED")
 
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         handler = self.handlers.get(type(event))
         if handler:
             await handler(event)
@@ -155,7 +157,7 @@ class StopController(BasePipeline):
         """Stop the crawl because the user asked to (POST /stop)."""
         await self._stop("MANUAL_STOP")
 
-    async def _stop(self, reason: str, detail: str | None = None) -> None:
+    async def _stop(self, reason: StopReason, detail: str | None = None) -> None:
         async with self._stop_lock:
             if self.stopped:
                 return

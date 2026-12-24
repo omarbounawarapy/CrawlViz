@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any
 
 from crawlviz.events import (
     BasePipeline,
@@ -14,7 +15,8 @@ from crawlviz.events import (
     StorageOperationFailedEvent,
     TransformationCompletedEvent,
 )
-from crawlviz.shared import Node, build_url, describe_error
+from crawlviz.shared import EventEmitter, Node, build_url, describe_error
+from crawlviz.storage.storage import Storage
 
 
 class StorageSink(BasePipeline):
@@ -25,8 +27,8 @@ class StorageSink(BasePipeline):
 
     def __init__(
         self,
-        storage,
-        event_broker,
+        storage: Storage,
+        event_broker: EventEmitter,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
         max_depth: int | None = None,
@@ -41,7 +43,7 @@ class StorageSink(BasePipeline):
         self._admitted_urls: set[str] = set()
         self._seeded_admitted = False
 
-        self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
+        self.queue = asyncio.Queue(maxsize=max_queue_size)
 
         self.handlers = {
             PageFetchedEvent: self._on_page_fetched,
@@ -52,7 +54,7 @@ class StorageSink(BasePipeline):
     # =========================================================
     # PROCESS ONE QUEUED EVENT
     # =========================================================
-    async def _process(self, event, worker_id: int) -> None:
+    async def _process(self, event: Any, worker_id: int) -> None:
         try:
             handler = self.handlers.get(type(event))
             if handler:

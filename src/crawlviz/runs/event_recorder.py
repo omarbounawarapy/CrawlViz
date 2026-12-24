@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from crawlviz.shared import save_json
 
@@ -30,15 +30,15 @@ class EventRecorder:
         self.run_dir = Path(run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.events_path = self.run_dir / EVENTS_FILE_NAME
-        self._fh = open(self.events_path, "w", encoding="utf-8")
+        self._fh: TextIO | None = open(self.events_path, "w", encoding="utf-8")
 
-    def record(self, message: dict) -> None:
+    def record(self, message: dict[str, Any]) -> None:
         if self._fh is None:
             return
         self._fh.write(json.dumps(message, default=str) + "\n")
         self._fh.flush()
 
-    def write_manifest(self, manifest: dict) -> None:
+    def write_manifest(self, manifest: dict[str, Any]) -> None:
         path = self.run_dir / MANIFEST_FILE_NAME
         save_json(path, manifest, default=str)
 
@@ -55,7 +55,7 @@ class RecordingGateway:
         self._gateway = gateway
         self._recorder = recorder
 
-    async def broadcast(self, message: dict) -> None:
+    async def broadcast(self, message: dict[str, Any]) -> None:
         try:
             self._recorder.record(message)
         except Exception:

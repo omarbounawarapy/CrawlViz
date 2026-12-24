@@ -54,7 +54,7 @@ from __future__ import annotations
 import logging
 import time
 from functools import partial
-from typing import Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Protocol
 
 from crawlviz.contracts import (
     SettingChange,
@@ -80,6 +80,14 @@ from crawlviz.telemetry.status_observer import StatusObserver
 log = logging.getLogger("ui_bridge.telemetry")
 
 
+class Broadcaster(Protocol):
+    """Sends UI messages to the connected clients: the UI gateway, or a recorder around it."""
+
+    async def broadcast(self, message: dict[str, Any]) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
 class TelemetryBridge:
     """
     Thin, stateless-except-for-the-shared-snapshot translation layer.
@@ -92,25 +100,25 @@ class TelemetryBridge:
     def __init__(
         self,
         snapshot: CrawlStateSnapshot,
-        gateway,  # UIWebSocketGateway — typed as Any to avoid circular import
+        gateway: Broadcaster,
         priority_strategy_name: str = "balanced",
     ) -> None:
         self.snapshot = snapshot
         self.gateway = gateway
         self.priority_strategy_name = priority_strategy_name
-        self._dispatch: Dict[type, Callable] = {}
+        self._dispatch: Dict[type, Callable[[Any], Any]] = {}
 
         # stage start-time correlation, so PIPELINE_EVENT can report a real
         # duration_ms even though most *StartedEvent / *CompletedEvent pairs
         # don't carry timing themselves. Keyed by (stage, node_id).
-        self._stage_started_at: Dict[tuple, float] = {}
+        self._stage_started_at: Dict[tuple[str, Optional[str]], float] = {}
 
         # url -> partial NODE_SCORED_DETAIL fields, populated when priority
         # is calculated (the last point a Link object with both its NLP
         # breakdown and LLM score is available) and consumed the moment the
         # resulting node actually appears (NodeAddedEvent). See the two
         # handlers for the full explanation of why this indirection exists.
-        self.pending_detail: Dict[str, dict] = {}
+        self.pending_detail: Dict[str, dict[str, Any]] = {}
 
         self._status_observer: StatusObserver | None = None
 
@@ -173,7 +181,7 @@ class TelemetryBridge:
     # EventBroker entry point
     # ------------------------------------------------------------------
 
-    async def put(self, event) -> None:
+    async def put(self, event: Any) -> None:
         """
         Called by EventBroker for each subscribed event.
 
@@ -219,7 +227,7 @@ class TelemetryBridge:
         worker_id: Optional[int] = None,
         queue_size: Optional[int] = None,
         detail: Optional[str] = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Record one pipeline lifecycle tick and build its PIPELINE_EVENT
         message. Shared by every stage translator so the
         started->completed/failed duration correlation lives in one place.
@@ -255,7 +263,7 @@ class TelemetryBridge:
 
     def record_error(
         self, *, node_id: Optional[str], stage: str, error_type: str, error_message: str
-    ) -> dict:
+    ) -> dict[str, Any]:
         self.snapshot.add_error(
             node_id=node_id,
             stage=stage,

@@ -12,8 +12,9 @@ from typing import Any
 import pytest
 
 from crawlviz.config.blueprint_schema import BlueprintSchemaError, validate_blueprint
-from crawlviz.crawl import BootStrapper
+from crawlviz.crawl import BootStrapper, EventBroker
 from crawlviz.extract import ItemExtractor
+from crawlviz.storage import Storage
 
 with open("templates/wikiMD.json", encoding="utf-8") as _f:
     BASE = json.load(_f)
@@ -33,7 +34,7 @@ def profile_blueprint(**extraction: Any) -> dict[str, Any]:  # blueprints are pa
 def load(tmp_path: Path, blueprint: dict[str, Any]) -> dict[str, Any]:
     (tmp_path / "bp.json").write_text(json.dumps(blueprint), encoding="utf-8")
     loaded: dict[str, Any] = BootStrapper(
-        None, None, "bp.json", templates_dir=tmp_path
+        EventBroker(), Storage(), "bp.json", templates_dir=tmp_path
     ).load_template()
     return loaded
 
