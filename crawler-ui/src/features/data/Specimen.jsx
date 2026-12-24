@@ -1,3 +1,4 @@
+import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import { hasScore } from "../../utils/formatters";
 import { Button } from "../common";
@@ -12,7 +13,7 @@ export default function Specimen({ row, fields, node, onOpenNode }) {
   const title = row.title || row.name || row.url || row.id;
   const excerpt = excerptOf(row);
   const census = censusOf(row, fields);
-  const score = node && hasScore(node.llm_score) ? node.llm_score : null;
+  const score = [row.llm_score, node?.llm_score].find(hasScore) ?? null;
 
   return (
     <article style={{ borderTop: `1px solid ${background.border}`, padding: "18px 0 6px" }}>
@@ -32,10 +33,10 @@ export default function Specimen({ row, fields, node, onOpenNode }) {
         {score !== null && (
           <span
             className="num"
-            title="The LLM's relevance score for this page in the current graph"
+            title="The LLM's relevance score for this page"
             style={{ fontWeight: 600, fontSize: 18, color: relevance.mark, flexShrink: 0 }}
           >
-            {score}
+            {formatCount(score)}
             <span style={{ fontSize: 12, fontWeight: 400, color: text.muted }}> / 100</span>
           </span>
         )}

@@ -54,12 +54,20 @@ vi.mock("./features/blueprints/api", () => {
 vi.mock("./features/data/api", () => {
   const ok = (v) => vi.fn(() => Promise.resolve(v));
   return {
-    fetchValidationTables: ok({ tables: ["pages"] }),
-    fetchValidationCrawls: ok({ crawls: [{ crawl_id: "c1", last_seen: "2026-10-01T10:00:00Z", count: 1 }] }),
-    fetchValidationSample: ok({
-      rows: [{ id: 1, url: "https://example.org/a", title: "Page A", body: "Some text." }],
-      count: 1,
+    fetchDatasets: ok([
+      {
+        dataset_id: "example_org_pages",
+        blueprint_name: "pages",
+        site: "example.org",
+        records: 1,
+        runs: [{ run_id: "c1", last_saved_at: "2026-10-01T10:00:00Z", records: 1 }],
+      },
+    ]),
+    fetchRecords: ok({
+      total: 1,
+      records: [{ id: 1, url: "https://example.org/a", title: "Page A", body: "Some text.", llm_score: 80 }],
     }),
+    fetchDatasetExport: ok(""),
   };
 });
 
@@ -527,7 +535,7 @@ describe("other pages", () => {
   it("extracted data", async () => {
     const { container } = render(<DataExplorer graphNodes={new Map()} onOpenNode={() => {}} />);
     await waitFor(() => expect(screen.getAllByRole("option").length).toBeGreaterThan(1));
-    fireEvent.change(screen.getByLabelText("Dataset"), { target: { value: "pages" } });
+    fireEvent.change(screen.getByLabelText("Dataset"), { target: { value: "example_org_pages" } });
     await screen.findByText("Page A");
     await clean(container);
   });

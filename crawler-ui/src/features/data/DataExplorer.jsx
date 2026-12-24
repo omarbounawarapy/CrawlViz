@@ -8,7 +8,9 @@
  */
 import { useMemo, useState } from "react";
 import { useApiResource } from "../../shared/api";
-import { fetchValidationTables, fetchValidationCrawls, fetchValidationSample } from "./api";
+import { fetchDatasets, fetchRecords } from "./api";
+import { ExportRow } from "./ExportRow";
+import { formatCount } from "../../shared/lib";
 import { getTheme } from "../../theme";
 import { Page, Field, Select, Button } from "../common";
 import Specimen from "./Specimen";
@@ -17,32 +19,31 @@ import { plural, when } from "./storedRecord";
 const theme = getTheme();
 const { text, background, accent } = theme.colors;
 
-const CORE = new Set(["id", "crawl_id", "url", "created_at", "title"]);
+const CORE = new Set(["id", "crawl_id", "url", "created_at", "title", "llm_score"]);
 
 const LIMITS = [10, 25, 50];
 
 const DEFAULT_LIMIT = 25;
 
 export default function DataExplorer({ graphNodes, onOpenNode }) {
-  const [table, setTable] = useState("");
-  const [crawlId, setCrawlId] = useState("");
+  const [datasetId, setDatasetId] = useState("");
+  const [runId, setRunId] = useState("");
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const [offset, setOffset] = useState(0);
 
   // A newer choice cancels the load it replaces, so a slow answer for the dataset you left
   // cannot land on top of the one you are looking at.
-  const tableList = useApiResource("tables", fetchValidationTables);
-  const crawlList = useApiResource(table || null, (signal) => fetchValidationCrawls(table, signal));
-  const sample = useApiResource(table ? JSON.stringify([table, crawlId, limit, offset]) : null, (signal) =>
-    fetchValidationSample(table, crawlId || null, limit, offset, signal),
+  const datasetList = useApiResource("datasets", fetchDatasets);
+  const sample = useApiResource(datasetId ? JSON.stringify([datasetId, runId, limit, offset]) : null, (signal) =>
+    fetchRecords(datasetId, runId || null, limit, offset, signal),
   );
-  const resources = [sample, crawlList, tableList];
+  const resources = [sample, datasetList];
   const error = resources.find((resource) => resource.error)?.error;
   const retry = () => resources.filter((resource) => resource.error).forEach((resource) => resource.refetch());
 
-  const tables = tableList.data?.tables ?? [];
-  // While another dataset's runs load, the hook still holds the ones of the dataset before.
-  const crawls = table && !crawlList.loading ? (crawlList.data?.crawls ?? []) : [];
+  const datasets = datasetList.data ?? [];
+  const dataset = datasets.find((candidate) => candidate.dataset_id === datasetId);
+  const runs = dataset?.runs ?? [];
 
   // page URL -> node, so a stored page can point back at the graph.
   const nodeByUrl = useMemo(() => {
@@ -51,13 +52,13 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
     return m;
   }, [graphNodes]);
 
-  const onTable = (name) => {
-    setTable(name);
-    setCrawlId("");
+  const onDataset = (id) => {
+    setDatasetId(id);
+    setRunId("");
     setOffset(0);
   };
-  const onCrawl = (id) => {
-    setCrawlId(id);
+  const onRun = (id) => {
+    setRunId(id);
     setOffset(0);
   };
   const onLimit = (perPage) => {
@@ -65,9 +66,10 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
     setOffset(0);
   };
 
-  const rows = sample.data?.rows ?? [];
+  const rows = sample.data?.records ?? [];
   const fields = rows.length ? Object.keys(rows[0]).filter((c) => !CORE.has(c)) : [];
-  const first = offset + 1;
+  const total = sample.data?.total ?? 0;
+  const range = rows.length ? `${formatCount(offset + 1)} to ${formatCount(offset + rows.length)}` : "0";
 
   return (
     <Page
@@ -76,12 +78,15 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
       width={820}
     >
       <div className="form-grid form-grid-3" style={{ marginBottom: 4 }}>
-        <Field label="Dataset">
-          <Select value={table} onChange={(e) => onTable(e.target.value)} disabled={tables.length === 0}>
-            <option value="">{tables.length === 0 && !error ? "No datasets yet" : "Choose a dataset"}</option>
-            {tables.map((t) => (
-              <option key={t} value={t}>
-                {t}
+        <Field
+          label="Dataset"
+          hint={dataset ? <span style={{ wordBreak: "break-all" }}>Table {dataset.dataset_id}</span> : undefined}
+        >
+          <Select value={datasetId} onChange={(e) => onDataset(e.target.value)} disabled={datasets.length === 0}>
+            <option value="">{datasets.length === 0 && !error ? "No datasets yet" : "Choose a dataset"}</option>
+            {datasets.map((d) => (
+              <option key={d.dataset_id} value={d.dataset_id}>
+                {[d.blueprint_name, d.site].filter(Boolean).join(" · ")}
               </option>
             ))}
           </Select>
@@ -89,24 +94,24 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
         <Field
           label="Run"
           hint={
-            crawlId ? (
+            runId ? (
               <span style={{ fontFamily: theme.typography.fontMono, fontSize: 12, wordBreak: "break-all" }}>
-                {crawlId}
+                {runId}
               </span>
             ) : undefined
           }
         >
-          <Select value={crawlId} onChange={(e) => onCrawl(e.target.value)} disabled={!table || crawls.length === 0}>
+          <Select value={runId} onChange={(e) => onRun(e.target.value)} disabled={runs.length === 0}>
             <option value="">All runs</option>
-            {crawls.map((c) => (
-              <option key={c.crawl_id} value={c.crawl_id}>
-                {[when(c.last_seen), plural(c.count, "record", "records")].join(" · ")}
+            {runs.map((run) => (
+              <option key={run.run_id} value={run.run_id}>
+                {[when(run.last_saved_at), plural(run.records, "record", "records")].join(" · ")}
               </option>
             ))}
           </Select>
         </Field>
         <Field label="Per page">
-          <Select value={limit} onChange={(e) => onLimit(Number(e.target.value))} disabled={!table}>
+          <Select value={limit} onChange={(e) => onLimit(Number(e.target.value))} disabled={!datasetId}>
             {LIMITS.map((l) => (
               <option key={l} value={l}>
                 {l}
@@ -131,7 +136,7 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
         </p>
       )}
 
-      {!table && !error && (
+      {!datasetId && !error && (
         <div style={{ marginTop: 24 }}>
           <p style={{ fontFamily: theme.typography.fontDisplay, fontSize: 20, color: text.primary, marginBottom: 6 }}>
             No dataset chosen.
@@ -142,13 +147,12 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
         </div>
       )}
 
-      {table && !error && !sample.loading && (
+      {datasetId && !error && !sample.loading && (
         <section aria-label="Extracted records" style={{ marginTop: 16 }}>
           <p role="status" style={{ fontSize: 14, color: text.secondary, marginBottom: 12 }}>
-            {rows.length === 0
-              ? "No records matched."
-              : `${plural(rows.length, "page", "pages")} from ${table}${offset > 0 ? `, starting at ${first}` : ""}.`}
+            {rows.length === 0 ? "No records matched." : `Showing ${range} of ${plural(total, "record", "records")}.`}
           </p>
+          {dataset && rows.length > 0 && <ExportRow dataset={dataset} runId={runId || null} />}
           {rows.map((row) => (
             <Specimen
               key={row.id ?? row.url}
@@ -171,9 +175,9 @@ export default function DataExplorer({ graphNodes, onOpenNode }) {
               Previous
             </Button>
             <span className="num" style={{ fontSize: 13, color: text.muted }}>
-              {rows.length ? `${first}–${offset + rows.length}` : "0"}
+              {range}
             </span>
-            <Button onClick={() => setOffset(offset + limit)} disabled={rows.length < limit}>
+            <Button onClick={() => setOffset(offset + limit)} disabled={offset + rows.length >= total}>
               Next
             </Button>
           </div>

@@ -1,44 +1,53 @@
 /**
- * The data feature's calls to the API: read-only samples of the export tables. Every read
- * takes a signal, so a newer request can cancel the one it replaces.
+ * The data feature's calls to the API: the extracted records, read-only. Every read takes a
+ * signal, so a newer request can cancel the one it replaces.
  */
-import { request } from "../../shared/api";
+import { request, requestText } from "../../shared/api";
 
-export interface TableList {
-  tables: string[];
+export interface DatasetRun {
+  run_id: string;
+  records: number;
+  last_saved_at: string;
 }
 
-export interface CrawlSummary {
-  crawl_id: string;
-  last_seen: string;
-  count: number;
+/** The records of one site and blueprint; its runs come newest first. */
+export interface Dataset {
+  dataset_id: string;
+  blueprint_name: string;
+  site: string;
+  records: number;
+  runs: DatasetRun[];
 }
 
-export interface CrawlList {
-  crawls: CrawlSummary[];
+export interface RecordPage {
+  /** How many records there are in all, not on this page. */
+  total: number;
+  records: Record<string, unknown>[];
 }
 
-export interface TableSample {
-  rows: Record<string, unknown>[];
-  count: number;
-}
+export type ExportFormat = "csv" | "jsonl";
 
-const tablePath = (table: string) => `/validation/${encodeURIComponent(table)}`;
+const datasetPath = (datasetId: string) => `/api/v2/datasets/${encodeURIComponent(datasetId)}`;
 
-export const fetchValidationTables = (signal?: AbortSignal) =>
-  request<TableList>("GET", "/validation/tables", { signal });
+const ofRun = (params: Record<string, string>, runId: string | null) =>
+  new URLSearchParams(runId ? { ...params, run_id: runId } : params).toString();
 
-export const fetchValidationCrawls = (table: string, signal?: AbortSignal) =>
-  request<CrawlList>("GET", `${tablePath(table)}/crawls`, { signal });
+export const fetchDatasets = (signal?: AbortSignal) =>
+  request<{ datasets: Dataset[] }>("GET", "/api/v2/datasets", { signal }).then((reply) => reply.datasets);
 
-export const fetchValidationSample = (
-  table: string,
-  crawlId: string | null,
+export const fetchRecords = (
+  datasetId: string,
+  runId: string | null,
   limit: number,
   offset: number,
   signal?: AbortSignal,
-) => {
-  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
-  if (crawlId) params.set("crawl_id", crawlId);
-  return request<TableSample>("GET", `${tablePath(table)}/sample?${params.toString()}`, { signal });
-};
+) =>
+  request<RecordPage>(
+    "GET",
+    `${datasetPath(datasetId)}/records?${ofRun({ limit: String(limit), offset: String(offset) }, runId)}`,
+    { signal },
+  );
+
+/** Every record of the dataset, or of one run of it, as the text of a file. */
+export const fetchDatasetExport = (datasetId: string, runId: string | null, format: ExportFormat) =>
+  requestText("GET", `${datasetPath(datasetId)}/export?${ofRun({ format }, runId)}`);
