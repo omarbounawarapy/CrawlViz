@@ -864,7 +864,7 @@
             }
           ],
           "default": null,
-          "description": "Seed for every random stream; empty is unseeded.",
+          "description": "Seed for every random stream; empty draws a new one for each run.",
           "title": "Seed",
           "ui_advanced": false,
           "ui_apply": "next_run",

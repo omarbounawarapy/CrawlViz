@@ -1,13 +1,14 @@
-import { formatCount, formatDateTime, formatDuration, formatTokens, MISSING } from "../../shared/lib";
-import { stopReasonWords } from "../../utils/formatters";
+import { formatCount, MISSING } from "../../shared/lib";
 import { Button } from "../../shared/ui";
 import { ConfirmButton, ScrollRegion } from "../common";
 import type { RunSummary } from "./api";
 import { runsMessages as copy } from "./messages";
 import { runName } from "./runName";
+import { durationWords, endWords, modeWords, startWords, tokenWords } from "./runWords";
 import styles from "./RunsPage.module.css";
 
-const MS_PER_SECOND = 1000;
+/** How many runs a comparison takes. */
+export const RUNS_COMPARED = 2;
 
 export interface RunsTableProps {
   runs: RunSummary[];
@@ -17,12 +18,9 @@ export interface RunsTableProps {
   onDelete: (run: RunSummary) => void;
   onRerun: (run: RunSummary) => void;
   onEdit: (run: RunSummary) => void;
-}
-
-function endWords(run: RunSummary): string {
-  if (run.problem) return copy.problems[run.problem];
-  if (run.recording) return copy.recording;
-  return run.end_reason === null ? copy.cutOff : (stopReasonWords(run.end_reason) as string);
+  /** The runs ticked to be compared, at most two. */
+  selected: RunSummary[];
+  onSelect: (run: RunSummary, ticked: boolean) => void;
 }
 
 function LlmUse({ run }: { run: RunSummary }) {
@@ -30,7 +28,7 @@ function LlmUse({ run }: { run: RunSummary }) {
   return (
     <>
       {copy.calls(formatCount(run.llm_calls), run.llm_calls === 1)}
-      <span className={styles.detail}>{formatTokens((run.input_tokens ?? 0) + (run.output_tokens ?? 0))}</span>
+      <span className={styles.detail}>{tokenWords(run)}</span>
     </>
   );
 }
@@ -42,19 +40,34 @@ function RunRow({
   onDelete,
   onRerun,
   onEdit,
+  selected,
+  onSelect,
 }: Omit<RunsTableProps, "runs"> & { run: RunSummary }) {
   // Two runs of one blueprint differ by when they started, so a button names both.
-  const label = `${runName(run)}, ${formatDateTime(run.started_at * MS_PER_SECOND)}`;
-  const mode = run.mode === null ? copy.modeUnknown : (copy.modes[run.mode] ?? run.mode);
+  const label = `${runName(run)}, ${startWords(run)}`;
+  const ticked = selected.some(({ run_id }) => run_id === run.run_id);
   return (
     <tr>
+      <td className={styles.tick}>
+        {run.problem === null && (
+          <input
+            type="checkbox"
+            aria-label={copy.select(label)}
+            checked={ticked}
+            disabled={!ticked && selected.length === RUNS_COMPARED}
+            onChange={(event) => {
+              onSelect(run, event.target.checked);
+            }}
+          />
+        )}
+      </td>
       <th scope="row">
         {runName(run)}
         {run.topic && <span className={styles.detail}>{run.topic}</span>}
-        <span className={styles.detail}>{mode}</span>
+        <span className={styles.detail}>{modeWords(run)}</span>
         {run.rerun_of && <span className={styles.detail}>{copy.repeats(run.rerun_of)}</span>}
       </th>
-      <td>{formatDateTime(run.started_at * MS_PER_SECOND)}</td>
+      <td>{startWords(run)}</td>
       <td className="num">
         {run.pages_fetched === null
           ? MISSING
@@ -66,9 +79,7 @@ function RunRow({
       </td>
       <td>
         {endWords(run)}
-        {run.duration_seconds !== null && (
-          <span className={styles.detail}>{formatDuration(run.duration_seconds * MS_PER_SECOND)}</span>
-        )}
+        {run.duration_seconds !== null && <span className={styles.detail}>{durationWords(run)}</span>}
       </td>
       <td>
         <div className={styles.actions}>

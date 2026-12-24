@@ -76,3 +76,35 @@ export const fetchRunInputs = (runId: string, signal?: AbortSignal) =>
  */
 export const rerunCrawl = (runId: string, overrides?: Record<string, unknown>) =>
   request<{ crawl_id: string }>("POST", `${runPath(runId)}/rerun`, { body: overrides ? { overrides } : {} });
+
+/** One value two runs were started with that is not the same; null when a run did not have it. */
+export interface InputDifference {
+  area: "run" | "blueprint" | "settings";
+  path: string;
+  first: unknown;
+  second: unknown;
+}
+
+/** A page that one of the runs fetched and the other did not. */
+export interface ReachedPage {
+  url: string;
+  depth: number;
+  priority: number | null;
+  llm_score: number | null;
+}
+
+export interface RunComparison {
+  first: RunSummary;
+  second: RunSummary;
+  /** False when a run recorded nothing about how it was started. */
+  inputs_known: boolean;
+  differences: InputDifference[];
+  /** How many different prompts each run sent, and how many both did; null when none did. */
+  prompts: { first: number; second: number; both: number } | null;
+  fetched_by_both: number;
+  only_first: ReachedPage[];
+  only_second: ReachedPage[];
+}
+
+export const fetchComparison = (firstId: string, secondId: string, signal?: AbortSignal) =>
+  request<RunComparison>("GET", `${runPath(firstId)}/compare/${encodeURIComponent(secondId)}`, { signal });

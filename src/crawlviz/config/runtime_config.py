@@ -264,7 +264,7 @@ class PipelinesConfig(ConfigSection):
 class RunConfig(ConfigSection):
     seed: int | None = settings_field(
         None,
-        "Seed for every random stream; empty is unseeded.",
+        "Seed for every random stream; empty draws a new one for each run.",
         "Run",
         unit="",
         effect="A fixed seed makes every random choice repeat, so two runs with the same settings sample the same links.",

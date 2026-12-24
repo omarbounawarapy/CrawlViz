@@ -7,7 +7,8 @@ import { deleteRun, fetchRuns, rerunCrawl, restoreRun, type RunSummary } from ".
 import { runsMessages as copy } from "./messages";
 import { runName } from "./runName";
 import styles from "./RunsPage.module.css";
-import { RunsTable } from "./RunsTable";
+import { RunComparisonView } from "./RunComparisonView";
+import { RUNS_COMPARED, RunsTable } from "./RunsTable";
 
 const PAGE_SIZE = 25;
 const PAGE_WIDTH = 1040;
@@ -28,6 +29,8 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
   const [offset, setOffset] = useState(0);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<RunSummary | null>(null);
+  const [selected, setSelected] = useState<RunSummary[]>([]);
+  const [comparing, setComparing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { data, error, loading, refetch } = useApiResource(`runs:${String(offset)}`, (signal) =>
     fetchRuns(PAGE_SIZE, offset, signal),
@@ -41,6 +44,9 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
       setProblem(copy.actionFailed(reasonOf(reason)));
     }
   };
+  const select = (run: RunSummary, ticked: boolean) => {
+    setSelected((runs) => [...runs.filter(({ run_id }) => run_id !== run.run_id), ...(ticked ? [run] : [])]);
+  };
   const handleOpen = (run: RunSummary) => {
     setOpeningId(run.run_id);
     void attempt(() => onOpen(run)).finally(() => {
@@ -51,6 +57,7 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
     void attempt(async () => {
       await deleteRun(run.run_id);
       setDeleted(run);
+      select(run, false);
       // The last run of a page is gone, so the page before it is shown.
       if (data?.runs.length === 1 && offset > 0) setOffset(offset - PAGE_SIZE);
       else refetch();
@@ -68,6 +75,17 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
     });
 
   const total = data?.total ?? 0;
+  const [first, second] = selected;
+  if (comparing && first && second)
+    return (
+      <RunComparisonView
+        firstId={first.run_id}
+        secondId={second.run_id}
+        onBack={() => {
+          setComparing(false);
+        }}
+      />
+    );
   return (
     <Page title={copy.title} lead={copy.lead} width={PAGE_WIDTH} aside={null}>
       <div role="status" className={styles.notice}>
@@ -93,6 +111,29 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
       )}
       {data && total > 0 && (
         <>
+          <div className={styles.compare}>
+            <span role="status">
+              {first ? selected.length < RUNS_COMPARED && copy.selectOneMore(runName(first)) : copy.selectTwo}
+            </span>
+            {second && (
+              <Button
+                onClick={() => {
+                  setComparing(true);
+                }}
+              >
+                {copy.compare}
+              </Button>
+            )}
+            {first && (
+              <Button
+                onClick={() => {
+                  setSelected([]);
+                }}
+              >
+                {copy.clearSelection}
+              </Button>
+            )}
+          </div>
           <RunsTable
             runs={data.runs}
             openingId={openingId}
@@ -100,6 +141,8 @@ export default function RunsPage({ onOpen, onStarted, onEdit }: RunsPageProps) {
             onDelete={handleDelete}
             onRerun={handleRerun}
             onEdit={onEdit}
+            selected={selected}
+            onSelect={select}
           />
           <nav className={styles.pages} aria-label={copy.caption}>
             <span>

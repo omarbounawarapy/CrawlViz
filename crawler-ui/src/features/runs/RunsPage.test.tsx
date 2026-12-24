@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../../test/axe";
-import { deleteRun, fetchRuns, rerunCrawl, restoreRun, type RunSummary } from "./api";
+import { deleteRun, fetchComparison, fetchRuns, rerunCrawl, restoreRun, type RunSummary } from "./api";
 import RunsPage from "./RunsPage";
 
-vi.mock("./api", () => ({ fetchRuns: vi.fn(), deleteRun: vi.fn(), restoreRun: vi.fn(), rerunCrawl: vi.fn() }));
+vi.mock("./api", () => ({
+  fetchRuns: vi.fn(),
+  deleteRun: vi.fn(),
+  restoreRun: vi.fn(),
+  rerunCrawl: vi.fn(),
+  fetchComparison: vi.fn(),
+}));
 
 const RUN: RunSummary = {
   run_id: "wiki-1",
@@ -131,5 +137,42 @@ describe("RunsPage", () => {
     expect(rerunCrawl).toHaveBeenCalledWith("wiki-1");
     runAgain();
     expect((await screen.findByRole("alert")).textContent).toMatch(/It is busy\./);
+  });
+
+  it("compares the two runs that are ticked, and goes back to the list with them ticked", async () => {
+    const other = { ...RUN, run_id: "wiki-2", blueprint_name: "isi", pages_fetched: 12 };
+    serve([RUN, other, { ...RUN, run_id: "wiki-3", blueprint_name: "third" }]);
+    vi.mocked(fetchComparison).mockResolvedValue({
+      first: RUN,
+      second: other,
+      inputs_known: true,
+      differences: [
+        { area: "run", path: "seed", first: 5, second: 6 },
+        { area: "settings", path: "fetch.min_delay", first: 1, second: null },
+      ],
+      prompts: { first: 5, second: 4, both: 3 },
+      fetched_by_both: 9,
+      only_first: [{ url: "https://x.org/a", depth: 1, priority: 0.5, llm_score: null }],
+      only_second: [],
+    });
+    const { container } = page();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /^Compare wiki/ }));
+    expect(screen.getByText(/wiki is ticked/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Compare isi/ }));
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /^Compare third/ }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Compare the two runs" }));
+
+    expect((await screen.findByRole("row", { name: /min_delay/ })).textContent).toBe(
+      "Settings: fetch.min_delay1not set",
+    );
+    expect(screen.getByRole("row", { name: /^Random seed/ }).textContent).toBe("Random seed56");
+    expect(fetchComparison).toHaveBeenCalledWith("wiki-1", "wiki-2", expect.anything());
+    expect(screen.getByRole("row", { name: /^Pages fetched/ }).textContent).toBe("Pages fetched109");
+    expect(screen.getByText(/the same in both: 3\./)).toBeTruthy();
+    expect(screen.getByText("https://x.org/a").closest("li")?.textContent).toMatch(/50$/);
+    expect(await axeViolations(container)).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the runs" }));
+    expect((await screen.findByRole<HTMLInputElement>("checkbox", { name: /^Compare isi/ })).checked).toBe(true);
   });
 });
