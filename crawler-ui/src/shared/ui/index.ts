@@ -13,6 +13,7 @@ export { Field, TextInput, type FieldControlProps, type FieldProps, type TextInp
 export { Hint, type HintProps } from "./Hint/Hint";
 export { LongList, type LongListProps } from "./LongList/LongList";
 export { Grid, Group, type GroupProps } from "./Layout/Layout";
+export { MeasureBar, type MeasureBarProps } from "./MeasureBar/MeasureBar";
 export { NumberField, type NumberFieldProps } from "./NumberField/NumberField";
 export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberText";
 export { Explain, type ExplainProps } from "./Term/Explain";

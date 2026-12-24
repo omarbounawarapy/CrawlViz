@@ -1,6 +1,6 @@
 import { useFocusableWhenScrolling } from "../features/common";
 import type { CrawlFigures, CrawlState } from "../features/crawl-session";
-import { OverviewPage } from "../features/overview";
+import { OverviewPanel } from "../features/overview";
 import { PipelineMonitor } from "../features/pipeline";
 import { classNames } from "../shared/ui";
 import styles from "./MeasuresDrawer.module.css";
@@ -16,7 +16,7 @@ export default function MeasuresDrawer({ state, metrics }: MeasuresDrawerProps) 
   const ref = useFocusableWhenScrolling<HTMLElement>();
   return (
     <aside ref={ref} aria-label={appMessages.status.measurements} className={classNames("focus-box", styles.drawer)}>
-      <OverviewPage state={state} metrics={metrics} />
+      <OverviewPanel state={state} metrics={metrics} />
       <div className={styles.stages}>
         <PipelineMonitor pipelineStats={state.pipelineStats} eventLog={state.eventLog} errors={state.errors} />
       </div>

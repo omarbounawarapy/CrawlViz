@@ -1,0 +1,71 @@
+.header {
+  padding: 0.625rem var(--space-lg);
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.question {
+  margin-block-start: 2px;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.body {
+  padding: var(--space-lg);
+}
+
+.measures {
+  margin: 0;
+}
+
+.measure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-lg);
+  align-items: baseline;
+  padding-block: 0.625rem;
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+
+.value {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.note {
+  grid-column: 1;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.funnel {
+  margin-block-start: var(--space-xl);
+
+  --label-width: 4.75rem;
+}
+
+.heading {
+  margin-block-end: var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  font-weight: 400;
+}
+
+.explanation {
+  margin-block-start: 0.375rem;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}

@@ -1,0 +1,42 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-block: 3px;
+  font-size: var(--type-label-size);
+}
+
+.label {
+  flex: 0 0 var(--label-width, 8rem);
+  color: var(--color-muted);
+}
+
+.track {
+  flex: 1;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-rule);
+}
+
+.fill {
+  block-size: 100%;
+  background: var(--bar-colour, var(--color-ink));
+  transform: scaleX(var(--share));
+  transform-origin: left;
+  transition: transform var(--motion-glide) var(--motion-ease-out);
+}
+
+/* A mark in a stage's own colour, which can be as pale as the track: the outline shows where it ends. */
+.tall {
+  block-size: 1.125rem;
+  outline: var(--stroke-hairline) solid var(--color-control);
+  outline-offset: calc(-1 * var(--stroke-hairline));
+}
+
+.value {
+  min-inline-size: 2.125rem;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
