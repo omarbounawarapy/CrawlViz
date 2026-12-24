@@ -71,7 +71,7 @@ PRESETS_FILE.register(PRESETS_NESTED_VERSION, _presets_rename_pipeline_settings)
 BLUEPRINT_FILE: Final = MigrationChain("blueprint", current_version=1)
 BLUEPRINT_FILE.register(0, unchanged)
 
-RUN_MANIFEST: Final = MigrationChain("run manifest", current_version=3)
+RUN_MANIFEST: Final = MigrationChain("run manifest", current_version=4)
 
 # The full `RuntimeConfig` a run was started with.
 MANIFEST_RUNTIME_CONFIG_KEY: Final = "runtime_config"
@@ -106,6 +106,18 @@ def _manifest_gains_run_mode(document: Document) -> Document:
 
 
 RUN_MANIFEST.register(2, _manifest_gains_run_mode)
+
+# The id of the run this one repeats, or None.
+RERUN_OF_KEY: Final = "rerun_of"
+
+
+def _manifest_gains_rerun_of(document: Document) -> Document:
+    """Version 4 names the run a crawl repeats; no older run repeated one."""
+    document[RERUN_OF_KEY] = None
+    return document
+
+
+RUN_MANIFEST.register(3, _manifest_gains_rerun_of)
 
 STORED_FORMATS: Final[tuple[MigrationChain, ...]] = (
     SETTINGS_FILE,

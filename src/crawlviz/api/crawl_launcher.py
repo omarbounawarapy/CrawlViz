@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from functools import partial
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from pydantic import ValidationError
 
@@ -29,6 +29,7 @@ from crawlviz.contracts import SchemaVersionError, StoredFormatError
 from crawlviz.crawl import (
     CrawlController,
     Crawler,
+    RunMode,
     RunModeInfo,
     RunnableCrawl,
     find_preflight_problems,
@@ -90,27 +91,39 @@ class PreparedCrawl:
     config: RuntimeConfig
     seed: int | None
     run_mode: RunModeInfo
+    # Set when a recorded run is repeated: its blueprint, whatever the file holds now, and its id.
+    blueprint: dict[str, Any] | None = None  # Any: a blueprint is JSON
+    rerun_of: str | None = None
+
+
+class _CrawlOrigin(TypedDict):
+    """What offline and live crawls are given alike."""
+
+    seed: int | None
+    crawl_id: str
+    run_mode: RunMode
+    blueprint: dict[str, Any] | None
+    rerun_of: str | None
 
 
 def build_crawler(prepared: PreparedCrawl, crawl_id: str) -> RunnableCrawl:
     """The crawl for a run; offline mode swaps in the scripted LLM and the local fetcher."""
-    name, config, seed = prepared.template_name, prepared.config, prepared.seed
+    name, config = prepared.template_name, prepared.config
+    recorded: _CrawlOrigin = {
+        "seed": prepared.seed,
+        "crawl_id": crawl_id,
+        "run_mode": prepared.run_mode.mode,
+        "blueprint": prepared.blueprint,
+        "rerun_of": prepared.rerun_of,
+    }
     if prepared.run_mode.mode == "offline":
         session = build_offline_session(
             config, name, run_dir=default_runtime_paths().export_dir / crawl_id
         )
         return Crawler(
-            name,
-            config=session.config,
-            seed=seed,
-            llm=session.llm,
-            fetcher=session.fetcher,
-            crawl_id=crawl_id,
-            run_mode=prepared.run_mode.mode,
+            name, config=session.config, llm=session.llm, fetcher=session.fetcher, **recorded
         )
-    return Crawler(
-        name, config=config, seed=seed, crawl_id=crawl_id, run_mode=prepared.run_mode.mode
-    )
+    return Crawler(name, config=config, **recorded)
 
 
 def refuse_endpoint_overrides(overrides: dict[str, Any] | None) -> None:
@@ -186,6 +199,18 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
     blueprint = read_blueprint(_template_path(request.template_name), request.template_name)
     paths = default_runtime_paths()
     config = load_run_settings(paths, request.overrides)
+    run_mode = await check_start(blueprint, config, paths)
+    return PreparedCrawl(request.template_name, config, request.seed, run_mode)
+
+
+async def check_start(
+    blueprint: Blueprint, config: RuntimeConfig, paths: RuntimePaths
+) -> RunModeInfo:
+    """How the crawl will run.
+
+    Raises:
+        PreflightFailedError: If a key is missing or the live graph's port is taken.
+    """
     scoring = blueprint.scoring.params
     run_mode = resolve_run_mode(
         offline=is_offline(), provider=scoring.scoring_type, model=scoring.model_information
@@ -199,7 +224,7 @@ async def prepare_crawl(controller: CrawlController, request: CrawlRequest) -> P
     )
     if problems:
         raise PreflightFailedError(" ".join(problems))
-    return PreparedCrawl(request.template_name, config, request.seed, run_mode)
+    return run_mode
 
 
 def launch_crawl(controller: CrawlController, prepared: PreparedCrawl) -> str:

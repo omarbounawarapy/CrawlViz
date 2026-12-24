@@ -1,0 +1,147 @@
+"""Starting a recorded run again with the blueprint, the settings and the seed it had.
+
+Three values come from the settings saved now, not from the recording: those the manifest
+holds without their secret, the port of the live graph, and the provider addresses. A request
+carries the API key, so an address read from a run folder could send the key to a stranger.
+"""
+
+from http import HTTPStatus
+from typing import Any
+
+from pydantic import ValidationError
+
+from crawlviz.api.crawl_launcher import (
+    BlueprintUnusableError,
+    PreparedCrawl,
+    SettingsInvalidError,
+    check_start,
+    load_run_settings,
+)
+from crawlviz.config import RuntimePaths, default_runtime_paths
+from crawlviz.config.blueprint_schema import Blueprint, BlueprintSchemaError, validate_blueprint
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.config.settings_store import load_runtime_config, validation_errors
+from crawlviz.contracts import RUN_MODE_KEY, StoredFormatError
+from crawlviz.crawl import CrawlController, template_file_of
+from crawlviz.offline import is_offline
+from crawlviz.runs import RunStore
+from crawlviz.shared import REDACTED, CrawlvizError, ErrorCode
+
+JsonObject = dict[str, Any]  # Any: a manifest is JSON whose parts have schemas of their own
+
+
+class RunNotRepeatableError(CrawlvizError):
+    code = ErrorCode.RUN_NOT_REPEATABLE
+    http_status = HTTPStatus.CONFLICT
+
+
+async def prepare_rerun(controller: CrawlController, run_id: str) -> PreparedCrawl:
+    """Check that the run can be repeated here, and return what the new crawl runs with.
+
+    Raises:
+        CrawlvizError: A subclass naming the first problem found.
+    """
+    controller.refuse_if_running()
+    paths = default_runtime_paths()
+    manifest = RunStore(paths.export_dir).load_run(run_id).manifest or {}
+    recorded, blueprint = manifest.get("runtime_config"), manifest.get("blueprint")
+    if not isinstance(recorded, dict) or not isinstance(blueprint, dict):
+        raise RunNotRepeatableError(
+            "This run did not record its blueprint and settings, so it cannot be run again. "
+            "Start a new crawl on the Run page.",
+            params={"run_id": run_id},
+        )
+    _refuse_other_mode(run_id, manifest.get(RUN_MODE_KEY))
+    checked = _recorded_blueprint(run_id, blueprint)
+    config = _recorded_settings(paths, recorded)
+    return PreparedCrawl(
+        template_file_of(run_id),
+        config,
+        manifest.get("seed"),
+        await check_start(checked, config, paths),
+        blueprint=blueprint,
+        rerun_of=run_id,
+    )
+
+
+def _refuse_other_mode(run_id: str, mode: str | None) -> None:
+    """An offline run has made-up scores and a live run real ones; neither repeats the other."""
+    if mode == "offline" and not is_offline():
+        reason = (
+            "This run was an offline demo with made-up scores. To run it again, "
+            "start the backend with CRAWLVIZ_OFFLINE=1."
+        )
+    elif mode == "live" and is_offline():
+        reason = (
+            "This run crawled real sites with a real model, but the backend is offline and "
+            "would make the scores up. To run it again, start the backend without "
+            "CRAWLVIZ_OFFLINE."
+        )
+    else:
+        return
+    raise RunNotRepeatableError(reason, params={"run_id": run_id})
+
+
+def _recorded_blueprint(run_id: str, blueprint: JsonObject) -> Blueprint:
+    if _holds_redacted(blueprint):
+        raise RunNotRepeatableError(
+            "A part of this run's blueprint was left out of the recording because it looked "
+            "like a secret, so the run cannot be repeated. Start a new crawl on the Run page.",
+            params={"run_id": run_id},
+        )
+    try:
+        return validate_blueprint(blueprint)
+    except BlueprintSchemaError as exc:
+        raise BlueprintUnusableError(
+            f"The recorded blueprint does not fit this version of CrawlViz: {exc}. "
+            "Start a new crawl on the Run page.",
+            params={"run_id": run_id},
+        ) from exc
+
+
+def _recorded_settings(paths: RuntimePaths, recorded: JsonObject) -> RuntimeConfig:
+    saved = load_run_settings(paths, None).model_dump()
+    settings = _with_saved_secrets(recorded, saved)
+    settings["providers"] = {**settings.get("providers", {}), "endpoints": _endpoints(saved)}
+    settings["observability"] = {
+        **settings.get("observability", {}),
+        "ui_port": saved["observability"]["ui_port"],
+    }
+    try:
+        return load_runtime_config(None, settings)
+    except ValidationError as exc:
+        problems = "; ".join(f"{e['path']}: {e['message']}" for e in validation_errors(exc))
+    except StoredFormatError as exc:
+        problems = str(exc)
+    raise SettingsInvalidError(
+        f"The recorded settings do not fit this version of CrawlViz: {problems}. "
+        "Start a new crawl on the Run page."
+    )
+
+
+def _endpoints(saved: JsonObject) -> JsonObject:
+    endpoints: JsonObject = saved["providers"]["endpoints"]
+    return endpoints
+
+
+def _with_saved_secrets(recorded: JsonObject, saved: JsonObject) -> JsonObject:
+    """The recorded settings with each redacted value read from the saved ones; a redacted
+    value that is no longer saved is left out."""
+    merged: JsonObject = {}
+    for name, value in recorded.items():
+        now = saved.get(name)
+        if isinstance(value, dict):
+            merged[name] = _with_saved_secrets(value, now if isinstance(now, dict) else {})
+        elif value != REDACTED:
+            merged[name] = value
+        elif now is not None:
+            merged[name] = now
+    return merged
+
+
+def _holds_redacted(value: object) -> bool:
+    if isinstance(value, dict):
+        return any(map(_holds_redacted, value.values()))
+    if isinstance(value, list):
+        return any(map(_holds_redacted, value))
+    return value == REDACTED

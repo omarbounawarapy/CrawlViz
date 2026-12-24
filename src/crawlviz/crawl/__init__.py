@@ -17,7 +17,7 @@ from .crawl_controller import (
     crawl_identity,
     failed_outcome,
 )
-from .crawler import Crawler, new_crawl_id
+from .crawler import Crawler, new_crawl_id, template_file_of
 from .event_broker import EventBroker
 from .event_registry import EventRegistry
 from .live_settings import LIVE_BINDINGS, LiveSettingsError, apply_live, live_fields
@@ -69,4 +69,5 @@ __all__ = [
     "priority_strategy_name",
     "resolve_run_mode",
     "resolved_stop_conditions",
+    "template_file_of",
 ]

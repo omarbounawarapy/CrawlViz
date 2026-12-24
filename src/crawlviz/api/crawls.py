@@ -12,6 +12,7 @@ from fastapi import APIRouter
 from crawlviz.api import current_crawl
 from crawlviz.api.api_versions import API_V2_PREFIX
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
+from crawlviz.api.crawl_rerun import prepare_rerun
 from crawlviz.api.schemas import (
     CrawlFailure,
     CrawlOutcomeReply,
@@ -87,6 +88,20 @@ async def start_crawl(body: StartCrawlRequest) -> StartCrawlReply:
     controller = current_crawl.controller
     request = CrawlRequest(body.blueprint_file, body.overrides, body.seed)
     crawl_id = launch_crawl(controller, await prepare_crawl(controller, request))
+    return StartCrawlReply(crawl_id=crawl_id)
+
+
+@router.post(
+    "/runs/{run_id}/rerun",
+    response_model=StartCrawlReply,
+    status_code=HTTPStatus.ACCEPTED,
+    operation_id="rerunCrawl",
+    responses=ERROR_REPLIES,
+)
+async def rerun_crawl(run_id: str) -> StartCrawlReply:
+    """Start a crawl with the blueprint, settings and random seed of a recorded run."""
+    controller = current_crawl.controller
+    crawl_id = launch_crawl(controller, await prepare_rerun(controller, run_id))
     return StartCrawlReply(crawl_id=crawl_id)
 
 
