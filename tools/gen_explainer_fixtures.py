@@ -18,12 +18,13 @@ from types import SimpleNamespace
 
 import aiohttp
 import numpy as np
+from lxml import html
 from multidict import CIMultiDict, CIMultiDictProxy
 from sklearn.cluster import DBSCAN
 from yarl import URL
 
 import crawlviz.fetch.fetch_stage as rp
-from crawlviz.extract import LinkExtractor
+from crawlviz.extract.link_context import TextWithLinks
 from crawlviz.fetch import FetchStage, host_pacer
 from crawlviz.priority import strategy as strat
 from crawlviz.scoring import ScoreStage
@@ -37,6 +38,13 @@ OUT = EXPLAINERS / "fixtures/python_cases.json"
 class _L:
     def __init__(self, score):
         self._nlp_score = score
+
+
+class _TypicalRounding(random.Random):
+    """Rounds a budget to the nearest whole number, which is what the calculator shows."""
+
+    def random(self):
+        return 0.5
 
 
 CASCADE_BASE = dict(
@@ -75,7 +83,7 @@ def cascade_cases() -> list[dict]:
     cases = []
     for extra in variants:
         cfg = {**CASCADE_BASE, **extra}
-        p = ScoreStage(None, None, None, rng=random.Random(0), **cfg)
+        p = ScoreStage(None, None, None, budget_rng=_TypicalRounding(), **cfg)
         links = [_L(s) for s in scores]
         sampled, skipped, dropped = p.bucket_links(links)
         cases.append(
@@ -250,9 +258,10 @@ def cluster_cases() -> list[dict]:
 
 def context_cases() -> list[dict]:
     text, anchor = SAMPLE["context"]["text"], SAMPLE["context"]["anchor"]
+    around, start = TextWithLinks(html.fromstring(f"<p>{text}</p>")), text.index(anchor)
     return [
-        {"limit": n, "context": LinkExtractor._extract_sentence(text[:n], anchor)}
-        for n in (1, 20, 60, 100, 140, 160, 200, 400)
+        {"limit": n, "context": around.around_span(start, start + len(anchor), n)}
+        for n in (10, 12, 13, 20, 40, 60, 100, 140, 400)
     ]
 
 

@@ -1,0 +1,48 @@
+"""How many links of a page are sent to the LLM, when the share is not a whole number."""
+
+import random
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+
+from crawlviz.scoring import ScoreStage
+
+PAGES = 4000
+
+
+def stage(seed: int = 0) -> ScoreStage:
+    return ScoreStage(
+        cast(Any, None),
+        cast(Any, None),
+        cast(Any, None),
+        low_threshold=0.2,
+        high_threshold=0.75,
+        high_score_llm_fraction=0.3,
+        low_score_sample_fraction=0.1,
+        high_score_random_fraction=0.25,
+        rng=random.Random(seed),
+        budget_rng=random.Random(seed + 1),
+    )
+
+
+def links(count: int, nlp_score: float) -> list[SimpleNamespace]:
+    return [SimpleNamespace(_nlp_score=nlp_score) for _ in range(count)]
+
+
+@pytest.mark.parametrize(("nlp_score", "share"), [(0.1, 0.1), (0.9, 0.3)])
+@pytest.mark.parametrize("count", [1, 3, 7, 25])
+def test_small_pages_are_sampled_at_the_configured_share(
+    nlp_score: float, share: float, count: int
+) -> None:
+    scoring = stage()
+    sent = sum(len(scoring.bucket_links(links(count, nlp_score))[0]) for _ in range(PAGES))
+    assert sent / (PAGES * count) == pytest.approx(share, abs=0.03)
+
+
+def test_every_link_ends_up_in_one_place() -> None:
+    scoring = stage()
+    for count in range(1, 30):
+        page = links(count, 0.1) + links(count, 0.5) + links(count, 0.9)
+        sampled, trusted, dropped = scoring.bucket_links(page)
+        assert len(sampled) + len(trusted) + len(dropped) == len(page)

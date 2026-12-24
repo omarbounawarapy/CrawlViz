@@ -14,6 +14,12 @@ from crawlviz.shared import Link
 
 logger = logging.getLogger(__name__)
 
+# Links whose expansions may join the space. What the LLM writes about an off-topic link
+# describes another subject, and would make later links on that subject look relevant.
+ON_TOPIC = frozenset({"direct", "partial"})
+# At most this many from one page, so that no single page can steer the crawl.
+MAX_EXPANSIONS_PER_PAGE = 20
+
 # One expansion vector bound for the space: (key, vector, metadata).
 VectorItem = tuple[str, np.ndarray, dict[str, Any]]
 
@@ -198,8 +204,8 @@ class NLPService:
     # =========================================================
 
     async def update_space(self, scoring_results: list[Link]) -> None:
-        """Encode each scored link's LLM expansions and forward them for
-        eventual inclusion in the semantic space.
+        """Encode the LLM expansions of the page's on-topic links, best links
+        first, and forward them for eventual inclusion in the semantic space.
 
         Called once per scored node from ``ScoreStage`` right after
         the LLM scoring call returns. When a ``buffer_manager`` was wired
@@ -208,18 +214,19 @@ class NLPService:
         accumulate in a local buffer that must be flushed explicitly via
         ``flush_buffer()``.
         """
-        items: list[VectorItem] = []
-        for link in scoring_results:
-            expansions = getattr(link, "expansions", []) or []
-            for i, sentence in enumerate(expansions):
-                vec = self.engine.encode(sentence)
-                items.append(
-                    (
-                        f"{link.url}::exp::{i}",
-                        vec,
-                        {"type": "expansion", "source_url": link.url, "text": sentence},
-                    )
-                )
+        on_topic = [link for link in scoring_results if link.relevance_type in ON_TOPIC]
+        on_topic.sort(key=lambda link: (-(link.score or 0), link.url))
+        texts = [
+            (link.url, i, text) for link in on_topic for i, text in enumerate(link.expansions or [])
+        ]
+        items: list[VectorItem] = [
+            (
+                f"{url}::exp::{i}",
+                self.engine.encode(text),
+                {"type": "expansion", "source_url": url, "text": text},
+            )
+            for url, i, text in texts[:MAX_EXPANSIONS_PER_PAGE]
+        ]
 
         if not items:
             return

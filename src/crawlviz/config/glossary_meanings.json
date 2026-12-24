@@ -18,7 +18,7 @@
   "crowding": "How many pages already seen lie close to it.",
   "cut-off": "A score that separates two buckets. The low cut-off drops links below it; the high cut-off trusts links above it.",
   "depth": "How many links away from a seed page a page is. Seed pages are depth 0.",
-  "depth penalty": "Points taken off for each link of depth.",
+  "depth penalty": "How much less a link counts for each link of depth. It never reaches zero, so deep links keep their order.",
   "fetch": "Downloading one page. \"Pages fetched\" counts downloads that succeeded.",
   "final priority": "The score that orders the frontier, mixed from the NLP and LLM scores by the priority strategy.",
   "frontier": "The pages that have been found and are waiting to be fetched, ordered by priority.",

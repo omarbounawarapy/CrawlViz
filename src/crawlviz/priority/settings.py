@@ -14,14 +14,14 @@ from crawlviz.shared import ConfigSection, settings_field
 def _weights(name: str) -> Any:
     return settings_field(
         dict(DEFAULT_WEIGHTS[name]),
-        f"Feature weights of the '{name}' priority strategy; depth_penalty is "
-        "subtracted per level of depth.",
+        f"Feature weights of the '{name}' priority strategy; depth_penalty "
+        "lowers the priority of links found deeper in the crawl.",
         "Priority",
         "weights",
         advanced=True,
         effect=(
-            "Raising one feature's weight ranks links with more of it higher. Raising all of them "
-            "together makes the NLP part count for more against the LLM score."
+            "Raising one feature's weight ranks links with more of it higher. Only the proportions "
+            "count: raising all of them together changes nothing."
         ),
     )
 

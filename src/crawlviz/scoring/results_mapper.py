@@ -27,8 +27,8 @@ class ResultMapper:
     def map_results(self, results: dict[str, Any], links: list) -> list:
         """Apply LLM scoring results to `links` in place.
 
-        Links not present in `results` receive safe defaults rather than
-        being left unscored.
+        A link not in `results` was not judged: it keeps the score it had (None the first
+        time), so it is ranked on its NLP features alone and not as if it were worthless.
 
         Returns:
             The same `links` list, mutated.
@@ -40,10 +40,7 @@ class ResultMapper:
         for link in links:
             entry = results.get(link.url)
             if entry is None:
-                # LLM didn't score this link -- set safe defaults.
                 self.outcomes["missing"] += 1
-                link.score = link.score or 0
-                link.relevance_type = "irrelevant"
                 link.expansions = []
                 continue
             self._apply(link, entry)
@@ -74,7 +71,6 @@ class ResultMapper:
         parsed = parse_scored_link(entry)
         if parsed is None:
             self.outcomes["malformed_entry"] += 1
-            link.score = link.score or 0
             link.relevance_type = "ambiguous"
             link.expansions = []
             return

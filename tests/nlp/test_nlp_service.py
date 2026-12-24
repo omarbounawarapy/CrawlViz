@@ -83,6 +83,7 @@ def test_expansions_reach_the_space_only_after_flush(tmp_path):
         before = len(svc.space)
         assert before == len(SEEDS) + 1  # the seed descriptions and the target
         link = Link("http://s/a", "a", "b")
+        link.relevance_type = "direct"
         link.expansions = ["glucose metabolism", "beta cell function"]
         await svc.update_space([link])
         assert len(svc.space) == before  # space is stable until flushed

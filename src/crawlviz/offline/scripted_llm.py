@@ -12,7 +12,7 @@ from crawlviz.llm import LlmContext
 EXPANSION_EVERY = 5
 SCORE_RANGE = 100
 
-_CANDIDATES = re.compile(r"CANDIDATES:\n(\[.*?\])\n", re.DOTALL)
+_CANDIDATES = re.compile(r"<untrusted_page_data>\n(\[.*?\])\n</untrusted_page_data>", re.DOTALL)
 _EXPANSION_DESCRIPTIONS = ["diabetes insulin glucose", "pancreas care"]
 
 

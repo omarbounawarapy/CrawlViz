@@ -200,6 +200,7 @@ def _scoring(inputs: StageInputs, built: Built) -> CrawlStage:
         llm_batch_size=cascade.llm_batch_size,
         max_concurrency=inputs.scoring_concurrency,
         rng=inputs.rng("scoring"),
+        budget_rng=inputs.rng("scoring_budget"),
         call_budget=inputs.call_budget,
     )
 

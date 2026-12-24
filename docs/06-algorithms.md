@@ -201,7 +201,9 @@ The pipeline normalizes the configured biases so they sum to $`1`$:
 \left(\frac{60}{100},\frac{40}{100}\right)
 ```
 
-An LLM-scored link (including a score of `0`) is ranked with $`(\lambda_{\text{nlp}},\lambda_{\text{llm}})`$. A trusted link, which skipped the LLM (`score is None`), is ranked with $`(1,0)`$. Both branches therefore produce values on the same approximate $`0`$–$`1`$ scale and compete in one frontier.
+An LLM-scored link (including a score of `0`) is ranked with $`(\lambda_{\text{nlp}},\lambda_{\text{llm}})`$. A trusted link, which skipped the LLM (`score is None`), is ranked with $`(1,0)`$. The NLP features are averaged with the strategy's weights, so $`\mathrm{nlp\_blend}`$ is on a $`0`$–$`1`$ scale whatever the weights add up to. Both branches therefore produce values on one $`0`$–$`1`$ scale and compete in one frontier.
+
+The mix is then divided by $`1 + p\,d`$, where $`d`$ is the depth of the page and $`p`$ the strategy's depth penalty. A deeper link counts for less but never for nothing, so links far from the seed keep their order.
 
 **Policy:** the LLM score *demotes* a link but never *rejects* it. A low score lowers priority; it does not remove the link from the frontier. Pruning is done only by the filtering stage and the stop conditions.
 

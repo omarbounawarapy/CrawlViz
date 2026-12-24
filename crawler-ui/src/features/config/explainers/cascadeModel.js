@@ -11,6 +11,9 @@ export function percentile(values, p) {
   return s[lo] + (s[hi] - s[lo]) * (at - lo);
 }
 
+/** The nearest whole number: a crawl rounds up or down by chance, and is right on average. */
+const typicalBudget = (exact) => Math.floor(exact) + (exact - Math.floor(exact) > 0.5 ? 1 : 0);
+
 /**
  * What the cascade does with a page whose links scored `scores`.
  * `cfg` uses the scoring-cascade field names; `max_llm_links` is
@@ -33,9 +36,9 @@ export function cascadeCounts(scores, cfg) {
     else mid += 1;
   });
 
-  const lowKept = Math.min(Math.floor(low * cfg.low_score_sample_fraction), low);
-  const highBudget = Math.min(Math.floor(high * cfg.high_score_llm_fraction), high);
-  const highRandom = Math.min(Math.floor(highBudget * cfg.high_score_random_fraction), high);
+  const lowKept = Math.min(typicalBudget(low * cfg.low_score_sample_fraction), low);
+  const highBudget = Math.min(typicalBudget(high * cfg.high_score_llm_fraction), high);
+  const highRandom = Math.min(typicalBudget(highBudget * cfg.high_score_random_fraction), high);
   const highTop = Math.min(Math.max(highBudget - highRandom, 0), high - highRandom);
   const highTrusted = high - highRandom - highTop;
 

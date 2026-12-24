@@ -36,6 +36,7 @@ def test_score_links_before_start_names_the_call(tmp_path: Path) -> None:
 def test_flush_buffer_before_start_names_the_call(tmp_path: Path) -> None:
     svc = make(tmp_path)
     link = make_link()
+    link.relevance_type = "direct"
     link.expansions = ["glucose metabolism"]
     # Expansions buffer locally without a space; flushing them is what needs one.
     run(svc.update_space([link]))

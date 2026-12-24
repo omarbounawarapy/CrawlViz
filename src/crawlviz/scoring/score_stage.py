@@ -2,6 +2,7 @@ import asyncio
 
 import numpy as np
 import logging
+import math
 import random
 
 from crawlviz.shared import redact_bounded_text, safe_error_message
@@ -25,9 +26,13 @@ from crawlviz.shared import bind_node
 
 from crawlviz.events import BasePipeline
 from crawlviz.events import Annotator, RelevanceScorer
-from crawlviz.shared import FrontierQueue
+from crawlviz.shared import FrontierQueue, Link
 
 logger = logging.getLogger(__name__)
+
+# Links are ranked on scores rounded to this many decimals. Another numpy build moves the
+# last digit of a score, and two links with one score must not trade places over it.
+RANKING_DECIMALS = 6
 
 
 def link_records(links) -> list[dict]:
@@ -40,6 +45,25 @@ def link_records(links) -> list[dict]:
         }
         for link in links
     ]
+
+
+def rounded_budget(count: int, fraction: float, rng: random.Random) -> int:
+    """``count * fraction`` as a whole number that is right on average.
+
+    Rounding down would never sample from a page with fewer links than ``1 / fraction``;
+    here the part left over is the chance of one more."""
+    exact = count * fraction
+    whole = math.floor(exact)
+    return min(count, whole + (rng.random() < exact - whole))
+
+
+def _rounded(score: float) -> float:
+    return round(float(score), RANKING_DECIMALS)
+
+
+def _ranking_score(link: Link) -> float:
+    """The link's NLP score as links are ranked and split by it."""
+    return _rounded(link._nlp_score)
 
 
 class ScoreStage(BasePipeline):
@@ -70,10 +94,13 @@ class ScoreStage(BasePipeline):
         max_llm_links=None,
         llm_batch_size=None,
         rng: random.Random | None = None,
+        budget_rng: random.Random | None = None,
         call_budget: CallBudget | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.rng = rng if rng is not None else random.Random()
+        # Its own stream, so how budgets round never changes which links are drawn.
+        self.budget_rng = budget_rng if budget_rng is not None else random.Random()
         self.percentile_bucketing = percentile_bucketing
         self.low_percentile = low_percentile
         self.high_percentile = high_percentile
@@ -286,7 +313,7 @@ class ScoreStage(BasePipeline):
         keep = min(len(sampled), granted * size)
         if keep == len(sampled):
             return sampled, llm_skip
-        sampled = sorted(sampled, key=lambda link: link._nlp_score, reverse=True)
+        sampled = sorted(sampled, key=_ranking_score, reverse=True)
         return sampled[:keep], llm_skip + sampled[keep:]
 
     def bucket_links(self, links: list) -> tuple[list, list, list]:
@@ -307,12 +334,12 @@ class ScoreStage(BasePipeline):
 
         low_threshold, high_threshold = self.low_threshold, self.high_threshold
         if self.percentile_bucketing and len(links) >= self.percentile_min_links:
-            scores = [link._nlp_score for link in links]
-            low_threshold = float(np.percentile(scores, self.low_percentile))
-            high_threshold = float(np.percentile(scores, self.high_percentile))
+            scores = [_ranking_score(link) for link in links]
+            low_threshold = _rounded(np.percentile(scores, self.low_percentile))
+            high_threshold = _rounded(np.percentile(scores, self.high_percentile))
 
         for link in links:
-            score = link._nlp_score
+            score = _ranking_score(link)
             if score < low_threshold:
                 low.append(link)
             elif score > high_threshold:
@@ -320,10 +347,11 @@ class ScoreStage(BasePipeline):
             else:
                 mid.append(link)
 
-        low_budget = min(int(len(low) * self.low_score_sample_fraction), len(low))
-        high_budget = min(int(len(high) * self.high_score_llm_fraction), len(high))
-
-        high_random_budget = int(high_budget * self.high_score_random_fraction)
+        low_budget = rounded_budget(len(low), self.low_score_sample_fraction, self.budget_rng)
+        high_budget = rounded_budget(len(high), self.high_score_llm_fraction, self.budget_rng)
+        high_random_budget = rounded_budget(
+            high_budget, self.high_score_random_fraction, self.budget_rng
+        )
         high_top_budget = max(high_budget - high_random_budget, 0)
 
         # Low bucket: keep a random sample, drop the rest.
@@ -345,7 +373,7 @@ class ScoreStage(BasePipeline):
         for i, link in enumerate(high):
             (high_random_part if i in high_random_indices else remaining_high).append(link)
 
-        remaining_high.sort(key=lambda link: link._nlp_score, reverse=True)
+        remaining_high.sort(key=_ranking_score, reverse=True)
         high_top_part = remaining_high[:high_top_budget]
         skip_llm = remaining_high[high_top_budget:]
 
@@ -354,7 +382,7 @@ class ScoreStage(BasePipeline):
         # Bound the LLM prompt: keep the best-ranked links, the rest are
         # trusted on their NLP score alone (like the high-confidence skips).
         if self.max_llm_links is not None and len(sampled) > self.max_llm_links:
-            sampled.sort(key=lambda link: link._nlp_score, reverse=True)
+            sampled.sort(key=_ranking_score, reverse=True)
             skip_llm = skip_llm + sampled[self.max_llm_links :]
             sampled = sampled[: self.max_llm_links]
 

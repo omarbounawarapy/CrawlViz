@@ -2,6 +2,7 @@ import logging
 from typing import Any
 from urllib.parse import urlsplit
 
+from crawlviz.extract.link_context import TextWithLinks
 from crawlviz.shared import Link, PageText, build_url, normalize_url, parse_html
 
 logger = logging.getLogger(__name__)
@@ -9,6 +10,8 @@ logger = logging.getLogger(__name__)
 MAX_CONTEXT_LEN = 100
 # Links to anything else (mailto:, javascript:, ftp:) lead to no page.
 PAGE_SCHEMES = ("http", "https")
+# Whose text counts as a link's surroundings: the first of these that holds the link.
+CONTEXT_ELEMENTS = ("li", "p", "td", "div")
 
 
 class LinkExtractor:
@@ -34,6 +37,7 @@ class LinkExtractor:
         # a redirect it also has another one, which only this method sees.
         landed_on = normalize_url(page_url)
         redirected = landed_on != normalize_url(node.get_full_url())
+        texts: dict[Any, TextWithLinks] = {}  # links often share the element around them
         results = []
         for link_node in link_nodes:
             try:
@@ -49,19 +53,12 @@ class LinkExtractor:
                 if not anchor:
                     anchor = href.split("/")[-1].replace("-", " ")
 
-                context_node = (
-                    link_node.xpath("ancestor::li[1]")
-                    or link_node.xpath("ancestor::p[1]")
-                    or link_node.xpath("ancestor::td[1]")
-                    or link_node.xpath("ancestor::div[1]")
-                )
-                if context_node:
-                    context_text = " ".join(context_node[0].itertext()).strip()
-                else:
-                    context_text = ""
-
-                context_text = context_text[:limit]
-                context_text = LinkExtractor._extract_sentence(context_text, anchor)
+                context = LinkExtractor._context_element(link_node)
+                context_text = ""
+                if context is not None:
+                    if context not in texts:
+                        texts[context] = TextWithLinks(context)
+                    context_text = texts[context].around(link_node, limit)
                 link = Link(url=href, anchor=anchor, context=context_text)
                 results.append(link)
 
@@ -79,14 +76,10 @@ class LinkExtractor:
         return build_url(page_url, declared[0].strip()) if declared else page_url
 
     @staticmethod
-    def _extract_sentence(context_text: str, anchor: str) -> str:
-        if not context_text or not anchor:
-            return context_text
-
-        sentences = context_text.split(".")
-
-        for s in sentences:
-            if anchor.lower() in s.lower():
-                return s.strip()
-
-        return context_text
+    def _context_element(link_node: Any) -> Any | None:
+        """The element whose text is the link's surroundings, or None when nothing holds it."""
+        for tag in CONTEXT_ELEMENTS:
+            found = next(link_node.iterancestors(tag), None)
+            if found is not None:
+                return found
+        return None
