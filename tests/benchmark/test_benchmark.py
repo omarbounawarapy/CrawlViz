@@ -71,7 +71,7 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
 async def test_space_growth_is_committed_by_count_not_by_clock():
     import asyncio
 
-    from crawlviz.benchmark.runner import _CountedFlush
+    from crawlviz.benchmark.lockstep import CountedFlush
 
     class Nlp:
         async def update_space(self, results):
@@ -83,7 +83,7 @@ async def test_space_growth_is_committed_by_count_not_by_clock():
         async def force_flush(self):
             Updater.flushes += 1
 
-    nlp = _CountedFlush(Nlp(), Updater(), every=3)
+    nlp = CountedFlush(Nlp(), Updater(), every=3)
     seen = []
     for i in range(7):
         await asyncio.sleep(0.02 if i % 2 else 0)  # timing must not matter
@@ -529,10 +529,10 @@ async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet(
     import asyncio
     from types import SimpleNamespace
 
-    from crawlviz.benchmark.runner import _QuietQueue
+    from crawlviz.benchmark.lockstep import QuietQueue
 
-    queue, quiet = _QuietQueue(), {"now": False}
-    queue.gate = lambda: quiet["now"]
+    quiet = {"now": False}
+    queue = QuietQueue(lambda: quiet["now"])
     waiter = asyncio.create_task(queue.get())
     await queue.put(SimpleNamespace(priority=0.2, name="first to arrive"))
     await asyncio.sleep(0.05)

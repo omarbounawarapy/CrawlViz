@@ -19,6 +19,15 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from crawlviz.benchmark.graph import BASE_URL, CrawlSite
+from crawlviz.benchmark.lockstep import (
+    BudgetGate,
+    CountedFlush,
+    LockstepFetcher,
+    NoJitter,
+    ParkingScoring,
+    QuietQueue,
+    ScoringQueue,
+)
 from crawlviz.benchmark.policies import POLICIES
 from crawlviz.benchmark.run_health import HealthMonitor, RunHealth, assess
 from crawlviz.config import (
@@ -30,7 +39,6 @@ from crawlviz.config import (
 )
 from crawlviz.crawl import EventBroker
 from crawlviz.events import (
-    SHUTDOWN,
     NodeAddedEvent,
     StopCrawlEvent,
 )
@@ -38,8 +46,7 @@ from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchStage, RetryStage
 from crawlviz.nlp import BaseEmbeddingEngine
 from crawlviz.priority import PrioritizeStage
-from crawlviz.scoring import ScoreStage
-from crawlviz.shared import Domain, FrontierQueue, Node
+from crawlviz.shared import Domain, Node
 from crawlviz.storage import Storage, StorageSink
 
 EXTRACTION = {"mode": "document", "fields": {}}
@@ -65,169 +72,6 @@ class _NoLlm:
 # pauses its idle clock while the LLM wrapper reports ``waiting``).
 RETRY_BASE_DELAY = 2.0
 IDLE_LIMIT = 120.0
-
-
-class _BudgetGate:
-    """LLM wrapper that never answers a call made once the budget is fetched.
-
-    The last page's links are scored after its fetch, and whether that call
-    started before the run was stopped depended on timing: a live run and
-    its (much faster) replay disagreed about it, so the replay asked for an
-    answer that was never recorded. That call cannot change which pages are
-    fetched. In lockstep the fetch count at call time is deterministic, so
-    the gate keys on it and the same calls are made live and in replay.
-    """
-
-    def __init__(self, llm, budget: int):
-        self.inner, self.budget = llm, budget
-        self.fetched = lambda: 0  # set by _run: pages fetched so far
-        self.skipped = 0
-
-    def __getattr__(self, name):
-        return getattr(self.inner, name)
-
-    async def send(self, context):
-        if self.fetched() >= self.budget:
-            self.skipped += 1
-            await asyncio.Event().wait()  # cancelled when the run ends
-        return await self.inner.send(context)
-
-
-class _CountedFlush:
-    """NLPService stand-in that commits semantic-space growth by count, not time.
-
-    The space only changes inside ``update_space``, which ScoreStage
-    awaits before it moves to the next node, so the growth lands at the same
-    point in the scoring sequence on every execution.
-    """
-
-    def __init__(self, nlp, updater, every: int):
-        self._nlp, self._updater, self._every = nlp, updater, every
-        self._nodes = 0
-
-    def __getattr__(self, name):
-        return getattr(self._nlp, name)
-
-    async def update_space(self, scoring_results) -> None:
-        await self._nlp.update_space(scoring_results)
-        self._nodes += 1
-        if self._nodes % self._every == 0:
-            await self._updater.force_flush()
-
-
-class _ParkingScoring(ScoreStage):
-    """ScoreStage that says when its worker is only waiting for a page.
-
-    The worker takes the best node off its queue and waits for that page to
-    be fetched. Waiting for a fetch is not work in progress, so the lockstep
-    gate must tell it apart from scoring."""
-
-    gate = None  # lockstep: callable, true when nothing else is in flight
-    _waiting_for = None  # the node whose fetch the worker waits for
-
-    @property
-    def parked(self) -> bool:
-        """True while the worker waits for a page that is not fetched yet.
-
-        It turns False when the node becomes ready, not when the worker
-        resumes. In between, the crawler looked quiet, so the next page was
-        taken from the frontier before this page's links were scored.
-        """
-        node = self._waiting_for
-        return node is not None and not node.ready.done()
-
-    async def _worker_loop(self, worker_id: int) -> None:
-        # The base loop, except that the worker picks its next node only once
-        # the previous node's consequences have landed. Otherwise it would pick
-        # before the children of the node it just scored reach the queue, and
-        # which node it picked would depend on timing.
-        while True:
-            polls = 0
-            while self.gate is not None and not self.gate():
-                polls += 1
-                await asyncio.sleep(0 if polls < 200 else 0.0005 if polls < 1000 else 0.005)
-            item = await self.queue.get()
-            try:
-                if item is SHUTDOWN:
-                    break
-                await self._process(item, worker_id)
-            except Exception:
-                logging.getLogger("crawlviz.events.base_pipeline").exception(
-                    "scoring worker %d failed processing %s", worker_id, type(item).__name__
-                )
-            finally:
-                self.queue.task_done()
-
-    async def _await_ready(self, node):
-        if node.ready.done():
-            return await super()._await_ready(node)
-        self._waiting_for = node
-        try:
-            return await super()._await_ready(node)
-        finally:
-            self._waiting_for = None
-
-
-class _Lockstep:
-    """Fetcher wrapper: a page is served only once the crawler is quiet.
-
-    Quiet means every consequence of the previous page has landed: its
-    scoring (live LLM calls included), priority calculation, retries and the
-    new frontier nodes. Waiting on the clock never decides anything; only
-    state does, so the visit order depends on the answers and not on how fast
-    they arrived. Live and replayed runs therefore walk the same pages.
-    """
-
-    def __init__(self, fetcher, quiet, budget: int | None = None):
-        self.fetcher, self.quiet, self.budget = fetcher, quiet, budget
-
-    @property
-    def fetched(self):
-        return self.fetcher.fetched
-
-    async def emit_request(self, params: dict) -> str:
-        polls = 0
-        while not self.quiet():
-            # Spin while work is moving through the event loop, back off while
-            # waiting on a slow LLM call. The wait only costs time.
-            polls += 1
-            await asyncio.sleep(0 if polls < 200 else 0.0005 if polls < 1000 else 0.005)
-        if self.budget is not None and len(self.fetcher.fetched) >= self.budget:
-            # The budget is spent. Without this, nodes the cheap tiers score
-            # without an LLM call kept the crawler quiet and it fetched on
-            # until one needed the LLM (hundreds of pages past the budget).
-            await asyncio.Event().wait()  # cancelled when the run ends
-        return await self.fetcher.emit_request(params)
-
-    async def close(self) -> None:
-        await self.fetcher.close()
-
-
-class _QuietQueue(FrontierQueue):
-    """Frontier whose ``get`` pops only once the crawler is quiet.
-
-    A worker blocked in ``get`` takes whichever node arrives first, so the
-    page it fetches depended on the order children reached the queue, which
-    varies with event-loop scheduling (a live LLM call and a cached answer
-    interleave differently). Waiting for quiet and then popping lets the
-    queue choose among all of the previous page's children by priority.
-    """
-
-    gate = None  # callable: true when nothing else is in flight
-
-    async def get(self):
-        polls = 0
-        while self.gate is not None and not (self.gate() and not self.empty()):
-            polls += 1
-            await asyncio.sleep(0 if polls < 200 else 0.0005 if polls < 1000 else 0.005)
-        return self.get_nowait()
-
-
-class _NoJitter:
-    """Politeness jitter is for live sites; a frozen graph needs none."""
-
-    def uniform(self, a, b) -> float:
-        return 0.0
 
 
 class ExtraComponent(Protocol):
@@ -380,17 +224,15 @@ async def _run(
     domain = Domain("frozen", BASE_URL, ".//a")
     storage.add_domain(domain)
 
-    gated = _Lockstep(fetcher, lambda: False, budget) if lockstep else fetcher
+    gated = LockstepFetcher(fetcher, lambda: len(fetcher.fetched), budget) if lockstep else fetcher
     requests = FetchStage(
         broker,
         max_concurrency=1,
         fetcher=gated,
         min_delay=0,
-        rng=_NoJitter(),
+        rng=NoJitter(),
     )
-    if lockstep:
-        requests.queue = _QuietQueue()
-    scoring = _ParkingScoring(
+    scoring = ParkingScoring(
         *scoring_args,
         broker,
         low_percentile=percentiles[0],
@@ -435,8 +277,8 @@ async def _run(
         gated.quiet = lambda: (
             others_idle() and (scoring.queue._unfinished_tasks == 0 or scoring.parked)
         )
-        scoring.gate = others_idle
-        requests.queue.gate = gated.quiet
+        scoring.queue = ScoringQueue(others_idle)
+        requests.queue = QuietQueue(gated.quiet)
     logging.getLogger().addHandler(monitor.errors)
     started = time.monotonic()
     tasks = [asyncio.create_task(broker.start())] + [
@@ -573,7 +415,7 @@ async def run_cascade(
     from crawlviz.scoring import ScoringService
 
     cfg = default_runtime_config()
-    llm = gate = _BudgetGate(llm, budget)
+    llm = gate = BudgetGate(llm, budget)
     buffer_manager = BufferManager(max_size=cfg.embeddings.buffer_max_size)
     nlp = NLPService(
         blueprint_id="benchmark",
@@ -597,7 +439,7 @@ async def run_cascade(
     # SpaceUpdater is never started: its wall-clock timer would change the
     # semantic space at a moment that depends on machine speed. Growth is
     # committed after every `flush_every` scored nodes instead.
-    nlp = _CountedFlush(nlp, updater, flush_every)
+    nlp = CountedFlush(nlp, updater, flush_every)
     llm_service = ScoringService(llm, graph.topic, scoring_strategy, *model)
     if scoring_task is not None:
         llm_service.prompt_builder.task = scoring_task
