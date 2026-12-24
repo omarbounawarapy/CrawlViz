@@ -7,10 +7,17 @@ export { useBatchedDispatch } from "./hooks/useBatchedDispatch";
 export { useCrawlEndCheck } from "./hooks/useCrawlEndCheck";
 export { useCrawlStream } from "./hooks/useCrawlStream";
 export { useStatusBoard } from "./hooks/useStatusBoard";
-export { TYPE_BADGE } from "./model/constants";
+export { TYPE_BADGE } from "./model/eventBadges";
 export { crawlStatusWords } from "./model/crawlStatus";
-export { INITIAL_STATE } from "./model/initialState";
-export { deriveMetrics } from "./model/metrics";
+export type { CrawlAction, CrawlDispatch, CrawlEvent, LoggedEvent } from "./model/crawlEvents";
+export {
+  INITIAL_STATE,
+  type CrawlLifecycle,
+  type CrawlPage,
+  type CrawlState,
+  type StageStat,
+} from "./model/crawlState";
+export { deriveMetrics, type CrawlFigures } from "./model/metrics";
 export { PIPELINE_STAGE_LABELS, PIPELINE_STAGES } from "./model/nodeStates";
 export { crawlReducer } from "./model/reducer";
 export type { LlmFacts, SubsystemEntry, SubsystemName, Subsystems, SubsystemState } from "./model/subsystems";

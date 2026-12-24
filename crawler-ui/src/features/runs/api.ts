@@ -1,5 +1,6 @@
 /** The recorded runs in the API: `/api/v2/runs`. */
 import { request, requestText } from "../../shared/api";
+import type { CrawlEvent } from "../crawl-session";
 
 /** Why a run cannot be opened. */
 export type RunProblem = "no_recording" | "newer_format" | "unreadable";
@@ -33,8 +34,8 @@ export interface RunPage {
   runs: RunSummary[];
 }
 
-/** A wire message as the crawl sent it (docs/crawl_messages.ts). */
-export type RecordedEvent = Record<string, unknown> & { type: string };
+/** A message as the crawl sent it. */
+export type RecordedEvent = CrawlEvent;
 
 const runPath = (runId: string) => `/api/v2/runs/${encodeURIComponent(runId)}`;
 

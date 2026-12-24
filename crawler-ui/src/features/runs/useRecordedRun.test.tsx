@@ -18,17 +18,9 @@ const run = (end_reason: string | null) =>
 const serve = (...events: object[]) =>
   vi.mocked(requestText).mockResolvedValue(events.map((event) => JSON.stringify(event)).join("\n") + '\n{"type": "NO');
 
-// The reducer is still JavaScript, so the parts of its state read here are typed by hand.
-interface CrawlState {
-  nodes: Map<string, unknown>;
-  status: string;
-  eventLog: { _receivedAt: number }[];
-}
-type Reducer = (state: CrawlState, action: object) => CrawlState;
-
 function setup() {
   return renderHook(() => {
-    const [state, dispatch] = useReducer(crawlReducer as Reducer, INITIAL_STATE as CrawlState);
+    const [state, dispatch] = useReducer(crawlReducer, INITIAL_STATE);
     return { state, recorded: useRecordedRun(dispatch) };
   });
 }

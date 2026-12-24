@@ -34,7 +34,7 @@ export interface SubsystemEntry {
   /** Unix seconds; only while waiting, and only when the backend knows it. */
   retry_at: number | null;
   /** Counts and names that differ per subsystem; `LlmFacts` for "llm". */
-  facts: Record<string, unknown>;
+  facts: object;
 }
 
 export type Subsystems = Partial<Record<SubsystemName, SubsystemEntry>>;

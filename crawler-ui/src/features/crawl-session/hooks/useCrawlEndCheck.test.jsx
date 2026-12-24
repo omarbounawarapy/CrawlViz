@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { fetchCrawlStatus } from "../api";
-import { INITIAL_STATE } from "../model/initialState";
+import { INITIAL_STATE } from "../model/crawlState";
 import { useCrawlEndCheck } from "./useCrawlEndCheck";
 
 vi.mock("../api", () => ({ fetchCrawlStatus: vi.fn() }));

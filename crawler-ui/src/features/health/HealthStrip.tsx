@@ -86,7 +86,7 @@ export function HealthStrip({ subsystems, running, mode = null, action = null }:
   const reported = ORDER.flatMap((name) => subsystems[name] ?? []).filter((entry) => entry.state !== "off");
   const shown = running ? reported : reported.filter((entry) => entry.state === "failed");
   const llm = subsystems.llm;
-  const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
+  const used = llm && llm.state !== "off" ? (llm.facts as LlmFacts) : null;
   if (shown.length === 0 && !used && mode === null && action === null) return null;
   return (
     <section className={styles.strip} aria-label={copy.title}>
