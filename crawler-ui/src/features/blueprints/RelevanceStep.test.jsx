@@ -75,6 +75,7 @@ describe("a model on this machine", () => {
   });
 
   it("is tested, and the answer goes away with another choice", async () => {
+    fetchProviderModels.mockRejectedValueOnce(new Error("no server yet"));
     fetchProviderModels.mockResolvedValue({ provider: "local", models: [model("qwen3:8b")] });
     checkModelConnection.mockResolvedValue({
       ok: false,
@@ -87,6 +88,7 @@ describe("a model on this machine", () => {
     fireEvent.click(screen.getByRole("button", { name: "Test the scoring model" }));
     await screen.findByText(/ollama pull m/);
     expect(checkModelConnection).toHaveBeenCalledWith("local", "m");
+    await screen.findByText(/pick from the 1 model your local server offers/);
     fireEvent.change(screen.getByLabelText(/^Scoring model/), { target: { value: "qwen3:8b" } });
     expect(screen.queryByText(/ollama pull m/)).toBeNull();
   });

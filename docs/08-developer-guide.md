@@ -18,13 +18,25 @@ make install
 
 ### API keys
 
-Link relevance scoring and topic expansion call an LLM. Seven providers are supported through the same `LlmHandler` abstraction: OpenRouter, OpenAI, Anthropic, Google Gemini, NVIDIA (NIM), Groq, and Hugging Face's inference router. Pick one per blueprint with `scoring.params.scoring_type` and `expansion.llm_type`. Copy the example key file and fill in real keys for whichever provider(s) you plan to use. `keys.json` is gitignored:
+Link relevance scoring and topic expansion call an LLM. Seven hosted providers and a model on your own machine are supported through the same `LlmHandler` abstraction: OpenRouter, OpenAI, Anthropic, Google Gemini, NVIDIA (NIM), Groq, and Hugging Face's inference router. Pick one per blueprint with `scoring.params.scoring_type` and `expansion.llm_type`. Copy the example key file and fill in real keys for whichever provider(s) you plan to use. `keys.json` is gitignored:
 
 ```bash
 install -m 600 keys.example.json keys.json
 ```
 
 `src/crawlviz/llm/key_manager.py` supports multiple keys in this file and rotates between them with a cooldown policy. Listing more than one key gives the manager a small pool to draw from under load.
+
+### Score with a model on your own machine
+
+The provider `local` sends its requests to an OpenAI-compatible server on this machine. It needs no key, has no daily limit, and no page text leaves the machine.
+
+1. Start the server and get a model, for example with Ollama: `ollama serve`, then `ollama pull qwen3:8b`.
+2. In the blueprint editor, press "Use a model on this machine" on the Relevance step and pick the model from the list.
+3. Press "Test the scoring model". It asks the model one short question and says whether it answered, or what to do: no server, model missing, wrong address, no answer in time, or an answer that is not the JSON scoring needs.
+
+The address is Ollama's (`http://localhost:11434/v1/chat/completions`). For LM Studio, vLLM or llama.cpp, change `local` under Providers on the Config page. A server that asks for a key gets the one stored for `local`. A local model may take 5 minutes for one reply; other providers have the page timeout. `llm.request_timeout_seconds` sets one limit for all of them.
+
+`POST /api/v2/llm/providers/{provider}/test` with `{"model": "..."}` runs the same test for any provider, at the cost of one short call.
 
 ### Pre-cache the embedding model
 
@@ -268,7 +280,7 @@ Dependency audits run in `.github/workflows/audit.yml`, daily and on pull reques
 | `src/crawlviz/priority/` | Prioritize stage and the three named priority strategies |
 | `src/crawlviz/storage/` | `Storage`, the storage and export sinks, export tables |
 | `src/crawlviz/nlp/` | `NLPService`, embedding engine, vector space, link features, space bootstrap |
-| `src/crawlviz/llm/` | LLM handler, seven provider translators, the providers' model lists, key manager, endpoints, call budget, token usage, prompts, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
+| `src/crawlviz/llm/` | LLM handler, the provider translators, the providers' model lists and a connection test, key manager, endpoints, call budget, token usage, prompts, and the typed layer (`LlmClient`, request and response types, JSON output validation, prompt registry, call recorder, cost table) |
 | `src/crawlviz/events/` | Event types, one module per stage, plus `BasePipeline` and the stage contracts (`base_pipeline.py`, `stage_contracts.py`) |
 | `src/crawlviz/telemetry/` | WebSocket gateway, telemetry bridge, server-side state snapshot, status board, crawl and debug log sinks |
 | `src/crawlviz/runs/` | Event recorder, run manifest and its redaction |

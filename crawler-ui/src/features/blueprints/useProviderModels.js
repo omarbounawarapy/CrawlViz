@@ -18,8 +18,8 @@ function hintFor(provider, models, error) {
 /** The models `provider` offers now, and a hint for the field that chooses one. */
 export function useProviderModels(provider) {
   const known = BACKENDS.includes(provider) ? provider : null;
-  const { data, error } = useApiResource(known, (signal) => fetchProviderModels(known, signal));
+  const { data, error, refetch } = useApiResource(known, (signal) => fetchProviderModels(known, signal));
   // The last list stays in `data` while another provider's loads.
   const models = known && data?.provider === known ? data.models : undefined;
-  return { models: models ?? [], hint: hintFor(known, models, error) };
+  return { models: models ?? [], hint: hintFor(known, models, error), refetch };
 }

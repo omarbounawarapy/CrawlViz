@@ -19,8 +19,16 @@ function LocalModelChoice({ form, set }) {
   );
 }
 
-function TestOf({ provider, model, purpose }) {
-  return <ConnectionTest key={`${provider} ${model}`} provider={provider} model={model} purpose={purpose} />;
+function TestOf({ provider, model, purpose, onTested }) {
+  return (
+    <ConnectionTest
+      key={`${provider} ${model}`}
+      provider={provider}
+      model={model}
+      purpose={purpose}
+      onTested={onTested}
+    />
+  );
 }
 
 /** How links are scored and how the topic is expanded. */
@@ -74,7 +82,12 @@ export default function RelevanceStep({ form, set, errorFor }) {
             { hint: scoring.hint },
           )}
         </Grid>
-        <TestOf provider={form.scoringType} model={form.modelInformation} purpose="scoring" />
+        <TestOf
+          provider={form.scoringType}
+          model={form.modelInformation}
+          purpose="scoring"
+          onTested={scoring.refetch}
+        />
       </section>
       <section aria-labelledby="sec-expansion">
         <SectionTitle id="sec-expansion">Expansion</SectionTitle>
@@ -129,7 +142,7 @@ export default function RelevanceStep({ form, set, errorFor }) {
             { hint: expansion.hint },
           )}
         </Grid>
-        <TestOf provider={form.llmType} model={form.llmModel} purpose="expansion" />
+        <TestOf provider={form.llmType} model={form.llmModel} purpose="expansion" onTested={expansion.refetch} />
       </section>
     </>
   );

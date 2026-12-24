@@ -12,6 +12,8 @@ interface ConnectionTestProps {
   model: string;
   /** What the model is used for, so two buttons on one page have different names. */
   purpose: string;
+  /** The model was asked: what is known about its provider may have changed. */
+  onTested: () => void;
 }
 
 const wordsFor = (report: ConnectionReport) =>
@@ -21,15 +23,21 @@ const wordsFor = (report: ConnectionReport) =>
  * Asks the chosen model one short question and says whether it answered, or what to do.
  * Give it a `key` of the provider and model, so an answer never stays beside another choice.
  */
-export default function ConnectionTest({ provider, model, purpose }: ConnectionTestProps) {
+export default function ConnectionTest({ provider, model, purpose, onTested }: ConnectionTestProps) {
   const { mutate, error, pending } = useApiMutation(checkModelConnection);
   const [report, setReport] = useState<ConnectionReport | null>(null);
 
   const test = () => {
     setReport(null);
-    mutate(provider, model).then(setReport, () => {
-      // useApiMutation keeps the error, which is shown below.
-    });
+    mutate(provider, model).then(
+      (answer) => {
+        setReport(answer);
+        onTested();
+      },
+      () => {
+        // useApiMutation keeps the error, which is shown below.
+      },
+    );
   };
 
   let result = "";
