@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatClock, formatCost, formatCount, formatTokens } from "../../shared/lib";
 import type { LlmFacts, SubsystemEntry, SubsystemName, Subsystems, SubsystemState } from "../crawl-session";
 import { healthMessages as copy, noticeFor } from "./messages";
@@ -12,6 +13,8 @@ export interface HealthStripProps {
   running: boolean;
   /** How the crawl on screen runs, in words; null when that is not known. */
   mode?: string | null;
+  /** What can be done about the crawl from here, such as changing its settings. */
+  action?: ReactNode;
 }
 
 /** Each state has a shape of its own, so it does not depend on colour. */
@@ -66,12 +69,12 @@ function LlmUse({ facts }: { facts: LlmFacts }) {
 }
 
 /** What each part of the crawl is doing, what it waits for, and what the LLM has cost so far. */
-export function HealthStrip({ subsystems, running, mode = null }: HealthStripProps) {
+export function HealthStrip({ subsystems, running, mode = null, action = null }: HealthStripProps) {
   const reported = ORDER.flatMap((name) => subsystems[name] ?? []).filter((entry) => entry.state !== "off");
   const shown = running ? reported : reported.filter((entry) => entry.state === "failed");
   const llm = subsystems.llm;
   const used = llm && llm.state !== "off" ? (llm.facts as unknown as LlmFacts) : null;
-  if (shown.length === 0 && !used && mode === null) return null;
+  if (shown.length === 0 && !used && mode === null && action === null) return null;
   return (
     <section className={styles.strip} aria-label={copy.title}>
       <div className={styles.row}>
@@ -86,6 +89,7 @@ export function HealthStrip({ subsystems, running, mode = null }: HealthStripPro
           ))}
         </ul>
         {used && <LlmUse facts={used} />}
+        {action}
       </div>
       {running && (
         <div className={styles.waits}>

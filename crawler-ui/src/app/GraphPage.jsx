@@ -1,5 +1,7 @@
 import { GraphView } from "../features/graph";
 import { HealthStrip } from "../features/health";
+import { LiveSettingsDrawer } from "../features/live-settings";
+import { Button } from "../shared/ui";
 import { TimelinePage as TimelineDock } from "../features/timeline";
 import { getTheme } from "../theme";
 import { pathOf } from "../utils/formatters";
@@ -25,6 +27,8 @@ export default function GraphPage({
   onToggleEvents,
   onRun,
   onDemo,
+  settingsOpen,
+  onToggleSettings,
 }) {
   const replayIndex = state._replayIndex ?? null;
   return (
@@ -32,7 +36,18 @@ export default function GraphPage({
       className={eventsOpen ? "graph-page events-open" : "graph-page"}
       style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
     >
-      <HealthStrip subsystems={state.subsystems} running={state.status === "RUNNING"} mode={mode} />
+      <HealthStrip
+        subsystems={state.subsystems}
+        running={state.status === "RUNNING"}
+        mode={mode}
+        action={
+          onToggleSettings && (
+            <Button aria-expanded={settingsOpen} onClick={onToggleSettings}>
+              Change settings
+            </Button>
+          )
+        }
+      />
       <div className="graph-area" style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <div style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden" }}>
           {/* Selecting a page opens its annotation beside the plate; say so, focus stays on the page. */}
@@ -72,6 +87,7 @@ export default function GraphPage({
           )}
         </div>
 
+        {settingsOpen && <LiveSettingsDrawer onClose={onToggleSettings} />}
         {measuresOpen && <MeasuresDrawer state={state} metrics={metrics} />}
       </div>
 

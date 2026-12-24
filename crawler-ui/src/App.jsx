@@ -60,6 +60,7 @@ export default function App() {
   const [wsUrl] = useState(WS_URL);
 
   const [measuresOpen, setMeasuresOpen] = useState(route === "overview" || route === "pipeline");
+  const [settingsWanted, setSettingsWanted] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(route === "timeline");
 
   const [selectedNodeId, setSelectedNodeId] = useState(null);
@@ -181,6 +182,11 @@ export default function App() {
       />
     ) : null;
 
+  // Only a crawl that runs can be changed, so the panel goes when it ends.
+  const canChange = onGraph && live && state.status === "RUNNING";
+  const settingsOpen = canChange && settingsWanted;
+  const toggleSettings = () => setSettingsWanted((open) => !open);
+
   const summary = state.nodes.size > 0 ? `${metrics.nodes_fetched} fetched · ${state.nodes.size} found` : null;
 
   let banner = null;
@@ -231,6 +237,8 @@ export default function App() {
           onToggleEvents={() => setEventsOpen((o) => !o)}
           onRun={() => navigate("/run")}
           onDemo={() => setDemoMode(true)}
+          settingsOpen={settingsOpen}
+          onToggleSettings={canChange ? toggleSettings : undefined}
         />
       )}
 
