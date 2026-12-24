@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../../test/axe";
-import { deleteRun, fetchRuns, restoreRun, type RunSummary } from "./api";
+import { deleteRun, fetchRuns, rerunCrawl, restoreRun, type RunSummary } from "./api";
 import RunsPage from "./RunsPage";
 
-vi.mock("./api", () => ({ fetchRuns: vi.fn(), deleteRun: vi.fn(), restoreRun: vi.fn() }));
+vi.mock("./api", () => ({ fetchRuns: vi.fn(), deleteRun: vi.fn(), restoreRun: vi.fn(), rerunCrawl: vi.fn() }));
 
 const RUN: RunSummary = {
   run_id: "wiki-1",
@@ -13,6 +13,7 @@ const RUN: RunSummary = {
   started_at: 1_790_000_000,
   mode: "offline",
   model: "m",
+  rerun_of: null,
   pages_found: 1300,
   pages_fetched: 40,
   pages_expanded: 23,
@@ -29,7 +30,9 @@ const RUN: RunSummary = {
 const serve = (runs: RunSummary[], total = runs.length) => {
   vi.mocked(fetchRuns).mockResolvedValue({ total, runs });
 };
-const page = (onOpen = vi.fn().mockResolvedValue(undefined)) => render(<RunsPage onOpen={onOpen} />);
+const onStarted = vi.fn();
+const page = (onOpen = vi.fn().mockResolvedValue(undefined)) =>
+  render(<RunsPage onOpen={onOpen} onStarted={onStarted} />);
 
 describe("RunsPage", () => {
   beforeEach(() => {
@@ -102,5 +105,24 @@ describe("RunsPage", () => {
     const { container } = page();
     await screen.findByRole("table");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("runs a crawl again once that is confirmed, and says why when it cannot", async () => {
+    serve([{ ...RUN, rerun_of: "wiki-0" }]);
+    vi.mocked(rerunCrawl).mockResolvedValueOnce({ crawl_id: "wiki-2" }).mockRejectedValueOnce(new Error("It is busy."));
+    page();
+    expect(await screen.findByText("Repeats wiki-0")).toBeTruthy();
+    const runAgain = () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Run wiki.* again$/ }));
+      expect(onStarted).toHaveBeenCalledTimes(vi.mocked(rerunCrawl).mock.calls.length);
+      fireEvent.click(screen.getByText("Start this crawl again?"));
+    };
+    runAgain();
+    await waitFor(() => {
+      expect(onStarted).toHaveBeenCalledTimes(1);
+    });
+    expect(rerunCrawl).toHaveBeenCalledWith("wiki-1");
+    runAgain();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/It is busy\./);
   });
 });

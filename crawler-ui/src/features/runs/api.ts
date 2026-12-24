@@ -13,6 +13,8 @@ export interface RunSummary {
   started_at: number;
   mode: string | null;
   model: string | null;
+  /** The run this one repeats. */
+  rerun_of: string | null;
   pages_found: number | null;
   pages_fetched: number | null;
   pages_expanded: number | null;
@@ -56,3 +58,6 @@ export const deleteRun = (runId: string) =>
   request<{ run_id: string; restorable_until: number }>("DELETE", runPath(runId));
 
 export const restoreRun = (runId: string) => request<RunSummary>("POST", `${runPath(runId)}/restore`);
+
+/** Start a crawl with the run's own blueprint, settings and random seed. */
+export const rerunCrawl = (runId: string) => request<{ crawl_id: string }>("POST", `${runPath(runId)}/rerun`);

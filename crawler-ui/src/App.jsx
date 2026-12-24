@@ -129,6 +129,12 @@ export default function App() {
     [openRun, navigate],
   );
 
+  const handleRerunStarted = useCallback(() => {
+    handleCrawlStarted();
+    setSelectedNodeId(null);
+    navigate("/graph");
+  }, [handleCrawlStarted, navigate]);
+
   const handleSeek = useCallback((index) => dispatch({ type: "__REPLAY_SEEK", index }), []);
   const handleExitReplay = useCallback(() => dispatch({ type: "__REPLAY_EXIT" }), []);
 
@@ -226,7 +232,7 @@ export default function App() {
             onUserStopped={handleUserStopped}
           />
         )}
-        {activeSection === "runs" && <RunsPage onOpen={handleOpenRun} />}
+        {activeSection === "runs" && <RunsPage onOpen={handleOpenRun} onStarted={handleRerunStarted} />}
         {activeSection === "blueprints" && <BlueprintManager onNavigate={navigateSection} />}
         {activeSection === "data" && (
           <DataExplorer
