@@ -1,184 +1,210 @@
-import { useEffect, useMemo, useState } from "react";
-import { useApiResource } from "../../shared/api";
-import { getTheme } from "../../theme";
-import { Page } from "../common";
-import { Button, ConfirmButton } from "../../shared/ui";
-import { fetchCrawlStatus } from "../crawl-session";
-import PresetsPanel from "./panels/PresetsPanel";
-import SuggestionsStrip from "./SuggestionsStrip";
-import { suggest } from "./suggestions";
-import { SECTION_GROUPS } from "./intentGroups";
-import GoalGuide from "./GoalGuide";
-import { SectionIndex, SectionPicker } from "./SectionNav";
-import SettingsEditor from "./editor/SettingsEditor";
-import SettingsToolbar from "./SettingsToolbar";
-import { fieldExtras, sectionExtras } from "./sectionExtras";
-import KeysPanel from "./panels/KeysPanel";
+import { useEffect, useState } from "react";
 import { useRoute } from "../../hooks/useRoute";
-import { buildSections, groupBySection, matches, sectionSlug } from "./settingsFields";
+import { failureText, useApiResource } from "../../shared/api";
+import { Button, ConfirmButton } from "../../shared/ui";
+import { Page } from "../common";
+import { fetchCrawlStatus, type CrawlStatus } from "../crawl-session";
+import styles from "./ConfigPage.module.css";
+import SettingsEditor from "./editor/SettingsEditor";
 import GlossaryScope from "./GlossaryScope";
-import useSettingsDraft from "./useSettingsDraft";
-
-const theme = getTheme();
+import GoalGuide from "./GoalGuide";
+import { SECTION_GROUPS } from "./intentGroups";
+import { pageMessages as copy } from "./messages";
+import { Notice } from "./Notice";
+import KeysPanel from "./panels/KeysPanel";
+import PresetsPanel from "./panels/PresetsPanel";
+import { fieldExtras, HIDDEN_PATHS, sectionExtras } from "./sectionExtras";
+import { SectionIndex, SectionPicker, type ConfigSection } from "./SectionNav";
+import { matches, sectionSlug } from "./settingsFields";
+import SettingsToolbar, { type SettingsFilter } from "./SettingsToolbar";
+import type { SettingsValues } from "./settingsValues";
+import { suggest } from "./suggestions";
+import SuggestionsStrip from "./SuggestionsStrip";
+import { KEYS, PRESETS, START, useConfigSections } from "./useConfigSections";
+import useSettingsDraft, { type SettingsDraft } from "./useSettingsDraft";
 
 const STATUS_POLL_MS = 4000;
 
-// Edited inside StrategyCards (or PromptStudio) instead of as plain rows: the default strategy is chosen
-// by its card, so a second dropdown for the same setting would be two controls for one value.
-const HIDDEN = [
-  "priority.aggressive_weights",
-  "priority.balanced_weights",
-  "priority.exploration_weights",
-  "scoring_cascade.default_priority_strategy",
-  "prompts.scoring_system",
-  "prompts.scoring_rules",
-  "prompts.strategy_contexts",
-];
+/** How the crawl is doing, asked again every few seconds. */
+function useCrawlStatus(): CrawlStatus | undefined {
+  const { data, refetch } = useApiResource("status", fetchCrawlStatus);
+  useEffect(() => {
+    const timer = setInterval(refetch, STATUS_POLL_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [refetch]);
+  return data;
+}
 
-const START = { name: "Start here", slug: "start" };
-const PRESETS = { name: "Presets and files", slug: "presets" };
-const KEYS = { name: "API keys", slug: "api-keys" };
+/** The settings once they are loaded. */
+interface LoadedDraft {
+  draft: SettingsValues;
+  saved: SettingsValues;
+  defaults: SettingsValues;
+}
+
+interface SectionProps extends LoadedDraft {
+  settings: SettingsDraft;
+  current: ConfigSection;
+}
+
+/** The hints for the open section, until they are followed or dismissed. */
+function Suggestions({ settings, draft, current }: SectionProps) {
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const dismiss = (id: string) => {
+    setDismissed((ids) => [...ids, id]);
+  };
+  return (
+    <SuggestionsStrip
+      items={suggest(draft, dismissed).filter(({ section }) => section === current.name)}
+      onApply={({ id, fix }) => {
+        for (const [path, value] of fix?.set ?? []) settings.change(path, value);
+        dismiss(id);
+      }}
+      onDismiss={dismiss}
+    />
+  );
+}
+
+/** The presets, with the way back to the defaults under them. */
+function PresetsSection({ settings, draft, saved }: SectionProps) {
+  return (
+    <>
+      <PresetsPanel fields={settings.fields} saved={saved} draft={draft} onMerge={settings.merge} />
+      <div className={styles.reset}>
+        <ConfirmButton
+          label={copy.resetAll}
+          confirmLabel={copy.confirmResetAll}
+          onConfirm={() => void settings.resetAll()}
+        />
+      </div>
+    </>
+  );
+}
+
+interface EditorSectionProps extends SectionProps {
+  filter: SettingsFilter;
+  queues: CrawlStatus["queues"];
+  order: string[];
+  help: Record<string, string>;
+  onOpenSection: (name: string) => void;
+}
+
+/** The rows of the open section, or those a search finds in all of them. */
+function EditorSection({
+  settings,
+  current,
+  filter,
+  queues,
+  order,
+  help,
+  onOpenSection,
+  ...values
+}: EditorSectionProps) {
+  const { change } = settings;
+  return (
+    <SettingsEditor
+      {...values}
+      {...filter}
+      fields={settings.fields}
+      errors={settings.errors}
+      onChange={change}
+      onResetSection={settings.resetSection}
+      onOpenSection={onOpenSection}
+      groups={SECTION_GROUPS}
+      sectionExtras={sectionExtras({ defaults: values.defaults, queues, onChange: change, onOpenSection })}
+      fieldExtras={fieldExtras(change)}
+      hiddenPaths={HIDDEN_PATHS}
+      section={current.name}
+      sectionOrder={order}
+      sectionHelp={help}
+    />
+  );
+}
+
+/** Why the page cannot be used, or not fully. */
+function LoadState({ settings: { schema, gaps, loadError, reload } }: { settings: SettingsDraft }) {
+  if (loadError) {
+    return (
+      <div role="alert">
+        <p className={styles.problem}>{copy.loadFailed(failureText(loadError))}</p>
+        <Button onClick={reload}>{copy.retry}</Button>
+      </div>
+    );
+  }
+  if (!schema) return <p className={styles.message}>{copy.loading}</p>;
+  if (gaps.length === 0) return null;
+  return (
+    <p role="alert" className={styles.problem}>
+      {copy.olderServer(gaps)}
+    </p>
+  );
+}
 
 function ConfigPageContent() {
   const settings = useSettingsDraft();
-  const { schema, fields, gaps, saved, defaults, draft, errors, status, change } = settings;
-  const [dismissed, setDismissed] = useState([]);
-  const [filter, setFilter] = useState({ query: "", showAdvanced: false });
-  const { query, showAdvanced } = filter;
-  const { data: crawl, refetch: refetchCrawl } = useApiResource("status", fetchCrawlStatus);
-  const running = Boolean(crawl?.running);
-  const queues = crawl?.queues ?? null;
+  const { schema, fields, draft, saved, defaults, status, undo } = settings;
+  const [filter, setFilter] = useState<SettingsFilter>({ query: "", showAdvanced: false });
+  const crawl = useCrawlStatus();
+  const isRunning = crawl?.running ?? false;
   const { path, navigate } = useRoute();
-  const wanted = path.split("/")[2];
+  const { order, help, entries, current } = useConfigSections(schema, fields, path.split("/")[2]);
 
-  useEffect(() => {
-    const id = setInterval(refetchCrawl, STATUS_POLL_MS);
-    return () => clearInterval(id);
-  }, [refetchCrawl]);
-
-  // How many rows a search finds, announced as it is typed (WCAG 4.1.3).
-  const searchCount = useMemo(() => (query ? fields.filter((f) => matches(f, query)).length : 0), [fields, query]);
-
-  const guide = useMemo(() => (schema ? buildSections(schema) : []), [schema]);
-  const order = useMemo(() => guide.map((g) => g.name), [guide]);
-  const help = useMemo(() => Object.fromEntries(guide.map((g) => [g.name, g.help])), [guide]);
-  // Every section with a setting is listed, so a section that is all advanced is named, with the reason
-  // it is empty, rather than missing from the nav.
-  const sections = useMemo(() => groupBySection(fields, order).map(([s]) => s), [fields, order]);
-  const entries = useMemo(
-    () => [START, ...sections.map((name) => ({ name, slug: sectionSlug(name) })), PRESETS, KEYS],
-    [sections],
-  );
-  const current = entries.find((e) => e.slug === wanted) ?? entries[0];
-  const openSlug = (slug) => {
+  const { query } = filter;
+  const openSlug = (slug: string) => {
     setFilter({ ...filter, query: "" });
     navigate(`/config/${slug}`);
   };
-  const openSection = (name) => openSlug(sectionSlug(name));
+  const nav = { entries, current, onOpen: openSlug };
+
+  const sectionOf = (values: LoadedDraft) => {
+    const section = { ...values, settings, current };
+    if (!query && current === START)
+      return <GoalGuide draft={values.draft} fields={fields} onChange={settings.change} />;
+    if (!query && current === PRESETS) return <PresetsSection {...section} />;
+    if (!query && current === KEYS) return <KeysPanel />;
+    return (
+      <EditorSection
+        {...section}
+        filter={filter}
+        queues={crawl?.queues}
+        order={order}
+        help={help}
+        onOpenSection={(name) => {
+          openSlug(sectionSlug(name));
+        }}
+      />
+    );
+  };
 
   return (
     <Page
-      title="Configuration"
-      lead="Every setting the crawler reads. Changes save to the backend and apply from the next crawl. Settings marked live can also change a crawl in progress."
-      aside={
-        sections.length > 0 ? (
-          <SectionIndex entries={entries} current={current} searching={Boolean(query)} onOpen={openSlug} />
-        ) : null
-      }
+      title={copy.title}
+      lead={copy.lead}
+      aside={schema ? <SectionIndex {...nav} searching={Boolean(query)} /> : null}
     >
-      {settings.loadError && (
-        <div role="alert" style={{ maxWidth: "60ch" }}>
-          <p style={{ fontSize: 14, color: theme.colors.accent.red, marginBottom: 12 }}>
-            Could not load the configuration. The control API did not answer ({settings.loadError.message}). Start it
-            with make dev-backend, then try again.
-          </p>
-          <Button onClick={settings.reload}>Try again</Button>
-        </div>
-      )}
-      {!settings.loadError && !schema && (
-        <p style={{ fontSize: 14, color: theme.colors.text.muted }}>Loading configuration…</p>
-      )}
-      {gaps.length > 0 && (
-        <p role="alert" style={{ fontSize: 14, color: theme.colors.accent.red, maxWidth: "62ch", margin: "0 0 12px" }}>
-          The API server is older than this page and is missing {gaps.join(", ")}. Restart it (make dev-backend) and
-          reload; until then some controls and explanations are missing.
-        </p>
-      )}
-      {schema && draft && (
+      <LoadState settings={settings} />
+      {draft && saved && defaults ? (
         <>
-          <SectionPicker entries={entries} current={current} onOpen={openSlug} />
+          <SectionPicker {...nav} />
           <SettingsToolbar
             settings={settings}
-            running={running}
+            running={isRunning}
             filter={filter}
             onFilter={setFilter}
-            matchCount={searchCount}
+            matchCount={query ? fields.filter((field) => matches(field, query)).length : 0}
           />
-          {running && (
-            <p style={{ fontSize: 13, color: theme.colors.text.secondary, margin: "8px 0 0", maxWidth: "62ch" }}>
-              A crawl is running. Settings marked live can be applied to it now with Apply live; the rest apply from the
-              next crawl.
-            </p>
-          )}
-          {status && (
-            <p
-              role="status"
-              style={{
-                fontSize: 13,
-                margin: "8px 0",
-                color: status.ok ? theme.colors.text.secondary : theme.colors.accent.red,
-              }}
-            >
-              {status.text} {status.ok && settings.undo && <Button onClick={settings.undo}>Undo</Button>}
-            </p>
-          )}
-          {!query && (
-            <SuggestionsStrip
-              items={suggest(draft, dismissed).filter((s) => s.section === current.name)}
-              onApply={(s) => {
-                s.fix.set.forEach(([p, v]) => change(p, v));
-                setDismissed((d) => [...d, s.id]);
-              }}
-              onDismiss={(id) => setDismissed((d) => [...d, id])}
-            />
-          )}
-          {current.slug === START.slug && !query && <GoalGuide draft={draft} fields={fields} onChange={change} />}
-          {(query || (current.slug !== START.slug && current.slug !== PRESETS.slug && current.slug !== KEYS.slug)) && (
-            <SettingsEditor
-              fields={fields}
-              draft={draft}
-              defaults={defaults}
-              saved={saved}
-              onChange={change}
-              errors={errors}
-              query={query}
-              showAdvanced={showAdvanced}
-              groups={SECTION_GROUPS}
-              onResetSection={settings.resetSection}
-              sectionExtras={sectionExtras({ defaults, queues, onChange: change, onOpenSection: openSection })}
-              fieldExtras={fieldExtras({ onChange: change })}
-              hiddenPaths={HIDDEN}
-              section={current.name}
-              sectionOrder={order}
-              sectionHelp={help}
-              onOpenSection={openSection}
-            />
-          )}
-          {!query && current.slug === PRESETS.slug && (
-            <PresetsPanel fields={fields} saved={saved} draft={draft} onMerge={settings.merge} />
-          )}
-          {!query && current.slug === KEYS.slug && <KeysPanel />}
-          {!query && current.slug === PRESETS.slug && (
-            <div style={{ marginTop: 40 }}>
-              <ConfirmButton
-                label="Reset every setting to defaults"
-                confirmLabel="Confirm: reset every setting"
-                onConfirm={settings.resetAll}
-              />
-            </div>
-          )}
+          {isRunning ? <p className={styles.message}>{copy.running}</p> : null}
+          {status ? (
+            <Notice status={status}>
+              {status.ok && undo ? <Button onClick={() => void undo()}>{copy.undo}</Button> : null}
+            </Notice>
+          ) : null}
+          {query ? null : <Suggestions {...{ settings, draft, saved, defaults, current }} />}
+          {sectionOf({ draft, saved, defaults })}
         </>
-      )}
+      ) : null}
     </Page>
   );
 }

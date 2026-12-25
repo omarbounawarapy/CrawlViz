@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within, fireEvent, cleanup, configure } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, within, fireEvent, configure } from "@testing-library/react";
 
 configure({ asyncUtilTimeout: 8000 }); // the page renders ~150 controls; slow CI needs headroom
 import schema from "./fixtures/schema.json";
@@ -13,7 +13,7 @@ vi.mock("./api", () => ({
   fetchConfigSchema: vi.fn(() => Promise.resolve(schema)),
   fetchConfig: vi.fn(() => Promise.resolve(defaults)),
   fetchConfigDefaults: vi.fn(() => Promise.resolve(defaults)),
-  saveConfig: vi.fn((patch) => Promise.resolve({ ...defaults, ...patch })),
+  saveConfig: vi.fn((patch: object) => Promise.resolve({ ...defaults, ...patch })),
   resetConfig: vi.fn(() => Promise.resolve(defaults)),
   fetchKeys: vi.fn(() => Promise.resolve({ groq: [{ id: "abc", last4: "1234", last_used: null }] })),
   fetchProviders: vi.fn(() => Promise.resolve({ groq: { models: ["m1"], keys: 1, needs_key: true } })),
@@ -49,13 +49,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.location.hash = "";
 });
-afterEach(cleanup);
 
-const at = (slug) => {
+const at = (slug: string) => {
   window.location.hash = `#/config/${slug}`;
 };
 
-const type = (el, v) => fireEvent.change(el, { target: { value: v } });
+const type = (control: HTMLElement, value: string) => {
+  fireEvent.change(control, { target: { value } });
+};
 
 describe("ConfigPage", () => {
   it("edits a setting and saves only the changed value", async () => {
@@ -65,7 +66,9 @@ describe("ConfigPage", () => {
     type(delay, "2.5");
     expect(screen.getAllByText("unsaved").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(api.saveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 2.5 } }));
+    await waitFor(() => {
+      expect(api.saveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 2.5 } });
+    });
     expect(await screen.findByText(/^Saved\. New values apply/)).toBeTruthy();
   });
 
@@ -78,23 +81,25 @@ describe("ConfigPage", () => {
     expect(workers.getAttribute("aria-valuemax")).toBe("64");
     fireEvent.keyDown(workers, { key: "Home" });
     expect(workers.getAttribute("aria-valuenow")).toBe("1");
-    expect(within(table).getByLabelText("Decrease Filter workers").disabled).toBe(true);
+    expect(within(table).getByLabelText<HTMLButtonElement>("Decrease Filter workers").disabled).toBe(true);
     fireEvent.keyDown(workers, { key: "ArrowUp" });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(api.saveConfig).toHaveBeenCalledWith({ pipelines: { filter: { workers: 2 } } }));
+    await waitFor(() => {
+      expect(api.saveConfig).toHaveBeenCalledWith({ pipelines: { filter: { workers: 2 } } });
+    });
   });
 
   it("stores no queue limit as null and a limit as a number", async () => {
     at("pipelines");
     render(<ConfigPage />);
     const table = await screen.findByRole("table");
-    const none = within(table).getByLabelText("Filter max queue size: No limit");
+    const none = within(table).getByLabelText<HTMLInputElement>("Filter max queue size: No limit");
     expect(none.checked).toBe(true);
     fireEvent.click(none);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(api.saveConfig).toHaveBeenCalledWith({ pipelines: { filter: { max_queue_size: 100 } } }),
-    );
+    await waitFor(() => {
+      expect(api.saveConfig).toHaveBeenCalledWith({ pipelines: { filter: { max_queue_size: 100 } } });
+    });
   });
 
   it("shows one section at a time and marks it current", async () => {
@@ -116,7 +121,7 @@ describe("ConfigPage", () => {
     const nav = screen.getByRole("navigation", { name: "Configuration sections" });
     const names = within(nav)
       .getAllByRole("link")
-      .map((a) => a.textContent);
+      .map((link) => link.textContent);
     expect(names.slice(0, 4)).toEqual(["Start here", "Scoring cascade", "Fetch", "Priority"]);
   });
 
@@ -125,12 +130,14 @@ describe("ConfigPage", () => {
     render(<ConfigPage />);
     const thresholds = await screen.findAllByRole("slider", { name: /threshold/i });
     expect(thresholds).toHaveLength(2);
-    const about = () => document.getElementById(thresholds[0].getAttribute("aria-describedby")).textContent;
+    const about = () => document.getElementById(thresholds[0]?.getAttribute("aria-describedby") ?? "")?.textContent;
     const percentiles = screen.getByRole("radio", { name: "Per-page percentiles" });
     expect(percentiles.getAttribute("aria-checked")).toBe("true");
     expect(about()).toMatch(/Not used with the current settings/);
     fireEvent.click(screen.getByRole("radio", { name: "Fixed score cut-offs" }));
-    await waitFor(() => expect(about()).not.toMatch(/Not used with the current settings/));
+    await waitFor(() => {
+      expect(about()).not.toMatch(/Not used with the current settings/);
+    });
   });
 
   it("filters settings by search across sections", async () => {
@@ -146,30 +153,40 @@ describe("ConfigPage", () => {
     at("api-keys");
     render(<ConfigPage />);
     const masked = await screen.findByText(/Key ending/);
-    expect(masked.closest("code").textContent).toBe("••••Key ending 1234");
+    expect(masked.closest("code")?.textContent).toBe("••••Key ending 1234");
     type(screen.getByLabelText("API key"), "sk-new-key");
     fireEvent.click(screen.getByRole("button", { name: "Add key" }));
-    await waitFor(() => expect(api.addKey).toHaveBeenCalledWith("groq", "sk-new-key"));
+    await waitFor(() => {
+      expect(api.addKey).toHaveBeenCalledWith("groq", "sk-new-key");
+    });
   });
 
   it("pushes only live fields to a running crawl", async () => {
     at("fetch");
     render(<ConfigPage />);
     type(await screen.findByLabelText(/^Min delay/), "0.4");
-    const apply = await screen.findByRole("button", { name: "Apply live" });
-    await waitFor(() => expect(apply.disabled).toBe(false));
+    const apply = await screen.findByRole<HTMLButtonElement>("button", { name: "Apply live" });
+    await waitFor(() => {
+      expect(apply.disabled).toBe(false);
+    });
     fireEvent.click(apply);
-    await waitFor(() => expect(api.patchLiveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 0.4 } }));
-    await waitFor(() => expect(api.saveConfig).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(api.patchLiveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 0.4 } });
+    });
+    await waitFor(() => {
+      expect(api.saveConfig).toHaveBeenCalled();
+    });
   });
 
   it("does not say saved when the crawl took the change but saving it failed", async () => {
-    api.saveConfig.mockRejectedValueOnce(new Error("The settings file is read-only."));
+    vi.mocked(api.saveConfig).mockRejectedValueOnce(new Error("The settings file is read-only."));
     at("fetch");
     render(<ConfigPage />);
     type(await screen.findByLabelText(/^Min delay/), "0.4");
-    const apply = await screen.findByRole("button", { name: "Apply live" });
-    await waitFor(() => expect(apply.disabled).toBe(false));
+    const apply = await screen.findByRole<HTMLButtonElement>("button", { name: "Apply live" });
+    await waitFor(() => {
+      expect(apply.disabled).toBe(false);
+    });
     fireEvent.click(apply);
     expect(await screen.findByText(/The settings file is read-only/)).toBeTruthy();
     expect(screen.queryByText("Saved and applied to the running crawl.")).toBeNull();
@@ -187,19 +204,21 @@ describe("ConfigPage", () => {
     expect(api.deletePreset).not.toHaveBeenCalled();
     expect(del.textContent).toBe("Confirm delete");
     fireEvent.click(del);
-    await waitFor(() => expect(api.deletePreset).toHaveBeenCalledWith("mine"));
+    await waitFor(() => {
+      expect(api.deletePreset).toHaveBeenCalledWith("mine");
+    });
   });
 
   it("saves a preset from the draft and can undo that", async () => {
     at("presets");
     render(<ConfigPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Apply preset polite" }));
-    api.saveConfig.mockResolvedValueOnce({ ...defaults, fetch: { ...defaults.fetch, min_delay: 2 } });
+    vi.mocked(api.saveConfig).mockResolvedValueOnce({ ...defaults, fetch: { ...defaults.fetch, min_delay: 2 } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await screen.findByText(/^Saved\. New values apply/);
     expect(api.saveConfig).toHaveBeenLastCalledWith({ fetch: { min_delay: 2 } });
 
-    api.saveConfig.mockResolvedValueOnce(defaults);
+    vi.mocked(api.saveConfig).mockResolvedValueOnce(defaults);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText(/^Undone\./)).toBeTruthy();
     expect(api.saveConfig).toHaveBeenLastCalledWith({ fetch: { min_delay: 1 } });
@@ -214,11 +233,12 @@ describe("ConfigPage", () => {
   });
 
   it("shows what a preset changes before applying it", async () => {
-    api.fetchPresets.mockResolvedValueOnce({
+    vi.mocked(api.fetchPresets).mockResolvedValueOnce({
       builtin: { gentle: { fetch: { min_delay: 5 } } },
       labels: {},
       descriptions: { gentle: "Slow and kind." },
       user: {},
+      goals: {},
     });
     at("presets");
     render(<ConfigPage />);
@@ -228,15 +248,26 @@ describe("ConfigPage", () => {
     expect(list.textContent).toMatch(/Min delay.*→.*5/);
   });
 
+  it("says why the settings did not load, and loads them on Try again", async () => {
+    vi.mocked(api.fetchConfig).mockRejectedValueOnce(new Error("Cannot reach the backend."));
+    at("fetch");
+    render(<ConfigPage />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be loaded\. Cannot reach the backend\./);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText(/^Min delay/)).toBeTruthy();
+  });
+
   it("suggests a fix for a risky value and applies it with one click", async () => {
-    const risky = JSON.parse(JSON.stringify(defaults));
+    const risky = structuredClone(defaults);
     risky.fetch.min_delay = 0.2;
     risky.pipelines.fetch.workers = 8;
-    api.fetchConfig.mockResolvedValueOnce(risky);
+    vi.mocked(api.fetchConfig).mockResolvedValueOnce(risky);
     at("fetch");
     render(<ConfigPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Set the pause to 1 s" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Set the pause to 1 s" })).toBeNull());
-    expect(screen.getByLabelText(/^Min delay/).value).toBe("1");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Set the pause to 1 s" })).toBeNull();
+    });
+    expect(screen.getByLabelText<HTMLInputElement>(/^Min delay/).value).toBe("1");
   });
 });

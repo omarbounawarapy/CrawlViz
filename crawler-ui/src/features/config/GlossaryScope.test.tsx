@@ -20,7 +20,9 @@ afterEach(() => {
 
 describe("GlossaryScope", () => {
   it("explains the words of a glossary that was primed", () => {
-    act(() => primeGlossary(GLOSSARY));
+    act(() => {
+      primeGlossary(GLOSSARY);
+    });
     render(
       <GlossaryScope>
         <p>

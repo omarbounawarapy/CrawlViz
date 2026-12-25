@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import schema from "./fixtures/schema.json";
+import { settingField } from "./fixtures/settingField";
 import defaults from "./fixtures/defaults.json";
 import {
+  changedSections,
   buildFields,
   errorsByField,
   groupBySection,
@@ -172,5 +174,18 @@ describe("errorsByField", () => {
     expect(errorsByField(fields, [{ path: "bogus", message: "Unknown setting." }])).toEqual({
       bogus: "Unknown setting.",
     });
+  });
+});
+
+describe("changedSections", () => {
+  it("names each section with a changed field, in the order given", () => {
+    const fields = [
+      settingField({ path: "fetch.min_delay", section: "Fetch" }),
+      settingField({ path: "scoring_cascade.high_score_llm_fraction", section: "Scoring cascade" }),
+    ];
+    const patch = { fetch: { min_delay: 2 }, scoring_cascade: { high_score_llm_fraction: 0.1 } };
+    expect(changedSections(fields, patch, ["Scoring cascade", "Fetch"])).toEqual(["Scoring cascade", "Fetch"]);
+    expect(changedSections(fields, { fetch: { min_delay: 2 } })).toEqual(["Fetch"]);
+    expect(changedSections(fields, {})).toEqual([]);
   });
 });

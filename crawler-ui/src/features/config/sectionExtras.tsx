@@ -1,70 +1,111 @@
 /**
- * The explainers and custom editors drawn beside the plain setting rows. They draw from the live
- * draft; the ones that edit a field own its plain row.
+ * The pictures and custom editors drawn beside the plain setting rows. They draw from the live
+ * draft; the ones that edit a setting own its plain row.
  */
-import { getTheme } from "../../theme";
-import { Button } from "../../shared/ui";
-import HeaderPresets from "./panels/HeaderPresets";
-import PromptStudio from "./panels/PromptStudio";
-import ProviderTable from "./panels/ProviderTable";
+import type { ReactNode } from "react";
+import { crawlSettings, type CrawlSettings } from "./crawlSettings";
+import type { DraftView } from "./editor/SettingsEditor";
 import CascadeFunnel from "./explainers/CascadeFunnel";
 import ClusterExample from "./explainers/ClusterExample";
 import ContextExample from "./explainers/ContextExample";
 import CostReadout from "./explainers/CostReadout";
 import ExploreLevers from "./explainers/ExploreLevers";
 import FetchExplainers from "./explainers/FetchExplainers";
-import PipelineFlow from "./explainers/PipelineFlow";
+import PipelineFlow, { type PipelineFlowProps } from "./explainers/PipelineFlow";
 import StrategyCards from "./explainers/StrategyCards";
 import TopKExample from "./explainers/TopKExample";
+import HeaderPresets from "./panels/HeaderPresets";
+import PromptStudio from "./panels/PromptStudio";
+import ProviderTable from "./panels/ProviderTable";
+import QueueOrder from "./QueueOrder";
+import type { SettingsValues } from "./settingsValues";
 
-const theme = getTheme();
+/**
+ * Edited by a picture or a panel instead of a plain row. The default strategy, for one, is chosen
+ * by its card, and a dropdown beside it would be a second control for one value.
+ */
+export const HIDDEN_PATHS = [
+  "priority.aggressive_weights",
+  "priority.balanced_weights",
+  "priority.exploration_weights",
+  "scoring_cascade.default_priority_strategy",
+  "prompts.scoring_system",
+  "prompts.scoring_rules",
+  "prompts.strategy_contexts",
+];
 
-/** Section name -> what is drawn above its rows, given the draft. */
-export const sectionExtras = ({ defaults, queues, onChange, onOpenSection }) => ({
-  "Scoring cascade": (d) => (
-    <>
-      <CascadeFunnel cfg={d.scoring_cascade} />
-      <CostReadout cascade={d.scoring_cascade} nlp={d.nlp} llm={d.llm} prompts={d.prompts} />
-      <p style={{ fontSize: 13, color: theme.colors.text.secondary, margin: "0 0 12px", maxWidth: "62ch" }}>
-        Queue order when a blueprint picks no strategy:{" "}
-        <strong style={{ color: theme.colors.text.primary }}>{d.scoring_cascade.default_priority_strategy}</strong>. It
-        is chosen with the cards on the Priority page.{" "}
-        <Button variant="quiet" style={{ padding: 0 }} onClick={() => onOpenSection("Priority")}>
-          Open Priority
-        </Button>
-      </p>
-      <ExploreLevers onOpen={onOpenSection} />
-    </>
-  ),
-  LLM: (d) => <CostReadout cascade={d.scoring_cascade} nlp={d.nlp} llm={d.llm} prompts={d.prompts} priced />,
-  Fetch: (d) => (
-    <FetchExplainers
-      cfg={d.fetch}
-      workers={d.pipelines.fetch.workers}
-      maxRetries={d.retries.max_request_retries}
-      onChange={onChange}
+type Change = (path: string, value: unknown) => void;
+type SettingsView = (settings: CrawlSettings) => ReactNode;
+
+const fromDraft = (views: Record<string, SettingsView>): Record<string, DraftView> =>
+  Object.fromEntries(Object.entries(views).map(([name, view]) => [name, (draft) => view(crawlSettings(draft))]));
+
+export interface SectionExtrasContext {
+  defaults: SettingsValues;
+  queues: PipelineFlowProps["queues"];
+  onChange: Change;
+  onOpenSection: (name: string) => void;
+}
+
+/** What is drawn above the rows of a section, by its name. */
+export function sectionExtras({ defaults, queues, onChange, onOpenSection }: SectionExtrasContext) {
+  const builtIn = crawlSettings(defaults);
+  return fromDraft({
+    "Scoring cascade": ({ scoring_cascade: cascade, nlp, llm, prompts }) => (
+      <>
+        <CascadeFunnel cfg={cascade} />
+        <CostReadout cascade={cascade} nlp={nlp} llm={llm} prompts={prompts} />
+        <QueueOrder
+          strategy={cascade.default_priority_strategy}
+          onOpenPriority={() => {
+            onOpenSection("Priority");
+          }}
+        />
+        <ExploreLevers onOpen={onOpenSection} />
+      </>
+    ),
+    LLM: ({ scoring_cascade: cascade, nlp, llm, prompts }) => (
+      <CostReadout cascade={cascade} nlp={nlp} llm={llm} prompts={prompts} priced />
+    ),
+    Fetch: ({ fetch, pipelines, retries }) => (
+      <FetchExplainers
+        cfg={fetch}
+        workers={pipelines.fetch?.workers ?? 1}
+        maxRetries={retries.max_request_retries}
+        onChange={onChange}
+      />
+    ),
+    Pipelines: ({ pipelines, export: { batch_size: batchSize } }) => (
+      <PipelineFlow pipelines={pipelines} batchSize={batchSize} queues={queues} />
+    ),
+    Providers: ({ providers }) => <ProviderTable endpoints={providers.endpoints} />,
+    Prompts: ({ prompts }) => <PromptStudio prompts={prompts} defaults={builtIn.prompts} onChange={onChange} />,
+    Priority: ({ priority, scoring_cascade: cascade }) => (
+      <StrategyCards
+        priority={priority}
+        defaults={builtIn.priority}
+        defaultStrategy={cascade.default_priority_strategy}
+        onChange={onChange}
+      />
+    ),
+  });
+}
+
+/** What is drawn under the row of a setting, by its path. */
+export const fieldExtras = (onChange: Change): Record<string, DraftView> => ({
+  "fetch.respect_robots": ({ fetch }) => (
+    <HeaderPresets
+      fetch={fetch as SettingsValues}
+      onApply={(values) => {
+        for (const [name, value] of Object.entries(values)) onChange(`fetch.${name}`, value);
+      }}
     />
   ),
-  Pipelines: (d) => <PipelineFlow pipelines={d.pipelines} batchSize={d.export.batch_size} queues={queues} />,
-  Providers: (d) => <ProviderTable endpoints={d.providers.endpoints} />,
-  Prompts: (d) => <PromptStudio prompts={d.prompts} defaults={defaults?.prompts ?? d.prompts} onChange={onChange} />,
-  Priority: (d) => (
-    <StrategyCards
-      priority={d.priority}
-      defaults={defaults?.priority ?? d.priority}
-      defaultStrategy={d.scoring_cascade.default_priority_strategy}
-      onChange={onChange}
-    />
-  ),
+  ...fromDraft({
+    "nlp.target_top_k": ({ nlp }) => <TopKExample k={nlp.target_top_k} />,
+    "nlp.cluster_min_samples": ({ nlp }) => (
+      <ClusterExample eps={nlp.cluster_eps} minSamples={nlp.cluster_min_samples} />
+    ),
+    "nlp.link_context_length": ({ nlp }) => <ContextExample length={nlp.link_context_length} />,
+  }),
 });
-
-/** Setting path -> what is drawn beside its row, given the draft. */
-export const fieldExtras = ({ onChange }) => {
-  const applyHeaders = (values) => Object.entries(values).forEach(([k, v]) => onChange(`fetch.${k}`, v));
-  return {
-    "fetch.respect_robots": (d) => <HeaderPresets fetch={d.fetch} onApply={applyHeaders} />,
-    "nlp.target_top_k": (d) => <TopKExample k={d.nlp.target_top_k} />,
-    "nlp.cluster_min_samples": (d) => <ClusterExample eps={d.nlp.cluster_eps} minSamples={d.nlp.cluster_min_samples} />,
-    "nlp.link_context_length": (d) => <ContextExample length={d.nlp.link_context_length} />,
-  };
-};

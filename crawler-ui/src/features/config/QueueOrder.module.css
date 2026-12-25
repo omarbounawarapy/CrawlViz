@@ -1,0 +1,9 @@
+.order {
+  max-inline-size: 62ch;
+  margin-block-end: var(--space-md);
+  color: var(--color-ink-2);
+}
+
+.strategy {
+  color: var(--color-ink);
+}
