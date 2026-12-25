@@ -1,0 +1,53 @@
+/**
+ * The settings this feature computes with, by name. The rest of the page edits whatever the
+ * schema lists; the examples, the cost estimate and the suggestions read these.
+ */
+import type { SettingsValues } from "./settingsValues";
+
+export interface FetchSettings {
+  min_delay: number;
+  jitter_max: number;
+  backoff_start: number;
+  backoff_max: number;
+  backoff_growth: number;
+  backoff_success_decay: number;
+  backoff_failure_decay: number;
+  respect_robots: boolean;
+}
+
+export interface PipelineSettings {
+  workers: number;
+  max_queue_size: number | null;
+}
+
+export interface CascadeSettings {
+  percentile_bucketing: boolean;
+  low_threshold: number;
+  high_threshold: number;
+  low_percentile: number;
+  high_percentile: number;
+  percentile_min_links: number;
+  low_score_sample_fraction: number;
+  high_score_llm_fraction: number;
+  high_score_random_fraction: number;
+  max_llm_links_per_node: number | null;
+  llm_batch_size: number | null;
+}
+
+export interface PrioritySettings {
+  nlp_bias: number;
+  llm_bias: number;
+}
+
+export interface CrawlSettings {
+  fetch: FetchSettings;
+  pipelines: Record<string, PipelineSettings>;
+  scoring_cascade: CascadeSettings;
+  priority: PrioritySettings;
+  nlp: { link_context_length: number };
+  llm: { max_calls_per_crawl: number | null };
+  prompts: { scoring_system: string; scoring_rules: string };
+}
+
+/** Whole settings as the backend serves them, which checks them against the schema. */
+export const crawlSettings = (values: SettingsValues): CrawlSettings => values as unknown as CrawlSettings;

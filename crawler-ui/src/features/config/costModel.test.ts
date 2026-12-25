@@ -21,7 +21,7 @@ const nlp = { link_context_length: 100 };
 const llm = { max_calls_per_crawl: null };
 const prompts = { scoring_system: "a".repeat(400), scoring_rules: "b".repeat(400) };
 const scores = sample.cascadeScores;
-const toLlm = cascadeCounts(scores, { ...cascade, max_llm_links: 100 }).toLlm;
+const toLlm = cascadeCounts(scores, cascade).toLlm;
 
 describe("llmCost", () => {
   it("counts the links the cascade sends to the LLM", () => {

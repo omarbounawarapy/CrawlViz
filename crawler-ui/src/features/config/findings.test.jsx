@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import defaults from "./fixtures/defaults.json";
-import { changedSections, buildFields } from "./configModel";
+import { changedSections, buildFields } from "./settingsFields";
 import { presetChanges, changesMarkdown } from "./presetModel";
 import { STAGE_NAMES, stageName } from "./pipelineNames";
 import StrategyCards from "./explainers/StrategyCards";

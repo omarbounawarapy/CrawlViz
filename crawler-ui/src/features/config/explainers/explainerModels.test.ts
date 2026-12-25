@@ -2,16 +2,16 @@ import { describe, it, expect } from "vitest";
 import cases from "./fixtures/python_cases.json";
 import sample from "./sampleData.json";
 import { cascadeCounts } from "./cascadeModel";
-import { priorityParts } from "./strategyModel";
-import { simulate, scenario, summary } from "./backoffModel";
+import { priorityParts, type StrategyWeights } from "./strategyModel";
+import { simulate, scenario, summary, type Outcome } from "./backoffModel";
 import { clusterAngles, linkContext, topKMean } from "./topkModel";
 
 // The fixtures are written by tools/gen_explainer_fixtures.py from the Python code itself.
 
 describe("cascadeCounts", () => {
   cases.cascade.forEach((c, i) => {
-    it(`case ${i} matches ScoreStage.bucket_links`, () => {
-      const got = cascadeCounts(c.scores, c.config);
+    it(`case ${String(i)} matches ScoreStage.bucket_links`, () => {
+      const got = cascadeCounts(c.scores, { ...c.config, max_llm_links_per_node: c.config.max_llm_links });
       expect({ toLlm: got.toLlm, trusted: got.trusted, dropped: got.dropped }).toEqual(c.expected);
     });
   });
@@ -28,7 +28,7 @@ describe("cascadeCounts", () => {
 });
 
 describe("priorityParts", () => {
-  const defaults = {
+  const defaults: Partial<Record<string, StrategyWeights>> = {
     aggressive: {
       target_similarity: 0.4,
       coverage_gap: 0.15,
@@ -54,20 +54,21 @@ describe("priorityParts", () => {
     },
   };
   cases.strategy.forEach((c, i) => {
-    it(`case ${i} (${c.strategy}) matches priority/strategy.py`, () => {
-      const w = c.weights ?? defaults[c.strategy];
+    it(`case ${String(i)} (${c.strategy}) matches priority/strategy.py`, () => {
+      const w = c.weights ?? defaults[c.strategy] ?? {};
       const got = sample.strategyLinks.map((l) => priorityParts(l, w, c.nlpBias, c.llmBias).total);
-      got.forEach((v, j) => expect(v).toBeCloseTo(c.scores[j], 5));
+      expect(got).toHaveLength(c.scores.length);
+      for (const [j, score] of c.scores.entries()) expect(got[j]).toBeCloseTo(score, 5);
     });
   });
 });
 
 describe("backoff simulate", () => {
   cases.backoff.forEach((c, i) => {
-    it(`case ${i} matches the request worker loop`, () => {
-      const { waits } = simulate(c.outcomes, c.config, 0);
+    it(`case ${String(i)} matches the request worker loop`, () => {
+      const waits = simulate(c.outcomes as Outcome[], c.config);
       expect(waits.length).toBe(c.delays.length);
-      waits.forEach((w, j) => expect(Math.abs(w - c.delays[j])).toBeLessThan(0.011));
+      for (const [j, delay] of c.delays.entries()) expect(Math.abs((waits[j] ?? NaN) - delay)).toBeLessThan(0.011);
     });
   });
   it("reports the worst case as min delay + backoff cap + jitter", () => {

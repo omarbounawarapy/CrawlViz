@@ -4,15 +4,15 @@
  * a live change applies to the running one. Reads take the signal `useApiResource` hands them.
  */
 import { request } from "../../shared/api";
+import type { SettingsSchema } from "./settingsFields";
+import type { SettingsValues } from "./settingsValues";
 
-/** Settings as nested sections of values, the shape `RuntimeConfig` dumps to JSON. */
-export type SettingsValues = Record<string, unknown>;
 /** A JSON reply the screens read field by field; typed precisely once the OpenAPI types are generated. */
 export type JsonObject = Record<string, unknown>;
 
 const presetPath = (name: string) => `/config/presets/${encodeURIComponent(name)}`;
 
-export const fetchConfigSchema = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/schema", { signal });
+export const fetchConfigSchema = (signal?: AbortSignal) => request<SettingsSchema>("GET", "/config/schema", { signal });
 export const fetchConfig = (signal?: AbortSignal) => request<SettingsValues>("GET", "/config", { signal });
 export const fetchConfigDefaults = (signal?: AbortSignal) =>
   request<SettingsValues>("GET", "/config/defaults", { signal });

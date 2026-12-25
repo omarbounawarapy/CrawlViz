@@ -4,7 +4,7 @@ import FieldControl from "./FieldControl";
 import { Button, Explain, Hint } from "../../shared/ui";
 import { ValueSource } from "./ValueSource";
 import { badgeStyle } from "./settingsStyle";
-import { sameValue } from "./configModel";
+import { sameValue } from "./settingsValues";
 
 const theme = getTheme();
 

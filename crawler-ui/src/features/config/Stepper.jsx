@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getTheme } from "../../theme";
-import { clampRange } from "./configModel";
+import { clampRange } from "./rangeModel";
 
 const theme = getTheme();
 const { text } = theme.colors;

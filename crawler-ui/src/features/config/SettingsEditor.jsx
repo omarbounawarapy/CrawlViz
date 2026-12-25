@@ -3,7 +3,8 @@ import { getTheme } from "../../theme";
 import { SectionTitle, EmptyState } from "../common";
 import { Button, Explain } from "../../shared/ui";
 import { slug } from "./settingsStyle";
-import { getIn, groupBySection, isActive, matches, rangeOf, validateField } from "./configModel";
+import { getIn } from "./settingsValues";
+import { groupBySection, isActive, matches, rangeOf, validateField } from "./settingsFields";
 import SettingRow from "./SettingRow";
 import { RangeRow, SplitRow } from "./PairedRows";
 import PipelinesTable from "./PipelinesTable";
@@ -27,7 +28,7 @@ function GroupHeading({ group }) {
  * per-run override drawer. Fully controlled: the parent owns `draft`.
  *
  * @param {{
- *   fields: import("./configModel").SettingField[],
+ *   fields: import("./settingsFields").SettingField[],
  *   draft: Record<string, unknown>,
  *   defaults: Record<string, unknown>,
  *   saved: Record<string, unknown>,
@@ -35,7 +36,7 @@ function GroupHeading({ group }) {
  *   errors?: Record<string, string | null | undefined>,
  *   query?: string,
  *   showAdvanced?: boolean,
- *   onResetSection?: (name: string, fields: import("./configModel").SettingField[]) => void,
+ *   onResetSection?: (name: string, fields: import("./settingsFields").SettingField[]) => void,
  *   sectionExtras?: Record<string, (draft: Record<string, unknown>) => import("react").ReactNode>,
  *   fieldExtras?: Record<string, (draft: Record<string, unknown>) => import("react").ReactNode>,
  *   hiddenPaths?: string[],

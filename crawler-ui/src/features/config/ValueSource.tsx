@@ -1,6 +1,6 @@
 import { Hint } from "../../shared/ui";
 import { UNSAVED, type ChangedWords } from "./changedWords";
-import { sameValue } from "./configModel";
+import { sameValue } from "./settingsValues";
 import { shown } from "./presetModel";
 import { badgeStyle } from "./settingsStyle";
 
