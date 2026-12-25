@@ -1,0 +1,27 @@
+/* What the tabs of the Benchmark page have in common. */
+.sections {
+  margin-block-start: var(--space-sm);
+}
+
+.note {
+  max-inline-size: 66ch;
+  margin-block: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--type-body-size);
+}
+
+.failure {
+  color: var(--color-plum-error);
+  font-size: 0.875rem;
+}
+
+.waiting {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.summary {
+  color: var(--color-ink);
+  font-size: var(--type-body-size);
+  cursor: pointer;
+}
