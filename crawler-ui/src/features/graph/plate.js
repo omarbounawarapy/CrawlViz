@@ -3,7 +3,11 @@ import { placeAnnotations } from "./annotations";
 import { drawEdges } from "./drawEdges";
 import { MAX_ANIMATED, ZOOM_MAX, ZOOM_MIN } from "./graphConstants";
 import { fitTransform } from "./layout";
+import { onceSettled } from "./onceSettled";
 import { ghostKey } from "./pageText";
+
+// Names and scores wait for the plate to rest, but while pages keep coming no longer than this.
+const WRITING_PATIENCE_MS = 1000;
 
 /**
  * The d3 side of the graph: it owns the drawn pages, their positions and the zoom, and React only
@@ -83,7 +87,6 @@ export function createPlate({ svgEl, canvasEl, onZoom, onBackgroundClick }) {
 
   // The score and label elements on show, so the next pass can hide the ones it drops.
   const shown = new Set();
-  let annotateTimer;
   const annotate = () => {
     placeAnnotations({
       nodes: plate.nodes,
@@ -97,10 +100,8 @@ export function createPlate({ svgEl, canvasEl, onZoom, onBackgroundClick }) {
       shown,
     });
   };
-  const scheduleAnnotate = (ms = 60) => {
-    clearTimeout(annotateTimer);
-    annotateTimer = setTimeout(annotate, ms);
-  };
+  const writing = onceSettled(annotate, WRITING_PATIENCE_MS);
+  const scheduleAnnotate = (ms = 60) => writing.ask(ms);
 
   const zoom = d3
     .zoom()
@@ -256,7 +257,7 @@ export function createPlate({ svgEl, canvasEl, onZoom, onBackgroundClick }) {
     destroy() {
       ro?.disconnect();
       clearTimeout(resizeTimer);
-      clearTimeout(annotateTimer);
+      writing.cancel();
       if (engine.raf) cancelAnimationFrame(engine.raf);
       engine.raf = 0;
     },

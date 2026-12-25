@@ -1,8 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import type { CandidateRecord } from "../../../../docs/crawl_messages";
 import { chooseView } from "./foldView";
+import { MAX_ANIMATED, REDRAW_MS } from "./graphConstants";
 import type { GraphEdges, GraphNodes } from "./graphTypes";
 import { aspectOf, MIN_PITCH_PX } from "./layout";
+import { useSteadyValue } from "./useSteadyValue";
 import { countLinks, countMatches, highestPriority, linksToMark, neighbourhoodOf } from "./viewFacts";
 
 interface Size {
@@ -48,7 +50,17 @@ export interface GraphViewInput {
 }
 
 /** Works out what the plate draws: which pages and links, which skipped links, and what the selection touches. */
-export default function useGraphView({ svgRef, nodes, edges, candidates, ...choice }: GraphViewInput) {
+export default function useGraphView({ svgRef, nodes: liveNodes, edges: liveEdges, ...input }: GraphViewInput) {
+  const { candidates: liveLinks, ...choice } = input;
+  // A busy crawl changes many times a second. The plate follows in steps, so that each step gets drawn.
+  const live = useMemo(
+    () => ({ nodes: liveNodes, edges: liveEdges, candidates: liveLinks }),
+    [liveNodes, liveEdges, liveLinks],
+  );
+  const { nodes, edges, candidates } = useSteadyValue(
+    live,
+    liveNodes.size > MAX_ANIMATED ? REDRAW_MS.big : REDRAW_MS.small,
+  );
   const { selectedNodeId, search, showCandidates, showAll, expanded } = choice;
   // The window decides how much of a big crawl can be legible, so the view needs its size.
   const size = useElementSize(svgRef);
@@ -59,13 +71,10 @@ export default function useGraphView({ svgRef, nodes, edges, candidates, ...choi
   const ghostCounts = useMemo(() => countLinks(candidates), [candidates]);
 
   // The whole crawl if it stays legible at the zoom that fits it on screen; otherwise the pinned
-  // pages plus as many of the most important others as still leave it legible. The heavy part runs
-  // at lower priority, so streaming stays responsive.
-  const allNodes = useDeferredValue(nodes);
-  const allEdges = useDeferredValue(edges);
+  // pages plus as many of the most important others as still leave it legible.
   const auto = useMemo(
     () =>
-      chooseView(allNodes, allEdges, {
+      chooseView(nodes, edges, {
         showAll: false,
         expanded,
         selectedId: selectedNodeId,
@@ -75,7 +84,7 @@ export default function useGraphView({ svgRef, nodes, edges, candidates, ...choi
         viewport: size,
         aspect: aspectOf(size.w, size.h),
       }),
-    [allNodes, allEdges, expanded, selectedNodeId, neighborhood, searchLower, maxPriority, size],
+    [nodes, edges, expanded, selectedNodeId, neighborhood, searchLower, maxPriority, size],
   );
 
   const hasRoom = !showAll && !auto.folded && auto.pitchPx >= ROOM_FOR_MARKS * MIN_PITCH_PX;
@@ -85,8 +94,8 @@ export default function useGraphView({ svgRef, nodes, edges, candidates, ...choi
   );
 
   return {
-    vNodes: showAll ? allNodes : auto.nodes,
-    vEdges: showAll ? allEdges : auto.edges,
+    vNodes: showAll ? nodes : auto.nodes,
+    vEdges: showAll ? edges : auto.edges,
     liveCandidates,
     ghostCounts,
     neighborhood,
@@ -94,7 +103,7 @@ export default function useGraphView({ svgRef, nodes, edges, candidates, ...choi
     searchLower,
     matchCount,
     /** How the crawl is folded, or null when all of it fits. */
-    fold: auto.folded ? { folded: !showAll, shown: allNodes.size - auto.hidden, total: allNodes.size } : null,
+    fold: auto.folded ? { folded: !showAll, shown: nodes.size - auto.hidden, total: nodes.size } : null,
   };
 }
 
