@@ -1,89 +1,122 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../../test/axe";
-import { INITIAL_STATE } from "../crawl-session";
+import { loadSettings } from "../config";
+import { deriveMetrics, INITIAL_STATE } from "../crawl-session";
+import { fetchRunMode } from "../run-mode";
+import { fetchRunInputs, rerunCrawl, type RunSummary } from "../runs";
+import * as api from "./api";
+import RunPage, { type RunPageProps } from "./RunPage";
 
-const api = vi.hoisted(() => ({
-  fetchBlueprints: vi.fn(),
-  fetchTemplate: vi.fn(),
-  fetchCrawlStatus: vi.fn(),
-  startCrawl: vi.fn(),
-  checkCrawlStart: vi.fn(),
-  stopCrawl: vi.fn(),
-}));
-vi.mock("./api", () => api);
-const fetchRunMode = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
-vi.mock("../run-mode/api", () => ({ fetchRunMode }));
+vi.mock("./api");
+vi.mock("../run-mode/api");
+vi.mock("../runs/api");
+vi.mock("../config/loadSettings");
 
-const runsApi = vi.hoisted(() => ({ fetchRunInputs: vi.fn(), rerunCrawl: vi.fn() }));
-vi.mock("../runs/api", () => runsApi);
-const loadSettings = vi.hoisted(() => vi.fn());
-vi.mock("../config/loadSettings", () => ({ loadSettings }));
+const RUN: RunSummary = {
+  run_id: "wiki-1",
+  blueprint_name: "wiki",
+  topic: null,
+  started_at: 1_790_000_000,
+  mode: "live",
+  model: "m",
+  rerun_of: null,
+  pages_found: 10,
+  pages_fetched: 4,
+  pages_expanded: 2,
+  llm_calls: 1,
+  input_tokens: 900,
+  output_tokens: 100,
+  duration_seconds: 12.5,
+  end_reason: "MAX_NODES_REACHED",
+  recording: false,
+  size_bytes: 10,
+  problem: null,
+};
+const INPUTS = { run_id: "wiki-1", blueprint: {}, overrides: {}, seed: 11, recorded_answers: 0 };
 
-const { default: RunPage } = await import("./RunPage");
+const listed = (file: string, topic: string | null = null) => ({ file, name: file.replace(".json", ""), topic });
+const pending = () => new Promise<never>(() => undefined);
+const startButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Start crawl" });
 
-afterEach(() => {
-  vi.clearAllMocks();
-});
+function serve(blueprints = [listed("alpha.json")], content = {}) {
+  vi.mocked(api.fetchBlueprints).mockResolvedValue({ blueprints });
+  vi.mocked(api.fetchTemplate).mockResolvedValue({ content });
+  vi.mocked(api.fetchCrawlStatus).mockResolvedValue({ running: false });
+}
 
-const listed = (file, topic = null) => ({ file, name: file.replace(".json", ""), topic });
-
-function pending() {
-  return new Promise(() => {});
+function show(props: Partial<RunPageProps> = {}) {
+  return render(
+    <RunPage
+      onNavigate={vi.fn()}
+      state={INITIAL_STATE}
+      metrics={deriveMetrics(INITIAL_STATE)}
+      onStarted={vi.fn()}
+      onUserStopped={vi.fn()}
+      repeat={null}
+      onRepeatDropped={vi.fn()}
+      {...props}
+    />,
+  );
 }
 
 describe("RunPage", () => {
   beforeEach(() => {
     localStorage.clear();
-    api.checkCrawlStart.mockImplementation(pending);
-    loadSettings.mockImplementation(pending);
+    vi.mocked(api.checkCrawlStart).mockImplementation(pending);
+    vi.mocked(loadSettings).mockImplementation(pending);
+    vi.mocked(fetchRunMode).mockImplementation(pending);
+    serve();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
   });
 
   it("cancels its loads when it leaves the screen, so a late reply sets no state", () => {
-    api.fetchBlueprints.mockImplementation(pending);
-    api.fetchCrawlStatus.mockImplementation(pending);
+    vi.mocked(api.fetchBlueprints).mockImplementation(pending);
+    vi.mocked(api.fetchCrawlStatus).mockImplementation(pending);
 
-    const { unmount } = render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-    const [templatesSignal] = api.fetchBlueprints.mock.calls[0];
-    const [statusSignal] = api.fetchCrawlStatus.mock.calls[0];
-    unmount();
+    show().unmount();
 
-    expect(templatesSignal.aborted).toBe(true);
-    expect(statusSignal.aborted).toBe(true);
+    expect(vi.mocked(api.fetchBlueprints).mock.lastCall?.[0]?.aborted).toBe(true);
+    expect(vi.mocked(api.fetchCrawlStatus).mock.lastCall?.[0]?.aborted).toBe(true);
   });
 
   it("lists the blueprints and loads the first one", async () => {
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json"), listed("beta.json", "tides")] });
-    api.fetchTemplate.mockResolvedValue({ content: { stop_conditions: { max_nodes: 10 } } });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false, llm_calls: null });
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-
+    serve([listed("alpha.json"), listed("beta.json", "tides")]);
+    show();
     expect(await screen.findByRole("option", { name: "beta: tides" })).toBeTruthy();
     await waitFor(() => {
       expect(api.fetchTemplate).toHaveBeenCalledWith("alpha.json", expect.any(AbortSignal));
     });
   });
 
-  it("remembers the chosen blueprint for the next visit", async () => {
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json"), listed("beta.json")] });
-    api.fetchTemplate.mockResolvedValue({ content: {} });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false });
+  it("shows what the blueprint will do", async () => {
+    serve(undefined, {
+      target_topic: "tides",
+      domains: { "a.test": {}, "b.test": {} },
+      stop_conditions: { max_nodes: 1, max_depth: 0 },
+    });
+    show();
+    const preview = await screen.findByRole("region", { name: "What this will run" });
+    expect(preview.textContent).toMatch(/tides.*Stops after1 page.*0 links from a seed.*Seed domains2/);
+  });
 
-    const { unmount } = render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-    fireEvent.change(await screen.findByLabelText("Blueprint"), { target: { value: "beta.json" } });
+  it("remembers the chosen blueprint for the next visit", async () => {
+    serve([listed("alpha.json"), listed("beta.json")]);
+    const { unmount } = show();
+    await screen.findByRole("option", { name: "beta" });
+    fireEvent.change(screen.getByLabelText("Blueprint"), { target: { value: "beta.json" } });
     unmount();
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+    show();
 
     await screen.findByRole("option", { name: "beta" });
-    expect(screen.getByLabelText("Blueprint").value).toBe("beta.json");
+    expect(screen.getByLabelText<HTMLSelectElement>("Blueprint").value).toBe("beta.json");
   });
 
   it("warns before the start of a crawl larger than the safe defaults, and says what would refuse it", async () => {
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
-    api.fetchTemplate.mockResolvedValue({ content: {} });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false });
-    api.checkCrawlStart.mockResolvedValue({
+    vi.mocked(api.checkCrawlStart).mockResolvedValue({
       limits: [
         { name: "max_nodes", value: 120000, safe_value: 500 },
         { name: "max_depth", value: 5, safe_value: 5 },
@@ -93,8 +126,7 @@ describe("RunPage", () => {
       llm_cost_limit_usd: null,
       problems: ["No groq API key is saved. Add one on the Configuration page."],
     });
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+    show();
 
     const warnings = await screen.findByRole("region", { name: "Before you start" });
     expect(warnings.textContent).toMatch(/Pages: up to 120,000 \(safe default 500\)/);
@@ -108,51 +140,65 @@ describe("RunPage", () => {
 
   it("shows a refused start in the backend's own words, without blaming the backend", async () => {
     const reason = "Port 8765 is already in use. Choose another port.";
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
-    api.fetchTemplate.mockResolvedValue({ content: {} });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false });
-    api.startCrawl.mockRejectedValue(new Error(reason));
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
+    vi.mocked(api.startCrawl).mockRejectedValue(new Error(reason));
+    show();
     await screen.findByRole("option", { name: "alpha" });
-    fireEvent.click(screen.getByRole("button", { name: "Start crawl" }));
-
+    fireEvent.click(startButton());
     expect((await screen.findByRole("alert")).textContent).toBe(reason);
+  });
+
+  it.each([
+    ["shows the graph soon after a start", false, 1],
+    ["leaves someone who went to another page after the start where they are", true, 0],
+  ])("%s", async (_, leaves, times) => {
+    vi.mocked(api.startCrawl).mockResolvedValue({});
+    const onNavigate = vi.fn();
+    const { unmount } = show({ onNavigate });
+    await screen.findByRole("option", { name: "alpha" });
+    vi.useFakeTimers();
+    fireEvent.click(startButton());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(screen.getByText('Started "alpha.json".')).toBeTruthy();
+    if (leaves) unmount();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onNavigate).toHaveBeenCalledTimes(times);
+  });
+
+  it("stops the running crawl and says so", async () => {
+    vi.mocked(api.fetchCrawlStatus).mockResolvedValue({ running: true });
+    vi.mocked(api.stopCrawl).mockResolvedValue({ stopped: true });
+    const onUserStopped = vi.fn();
+    show({ onUserStopped });
+    expect(await screen.findByText(/A crawl is running/)).toBeTruthy();
+    expect(startButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Stop crawl" }));
+    expect(await screen.findByText("Crawl stopped.")).toBeTruthy();
+    expect(onUserStopped).toHaveBeenCalled();
   });
 
   it("says why the last crawl failed", async () => {
     const message = "The crawl of alpha.json stopped. The backend log has the details.";
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
-    api.fetchTemplate.mockResolvedValue({ content: {} });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false, last_error: { error_type: "OSError", message } });
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-
+    vi.mocked(api.fetchCrawlStatus).mockResolvedValue({
+      running: false,
+      last_error: { error_type: "OSError", message },
+    });
+    show();
     expect((await screen.findByRole("alert")).textContent).toBe(message);
   });
 
   it("says why the blueprint list could not load", async () => {
-    api.fetchBlueprints.mockRejectedValue(new Error("The API is not reachable."));
-    api.fetchCrawlStatus.mockImplementation(pending);
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-
+    vi.mocked(api.fetchBlueprints).mockRejectedValue(new Error("The API is not reachable."));
+    show();
     expect(await screen.findByText(/The API is not reachable\./)).toBeTruthy();
   });
 
   it.each([
-    ["offline", /Offline mode: .* No key, no network/, "groq, llama (not used offline)"],
-    ["live", /Live mode: this fetches real pages and calls groq, llama\./, "groq, llama"],
+    ["offline" as const, /Offline mode: .* No key, no network/, "groq, llama (not used offline)"],
+    ["live" as const, /Live mode: this fetches real pages and calls groq, llama\./, "groq, llama"],
   ])("says before the start what an %s crawl uses", async (mode, note, llm) => {
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
-    api.fetchTemplate.mockResolvedValue({
-      content: { scoring: { params: { scoring_type: "groq", model_information: "llama" } } },
-    });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false });
-    fetchRunMode.mockResolvedValue(mode);
-
-    render(<RunPage state={INITIAL_STATE} metrics={{}} />);
-
+    serve(undefined, { scoring: { params: { scoring_type: "groq", model_information: "llama" } } });
+    vi.mocked(fetchRunMode).mockResolvedValue(mode);
+    show();
     expect(await screen.findByText(note)).toBeTruthy();
     expect(screen.getByText(llm)).toBeTruthy();
   });
@@ -161,70 +207,48 @@ describe("RunPage", () => {
     const overrides = { fetch: { min_delay: 4 } };
     const onRepeatDropped = vi.fn();
     const onStarted = vi.fn();
-    api.fetchBlueprints.mockResolvedValue({ blueprints: [listed("alpha.json")] });
-    api.fetchTemplate.mockResolvedValue({ content: {} });
-    api.fetchCrawlStatus.mockResolvedValue({ running: false });
-    loadSettings.mockImplementation(pending);
-    runsApi.fetchRunInputs.mockResolvedValue({ run_id: "wiki-1", blueprint: {}, overrides, seed: 11 });
-    runsApi.rerunCrawl.mockResolvedValue({ crawl_id: "wiki-2" });
-    const repeat = { run_id: "wiki-1", blueprint_name: "wiki", started_at: 1_790_000_000 };
-
-    render(
-      <RunPage
-        state={INITIAL_STATE}
-        metrics={{}}
-        repeat={repeat}
-        onRepeatDropped={onRepeatDropped}
-        onStarted={onStarted}
-      />,
-    );
+    vi.mocked(fetchRunInputs).mockResolvedValue({ ...INPUTS, overrides });
+    vi.mocked(rerunCrawl).mockResolvedValue({ crawl_id: "wiki-2" });
+    show({ repeat: RUN, onRepeatDropped, onStarted });
 
     expect(await screen.findByText(/Repeats wiki, started .* and random seed 11/)).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: /blueprint/i })).toBeNull();
-    const start = screen.getByRole("button", { name: /^(Run|Start)/ });
-    await waitFor(() => expect(start.disabled).toBe(false));
-    fireEvent.click(start);
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
-    expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", overrides, "ask_model");
+    await waitFor(() => {
+      expect(startButton().disabled).toBe(false);
+    });
+    fireEvent.click(startButton());
+    await waitFor(() => {
+      expect(onStarted).toHaveBeenCalled();
+    });
+    expect(rerunCrawl).toHaveBeenCalledWith("wiki-1", overrides, "ask_model");
     expect(api.startCrawl).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Choose a blueprint instead" }));
     expect(onRepeatDropped).toHaveBeenCalled();
   });
 
   it("starts a recorded run on its own answers when that is chosen", async () => {
-    fetchRunMode.mockResolvedValue("live");
-    runsApi.fetchRunInputs.mockResolvedValue({
-      run_id: "wiki-1",
-      blueprint: {},
-      overrides: {},
-      seed: 11,
-      recorded_answers: 25,
-    });
-    runsApi.rerunCrawl.mockResolvedValue({ crawl_id: "wiki-2" });
-    const repeat = { run_id: "wiki-1", blueprint_name: "wiki", started_at: 1_790_000_000 };
-    const { container } = render(<RunPage state={INITIAL_STATE} metrics={{}} repeat={repeat} />);
+    vi.mocked(fetchRunMode).mockResolvedValue("live");
+    vi.mocked(fetchRunInputs).mockResolvedValue({ ...INPUTS, recorded_answers: 25 });
+    vi.mocked(rerunCrawl).mockResolvedValue({ crawl_id: "wiki-2" });
+    const { container } = show({ repeat: RUN });
 
     fireEvent.click(await screen.findByRole("radio", { name: "Use the recorded answers only" }));
     expect(screen.getByText(/This run recorded 25 answers/)).toBeTruthy();
     expect(screen.getByText(/takes the scores from the answers the run recorded/)).toBeTruthy();
     expect(await axeViolations(container)).toEqual([]);
-    const start = screen.getByRole("button", { name: /^(Run|Start)/ });
-    await waitFor(() => expect(start.disabled).toBe(false));
-    fireEvent.click(start);
-
-    await waitFor(() => expect(runsApi.rerunCrawl).toHaveBeenCalledWith("wiki-1", {}, "recorded"));
+    await waitFor(() => {
+      expect(startButton().disabled).toBe(false);
+    });
+    fireEvent.click(startButton());
+    await waitFor(() => {
+      expect(rerunCrawl).toHaveBeenCalledWith("wiki-1", {}, "recorded");
+    });
   });
 
   it("offers no recorded answers for a run that has none", async () => {
-    fetchRunMode.mockResolvedValue("live");
-    runsApi.fetchRunInputs.mockResolvedValue({
-      run_id: "wiki-1",
-      blueprint: {},
-      overrides: {},
-      seed: 11,
-      recorded_answers: 0,
-    });
-    render(<RunPage state={INITIAL_STATE} metrics={{}} repeat={{ run_id: "wiki-1", started_at: 1 }} />);
+    vi.mocked(fetchRunMode).mockResolvedValue("live");
+    vi.mocked(fetchRunInputs).mockResolvedValue(INPUTS);
+    show({ repeat: RUN });
     await screen.findByText(/random seed 11/);
     expect(screen.queryByRole("group", { name: "LLM answers" })).toBeNull();
   });

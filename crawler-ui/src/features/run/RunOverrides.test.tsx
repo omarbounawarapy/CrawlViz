@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import RunOverrides from "./RunOverrides";
 import { loadSettings } from "../config";
+import { RunOverrides } from "./RunOverrides";
 
-vi.mock("../config", async (importOriginal) => ({
-  ...(await importOriginal()),
-  loadSettings: vi.fn(),
-}));
+vi.mock("../config/loadSettings");
 
 const schema = {
   properties: { fetch: { $ref: "#/$defs/FetchConfig" } },
@@ -25,14 +22,16 @@ const showMinDelay = () => fireEvent.change(screen.getByRole("searchbox"), { tar
 
 describe("RunOverrides", () => {
   beforeEach(() => {
-    loadSettings.mockResolvedValue({ schema, saved: defaults, defaults });
+    vi.mocked(loadSettings).mockResolvedValue({ schema, saved: defaults, defaults });
   });
-  afterEach(() => vi.resetAllMocks());
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
 
   it("lists the settings this run uses that are not the defaults, and where each comes from", async () => {
-    loadSettings.mockResolvedValue({ schema, saved: { fetch: { min_delay: 3 } }, defaults });
-    render(<RunOverrides onPatch={() => {}} />);
-    expect((await screen.findByText(/One setting differs/)).closest("details").textContent).toMatch(
+    vi.mocked(loadSettings).mockResolvedValue({ schema, saved: { fetch: { min_delay: 3 } }, defaults });
+    render(<RunOverrides onPatch={vi.fn()} />);
+    expect((await screen.findByText(/One setting differs/)).closest("details")?.textContent).toMatch(
       /Min delay: 3 \(saved, default 1\)/,
     );
 
@@ -50,19 +49,23 @@ describe("RunOverrides", () => {
     await screen.findByRole("searchbox");
     showMinDelay();
     fireEvent.change(await screen.findByLabelText(/^Min delay/), { target: { value: "2.5" } });
-    await waitFor(() => expect(onPatch).toHaveBeenLastCalledWith({ fetch: { min_delay: 2.5 } }));
+    await waitFor(() => {
+      expect(onPatch).toHaveBeenLastCalledWith({ fetch: { min_delay: 2.5 } });
+    });
 
     toggle();
     expect(screen.getByRole("button", { name: /\(1 changed\)/ })).toBeTruthy();
     toggle();
     fireEvent.click(screen.getByRole("button", { name: "Clear overrides" }));
-    await waitFor(() => expect(onPatch).toHaveBeenLastCalledWith({}));
+    await waitFor(() => {
+      expect(onPatch).toHaveBeenLastCalledWith({});
+    });
     expect(loadSettings).toHaveBeenCalledTimes(1);
   });
 
   it("says why the settings did not load and loads them on Try again", async () => {
-    loadSettings.mockRejectedValueOnce(new Error("Cannot reach the backend."));
-    render(<RunOverrides onPatch={() => {}} />);
+    vi.mocked(loadSettings).mockRejectedValueOnce(new Error("Cannot reach the backend."));
+    render(<RunOverrides onPatch={vi.fn()} />);
     toggle();
     expect((await screen.findByRole("alert")).textContent).toMatch(/Cannot reach the backend/);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -76,6 +79,8 @@ describe("RunOverrides", () => {
     expect(await screen.findByText(/1 setting overridden/)).toBeTruthy();
     expect(onPatch).toHaveBeenLastCalledWith(INITIAL);
     fireEvent.click(screen.getByRole("button", { name: "Clear overrides" }));
-    await waitFor(() => expect(onPatch).toHaveBeenLastCalledWith({}));
+    await waitFor(() => {
+      expect(onPatch).toHaveBeenLastCalledWith({});
+    });
   });
 });

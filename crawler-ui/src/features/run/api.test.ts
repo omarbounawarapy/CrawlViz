@@ -7,19 +7,23 @@ afterEach(() => {
 });
 
 describe("startCrawl", () => {
-  beforeEach(() => vi.stubEnv("VITE_API_TOKEN", "build-token"));
+  beforeEach(() => {
+    vi.stubEnv("VITE_API_TOKEN", "build-token");
+  });
 
   it("sends run overrides only when there are some", async () => {
-    const fn = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
-    vi.stubGlobal("fetch", fn);
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", (_: string, init: RequestInit) => {
+      sent.push(JSON.parse(init.body as string));
+      return Promise.resolve(Response.json({}));
+    });
 
     await startCrawl("a.json", {});
     await startCrawl("a.json", { fetch: { min_delay: 2 } });
 
-    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ templateName: "a.json" });
-    expect(JSON.parse(fn.mock.calls[1][1].body)).toEqual({
-      templateName: "a.json",
-      overrides: { fetch: { min_delay: 2 } },
-    });
+    expect(sent).toEqual([
+      { templateName: "a.json" },
+      { templateName: "a.json", overrides: { fetch: { min_delay: 2 } } },
+    ]);
   });
 });
