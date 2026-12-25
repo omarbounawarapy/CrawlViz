@@ -10,6 +10,7 @@ import pytest
 from crawlviz.benchmark.choice_curves import (
     OWN_CRAWL,
     Block,
+    ControlGap,
     Point,
     control_gaps,
     curve,
@@ -97,15 +98,18 @@ def test_curves_meet_where_bootstrapping_stops_being_ahead_for_good() -> None:
     assert meeting_point([behind], "wasted_steps") is None
 
 
-def test_the_control_counts_every_choice_that_differs() -> None:
+def test_the_control_counts_every_choice_that_differs_and_says_by_how_much() -> None:
     points = [
         _point(space, fetch, 1.0, arm="llm_only_path")
         for space in ("bootstrapped", "cold")
         for fetch in (1, 2)
     ]
-    assert control_gaps(points) == {OWN_CRAWL: (0, 2)}
-    points += [_point("cold", 3, 1.0, arm="llm_only_path")]  # only one crawl got this far
-    assert control_gaps(points) == {OWN_CRAWL: (1, 3)}
+    assert control_gaps(points) == {OWN_CRAWL: ControlGap(0, 2, 0.0)}
+    points += [_point("bootstrapped", 3, 0.75, arm="llm_only_path")]
+    alone = control_gaps(points)[OWN_CRAWL]  # only one crawl got this far
+    assert (alone.differ, alone.choices, alone.largest) == (1, 3, float("inf"))
+    points += [_point("cold", 3, 0.5, arm="llm_only_path")]
+    assert control_gaps(points) == {OWN_CRAWL: ControlGap(1, 3, 0.25)}
 
 
 def test_invalid_runs_are_named_and_left_out(tmp_path: Path) -> None:

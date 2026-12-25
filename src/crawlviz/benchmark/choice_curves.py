@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from crawlviz.benchmark.space_start import BOOTSTRAPPED, COLD
+from crawlviz.benchmark.space_start import BOOTSTRAPPED, COLD, SPACES
 
 MEASURES = ("best_first", "focus", "wasted_steps")
 LOWER_IS_BETTER = frozenset({"wasted_steps"})
@@ -218,21 +218,39 @@ def meeting_point(blocks: Sequence[Block], measure: str) -> int | None:
     return met
 
 
-def control_gaps(points: Iterable[Point]) -> dict[str, tuple[int, int]]:
-    """Per view, at how many fetches the control arm's two spaces chose differently, of how many.
+@dataclass(frozen=True)
+class ControlGap:
+    """How far the control arm's two spaces chose apart in one view."""
 
-    Anything but 0 has to be explained before the other arms are read.
+    differ: int
+    choices: int
+    largest: float  # difference in any measure; infinite where only one space has the choice
+
+
+def _gap(qualities: dict[str, dict[str, float]]) -> float:
+    if len(qualities) < len(SPACES):
+        return float("inf")
+    one, other = (qualities[space] for space in SPACES)
+    return max(abs(one[measure] - other[measure]) for measure in one)
+
+
+def control_gaps(points: Iterable[Point]) -> dict[str, ControlGap]:
+    """Per view, whether the control arm chose the same with either space.
+
+    Any gap has to be explained before the other arms are read. A tiny one comes from links the
+    LLM left out of its answer: they are ranked by the embeddings, which do read the space.
     """
     found: dict[tuple[str, str, int], dict[str, dict[str, float]]] = defaultdict(dict)
     for point in points:
         if point.arm == CONTROL_ARM:
             found[point.view, point.task, point.fetch][point.space] = point.quality
-    gaps: dict[str, tuple[int, int]] = {}
+    by_view: dict[str, list[float]] = defaultdict(list)
     for (view, _, _), qualities in found.items():
-        differ, total = gaps.get(view, (0, 0))
-        same = qualities.get(BOOTSTRAPPED) == qualities.get(COLD)
-        gaps[view] = (differ + (not same), total + 1)
-    return gaps
+        by_view[view].append(_gap(qualities))
+    return {
+        view: ControlGap(sum(gap > 0 for gap in gaps), len(gaps), max(gaps))
+        for view, gaps in by_view.items()
+    }
 
 
 def _row(block: Block) -> str:
@@ -259,8 +277,9 @@ def report(points: Sequence[Point], measure: str, axis: str) -> str:
         for level in (ALL_LEVELS, point.level):
             groups[point.view, level, point.arm].append(point)
     lines = [
-        f"control, {view}: {differ} of {total} choices differ between the spaces"
-        for view, (differ, total) in control_gaps(points).items()
+        f"control, {view}: {gap.differ} of {gap.choices} choices differ between the spaces, "
+        f"by at most {gap.largest:.2g}"
+        for view, gap in control_gaps(points).items()
     ]
     for (view, level, arm), some in sorted(groups.items()):
         blocks = curve(some, measure, axis)
