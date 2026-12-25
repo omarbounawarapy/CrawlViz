@@ -35,19 +35,19 @@ describe("graph keyboard shortcuts", () => {
     setup();
     await settle();
     const before = zoomLevel();
-    await act(async () => {
-      fireEvent.keyDown(screen.getByRole("button", { name: "Zoom in" }), { key: "+" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Zoom in" }), { key: "+" });
+
+    await vi.waitFor(() => {
+      expect(zoomLevel()).not.toBe(before);
     });
-    await vi.waitFor(() => expect(zoomLevel()).not.toBe(before));
   });
 
   it("ignores the shortcuts while typing in the find field", async () => {
     setup();
     await settle();
     const before = zoomLevel();
-    await act(async () => {
-      fireEvent.keyDown(screen.getByLabelText("Find a page by URL"), { key: "+" });
-    });
+    fireEvent.keyDown(screen.getByLabelText("Find a page by URL"), { key: "+" });
+
     expect(zoomLevel()).toBe(before);
   });
 
@@ -55,16 +55,15 @@ describe("graph keyboard shortcuts", () => {
     setup();
     await settle();
     const before = zoomLevel();
-    await act(async () => {
-      fireEvent.keyDown(document.body, { key: "+" });
-    });
+    fireEvent.keyDown(document.body, { key: "+" });
+
     expect(zoomLevel()).toBe(before);
   });
 });
 
 describe("graph page keys", () => {
   it("moves the one tab stop with the arrow keys", async () => {
-    vi.stubGlobal("CSS", { escape: (id) => id });
+    vi.stubGlobal("CSS", { escape: (id: string) => id });
     setup();
     await settle();
     const seed = screen.getByRole("button", { name: /seed page/ });

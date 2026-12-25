@@ -1,14 +1,15 @@
+import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Scrubber from "./Scrubber";
 
-const describeAt = (i) => ({
-  title: `Event ${i + 1} of 100`,
+const describeAt = (i: number) => ({
+  title: `Event ${String(i + 1)} of 100`,
   detail: "12:00:00 · 3 pages",
-  spoken: `Event ${i + 1} of 100, 3 pages found, at 12:00:00`,
+  spoken: `Event ${String(i + 1)} of 100, 3 pages found, at 12:00:00`,
 });
 
-function setup(props = {}) {
+function setup(props: Partial<ComponentProps<typeof Scrubber>> = {}) {
   const onSeek = vi.fn(),
     onLive = vi.fn(),
     onUserSeek = vi.fn();
@@ -65,7 +66,7 @@ describe("Scrubber", () => {
   it("seeks where it is pressed and follows the drag until it ends", () => {
     const { slider, onSeek } = setup();
     slider.setPointerCapture = vi.fn();
-    slider.getBoundingClientRect = () => ({ left: 0, width: 116 });
+    slider.getBoundingClientRect = () => new DOMRect(0, 0, 116, 10);
     fireEvent.pointerDown(slider, { clientX: 58 });
     expect(onSeek).toHaveBeenLastCalledWith(50);
     fireEvent.pointerMove(slider, { clientX: 500 });

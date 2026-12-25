@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import type { GraphViewProps } from "./graphTypes";
 import GraphView from "./GraphView";
 
 const nodes = new Map([
@@ -8,7 +9,7 @@ const nodes = new Map([
 ]);
 const edges = new Set(["a→b"]);
 
-function setup(props = {}) {
+function setup(props: Partial<GraphViewProps> = {}) {
   render(
     <GraphView
       nodes={nodes}
@@ -35,12 +36,12 @@ describe("zoom utility", () => {
 
   it("can only centre on a page when one is selected", () => {
     setup();
-    expect(screen.getByRole("button", { name: "Centre on the selected page" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Centre on the selected page" }).disabled).toBe(true);
   });
 
   it("centres on the selection once there is one", () => {
     setup({ selectedNodeId: "b" });
-    expect(screen.getByRole("button", { name: "Centre on the selected page" }).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Centre on the selected page" }).disabled).toBe(false);
   });
 
   it("buttons and keys do not throw", () => {

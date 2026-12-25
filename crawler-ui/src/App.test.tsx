@@ -6,10 +6,10 @@ import App from "./App";
 // fine for a smoke test -- useCrawlStream should degrade to "CONNECTING"
 // without throwing, exactly like a real socket that hasn't opened yet.
 class FakeWebSocket {
-  constructor() {
-    this.readyState = 0;
+  readyState = 0;
+  close() {
+    this.readyState = 3;
   }
-  close() {}
 }
 
 beforeEach(() => {
@@ -71,7 +71,12 @@ describe("App — smoke render", () => {
     opened.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Load a synthetic sample" }));
     expect(screen.getByText("Sample playback")).toBeTruthy();
-    await waitFor(() => expect(document.querySelector("g.node-group")).not.toBeNull(), { timeout: 5000 });
+    await waitFor(
+      () => {
+        expect(document.querySelector("g.node-group")).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
     expect(opened).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Stop crawl" })).toBeNull();
     cleanup();

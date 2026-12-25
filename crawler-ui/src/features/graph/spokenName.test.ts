@@ -4,13 +4,13 @@ import { spokenName } from "./spokenName";
 const facts = { relevance: null, childCount: 0, ghosts: undefined, missesSearch: false };
 
 it("names the seed page", () => {
-  expect(spokenName({ id: "a", url: "/wiki/A", depth: 0, state: "EXPANDED" }, facts)).toBe(
+  expect(spokenName({ node_id: "a", url: "/wiki/A", depth: 0, state: "EXPANDED" }, facts)).toBe(
     "/wiki/A, seed page, expanded",
   );
 });
 
 it("says what the marks around a page say", () => {
-  const page = { id: "b", parent_id: "a", url: "/wiki/B%20C", depth: 2, state: "SCORED" };
+  const page = { node_id: "b", parent_id: "a", url: "/wiki/B%20C", depth: 2, state: "SCORED" };
   const name = spokenName(page, {
     relevance: 0.7,
     childCount: 1,
@@ -24,5 +24,5 @@ it("says what the marks around a page say", () => {
 });
 
 it("says what a folded group opens", () => {
-  expect(spokenName({ id: "agg:a", isAggregate: true, count: 12 }, facts)).toBe("Show 12 more pages");
+  expect(spokenName({ node_id: "agg:a", isAggregate: true, count: 12 }, facts)).toBe("Show 12 more pages");
 });

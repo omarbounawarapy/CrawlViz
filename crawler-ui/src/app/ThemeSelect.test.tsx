@@ -10,7 +10,7 @@ afterEach(() => {
 
 it("is light until the reader chooses", () => {
   render(<ThemeSelect />);
-  expect(screen.getByRole("combobox", { name: "Theme" }).value).toBe("light");
+  expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Theme" }).value).toBe("light");
   expect(activeColors()).toBe(colors.light);
 });
 

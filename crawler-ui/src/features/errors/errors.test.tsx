@@ -5,7 +5,7 @@ import NotFoundPage from "./NotFoundPage";
 
 describe("error screens", () => {
   it("shows a recoverable screen instead of a blank page", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockReturnValue(undefined);
     const Boom = () => {
       throw new Error("kaboom");
     };
@@ -20,7 +20,7 @@ describe("error screens", () => {
   });
 
   it("names the missing address and offers a way back", () => {
-    render(<NotFoundPage route="nope" onNavigate={() => {}} />);
+    render(<NotFoundPage route="nope" onNavigate={vi.fn()} />);
     expect(screen.getByText(/#\/nope/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Go to the graph" })).toBeTruthy();
   });
