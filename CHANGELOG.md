@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Text and controls have the size the design gives them: 13 px body text and 44 px touch targets. Before, most were drawn at 81% of it. They now also follow the text size set in the browser.
 - The blueprint form checks that each starting page's domain is the base URL of a listed domain. Before, its hint asked for the domain's key, and such a crawl failed at the start.
 - On a phone, the blueprint form's steps scroll to the one that is open.
 - The blueprint form asks for a number when a limit's box is empty. Before, it saved a limit of 0.

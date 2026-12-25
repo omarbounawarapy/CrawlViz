@@ -67,7 +67,7 @@ function RunRow({
         <span className={styles.detail}>{modeWords(run)}</span>
         {run.rerun_of && <span className={styles.detail}>{copy.repeats(run.rerun_of)}</span>}
       </th>
-      <td>{startWords(run)}</td>
+      <td className={styles.started}>{startWords(run)}</td>
       <td className="num">
         {run.pages_fetched === null
           ? MISSING

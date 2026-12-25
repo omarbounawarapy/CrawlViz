@@ -18,6 +18,11 @@
   font-weight: 600;
 }
 
+/* Wide enough for a date on one line and the time on the next. */
+.started {
+  min-inline-size: 7.5rem;
+}
+
 /* A second line under the main one, in the same cell. */
 .detail {
   display: block;
