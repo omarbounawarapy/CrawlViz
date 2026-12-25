@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApiMutation } from "../../shared/api";
-import { Button, Field, Group, Status, TextInput } from "../../shared/ui";
+import { Button, Checkbox, Field, Group, Status, TextInput } from "../../shared/ui";
 import { proposeExtraction, type ExtractionProposal, type ProposedField } from "./api";
 import type { FieldRow } from "./blueprintForm";
 import { proposeMessages as copy } from "./messages";
@@ -35,11 +35,10 @@ interface ProposedChoiceProps {
 function ProposedChoice({ field, pageCount, checked, onToggle }: ProposedChoiceProps) {
   return (
     <li>
-      <label className={styles.choice}>
-        <input type="checkbox" checked={checked} onChange={onToggle} />
+      <Checkbox checked={checked} onChange={onToggle}>
         <span className={styles.name}>{field.name}</span>
         <span className={styles.note}>{copy.found(field.type, field.pages_matched, pageCount)}</span>
-      </label>
+      </Checkbox>
       <p className={styles.sample}>{field.samples.join(" · ")}</p>
       <code className={styles.selector}>{field.selector}</code>
     </li>

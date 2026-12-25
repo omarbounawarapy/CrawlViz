@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { formatDecimal } from "../../../shared/lib";
-import { Button } from "../../../shared/ui";
+import { Button, RangeInput } from "../../../shared/ui";
 import { FEATURE_HINTS, featureName, strategyMessages as copy } from "./strategyMessages";
 import { FEATURES, weightTotal, type StrategyKey, type StrategyWeights as Weights } from "./strategyModel";
 import styles from "./StrategyWeights.module.css";
@@ -8,6 +8,7 @@ import styles from "./StrategyWeights.module.css";
 const DEPTH_PENALTY = "depth_penalty";
 const LARGEST_WEIGHT = 1;
 const LARGEST_DEPTH_PENALTY = 0.3;
+const WEIGHT_STEP = 0.01;
 
 interface WeightSliderProps {
   feature: string;
@@ -29,17 +30,14 @@ function WeightSlider({ feature, strategy, value, onChange }: WeightSliderProps)
           </span>
         ) : null}
       </span>
-      <input
-        type="range"
-        min="0"
+      <RangeInput
+        min={0}
         max={feature === DEPTH_PENALTY ? LARGEST_DEPTH_PENALTY : LARGEST_WEIGHT}
-        step="0.01"
+        step={WEIGHT_STEP}
         value={value}
         aria-label={`${strategy} ${featureName(feature)}`}
         aria-describedby={hint ? hintId : undefined}
-        onChange={(event) => {
-          onChange(Number(event.target.value));
-        }}
+        onChange={onChange}
       />
       <span aria-hidden="true" className={styles.value}>
         {formatDecimal(value, 2)}

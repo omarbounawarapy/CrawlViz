@@ -64,12 +64,6 @@
   inline-size: 4.5rem;
 }
 
-.tick input {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  margin: 0;
-}
-
 /* Holds the height of its buttons, so ticking a run does not move the table. */
 .compare {
   display: flex;

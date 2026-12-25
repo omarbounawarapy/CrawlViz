@@ -4,12 +4,3 @@
   gap: var(--space-md);
   align-items: center;
 }
-
-.switch {
-  display: inline-flex;
-  gap: var(--space-sm);
-  align-items: center;
-  min-block-size: var(--size-target-min);
-  cursor: pointer;
-  font-size: var(--type-nav-size);
-}

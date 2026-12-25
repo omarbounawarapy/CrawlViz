@@ -1,5 +1,5 @@
 import { formatCount, MISSING } from "../../shared/lib";
-import { Button, ConfirmButton } from "../../shared/ui";
+import { Button, Checkbox, ConfirmButton } from "../../shared/ui";
 import { ScrollRegion } from "../common";
 import type { RunSummary } from "./api";
 import { runsMessages as copy } from "./messages";
@@ -50,13 +50,12 @@ function RunRow({
     <tr>
       <td className={styles.tick}>
         {run.problem === null && (
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label={copy.select(label)}
             checked={ticked}
             disabled={!ticked && selected.length === RUNS_COMPARED}
-            onChange={(event) => {
-              onSelect(run, event.target.checked);
+            onChange={(isTicked) => {
+              onSelect(run, isTicked);
             }}
           />
         )}

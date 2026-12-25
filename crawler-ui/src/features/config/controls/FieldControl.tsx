@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Select, TextArea, TextInput } from "../../../shared/ui";
+import { Checkbox, Select, TextArea, TextInput } from "../../../shared/ui";
 import { controlMessages as copy } from "../messages";
 import { isValues } from "../settingsValues";
 import type { ControlProps } from "./controlProps";
@@ -20,20 +20,16 @@ const entries = (value: unknown) => (isValues(value) ? (value as Entries) : {});
 function Toggle({ value, onChange, id, name, labelledBy, describedBy }: ControlProps) {
   // The row's label names the box; "On" and "Off" repeat its state for the eye only.
   return (
-    <span className={styles.toggle}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={Boolean(value)}
-        aria-label={name}
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        onChange={(event) => {
-          onChange(event.target.checked);
-        }}
-      />
+    <Checkbox
+      id={id}
+      checked={Boolean(value)}
+      aria-label={name}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      onChange={onChange}
+    >
       <span aria-hidden="true">{value ? copy.on : copy.off}</span>
-    </span>
+    </Checkbox>
   );
 }
 

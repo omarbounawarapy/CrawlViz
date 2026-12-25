@@ -1,5 +1,6 @@
 /** Rows that edit two settings with one control. */
 import { formatRounded } from "../../../shared/lib";
+import { RangeInput } from "../../../shared/ui";
 import RangeSlider from "../controls/RangeSlider";
 import { changeMessages, editorMessages as copy } from "../messages";
 import { llmShareOf } from "../presetModel";
@@ -93,18 +94,16 @@ export function SplitRow({ pair, values }: PairedRowProps) {
       onChange={row.onReset}
       control={({ labelledBy, describedBy }) => (
         <div className={styles.share}>
-          <input
-            type="range"
+          <RangeInput
             min={0}
             max={WHOLE}
             step={1}
             value={share}
             aria-labelledby={labelledBy}
             aria-describedby={describedBy}
-            aria-valuetext={copy.splitSpoken(share)}
+            valueText={copy.splitSpoken(share)}
             className={styles.track}
-            onChange={(event) => {
-              const llm = Number(event.target.value);
+            onChange={(llm) => {
               setBoth(WHOLE - llm, llm);
             }}
           />
