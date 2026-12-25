@@ -42,6 +42,7 @@ vi.mock("./api", () => ({
   previewPrompt: vi.fn(() => Promise.resolve({ blocks: [], prompt: "" })),
 }));
 
+import { isClosingQuestioned } from "../../test/isClosingQuestioned";
 import * as api from "./api";
 import ConfigPage from "./ConfigPage";
 
@@ -70,6 +71,37 @@ describe("ConfigPage", () => {
       expect(api.saveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 2.5 } });
     });
     expect(await screen.findByText(/^Saved\. New values apply/)).toBeTruthy();
+  });
+
+  it("keeps unsaved edits while another page is open, on top of what is stored by then", async () => {
+    at("fetch");
+    const { unmount } = render(<ConfigPage />);
+    type(await screen.findByLabelText(/^Min delay/), "2.5");
+    unmount();
+    expect(isClosingQuestioned()).toBe(true);
+
+    const meanwhile = { ...defaults, fetch: { ...defaults.fetch, http_total_timeout: 9 } };
+    vi.mocked(api.fetchConfig).mockResolvedValueOnce(meanwhile);
+    render(<ConfigPage />);
+    expect((await screen.findByLabelText<HTMLInputElement>(/^Min delay/)).value).toBe("2.5");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(api.saveConfig).toHaveBeenCalledWith({ fetch: { min_delay: 2.5 } });
+    });
+    await screen.findByText(/^Saved\. New values apply/);
+    expect(isClosingQuestioned()).toBe(false);
+  });
+
+  it("forgets kept edits once they are reverted", async () => {
+    at("fetch");
+    const first = render(<ConfigPage />);
+    type(await screen.findByLabelText(/^Min delay/), "2.5");
+    first.unmount();
+    render(<ConfigPage />);
+    await screen.findByLabelText(/^Min delay/);
+    fireEvent.click(screen.getByRole("button", { name: /^(Revert|Discard)/ }));
+    expect(screen.getByLabelText<HTMLInputElement>(/^Min delay/).value).not.toBe("2.5");
+    expect(isClosingQuestioned()).toBe(false);
   });
 
   it("keeps worker counts inside the schema bounds", async () => {

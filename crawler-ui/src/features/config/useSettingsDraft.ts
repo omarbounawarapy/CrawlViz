@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, useApiResource } from "../../shared/api";
+import { createKeptEdits } from "../../shared/lib";
 import { patchLiveConfig, resetConfig, saveConfig } from "./api";
 import { primeGlossary } from "./glossary";
 import { loadSettings } from "./loadSettings";
@@ -21,41 +22,44 @@ const loadWithGlossary = async (signal: AbortSignal) => {
   return settings;
 };
 
-/** The browser asks before the page is left with unsaved edits. */
-function useLeaveWarning(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, [dirty]);
-}
+/** The changed settings only, so that they can be laid over what is stored by the time the reader is back. */
+const unsavedPatch = createKeptEdits<SettingsValues>();
 
 /** The settings as stored, and the edits on top of them. */
 function useStoredAndDraft() {
   const { data, error: loadError, refetch: reload } = useApiResource("settings", loadWithGlossary);
   const [stored, setStored] = useState<SettingsValues | null>(null); // what the last save or reset answered
   const [edited, setEdited] = useState<SettingsValues | null>(null); // null until something is edited
+  const [restored, setRestored] = useState(unsavedPatch.read); // edits from before another page was opened
   const [before, setBefore] = useState<SettingsValues | null>(null); // what the last save replaced, for its undo
   const schema = data?.schema ?? null;
   const saved = stored ?? data?.saved ?? null;
-  const draft = edited ?? saved;
+  const draft = useMemo(
+    () => edited ?? (saved && restored ? withPatch(saved, restored) : saved),
+    [edited, saved, restored],
+  );
   const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
   const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
+
+  useEffect(() => {
+    if (saved) unsavedPatch.write(isEmptyPatch(patch) ? null : patch);
+  }, [saved, patch]);
+
+  const dropEdits = () => {
+    setEdited(null);
+    setRestored(null);
+    unsavedPatch.write(null);
+  };
 
   /** The settings on the server are now `values`: the draft starts over from them. */
   const replaceStored = (values: SettingsValues) => {
     setBefore(saved);
     setStored(values);
-    setEdited(null);
+    dropEdits();
   };
   return {
     ...{ schema, defaults: data?.defaults ?? null, saved, draft, fields, patch, before, loadError, reload },
-    ...{ setEdited, setBefore, replaceStored },
+    ...{ setEdited, dropEdits, setBefore, replaceStored },
   };
 }
 
@@ -75,7 +79,8 @@ function failureOf(fields: SettingField[], failure: unknown) {
  */
 export default function useSettingsDraft() {
   const settings = useStoredAndDraft();
-  const { schema, defaults, saved, draft, fields, patch, before, setEdited, setBefore, replaceStored } = settings;
+  const { schema, defaults, saved, draft, fields, patch, before } = settings;
+  const { setEdited, dropEdits, setBefore, replaceStored } = settings;
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [status, setStatus] = useState<DraftStatus | null>(null);
   const [saving, setSaving] = useState(false);
@@ -85,10 +90,9 @@ export default function useSettingsDraft() {
   const unsavedIn = useMemo(() => changedSections(fields, patch), [fields, patch]);
   const blocked = useMemo(() => hasInvalid(fields, draft), [fields, draft]);
   const dirty = !isEmptyPatch(patch);
-  useLeaveWarning(dirty);
 
   const setValue = (path: string, value: unknown) => {
-    setEdited((current) => setIn(current ?? saved, path, value));
+    setEdited((current) => setIn(current ?? draft, path, value));
   };
 
   const change = (path: string, value: unknown) => {
@@ -150,7 +154,7 @@ export default function useSettingsDraft() {
   };
 
   const revert = () => {
-    setEdited(null);
+    dropEdits();
     setErrors({});
     setStatus(null);
   };

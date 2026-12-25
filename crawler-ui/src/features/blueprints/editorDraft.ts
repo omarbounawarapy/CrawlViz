@@ -44,7 +44,7 @@ export const blueprintOf = ({ tab, form, json }: EditorDraft): BlueprintFile =>
 
 /** Whether closing the draft would lose something. */
 export function isDirty(draft: EditorDraft): boolean {
-  if (draft.file === null) return true;
+  if (draft.file === null && draft.newName.trim() !== "") return true;
   try {
     return pretty(blueprintOf(draft)) !== draft.baseline;
   } catch {

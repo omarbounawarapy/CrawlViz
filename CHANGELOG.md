@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Blueprints and Config: unsaved edits stay when you open another page, and the browser asks before the tab is closed; they were lost without a word.
 - Graph: while pages keep coming in, the graph follows them and shows names and scores; it stood still, without names, until the crawl paused.
 - Landing page: its section links stay on narrow screens, the workspace picture follows the theme, and the text says what the crawler sends to the LLM and why the reference run ended.
 - Settings page: pressing Enter adds an API key or saves a preset, and a chosen file that holds no settings is refused with the reason.

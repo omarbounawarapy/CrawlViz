@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { isClosingQuestioned } from "../../test/isClosingQuestioned";
 import BlueprintManager from "./BlueprintManager";
 import * as api from "./api";
 import type { BlueprintFile } from "./blueprintFormat";
@@ -88,6 +89,52 @@ describe("BlueprintManager", () => {
     await waitFor(async () => {
       expect((await topic()).value).toBe("topic of two.json");
     });
+  });
+
+  it("keeps unsaved edits while another page is open, and says they are not saved", async () => {
+    const { unmount } = render(<BlueprintManager onNavigate={onNavigate} />);
+    await open("one.json");
+    fireEvent.change(await topic(), { target: { value: "tea" } });
+    unmount();
+    expect(isClosingQuestioned()).toBe(true);
+
+    render(<BlueprintManager onNavigate={onNavigate} />);
+    expect((await topic()).value).toBe("tea");
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    click("Save");
+    await screen.findByText("Saved");
+    expect(isClosingQuestioned()).toBe(false);
+  });
+
+  it("does not bring back a blueprint that was saved while another page was open", async () => {
+    let finish: (reply: unknown) => void = vi.fn();
+    vi.mocked(api.updateTemplate).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { unmount } = render(<BlueprintManager onNavigate={onNavigate} />);
+    await open("one.json");
+    fireEvent.change(await topic(), { target: { value: "tea" } });
+    click("Save");
+    unmount();
+    finish({});
+    await waitFor(() => {
+      expect(isClosingQuestioned()).toBe(false);
+    });
+    render(<BlueprintManager onNavigate={onNavigate} />);
+    await screen.findByRole("button", { name: "one.json" });
+    expect(screen.queryByLabelText(/^Target topic/)).toBeNull();
+  });
+
+  it("has nothing to lose in a new blueprint nobody touched", async () => {
+    render(<BlueprintManager onNavigate={onNavigate} />);
+    await screen.findByRole("button", { name: "one.json" });
+    click("New blueprint");
+    expect(isClosingQuestioned()).toBe(false);
+    await open("one.json");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect((await topic()).value).toBe("topic of one.json");
   });
 
   it("creates a new blueprint from JSON and lists it", async () => {

@@ -22,4 +22,5 @@ export {
 export { describeStageFailure, type StageFailure, type StageFailureText } from "./stageErrors";
 export { svgNumber } from "./svgPath";
 export { decoded, pageName } from "./pageName";
+export { createKeptEdits, dropKeptEdits, type KeptEdits } from "./keptEdits";
 export { matchesMedia } from "./matchesMedia";
