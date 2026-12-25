@@ -276,6 +276,17 @@ class Blueprint(BaseModel):
             )
         return topic
 
+    @model_validator(mode="after")
+    def _require_listed_seed_domains(self) -> Blueprint:
+        base_urls = sorted({domain.base_url for domain in self.domains.values()})
+        for seed in self.seeds:
+            if seed.domain not in base_urls:
+                raise ValueError(
+                    f"the seed page {seed.url!r} names the domain {seed.domain!r}, which is not "
+                    f"the base_url of a listed domain; use one of {base_urls}"
+                )
+        return self
+
 
 def validate_blueprint(data: object) -> Blueprint:
     """Validate a raw blueprint dict, raising BlueprintSchemaError with one
