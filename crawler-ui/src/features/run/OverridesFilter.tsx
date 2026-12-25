@@ -25,33 +25,37 @@ export interface OverridesFilterProps {
 export function OverridesFilter({ shown, onChange, sections, onClear }: OverridesFilterProps) {
   return (
     <div className={styles.filter}>
-      <label htmlFor={SEARCH_ID}>{copy.search}</label>
-      <TextInput
-        id={SEARCH_ID}
-        className={styles.search}
-        type="search"
-        placeholder={copy.searchExample}
-        value={shown.query}
-        onChange={(event) => {
-          onChange({ ...shown, query: event.target.value });
-        }}
-      />
-      <label htmlFor={SECTION_ID}>{copy.section}</label>
-      <Select
-        id={SECTION_ID}
-        className={styles.section}
-        value={shown.section}
-        onChange={(event) => {
-          onChange({ ...shown, section: event.target.value });
-        }}
-      >
-        <option value="">{copy.allSections}</option>
-        {sections.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </Select>
+      <div className={styles.labelled}>
+        <label htmlFor={SEARCH_ID}>{copy.search}</label>
+        <TextInput
+          id={SEARCH_ID}
+          className={styles.search}
+          type="search"
+          placeholder={copy.searchExample}
+          value={shown.query}
+          onChange={(event) => {
+            onChange({ ...shown, query: event.target.value });
+          }}
+        />
+      </div>
+      <div className={styles.labelled}>
+        <label htmlFor={SECTION_ID}>{copy.section}</label>
+        <Select
+          id={SECTION_ID}
+          className={styles.section}
+          value={shown.section}
+          onChange={(event) => {
+            onChange({ ...shown, section: event.target.value });
+          }}
+        >
+          <option value="">{copy.allSections}</option>
+          {sections.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      </div>
       <Chip
         pressed={shown.advanced}
         onClick={() => {
