@@ -1,35 +1,65 @@
-import { getTheme } from "../../../theme";
-
-const theme = getTheme();
-const { text, background } = theme.colors;
-
+import type { ReactNode, SVGProps } from "react";
+import { ScrollRegion } from "../../common";
+import styles from "./ExplainerFrame.module.css";
 import sample from "./sampleData.json";
 
-/** A framed illustration; all of them use the same example crawl, named under the title. */
-export default function ExplainerFrame({ title, summary, children }) {
+export interface ExplainerFrameProps {
+  title: string;
+  /** What the picture shows for the values now in the draft. */
+  summary?: string;
+  /** It shows the example crawl, which is then named under the title. */
+  isExample?: boolean;
+  children: ReactNode;
+}
+
+/** The frame of every picture beside the settings. */
+export default function ExplainerFrame({ title, summary, isExample = false, children }: ExplainerFrameProps) {
   return (
-    <figure
-      style={{
-        margin: "8px 0 16px",
-        padding: "12px 14px",
-        maxWidth: 680,
-        background: background.panel,
-        border: `1px solid ${background.border}`,
-        borderRadius: theme.radii.lg,
-      }}
-    >
-      <figcaption style={{ marginBottom: 10 }}>
-        <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: text.primary }}>{title}</span>
-        <span style={{ display: "block", fontSize: 13, color: text.muted, marginTop: 2 }}>
-          Example crawl: target “{sample.strategyTarget.topic}”.
-        </span>
+    <figure className={styles.frame}>
+      <figcaption>
+        <span className={styles.title}>{title}</span>
+        {isExample ? (
+          <span className={styles.example}>Example crawl: target “{sample.strategyTarget.topic}”.</span>
+        ) : null}
       </figcaption>
       {children}
-      {summary && (
-        <p role="status" style={{ fontSize: 14, color: text.primary, margin: "10px 0 0" }}>
+      {summary ? (
+        <p role="status" className={styles.summary}>
           {summary}
         </p>
-      )}
+      ) : null}
     </figure>
   );
+}
+
+/** A sentence on how to read a picture. */
+export function PictureNote({ children }: { children: ReactNode }) {
+  return <p className={styles.note}>{children}</p>;
+}
+
+export interface PictureProps extends SVGProps<SVGSVGElement> {
+  /** Names the scrolling region around the drawing. */
+  label: string;
+  width: number;
+  height: number;
+}
+
+/** A wide drawing in units of `width` by `height`. */
+export function Picture({ label, width, height, children, ...svg }: PictureProps) {
+  return (
+    <ScrollRegion label={label}>
+      <svg {...svg} viewBox={`0 0 ${String(width)} ${String(height)}`} className={styles.picture}>
+        {children}
+      </svg>
+    </ScrollRegion>
+  );
+}
+
+export interface PictureTextProps extends SVGProps<SVGTextElement> {
+  tone?: "text" | "quiet" | "strong";
+}
+
+/** A label inside a drawing. */
+export function PictureText({ tone = "text", ...text }: PictureTextProps) {
+  return <text {...text} className={styles[tone]} />;
 }
