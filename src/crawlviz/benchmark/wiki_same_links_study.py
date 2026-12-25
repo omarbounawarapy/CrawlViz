@@ -47,6 +47,8 @@ from crawlviz.nlp.embedding_engine import SentenceTransformerEngine
 logger = logging.getLogger(__name__)
 
 DRIVERS = (BREADTH_FIRST, "cascade_path")
+# The calls about one page do not depend on each other.
+CALLS_AT_ONCE = 4
 JUDGED_ARMS = ("no_llm", "cascade_path", "cascade_path_90", "llm_only_path")
 
 
@@ -173,7 +175,7 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
+    tunnel = ClaudeTunnel(parallel_calls=CALLS_AT_ONCE, calls_file=args.out_dir / "llm_calls.jsonl")
     embeddings = StoredEmbeddings(
         SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings
     )
