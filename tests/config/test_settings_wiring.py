@@ -240,6 +240,26 @@ def test_store_persists_only_the_difference(tmp_path):
     assert json.loads(f.read_text()) == {"schema_version": 2}
 
 
+def test_a_header_taken_out_of_the_settings_is_gone(tmp_path):
+    f = tmp_path / "settings.json"
+    store.save_settings(f, {"fetch": {"extra_headers": {"X-Kept": "1", "X-Gone": "2"}}})
+
+    for_one_run = store.load_runtime_config(f, {"fetch": {"extra_headers": {}}})
+    saved = store.save_settings(f, {"fetch": {"extra_headers": {"X-Kept": "1"}}})
+
+    assert for_one_run.fetch.extra_headers == {}
+    assert saved.fetch.extra_headers == {"X-Kept": "1"}
+    assert store.load_runtime_config(f).fetch.extra_headers == {"X-Kept": "1"}
+
+
+def test_a_patch_with_one_weight_keeps_the_other_weights(tmp_path):
+    changed = store.load_runtime_config(
+        None, {"nlp": {"composite_weights": {"boilerplate_score": 0}}}
+    )
+    weights = default_runtime_config().nlp.composite_weights | {"boilerplate_score": 0}
+    assert changed.nlp.composite_weights == weights
+
+
 def test_invalid_save_writes_nothing(tmp_path):
     f = tmp_path / "settings.json"
     with pytest.raises(Exception):
