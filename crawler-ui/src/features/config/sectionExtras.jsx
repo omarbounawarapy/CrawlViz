@@ -4,9 +4,9 @@
  */
 import { getTheme } from "../../theme";
 import { Button } from "../../shared/ui";
-import HeaderPresets from "./HeaderPresets";
-import PromptStudio from "./PromptStudio";
-import ProviderTable from "./ProviderTable";
+import HeaderPresets from "./panels/HeaderPresets";
+import PromptStudio from "./panels/PromptStudio";
+import ProviderTable from "./panels/ProviderTable";
 import CascadeFunnel from "./explainers/CascadeFunnel";
 import ClusterExample from "./explainers/ClusterExample";
 import ContextExample from "./explainers/ContextExample";

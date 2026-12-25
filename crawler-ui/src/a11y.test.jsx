@@ -185,6 +185,7 @@ vi.mock("./features/config/api", () => {
     patchLiveConfig: ok({}),
     fetchPresets: ok({
       builtin: { polite: {} },
+      labels: {},
       user: { mine: {} },
       descriptions: { polite: "Slow." },
       goals: {
@@ -216,7 +217,7 @@ import { GraphView } from "./features/graph";
 import { NodeInspector } from "./features/inspector";
 import { TimelineDock } from "./features/timeline";
 import ConfigPage from "./features/config/page";
-import HeaderPresets from "./features/config/HeaderPresets";
+import HeaderPresets from "./features/config/panels/HeaderPresets";
 import RunPage from "./features/run/page";
 import BlueprintManager from "./features/blueprints/page";
 import DataExplorer from "./features/data/page";

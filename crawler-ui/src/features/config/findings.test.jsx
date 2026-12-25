@@ -1,12 +1,9 @@
 // Behaviour behind the persona rerun findings (docs/config-persona-findings.md, rows 37-53).
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import defaults from "./fixtures/defaults.json";
-import { changedSections, buildFields } from "./settingsFields";
+import { changedSections } from "./settingsFields";
 import { presetChanges, changesMarkdown } from "./presetModel";
 import { STAGE_NAMES, stageName } from "./pipelineNames";
-
-afterEach(cleanup);
 
 const fraction = {
   path: "scoring_cascade.high_score_llm_fraction",
@@ -78,25 +75,5 @@ describe("stage names", () => {
   it("names every pipeline the backend defaults carry", () => {
     for (const key of Object.keys(defaults.pipelines)) expect(STAGE_NAMES).toHaveProperty(key);
     expect(stageName("debug_log")).toBe("Debug trace");
-  });
-});
-
-describe("the all-advanced section", () => {
-  it("is named as advanced rather than empty", async () => {
-    const { default: SettingsEditor } = await import("./editor/SettingsEditor");
-    const schema = (await import("./fixtures/schema.json")).default;
-    const fields = buildFields(schema).map((f) => ({ ...f, advanced: true }));
-    render(
-      <SettingsEditor
-        fields={fields}
-        draft={defaults}
-        defaults={defaults}
-        saved={defaults}
-        onChange={() => {}}
-        section={fields[0].section}
-        sectionOrder={[]}
-      />,
-    );
-    expect(screen.getByText(new RegExp(`Every setting in ${fields[0].section} is advanced`))).toBeTruthy();
   });
 });

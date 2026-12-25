@@ -1,0 +1,78 @@
+.group {
+  margin-block-end: var(--space-md);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.kind {
+  font-size: var(--type-body-size);
+  color: var(--color-muted);
+}
+
+.preset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  padding-block: var(--space-sm);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.name {
+  flex: 1 1 12rem;
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.about {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+}
+
+.changes {
+  flex-basis: 100%;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-block-start: var(--space-sm);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  align-items: flex-end;
+}
+
+.field {
+  inline-size: 12.5rem;
+  max-inline-size: 100%;
+}
+
+/* Fields end with a margin of their own, which what stands beside them has to match. */
+.save,
+.actions {
+  margin-block-end: var(--space-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.unsaved {
+  margin-block-start: var(--space-lg);
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+  font-weight: var(--type-strong-weight);
+}

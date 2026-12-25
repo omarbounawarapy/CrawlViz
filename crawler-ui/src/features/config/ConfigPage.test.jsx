@@ -16,13 +16,15 @@ vi.mock("./api", () => ({
   saveConfig: vi.fn((patch) => Promise.resolve({ ...defaults, ...patch })),
   resetConfig: vi.fn(() => Promise.resolve(defaults)),
   fetchKeys: vi.fn(() => Promise.resolve({ groq: [{ id: "abc", last4: "1234", last_used: null }] })),
-  fetchProviders: vi.fn(() => Promise.resolve({ groq: { models: ["m1"], keys: 1 }, openai: { models: [], keys: 0 } })),
+  fetchProviders: vi.fn(() => Promise.resolve({ groq: { models: ["m1"], keys: 1, needs_key: true } })),
   addKey: vi.fn(() => Promise.resolve({ id: "new" })),
   removeKey: vi.fn(() => Promise.resolve({ removed: "abc" })),
   patchLiveConfig: vi.fn(() => Promise.resolve({})),
   fetchPresets: vi.fn(() =>
     Promise.resolve({
       builtin: { polite: { fetch: { min_delay: 2 } } },
+      labels: {},
+      descriptions: {},
       user: { mine: {} },
       goals: {
         gentler: {
@@ -214,6 +216,7 @@ describe("ConfigPage", () => {
   it("shows what a preset changes before applying it", async () => {
     api.fetchPresets.mockResolvedValueOnce({
       builtin: { gentle: { fetch: { min_delay: 5 } } },
+      labels: {},
       descriptions: { gentle: "Slow and kind." },
       user: {},
     });
