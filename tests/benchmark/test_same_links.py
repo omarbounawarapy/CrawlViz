@@ -11,6 +11,7 @@ from crawlviz.benchmark.frontier_choices import FrontierLog
 from crawlviz.benchmark.graph import BASE_URL, FrozenGraph, synthetic_graph
 from crawlviz.benchmark.runner import cascade_ranking, run_cascade
 from crawlviz.benchmark.same_links import (
+    ATTEMPTS,
     DROPPED,
     PageAnswers,
     PageLog,
@@ -19,9 +20,10 @@ from crawlviz.benchmark.same_links import (
     replay,
 )
 from crawlviz.benchmark.space_start import BOOTSTRAPPED, COLD, SPACES, starting
+from crawlviz.llm import LlmOutputError
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.offline.scripted_llm import ScriptedLlm
-from crawlviz.shared import Domain
+from crawlviz.shared import Domain, Link, Node
 
 PAGES = 60
 GRAPH_SEED = 3  # its start page leads to nearly every other page
@@ -171,6 +173,33 @@ def test_a_link_the_arm_threw_away_is_ranked_last(tmp_path: Path) -> None:
     assert len(ranker.as_queued) == 20 - ranker.dropped
     assert min(ranker.as_queued.values()) > DROPPED
     assert ranker.choices[0].as_queued.focus == 1
+
+
+class _Unreadable:
+    """An LLM whose first ``failures`` answers cannot be read."""
+
+    def __init__(self, failures: int) -> None:
+        self.failures = failures
+
+    async def score_links(self, node: Node, links: list[Link]) -> list[Link]:
+        self.failures -= 1
+        if self.failures >= 0:
+            raise LlmOutputError("not JSON")
+        for link in links:
+            link.score = 50
+        return links
+
+
+def test_an_unreadable_answer_is_asked_for_again_a_few_times() -> None:
+    async def scores(failures: int) -> list[int | None]:
+        answers, page = PageAnswers(_Unreadable(failures)), _page("a", 3)
+        await answers.read(page)
+        node = page.node()
+        return [link.score for link in await answers.score_links(node, node.get_links())]
+
+    assert asyncio.run(scores(ATTEMPTS - 1)) == [50, 50, 50]
+    with pytest.raises(LlmOutputError):
+        asyncio.run(scores(ATTEMPTS))
 
 
 def test_a_fetch_nobody_offered_is_refused() -> None:

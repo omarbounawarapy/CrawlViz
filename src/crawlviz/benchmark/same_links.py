@@ -12,6 +12,7 @@ the LLM happened to answer.
 """
 
 import asyncio
+import logging
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from typing import Any
 
 import numpy as np
 
+from crawlviz.benchmark.claude_tunnel import TunnelError
 from crawlviz.benchmark.frontier_choices import page_name
 from crawlviz.benchmark.frozen_run import scoring_settings
 from crawlviz.benchmark.ranking import RankingQuality, chance_quality, ranking_quality
@@ -32,12 +34,18 @@ from crawlviz.events import (
     LowScoreLinksEvent,
     ScoringFailedEvent,
 )
+from crawlviz.llm import LlmOutputError
 from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, PrioritizeStage, PriorityConfig
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Domain, Link, Node
 
+logger = logging.getLogger(__name__)
+
 # Below every priority: where a ranker puts a link it threw away.
 DROPPED = -1.0
+# How often the LLM is asked about the same links while its answers cannot be used. A crawl
+# asks again through its retry stage; here one bad answer would end the whole replay.
+ATTEMPTS = 3
 
 
 @dataclass(frozen=True)
@@ -97,12 +105,19 @@ class PageAnswers:
         node = page.node()
         links = node.get_links()
         await asyncio.gather(
-            *(
-                self._llm.score_links(node, list(batch))
-                for batch in batched(links, MAX_LLM_LINKS_PER_NODE)
-            )
+            *(self._ask(node, list(batch)) for batch in batched(links, MAX_LLM_LINKS_PER_NODE))
         )
         self._judged = {link.url: link for link in links}
+
+    async def _ask(self, node: Node, links: list[Link]) -> None:
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                await self._llm.score_links(node, links)
+                return
+            except (LlmOutputError, TunnelError) as error:
+                if attempt == ATTEMPTS:
+                    raise
+                logger.warning("Asking again about %d links of %s: %s", len(links), node, error)
 
     async def score_links(self, node: Node, links: list[Link]) -> list[Link]:
         for link in links:
