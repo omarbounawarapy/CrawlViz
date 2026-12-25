@@ -1,6 +1,7 @@
 .share {
   display: block;
-  inline-size: min(15.625rem, 100%);
+  inline-size: 15.625rem;
+  max-inline-size: 100%;
 }
 
 .track {

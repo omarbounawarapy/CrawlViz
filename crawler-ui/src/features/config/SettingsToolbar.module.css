@@ -16,7 +16,8 @@
 }
 
 .search {
-  inline-size: min(13.75rem, 100%);
+  inline-size: 13.75rem;
+  max-inline-size: 100%;
 }
 
 /* The actions stand at the far end. */
