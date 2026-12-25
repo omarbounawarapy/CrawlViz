@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The blueprint form checks that each starting page's domain is the base URL of a listed domain. Before, its hint asked for the domain's key, and such a crawl failed at the start.
+- On a phone, the blueprint form's steps scroll to the one that is open.
 - The blueprint form asks for a number when a limit's box is empty. Before, it saved a limit of 0.
 - The blueprint form says when a field or domain has no name, or shares one. Before, that field or domain was lost on saving.
 - JSON that is not a blueprint is refused with the reason, and pressing Create twice creates one blueprint.
