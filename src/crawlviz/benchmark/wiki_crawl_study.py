@@ -2,6 +2,9 @@
 
     python -m crawlviz.benchmark.wiki_crawl_study GRAPH_DIR TASKS OUT_DIR --embeddings FILE
 
+``--spaces bootstrapped cold`` runs each arm twice: with the semantic space the crawler starts
+with, and with one that holds only the topic (``space_start``).
+
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
 the waiting links, the pages whose best links were dropped, and the tokens used. A run whose
@@ -16,7 +19,7 @@ import logging
 import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -24,9 +27,16 @@ import numpy as np
 
 from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, lost_best_links
-from crawlviz.benchmark.frozen_run import RunResult
+from crawlviz.benchmark.frozen_run import ExtraComponent, RunResult
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.runner import run_cascade, run_policy
+from crawlviz.benchmark.space_start import (
+    BOOTSTRAPPED,
+    SPACES,
+    GrowthLog,
+    WatchedSite,
+    starting,
+)
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
 from crawlviz.benchmark.wiki_rank_study import (
@@ -121,18 +131,23 @@ class Models:
     engine: BaseEmbeddingEngine
 
 
+@dataclass(frozen=True)
+class Observers:
+    """What listens to a run without changing it."""
+
+    growth: GrowthLog
+    components: Sequence[ExtraComponent]
+
+
 async def crawl(
-    prepared: Prepared,
-    arm: str,
-    budget: int,
-    models: Models,
-    log: FrontierLog,
+    prepared: Prepared, arm: str, budget: int, models: Models, observers: Observers
 ) -> RunResult:
+    site = WatchedSite(prepared.site, observers.growth)
     if arm == BREADTH_FIRST:
-        return await run_policy(prepared.site, arm, budget, extra_components=[log])
+        return await run_policy(site, arm, budget, extra_components=observers.components)
     with tempfile.TemporaryDirectory() as spaces:
         return await run_cascade(
-            prepared.site,
+            site,
             budget,
             0,
             models.llm,
@@ -142,9 +157,10 @@ async def crawl(
             (PROVIDER, MODEL),
             spaces,
             **CASCADE_ARMS[arm],
-            extra_components=[log],
+            extra_components=observers.components,
             allow_empty_topic=False,
             engine=models.engine,
+            on_space=observers.growth.watch,
         )
 
 
@@ -184,33 +200,55 @@ class Plan:
     out_dir: Path
     budget: int = 500
     arms: Sequence[str] = ARMS
+    spaces: Sequence[str] = (BOOTSTRAPPED,)
+
+    def runs(self, task: CrawlTask) -> dict[Path, tuple[str, str]]:
+        """The arm and the space of each run of a task, by the file it is written to."""
+        runs = {}
+        for arm in self.arms:
+            for space in self.spaces:
+                # Breadth first has no space, so it has one run whatever the spaces are.
+                bootstrapped = arm == BREADTH_FIRST or space == BOOTSTRAPPED
+                name = arm if bootstrapped else f"{arm}__{space}"
+                file = self.out_dir / "runs" / f"{task.name}__{name}__{self.budget}.json"
+                runs[file] = (arm, BOOTSTRAPPED if bootstrapped else space)
+        return runs
+
+
+def answers_file(out_dir: Path) -> Path:
+    """The model's answers. Every run shares them: the same question gets the same answer."""
+    return out_dir / "llm_cache.jsonl"
+
+
+def tokens_used(llm: CachedLlm) -> int:
+    return llm.input_tokens + llm.output_tokens
 
 
 async def run_study(
     graph: WikiGraph, tasks: Sequence[CrawlTask], plan: Plan, models: Models
 ) -> None:
-    out_dir, budget = plan.out_dir, plan.budget
-    runs = out_dir / "runs"
-    runs.mkdir(parents=True, exist_ok=True)
+    budget = plan.budget
+    (plan.out_dir / "runs").mkdir(parents=True, exist_ok=True)
     for task in tasks:
-        files = {arm: runs / f"{task.name}__{arm}__{budget}.json" for arm in plan.arms}
-        todo = [arm for arm in plan.arms if not files[arm].exists()]
+        todo = {file: run for file, run in plan.runs(task).items() if not file.exists()}
         if not todo:
             continue
         prepared = await asyncio.to_thread(prepare, graph, task)
-        for arm in todo:
-            # The arms share the answers: the same question gets the same answer in each.
-            llm = CachedLlm(models.llm, out_dir / "llm_cache.jsonl")
-            log = FrontierLog()
-            result = await crawl(prepared, arm, budget, Models(llm, models.engine), log)
+        for file, (arm, space) in todo.items():
+            llm = CachedLlm(models.llm, answers_file(plan.out_dir))
+            log, growth = FrontierLog(), GrowthLog(partial(tokens_used, llm))
+            asked = Models(starting(space, llm), models.engine)
+            result = await crawl(prepared, arm, budget, asked, Observers(growth, [log]))
             run = record(task, prepared, budget, result, log)
             run |= {
                 "arm": arm,
+                "space": space,
+                "growth": [asdict(point) for point in growth.points],
                 "llm_answers": llm.hits + llm.misses,
                 "input_tokens": llm.input_tokens,
                 "output_tokens": llm.output_tokens,
             }
-            files[arm].write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+            file.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
             print(summary_line(run), flush=True)
 
 
@@ -224,7 +262,8 @@ def summary_line(run: dict[str, Any]) -> str:  # Any: one run's JSON object
     reached = [steps for steps in run["visited_steps"] if steps != UNREACHABLE]
     harvest = " ".join(f"@{k} {share:.3f}" for k, share in run["harvest"].items())
     return (
-        f"{run['task']['name']:<32} {run['arm']:<8} {len(run['visited']):>4} pages, "
+        f"{run['task']['name']:<32} {run['arm']:<8} {run['space']:<12} "
+        f"{len(run['visited']):>4} pages, "
         f"from {run['start_steps']} to {min(reached)} steps | harvest {harvest} | "
         f"best first {means['best_first']:.2f} focus {means['focus']:.2f} "
         f"wasted {means['wasted_steps']:.2f} lost {np.mean(run['lost_best_links'] or [0]):.2f} | "
@@ -243,12 +282,13 @@ def main() -> None:
     )
     parser.add_argument("--budget", type=int, default=Plan.budget)
     parser.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
+    parser.add_argument("--spaces", nargs="+", choices=SPACES, default=Plan.spaces)
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
     graph = WikiGraph(args.graph)
-    plan = Plan(args.out_dir, args.budget, args.arms)
+    plan = Plan(args.out_dir, args.budget, args.arms, args.spaces)
     embeddings = StoredEmbeddings(
         SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings
     )

@@ -70,6 +70,24 @@ def test_each_arm_is_run_once_and_its_choices_are_recorded(
     assert [file.stat().st_mtime_ns for file in files] == written
 
 
+@pytest.mark.slow
+def test_the_llm_alone_crawls_the_same_from_either_space(graph: WikiGraph, tmp_path: Path) -> None:
+    plan = Plan(tmp_path, budget=5, arms=("bfs", "llm_only_path"), spaces=("bootstrapped", "cold"))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
+    runs = {file.name: json.loads(file.read_text("utf-8")) for file in plan.runs(TASK)}
+    # Breadth first has no space, so it is run once.
+    assert sorted(runs) == [
+        "voyage__bfs__5.json",
+        "voyage__llm_only_path__5.json",
+        "voyage__llm_only_path__cold__5.json",
+    ]
+    bootstrapped = runs["voyage__llm_only_path__5.json"]
+    cold = runs["voyage__llm_only_path__cold__5.json"]
+    assert bootstrapped["choices"] == cold["choices"] != []
+    assert bootstrapped["visited"] == cold["visited"]
+    assert [run["growth"][0]["space_size"] for run in (bootstrapped, cold)] == [3, 1]
+
+
 def test_closing_hubs_makes_the_way_longer_or_leaves_none(graph: WikiGraph) -> None:
     def steps(start: str, most_in_links: int | None) -> int:
         task = CrawlTask("t", "le but", start, ["But"], most_in_links)
