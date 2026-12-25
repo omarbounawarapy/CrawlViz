@@ -64,7 +64,7 @@ vi.mock("./api", () => ({
       { ...RUN, name: "bad", policy: "no_llm", valid: false, problems: ["stalled after 3 of 50 pages"] },
     ]),
   fetchBenchmarkRun: () =>
-    Promise.resolve({ labels: [0, 2], sequence: ["Seed%20page", "Target"], manifest: {}, settings: {} }),
+    Promise.resolve({ ...RUN, labels: [0, 2], sequence: ["Seed%20page", "Target"], manifest: {}, settings: {} }),
   fetchBenchmarkEstimate: () => Promise.resolve({ arms: {} }),
   fetchBenchmarkJob: () => Promise.resolve({ state: "idle", log: [] }),
   startBenchmarkJob: vi.fn(() => Promise.resolve({ state: "running", log: [] })),
@@ -137,6 +137,19 @@ describe("BenchmarkPage", () => {
     fireEvent.change(repeats, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Start run" }));
     await waitFor(() => expect(startBenchmarkJob).toHaveBeenCalledWith("run", expect.objectContaining({ reps: 4 })));
+  });
+
+  it("starts no run without a number of repeats", async () => {
+    const { startBenchmarkJob } = await import("./api");
+    vi.mocked(startBenchmarkJob).mockClear();
+    render(<BenchmarkPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
+    const repeats = await screen.findByRole("textbox", { name: "Repeats" });
+    for (const typed of ["", "0"]) {
+      fireEvent.change(repeats, { target: { value: typed } });
+      expect(screen.getByText("Enter how many times to run it, at least 1.")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Start run" }).disabled).toBe(true);
+    }
   });
 
   it("draws the harvest curves and gives the same values as tables", async () => {
