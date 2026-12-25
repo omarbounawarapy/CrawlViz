@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A benchmark run can only be started with a number of repeats of at least 1. Before, an empty box started it with 0.
 - Benchmark results: changing the relevance threshold no longer shows the figures of the other threshold while the new ones load.
 - A blueprint whose seed page names a domain that is not the base URL of a listed domain is refused with a message naming both. Before, the crawl stopped at the start with a bare `KeyError`.
 - Text and controls have the size the design gives them: 13 px body text and 44 px touch targets. Before, most were drawn at 81% of it. They now also follow the text size set in the browser.
