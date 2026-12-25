@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- After a start, the graph opens by itself only for someone still on the Run page. Before, it also took over from a page opened in the meantime.
 - An extra request header can be removed, for one run or for good. Before, the removed header came back, also when a header preset without it was chosen. A `PUT /config` patch or an override with `fetch.extra_headers` now replaces the whole list instead of adding to it.
 - The weights and provider addresses no longer offer a Remove button that had no effect after a save. A weight of 0 leaves its feature out.
 - The annotation panel names a page's parent by its address instead of its internal id.
