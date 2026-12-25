@@ -1,9 +1,11 @@
+import type { BlueprintFile } from "../blueprints";
+
 /** The parts of a blueprint the run page shows. A blueprint is a file people edit, so any part can be missing. */
 export interface RunBlueprint {
   target_topic?: string;
   /** Keyed by domain name in a current blueprint, a list in an older one. */
   domains?: object;
-  extraction?: { fields?: object };
+  extraction?: BlueprintFile["extraction"];
   scoring?: { strategy?: string; params?: { scoring_type?: string; model_information?: string } };
   stop_conditions?: { max_nodes?: number | null; max_depth?: number | null; priority_strategy?: string };
 }

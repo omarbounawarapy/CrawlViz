@@ -16,9 +16,9 @@ export default function AboutStep({ form, set, errorFor }) {
             <TextInput
               {...a}
               invalid={bad}
-              value={form.blueprint_id}
+              value={form.blueprintId}
               placeholder="my_topic_crawl"
-              onChange={(e) => set({ blueprint_id: e.target.value })}
+              onChange={(e) => set({ blueprintId: e.target.value })}
             />
           ),
           { hint: "A short name for this blueprint." },
@@ -30,9 +30,9 @@ export default function AboutStep({ form, set, errorFor }) {
             <TextInput
               {...a}
               invalid={bad}
-              value={form.id}
+              value={form.runId}
               placeholder="run_1"
-              onChange={(e) => set({ id: e.target.value })}
+              onChange={(e) => set({ runId: e.target.value })}
             />
           ),
           { hint: "Labels the crawls it produces." },
@@ -45,9 +45,9 @@ export default function AboutStep({ form, set, errorFor }) {
           <TextInput
             {...a}
             invalid={bad}
-            value={form.target_topic}
+            value={form.targetTopic}
             placeholder="e.g. Type 2 diabetes"
-            onChange={(e) => set({ target_topic: e.target.value })}
+            onChange={(e) => set({ targetTopic: e.target.value })}
           />
         ),
         { hint: "The crawler scores every link against this." },

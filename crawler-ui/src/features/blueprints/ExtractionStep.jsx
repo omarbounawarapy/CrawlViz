@@ -3,7 +3,7 @@ import { TabPanel, Tabs } from "../../shared/ui";
 import ManualFields from "./ManualFields";
 import ProfileExtraction from "./ProfileExtraction";
 import ProposeFields from "./ProposeFields";
-import { withAddedFields } from "./blueprintModel";
+import { withAddedFields } from "./blueprintForm";
 
 /** What is read from each page. */
 export default function ExtractionStep({ form, set, errorFor }) {

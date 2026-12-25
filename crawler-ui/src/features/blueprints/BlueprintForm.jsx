@@ -1,5 +1,5 @@
 import AboutStep from "./AboutStep";
-import { BACKENDS, LOCAL_PROVIDER } from "./blueprintModel";
+import { BACKENDS, LOCAL_PROVIDER } from "./blueprintFormat";
 import ExtractionStep from "./ExtractionStep";
 import LimitsStep from "./LimitsStep";
 import RelevanceStep from "./RelevanceStep";
@@ -26,9 +26,8 @@ const STEP_FORMS = {
 };
 
 /** The fields of one step of the blueprint form. */
-export default function BlueprintForm({ form, setForm, errorFor, step }) {
+export default function BlueprintForm({ form, set, errorFor, step }) {
   const StepForm = STEP_FORMS[step];
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   return (
     <div>
       <BackendList />

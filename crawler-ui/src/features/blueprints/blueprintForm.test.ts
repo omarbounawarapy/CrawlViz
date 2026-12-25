@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_BLUEPRINT, blueprintToForm, formToBlueprint, validateBlueprint } from "./blueprintModel";
+import { BLANK_FIELD, blueprintToForm, formToBlueprint } from "./blueprintForm";
+import { DEFAULT_BLUEPRINT, type BlueprintFile } from "./blueprintFormat";
+import { parseBlueprint } from "./parseBlueprint";
+import { validateBlueprint, validateForm } from "./validateBlueprint";
 
-const topicErrors = (target_topic) =>
+const topicErrors = (target_topic: string) =>
   validateBlueprint({ ...DEFAULT_BLUEPRINT, target_topic }).filter((e) => e.id === "bp-target_topic");
 
 describe("validateBlueprint target topic", () => {
@@ -13,7 +16,7 @@ describe("validateBlueprint target topic", () => {
   it.each(["!!!", "...", "- / -", "   ?  "])("rejects %j, which has no letter, digit or underscore", (topic) => {
     const errors = topicErrors(topic);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toMatch(/letter or digit/);
+    expect(errors[0]?.message).toMatch(/letter or digit/);
   });
 
   it.each(["type 2 diabetes", "糖尿病", "Диабет", "2024", "_", "C++"])("accepts %j", (topic) => {
@@ -43,7 +46,7 @@ const PROFILE = {
   profile_id: "pubmed_standard",
   profile_field_checklist: ["title", "abstract"],
 };
-const throughForm = (blueprint) => formToBlueprint(blueprintToForm(blueprint));
+const throughForm = (blueprint: BlueprintFile) => formToBlueprint(blueprintToForm(blueprint));
 
 describe("a blueprint opened in the form", () => {
   it("keeps what the form does not show", () => {
@@ -69,7 +72,7 @@ describe("a blueprint opened in the form", () => {
   });
 
   it("means every field of a profile when it lists none", () => {
-    const { profile_field_checklist: _all, ...extraction } = PROFILE;
+    const extraction = { ...PROFILE, profile_field_checklist: null };
     expect(blueprintToForm({ ...SAVED, extraction }).profileChecklist).toHaveLength(6);
     expect(validateBlueprint({ ...SAVED, extraction })).toEqual([]);
   });
@@ -80,8 +83,54 @@ describe("a blueprint opened in the form", () => {
   });
 
   it("drops the profile once fields are written by hand", () => {
-    const form = { ...blueprintToForm({ ...SAVED, extraction: PROFILE }), extractionMode: "manual" };
-    form.manualFields = [{ name: "title", selector: "//h1", fieldType: "scalar", exportType: "text", transforms: [] }];
+    const form = {
+      ...blueprintToForm({ ...SAVED, extraction: PROFILE }),
+      extractionMode: "manual" as const,
+      manualFields: [{ ...BLANK_FIELD, name: "title", selector: "//h1" }],
+    };
     expect(Object.keys(formToBlueprint(form).extraction)).toEqual(["mode", "fields"]);
+  });
+});
+
+describe("the form before it is saved", () => {
+  const form = blueprintToForm(SAVED);
+
+  it("asks for a number where a box was emptied, instead of saving 0", () => {
+    const problems = validateForm({ ...form, maxNodes: "", noProgressTimeout: "", numDescriptions: "" });
+    expect(problems.map(({ id }) => id)).toEqual(["bp-num-descriptions", "bp-max_nodes", "bp-no_progress_timeout"]);
+  });
+
+  it("names a field without a name, and one whose name is taken, instead of dropping it", () => {
+    const [title = BLANK_FIELD] = form.manualFields;
+    const idsWith = (field: typeof title) =>
+      validateForm({ ...form, manualFields: [title, field] }).map(({ id }) => id);
+    expect(idsWith({ ...title, name: " " })).toEqual(["bp-field-1-name"]);
+    expect(idsWith({ ...title, name: "title " })).toEqual(["bp-field-1-name"]);
+  });
+
+  it("asks for the setting of a transform", () => {
+    const [title = BLANK_FIELD] = form.manualFields;
+    const manualFields = [{ ...title, transforms: [{ type: "truncate", paramValue: "" }] }];
+    expect(validateForm({ ...form, manualFields })).toEqual([
+      { id: "bp-field-0-selector", message: "Field title, transform 1: truncate needs a value for max length." },
+    ]);
+  });
+});
+
+describe("a blueprint written as JSON", () => {
+  it.each([
+    ["null", /is an object/],
+    ["[]", /is an object/],
+    ['{"seeds": 5}', /"seeds" is a list/],
+    ['{"domains": {"a": 1}}', /"domains"/],
+    ['{"extraction": {"fields": {"a": {"transform": "strip"}}}}', /"transform"/],
+    ['{"scoring": "TOPICAL"}', /"scoring"/],
+    ["{", /JSON/],
+  ])("is refused with a reason: %s", (json, reason) => {
+    expect(() => parseBlueprint(json)).toThrow(reason);
+  });
+
+  it("may leave parts out, which are then asked for", () => {
+    expect(validateBlueprint(parseBlueprint("{}")).length).toBeGreaterThan(5);
   });
 });

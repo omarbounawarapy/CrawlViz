@@ -2,7 +2,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { checkModelConnection, fetchProviderModels } from "./api";
-import { blueprintToForm, DEFAULT_BLUEPRINT } from "./blueprintModel";
+import { blueprintToForm } from "./blueprintForm";
+import { DEFAULT_BLUEPRINT } from "./blueprintFormat";
 import RelevanceStep from "./RelevanceStep";
 
 vi.mock("./api", () => ({ checkModelConnection: vi.fn(), fetchProviderModels: vi.fn() }));

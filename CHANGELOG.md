@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The blueprint form asks for a number when a limit's box is empty. Before, it saved a limit of 0.
+- The blueprint form says when a field or domain has no name, or shares one. Before, that field or domain was lost on saving.
+- JSON that is not a blueprint is refused with the reason, and pressing Create twice creates one blueprint.
+- The Run page counts the extraction fields of a blueprint with a site profile. Before, it said 0.
 - The blueprint form gives the two time limits in seconds, as the crawler reads them, and says how long that is. Before, it called them milliseconds, so a limit meant as 15 minutes lasted ten days. Check the limits of blueprints made with the form.
 - A new blueprint starts with the backend's limits: 500 pages, depth 5 and one hour, and it stops after two minutes without progress. Before, the form filled in 120,000 pages, depth 6000 and ten days.
 - A blueprint with a site profile can be saved from the form. Before, saving failed because the profile's fields have no selector of their own.

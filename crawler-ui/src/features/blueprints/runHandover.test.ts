@@ -16,7 +16,9 @@ it("hands over nothing when storage is blocked", () => {
   const blocked = () => {
     throw new Error("blocked");
   };
-  vi.stubGlobal("sessionStorage", { setItem: blocked, getItem: blocked, clear: () => {} });
-  expect(() => saveRunHandover("wikiMD.json")).not.toThrow();
+  vi.stubGlobal("sessionStorage", { setItem: blocked, getItem: blocked, clear: vi.fn() });
+  expect(() => {
+    saveRunHandover("wikiMD.json");
+  }).not.toThrow();
   expect(takeRunHandover()).toBeNull();
 });

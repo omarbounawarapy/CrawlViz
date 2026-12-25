@@ -114,6 +114,34 @@ describe("BlueprintManager", () => {
     expect(api.updateTemplate).not.toHaveBeenCalled();
   });
 
+  it("creates a blueprint once, however often the button is pressed", async () => {
+    let finish;
+    api.createTemplate.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<BlueprintManager />);
+    await screen.findByRole("button", { name: "one.json" });
+    click("New blueprint");
+    fireEvent.change(screen.getByLabelText("File name"), { target: { value: "three" } });
+    fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+    fireEvent.change(screen.getByLabelText("Blueprint JSON"), { target: { value: JSON.stringify(blueprint("tea")) } });
+    click("Create");
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    await act(async () => finish({}));
+    expect(await screen.findByText("Created")).toBeTruthy();
+    expect(api.createTemplate).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what is wrong with JSON that is not a blueprint", async () => {
+    render(<BlueprintManager />);
+    await open("one.json");
+    await topic();
+    fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+    fireEvent.change(screen.getByLabelText("Blueprint JSON"), { target: { value: "[]" } });
+    click("Save");
+    expect(screen.getByText(/not a valid blueprint: a blueprint is an object/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Form" }));
+    expect(screen.getByText(/Fix it before switching/)).toBeTruthy();
+  });
+
   it("deletes a blueprint and says so", async () => {
     render(<BlueprintManager />);
     await open("one.json");

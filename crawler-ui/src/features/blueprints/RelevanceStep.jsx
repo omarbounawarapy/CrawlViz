@@ -1,6 +1,6 @@
 import { SectionTitle } from "../common";
 import { Button, Field, Grid, Select, TextInput } from "../../shared/ui";
-import { EXPANSION_STYLES, LOCAL_PROVIDER, STRATEGIES } from "./blueprintModel";
+import { EXPANSION_STYLES, LOCAL_PROVIDER, STRATEGIES } from "./blueprintFormat";
 import ConnectionTest from "./ConnectionTest";
 import FormNumberField from "./FormNumberField";
 import { bpId, fieldWith } from "./formField";

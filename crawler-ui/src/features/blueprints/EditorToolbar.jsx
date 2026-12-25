@@ -5,7 +5,8 @@ const { text, background } = getTheme().colors;
 
 /** The open blueprint's name, the form or JSON switch, and Save; it stays on screen while the form scrolls. */
 export default function EditorToolbar({ editor }) {
-  const { mode, selected, newName, setNewName, errorFor, tab, switchTab, dirty, status, save } = editor;
+  const { draft, edit, errorFor, switchTab, dirty, status, save, saving } = editor;
+  const isNew = draft.file === null;
   return (
     <div
       style={{
@@ -22,7 +23,7 @@ export default function EditorToolbar({ editor }) {
         flexWrap: "wrap",
       }}
     >
-      {mode === "new" ? (
+      {isNew ? (
         <span style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 220px", minWidth: 0 }}>
           <label htmlFor="bp-file-name" style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>
             File name
@@ -32,18 +33,18 @@ export default function EditorToolbar({ editor }) {
             invalid={!!errorFor("bp-file-name")}
             aria-invalid={!!errorFor("bp-file-name") || undefined}
             placeholder="e.g. my-topic.json"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            value={draft.newName}
+            onChange={(e) => edit({ newName: e.target.value })}
             style={{ flex: 1, width: "auto", minWidth: 0 }}
           />
         </span>
       ) : (
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{selected}</span>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{draft.file}</span>
       )}
       <Tabs
         id="bp-view"
         label="Editor view"
-        value={tab}
+        value={draft.tab}
         onChange={switchTab}
         options={[
           ["form", "Form"],
@@ -51,10 +52,10 @@ export default function EditorToolbar({ editor }) {
         ]}
       />
       <span style={{ flex: 1 }} />
-      {dirty && mode === "edit" && <span style={{ fontSize: 13, color: text.secondary }}>Unsaved changes</span>}
-      {status && <Status ok={status.ok}>{status.msg}</Status>}
-      <Button variant="primary" onClick={save}>
-        {mode === "new" ? "Create" : "Save"}
+      {dirty && !isNew && <span style={{ fontSize: 13, color: text.secondary }}>Unsaved changes</span>}
+      {status && <Status ok={status.ok}>{status.text}</Status>}
+      <Button variant="primary" onClick={save} disabled={saving}>
+        {isNew ? "Create" : "Save"}
       </Button>
     </div>
   );

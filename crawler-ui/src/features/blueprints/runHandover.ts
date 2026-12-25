@@ -1,7 +1,7 @@
 // "Run this one" on the blueprints page picks the blueprint the Run page opens with.
 const HANDOVER_KEY = "crawlviz.run.blueprint";
 
-export function saveRunHandover(name) {
+export function saveRunHandover(name: string): void {
   try {
     sessionStorage.setItem(HANDOVER_KEY, name);
   } catch {
@@ -10,7 +10,7 @@ export function saveRunHandover(name) {
 }
 
 /** The blueprint handed over, or null; it is handed over once. */
-export function takeRunHandover() {
+export function takeRunHandover(): string | null {
   try {
     const name = sessionStorage.getItem(HANDOVER_KEY);
     sessionStorage.removeItem(HANDOVER_KEY);

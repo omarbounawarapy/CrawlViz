@@ -1,5 +1,6 @@
 import { SectionTitle } from "../common";
 import { Button, Field, Grid, Group, TextInput } from "../../shared/ui";
+import { BLANK_DOMAIN, BLANK_SEED } from "./blueprintForm";
 import { bpId, fieldWith } from "./formField";
 
 /** Where the crawl starts and which links it follows on each domain. */
@@ -44,7 +45,7 @@ export default function SourcesStep({ form, set, errorFor }) {
             </Group>
           ))}
         </div>
-        <Button onClick={() => set({ seeds: [...form.seeds, { url: "", domain: "" }] })}>Add starting page</Button>
+        <Button onClick={() => set({ seeds: [...form.seeds, BLANK_SEED] })}>Add starting page</Button>
       </section>
       <section aria-labelledby="sec-domains">
         <SectionTitle id="sec-domains">Domains</SectionTitle>
@@ -56,16 +57,27 @@ export default function SourcesStep({ form, set, errorFor }) {
               onRemove={() => set({ domains: form.domains.filter((_, idx) => idx !== i) })}
             >
               <Grid>
-                <Field label="Domain key" hint="Matches the key used in starting pages.">
-                  <TextInput value={d.key} placeholder="example" onChange={(e) => updDom(i, { key: e.target.value })} />
-                </Field>
+                {field(
+                  "Domain key",
+                  bpId("domain", i, "key"),
+                  (a, bad) => (
+                    <TextInput
+                      {...a}
+                      invalid={bad}
+                      value={d.key}
+                      placeholder="example"
+                      onChange={(e) => updDom(i, { key: e.target.value })}
+                    />
+                  ),
+                  { hint: "Matches the key used in starting pages." },
+                )}
                 {field("Base URL", bpId("domain", i, "base"), (a, bad) => (
                   <TextInput
                     {...a}
                     invalid={bad}
-                    value={d.base_url}
+                    value={d.baseUrl}
                     placeholder="https://example.org"
-                    onChange={(e) => updDom(i, { base_url: e.target.value })}
+                    onChange={(e) => updDom(i, { baseUrl: e.target.value })}
                   />
                 ))}
               </Grid>
@@ -76,9 +88,9 @@ export default function SourcesStep({ form, set, errorFor }) {
                   <TextInput
                     {...a}
                     invalid={bad}
-                    value={d.link_selector}
+                    value={d.linkSelector}
                     placeholder=".//a[starts-with(@href, '/wiki/')]"
-                    onChange={(e) => updDom(i, { link_selector: e.target.value })}
+                    onChange={(e) => updDom(i, { linkSelector: e.target.value })}
                   />
                 ),
                 { hint: "Picks the links to follow on each page." },
@@ -86,9 +98,7 @@ export default function SourcesStep({ form, set, errorFor }) {
             </Group>
           ))}
         </div>
-        <Button onClick={() => set({ domains: [...form.domains, { key: "", base_url: "", link_selector: "" }] })}>
-          Add domain
-        </Button>
+        <Button onClick={() => set({ domains: [...form.domains, BLANK_DOMAIN] })}>Add domain</Button>
       </section>
     </>
   );
