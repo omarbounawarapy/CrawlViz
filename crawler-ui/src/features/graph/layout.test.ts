@@ -8,12 +8,16 @@ import {
   PITCH_PX,
   MIN_PITCH_PX,
 } from "./layout";
-import { chooseView, depthsOf, importanceOf } from "./foldView";
+import { must } from "../../test/sketch";
+import { chooseView, depthsOf, importanceOf, type ViewOptions } from "./foldView";
+import type { GraphPage, Point } from "./graphTypes";
+
+type Row = [id: string, parent: string | null, score?: number];
 
 // A crawl as the reducer holds it: nodes by id, edges as "parent→child".
-function crawl(rows) {
-  const nodes = new Map();
-  const edges = new Set();
+function crawl(rows: Row[]) {
+  const nodes = new Map<string, GraphPage>();
+  const edges = new Set<string>();
   for (const [id, parent, score] of rows) {
     nodes.set(id, { node_id: id, parent_id: parent, llm_score: score, state: "SCORED" });
     if (parent) edges.add(`${parent}→${id}`);
@@ -21,13 +25,13 @@ function crawl(rows) {
   return { nodes, edges };
 }
 
-function fan(n, depth = 2) {
-  const rows = [["root", null, 90]];
+function fan(n: number, depth = 2): Row[] {
+  const rows: Row[] = [["root", null, 90]];
   let i = 0;
-  const add = (parent, d) => {
+  const add = (parent: string, d: number) => {
     if (d > depth) return;
     for (let k = 0; k < n; k++) {
-      const id = `n${i++}`;
+      const id = `n${String(i++)}`;
       rows.push([id, parent, 20]);
       add(id, d + 1);
     }
@@ -46,7 +50,10 @@ describe("radialTreeTargets", () => {
     ]);
     const t = radialTreeTargets(nodes, 1);
     expect(t.get("a")).toEqual({ x: 0, y: 0 });
-    const r = (id) => Math.hypot(t.get(id).x, t.get(id).y);
+    const r = (id: string) => {
+      const { x, y } = must(t.get(id));
+      return Math.hypot(x, y);
+    };
     expect(r("b")).toBeCloseTo(r("c"));
     expect(r("d")).toBeGreaterThan(r("b"));
   });
@@ -54,10 +61,10 @@ describe("radialTreeTargets", () => {
   it("gives every page a finite, distinct position", () => {
     const { nodes } = crawl(fan(4));
     const t = radialTreeTargets(nodes);
-    const seen = new Set();
+    const seen = new Set<string>();
     for (const p of t.values()) {
       expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
-      seen.add(`${Math.round(p.x)},${Math.round(p.y)}`);
+      seen.add(`${String(Math.round(p.x))},${String(Math.round(p.y))}`);
     }
     expect(seen.size).toBe(nodes.size);
   });
@@ -65,9 +72,8 @@ describe("radialTreeTargets", () => {
   it("keeps pages on a busy level apart instead of piling them up", () => {
     const { nodes } = crawl(fan(9, 2));
     const t = [...radialTreeTargets(nodes, 1).values()];
-    let min = Infinity;
-    for (let i = 0; i < t.length; i++)
-      for (let j = i + 1; j < t.length; j++) min = Math.min(min, Math.hypot(t[i].x - t[j].x, t[i].y - t[j].y));
+    const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+    const min = Math.min(...t.flatMap((a, index) => t.slice(index + 1).map((b) => apart(a, b))));
     expect(min).toBeGreaterThan(14);
   });
 
@@ -78,7 +84,7 @@ describe("radialTreeTargets", () => {
     const after = radialTreeTargets(more.nodes);
     let moved = 0;
     for (const [id, p] of before) {
-      const q = after.get(id);
+      const q = must(after.get(id));
       if (Math.hypot(p.x - q.x, p.y - q.y) > 120) moved += 1;
     }
     expect(moved / before.size).toBeLessThan(0.2);
@@ -96,7 +102,7 @@ describe("radialTreeTargets", () => {
 
 describe("chooseView", () => {
   const roomy = { w: 1568, h: 609 };
-  const opts = (extra = {}) => ({
+  const opts = (extra: Partial<ViewOptions> = {}): ViewOptions => ({
     showAll: false,
     expanded: new Set(),
     selectedId: null,
@@ -120,12 +126,12 @@ describe("chooseView", () => {
     const v = chooseView(nodes, edges, opts());
     expect(v.folded).toBe(true);
     expect(v.pitchPx).toBeGreaterThanOrEqual(MIN_PITCH_PX);
-    const aggregates = [...v.nodes.values()].filter((n) => n.isAggregate);
+    const aggregates = [...v.nodes.values()].filter((n) => n.isAggregate === true);
     const shown = v.nodes.size - aggregates.length;
     expect(aggregates.reduce((s, n) => s + n.count, 0)).toBe(v.hidden);
     expect(shown + v.hidden).toBe(nodes.size);
     for (const e of v.edges) {
-      const [s, t] = e.split("→");
+      const [s = "", t = ""] = e.split("→");
       expect(v.nodes.has(s) && v.nodes.has(t)).toBe(true);
     }
   });
@@ -145,12 +151,12 @@ describe("chooseView", () => {
   });
 
   it("keeps highly rated pages ahead of dull ones, and the path to what it keeps", () => {
-    const rows = [
+    const rows: Row[] = [
       ["r", null, 90],
       ["a", "r", 10],
       ["b", "a", 10],
     ];
-    for (let i = 0; i < 200; i++) rows.push([`dull${i}`, "b", 5]);
+    for (let i = 0; i < 200; i++) rows.push([`dull${String(i)}`, "b", 5]);
     rows.push(["gem", "b", 95]);
     const { nodes, edges } = crawl(rows);
     const v = chooseView(nodes, edges, opts({ viewport: { w: 700, h: 400 } }));
@@ -159,16 +165,16 @@ describe("chooseView", () => {
   });
 
   it("pins the selection, a search hit, and a branch the viewer opened", () => {
-    const rows = [
+    const rows: Row[] = [
       ["r", null, 90],
       ["a", "r", 10],
       ["b", "a", 10],
       ["c", "b", 10],
       ["d", "c", 10],
     ];
-    for (let i = 0; i < 300; i++) rows.push([`x${i}`, "b", 60]);
+    for (let i = 0; i < 300; i++) rows.push([`x${String(i)}`, "b", 60]);
     const { nodes, edges } = crawl(rows);
-    nodes.get("d").url = "/wiki/Needle";
+    must(nodes.get("d")).url = "/wiki/Needle";
     const small = { viewport: { w: 600, h: 360 } };
     expect(chooseView(nodes, edges, opts(small)).nodes.has("d")).toBe(false);
     expect(chooseView(nodes, edges, opts({ ...small, selectedId: "d" })).nodes.has("d")).toBe(true);

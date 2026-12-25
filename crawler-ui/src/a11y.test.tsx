@@ -1,9 +1,10 @@
-import { useState } from "react";
 // WCAG 2.1 AA checks across the app: axe-core on every page and panel (contrast is checked
 // separately, jsdom does no layout), plus the keyboard and labelling behaviour axe cannot see.
+import { useState, type ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within, act, configure } from "@testing-library/react";
 import { axeViolations, orphanLabels } from "./test/axe";
+import { must, sketch } from "./test/sketch";
 import schema from "./features/config/fixtures/schema.json";
 import defaults from "./features/config/fixtures/defaults.json";
 
@@ -11,7 +12,10 @@ configure({ asyncUtilTimeout: 8000 });
 
 // Each feature calls the API through its own module; the template reads are shared.
 const templateApi = vi.hoisted(() => {
-  const ok = (v) => () => Promise.resolve(v);
+  const ok =
+    <T,>(reply: T) =>
+    () =>
+      Promise.resolve(reply);
   return {
     fetchTemplates: ok({ templates: ["wikiMD.json", "isi.json"] }),
     fetchTemplate: ok({
@@ -29,7 +33,7 @@ const templateApi = vi.hoisted(() => {
 });
 
 vi.mock("./features/run/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  const ok = <T,>(reply: T) => vi.fn(() => Promise.resolve(reply));
   return {
     fetchBlueprints: vi.fn(async () => ({
       blueprints: (await templateApi.fetchTemplates()).templates.map((file) => ({ file, name: file, topic: "tides" })),
@@ -50,10 +54,10 @@ vi.mock("./features/run/api", () => {
 });
 
 vi.mock("./features/blueprints/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  const ok = <T,>(reply: T) => vi.fn(() => Promise.resolve(reply));
   return {
     proposeExtraction: ok({ fields: [], left_out: [], pages: [] }),
-    fetchProviderModels: vi.fn((provider) => Promise.resolve({ provider, models: [] })),
+    fetchProviderModels: vi.fn((provider: string) => Promise.resolve({ provider, models: [] })),
     fetchTemplates: vi.fn(templateApi.fetchTemplates),
     fetchTemplate: vi.fn(templateApi.fetchTemplate),
     createTemplate: ok({}),
@@ -63,7 +67,7 @@ vi.mock("./features/blueprints/api", () => {
 });
 
 vi.mock("./features/data/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  const ok = <T,>(reply: T) => vi.fn(() => Promise.resolve(reply));
   return {
     fetchDatasets: ok([
       {
@@ -83,7 +87,7 @@ vi.mock("./features/data/api", () => {
 });
 
 vi.mock("./features/benchmark/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  const ok = <T,>(reply: T) => vi.fn(() => Promise.resolve(reply));
   return {
     fetchBenchmarkOverview: ok({
       protocol: {
@@ -173,7 +177,7 @@ vi.mock("./features/benchmark/api", () => {
 });
 
 vi.mock("./features/config/api", () => {
-  const ok = (v) => vi.fn(() => Promise.resolve(v));
+  const ok = <T,>(reply: T) => vi.fn(() => Promise.resolve(reply));
   return {
     fetchConfigSchema: ok(schema),
     fetchConfig: ok(defaults),
@@ -223,13 +227,13 @@ import BlueprintManager from "./features/blueprints/page";
 import DataExplorer from "./features/data/page";
 import BenchmarkPage from "./features/benchmark/page";
 import { NotFoundPage } from "./features/errors";
-import { INITIAL_STATE } from "./features/crawl-session";
+import { deriveMetrics, INITIAL_STATE, type CrawlPage, type LoggedEvent } from "./features/crawl-session";
 
 class FakeWebSocket {
-  constructor() {
-    this.readyState = 0;
+  readyState = 0;
+  close() {
+    this.readyState = 3;
   }
-  close() {}
 }
 
 beforeEach(() => {
@@ -238,36 +242,42 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const clean = async (node, opts) => expect(await axeViolations(node, opts)).toEqual([]);
+const clean = async (...checked: Parameters<typeof axeViolations>) => {
+  expect(await axeViolations(...checked)).toEqual([]);
+};
+const inFocus = () => must(document.activeElement);
+const nothing = () => undefined;
 
-const nodes = new Map([
-  [
-    "a",
-    {
-      node_id: "a",
-      parent_id: null,
-      state: "EXPANDED",
-      llm_score: 90,
-      priority: 0.9,
-      url: "https://x.org/wiki/A",
-      depth: 0,
-    },
-  ],
-  [
-    "b",
-    {
-      node_id: "b",
-      parent_id: "a",
-      state: "SCORED",
-      llm_score: 70,
-      priority: 0.7,
-      url: "https://x.org/wiki/B",
-      depth: 1,
-    },
-  ],
-  ["c", { node_id: "c", parent_id: "a", state: "FETCHED", priority: 0.2, url: "https://x.org/wiki/C", depth: 1 }],
-  ["d", { node_id: "d", parent_id: "b", state: "CREATED", url: "https://x.org/wiki/D", depth: 2 }],
-]);
+const nodes = new Map<string, CrawlPage>(
+  sketch<[string, CrawlPage][]>([
+    [
+      "a",
+      {
+        node_id: "a",
+        parent_id: null,
+        state: "EXPANDED",
+        llm_score: 90,
+        priority: 0.9,
+        url: "https://x.org/wiki/A",
+        depth: 0,
+      },
+    ],
+    [
+      "b",
+      {
+        node_id: "b",
+        parent_id: "a",
+        state: "SCORED",
+        llm_score: 70,
+        priority: 0.7,
+        url: "https://x.org/wiki/B",
+        depth: 1,
+      },
+    ],
+    ["c", { node_id: "c", parent_id: "a", state: "FETCHED", priority: 0.2, url: "https://x.org/wiki/C", depth: 1 }],
+    ["d", { node_id: "d", parent_id: "b", state: "CREATED", url: "https://x.org/wiki/D", depth: 2 }],
+  ]),
+);
 const edges = new Set(["a→b", "a→c", "b→d"]);
 
 describe("whole pages pass axe", () => {
@@ -276,7 +286,7 @@ describe("whole pages pass axe", () => {
     await clean(container, { page: true });
     const skip = screen.getByRole("link", { name: "Skip to content" });
     fireEvent.click(skip);
-    expect(document.activeElement.id).toBe("main");
+    expect(inFocus().id).toBe("main");
     expect(document.title).toBe("Graph · CrawlViz");
   });
 
@@ -285,18 +295,20 @@ describe("whole pages pass axe", () => {
     ["#/blueprints", "Blueprints"],
     ["#/data", "Extracted data"],
     ["#/nope", "Page not found"],
-  ]) {
+  ] as const) {
     it(`${hash} has its own title and no violations`, async () => {
       window.location.hash = hash;
       const { container } = render(<App />);
       await screen.findAllByRole("heading", { level: 1 });
-      await waitFor(() => expect(document.title).toBe(`${title} · CrawlViz`));
+      await waitFor(() => {
+        expect(document.title).toBe(`${title} · CrawlViz`);
+      });
       await clean(container, { page: true });
     });
   }
 
   it("the landing page", async () => {
-    const { container } = render(<Landing onEnter={() => {}} instant />);
+    const { container } = render(<Landing onEnter={nothing} instant />);
     await clean(container, { page: true });
   });
 
@@ -306,27 +318,29 @@ describe("whole pages pass axe", () => {
         <main>
           <button type="button">Behind</button>
         </main>
-        <SpiderLoader progress={0.2} isDone={false} onExit={() => {}} onSkip={() => {}} />
+        <SpiderLoader progress={0.2} isDone={false} onExit={nothing} onSkip={nothing} />
       </>,
     );
-    expect(document.activeElement.textContent).toBe("Skip");
-    expect(container.querySelector("main").inert).toBe(true);
+    expect(inFocus().textContent).toBe("Skip");
+    expect(container.querySelector("main")?.inert).toBe(true);
     await clean(container);
   });
 
   it("the not-found page", async () => {
-    const { container } = render(<NotFoundPage route="nope" onNavigate={() => {}} />);
+    const { container } = render(<NotFoundPage route="nope" onNavigate={nothing} />);
     await clean(container);
   });
 });
 
 describe("graph keyboard", () => {
-  const setup = (props = {}) =>
+  const setup = (props: Partial<ComponentProps<typeof GraphView>> = {}) =>
     render(
       <GraphView
         nodes={nodes}
         edges={edges}
-        candidates={[{ parent_id: "a", url: "https://x.org/off", decision: "dropped", nlp_score: 0.1 }]}
+        candidates={[
+          { parent_id: "a", url: "https://x.org/off", decision: "dropped", nlp_score: 0.1, nlp_breakdown: {}, ts: 1 },
+        ]}
         replayIndex={null}
         onNodeClick={vi.fn()}
         onBackgroundClick={vi.fn()}
@@ -335,15 +349,17 @@ describe("graph keyboard", () => {
         {...props}
       />,
     );
-  const groups = (c) => [...c.querySelectorAll("g.node-group")];
+  const groups = (c: Element) => [...c.querySelectorAll("g.node-group")];
 
   it("is one tab stop, and its pages say what they are", async () => {
     const { container } = setup();
-    await waitFor(() => expect(groups(container).length).toBe(4));
+    await waitFor(() => {
+      expect(groups(container).length).toBe(4);
+    });
     const stops = groups(container).filter((g) => g.getAttribute("tabindex") === "0");
     expect(stops).toHaveLength(1);
-    expect(stops[0].getAttribute("data-node-id")).toBe("a");
-    expect(stops[0].getAttribute("aria-label")).toMatch(
+    expect(stops[0]?.getAttribute("data-node-id")).toBe("a");
+    expect(stops[0]?.getAttribute("aria-label")).toMatch(
       /wiki\/A, seed page, expanded, relevance \d+ of 100, 2 child pages, 1 link skipped/,
     );
     await clean(container);
@@ -351,24 +367,28 @@ describe("graph keyboard", () => {
 
   it("arrow keys walk the tree", async () => {
     const { container } = setup();
-    await waitFor(() => expect(groups(container).length).toBe(4));
-    const g = (id) => container.querySelector(`g[data-node-id="${id}"]`);
+    await waitFor(() => {
+      expect(groups(container).length).toBe(4);
+    });
+    const g = (id: string) => must(container.querySelector<SVGGElement>(`g[data-node-id="${id}"]`));
     g("a").focus();
     fireEvent.keyDown(g("a"), { key: "ArrowDown" });
-    const child = document.activeElement.getAttribute("data-node-id");
+    const child = inFocus().getAttribute("data-node-id");
     expect(["b", "c"]).toContain(child);
-    fireEvent.keyDown(document.activeElement, { key: "ArrowRight" });
-    expect(document.activeElement.getAttribute("data-node-id")).toBe(child === "b" ? "c" : "b");
-    fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
-    expect(document.activeElement.getAttribute("data-node-id")).toBe("a");
+    fireEvent.keyDown(inFocus(), { key: "ArrowRight" });
+    expect(inFocus().getAttribute("data-node-id")).toBe(child === "b" ? "c" : "b");
+    fireEvent.keyDown(inFocus(), { key: "ArrowUp" });
+    expect(inFocus().getAttribute("data-node-id")).toBe("a");
     expect(groups(container).filter((n) => n.getAttribute("tabindex") === "0")).toHaveLength(1);
   });
 
   it("selects with Enter and marks the selection", async () => {
     const onNodeClick = vi.fn();
     const { container, rerender } = setup({ onNodeClick });
-    await waitFor(() => expect(groups(container).length).toBe(4));
-    fireEvent.keyDown(container.querySelector('g[data-node-id="b"]'), { key: "Enter" });
+    await waitFor(() => {
+      expect(groups(container).length).toBe(4);
+    });
+    fireEvent.keyDown(must(container.querySelector('g[data-node-id="b"]')), { key: "Enter" });
     expect(onNodeClick).toHaveBeenCalledWith(expect.objectContaining({ node_id: "b" }));
     rerender(
       <GraphView
@@ -383,23 +403,25 @@ describe("graph keyboard", () => {
         annotationId="inspector"
       />,
     );
-    await waitFor(() =>
-      expect(container.querySelector('g[data-node-id="b"]').getAttribute("aria-current")).toBe("true"),
-    );
-    expect(container.querySelector('g[data-node-id="b"]').getAttribute("tabindex")).toBe("0");
+    await waitFor(() => {
+      expect(container.querySelector('g[data-node-id="b"]')?.getAttribute("aria-current")).toBe("true");
+    });
+    expect(container.querySelector('g[data-node-id="b"]')?.getAttribute("tabindex")).toBe("0");
     expect(screen.getByRole("button", { name: "Read the annotation" })).toBeTruthy();
   });
 
   it("zoom keys work only from inside the graph", async () => {
     const { container } = setup();
-    await waitFor(() => expect(groups(container).length).toBe(4));
+    await waitFor(() => {
+      expect(groups(container).length).toBe(4);
+    });
     const level = () => screen.getByLabelText("Zoom level").textContent;
     const before = level();
     fireEvent.keyDown(document.body, { key: "+" });
     expect(level()).toBe(before);
   });
 
-  it("announces how many pages match a search", async () => {
+  it("announces how many pages match a search", () => {
     setup();
     fireEvent.change(screen.getByLabelText("Find a page by URL"), { target: { value: "wiki/b" } });
     expect(screen.getByText("1 page matches")).toBeTruthy();
@@ -407,8 +429,8 @@ describe("graph keyboard", () => {
 });
 
 /** The annotation panel with its tab kept the way the app keeps it. */
-function AnnotationPanel(props) {
-  const [tab, setTab] = useState("overview");
+function AnnotationPanel(props: Omit<ComponentProps<typeof NodeInspector>, "tab" | "onTabChange">) {
+  const [tab, setTab] = useState<ComponentProps<typeof NodeInspector>["tab"]>("overview");
   return <NodeInspector {...props} tab={tab} onTabChange={setTab} />;
 }
 
@@ -416,14 +438,22 @@ describe("panels", () => {
   it("the annotation panel is a named landmark with real tabs", async () => {
     const { container } = render(
       <AnnotationPanel
-        node={nodes.get("b")}
-        detail={{ nlp_score: 0.5, llm_score: 70, priority: 0.7, nlp_breakdown: { target_similarity: 0.4 } }}
+        node={must(nodes.get("b"))}
+        detail={{
+          node_id: "b",
+          nlp_score: 0.5,
+          llm_score: 70,
+          priority: 0.7,
+          priority_strategy: null,
+          nlp_breakdown: { target_similarity: 0.4 },
+        }}
         allNodes={nodes}
         errors={[]}
         eventLog={[]}
         source={{ kind: "sample" }}
-        onSelectNode={() => {}}
-        onClose={() => {}}
+        running={false}
+        onSelectNode={nothing}
+        onClose={nothing}
       />,
     );
     expect(screen.getByRole("complementary", { name: /^Annotation: / })).toBeTruthy();
@@ -435,33 +465,33 @@ describe("panels", () => {
   });
 
   it("timeline events are buttons the keyboard reaches", async () => {
-    const eventLog = [
+    const eventLog = sketch<LoggedEvent[]>([
       { type: "NODE_ADDED", node: { node_id: "a", url: "/a" }, _receivedAt: Date.now() },
       { type: "NODE_ADDED", node: { node_id: "b", url: "/b" }, _receivedAt: Date.now() },
-    ];
+    ]);
     const onSeek = vi.fn();
     const { container } = render(
       <TimelineDock
         eventLog={eventLog}
         replayIndex={0}
         onSeek={onSeek}
-        onExitReplay={() => {}}
+        onExitReplay={nothing}
         expanded
-        onToggleExpanded={() => {}}
+        onToggleExpanded={nothing}
       />,
     );
     const list = screen.getByRole("list", { name: "Events" });
     const rows = within(list).getAllByRole("button");
     expect(rows).toHaveLength(2);
-    expect(rows[0].getAttribute("aria-current")).toBe("step");
-    fireEvent.click(rows[1]);
+    expect(rows[0]?.getAttribute("aria-current")).toBe("step");
+    fireEvent.click(must(rows[1]));
     expect(onSeek).toHaveBeenCalledWith(1);
     expect(screen.getByRole("slider", { name: "Replay position" }).className).toContain("focus-box");
     await clean(container);
   });
 
   it("header sets stay reachable when no set matches", () => {
-    render(<HeaderPresets fetch={{ user_agent: "custom/1.0" }} onApply={() => {}} />);
+    render(<HeaderPresets fetch={{ user_agent: "custom/1.0" }} onApply={nothing} />);
     const radios = screen.getAllByRole("radio");
     expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
     expect(screen.getByRole("radiogroup", { name: "Header sets" })).toBeTruthy();
@@ -486,7 +516,9 @@ describe("configuration", () => {
       window.location.hash = `#/config/${slug}`;
       const { container } = render(<ConfigPage />);
       await screen.findByLabelText("Search settings");
-      await waitFor(() => expect(container.querySelectorAll("section, h3").length).toBeGreaterThan(0));
+      await waitFor(() => {
+        expect(container.querySelectorAll("section, h3").length).toBeGreaterThan(0);
+      });
       expect(orphanLabels(container)).toEqual([]);
       await clean(container);
     });
@@ -508,8 +540,8 @@ describe("configuration", () => {
     const delay = await screen.findByLabelText(/^Min delay/);
     fireEvent.change(delay, { target: { value: "abc" } });
     expect(delay.getAttribute("aria-invalid")).toBe("true");
-    const msg = document.getElementById(delay.getAttribute("aria-describedby").split(" ").pop());
-    expect(msg.textContent).toMatch(/Enter a number/);
+    const msg = document.getElementById(delay.getAttribute("aria-describedby")?.split(" ").pop() ?? "");
+    expect(msg?.textContent).toMatch(/Enter a number/);
   });
 
   it("reset every setting asks for a second press", async () => {
@@ -523,20 +555,32 @@ describe("configuration", () => {
     expect(reset.textContent).toBe("Reset every setting to defaults");
     fireEvent.click(reset);
     fireEvent.click(reset);
-    await waitFor(() => expect(api.resetConfig).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(api.resetConfig).toHaveBeenCalled();
+    });
   });
 });
 
 describe("other pages", () => {
   it("run page", async () => {
-    const { container } = render(<RunPage onNavigate={() => {}} state={INITIAL_STATE} metrics={{}} />);
+    const { container } = render(
+      <RunPage
+        onNavigate={nothing}
+        state={INITIAL_STATE}
+        metrics={deriveMetrics(INITIAL_STATE)}
+        onStarted={nothing}
+        onUserStopped={nothing}
+        repeat={null}
+        onRepeatDropped={nothing}
+      />,
+    );
     await screen.findByText("What this will run");
     expect(orphanLabels(container)).toEqual([]);
     await clean(container);
   });
 
   it("blueprints, editing an existing blueprint", async () => {
-    const { container } = render(<BlueprintManager onNavigate={() => {}} />);
+    const { container } = render(<BlueprintManager onNavigate={nothing} />);
     fireEvent.click(await screen.findByRole("button", { name: "wikiMD.json" }));
     await screen.findByRole("tab", { name: "Form" });
     expect(orphanLabels(container)).toEqual([]);
@@ -544,15 +588,17 @@ describe("other pages", () => {
   });
 
   it("blueprints, a new one has a visible file name label", async () => {
-    const { container } = render(<BlueprintManager onNavigate={() => {}} />);
+    const { container } = render(<BlueprintManager onNavigate={nothing} />);
     fireEvent.click(await screen.findByRole("button", { name: "New blueprint" }));
     expect(screen.getByLabelText("File name")).toBeTruthy();
     await clean(container);
   });
 
   it("extracted data", async () => {
-    const { container } = render(<DataExplorer graphNodes={new Map()} onOpenNode={() => {}} />);
-    await waitFor(() => expect(screen.getAllByRole("option").length).toBeGreaterThan(1));
+    const { container } = render(<DataExplorer graphNodes={new Map()} onOpenNode={nothing} />);
+    await waitFor(() => {
+      expect(screen.getAllByRole("option").length).toBeGreaterThan(1);
+    });
     fireEvent.change(screen.getByLabelText("Dataset"), { target: { value: "example_org_pages" } });
     await screen.findByText("Page A");
     await clean(container);
@@ -562,7 +608,9 @@ describe("other pages", () => {
     it(`benchmark ${tab}`, async () => {
       const { container } = render(<BenchmarkPage />);
       fireEvent.click(screen.getByRole("tab", { name: tab }));
-      await waitFor(() => expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toBe("Loading…"));
+      await waitFor(() => {
+        expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toBe("Loading…");
+      });
       if (tab === "Runs") {
         fireEvent.click(await screen.findByRole("button", { name: "The cascade, repeat 0" }));
         await screen.findByText("Visit order as a list");
@@ -570,25 +618,25 @@ describe("other pages", () => {
       if (tab === "Results") await screen.findByText("The curves as a table");
       if (tab === "Audit") {
         const radios = await screen.findAllByRole("radio", { name: "Topical (1)" });
-        expect(radios[1].getAttribute("aria-checked")).toBe("true");
+        expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
         // Every arrow key moves the answer inside a group (WAI radio pattern).
-        const first = screen.getAllByRole("radio", { name: "Not relevant (0)" })[0];
+        const first = must(screen.getAllByRole("radio", { name: "Not relevant (0)" })[0]);
         first.focus();
         fireEvent.keyDown(first, { key: "ArrowDown" });
-        await waitFor(() =>
-          expect(screen.getAllByRole("radio", { name: "Topical (1)" })[0].getAttribute("aria-checked")).toBe("true"),
-        );
-        expect(document.activeElement.textContent).toBe("Topical (1)");
+        await waitFor(() => {
+          expect(screen.getAllByRole("radio", { name: "Topical (1)" })[0]?.getAttribute("aria-checked")).toBe("true");
+        });
+        expect(inFocus().textContent).toBe("Topical (1)");
         // A digit answers the item in focus and moves to the next item's answers.
-        fireEvent.keyDown(document.activeElement, { key: "2" });
-        await waitFor(() =>
-          expect(screen.getAllByRole("radio", { name: "Target (2)" })[0].getAttribute("aria-checked")).toBe("true"),
-        );
-        await waitFor(() =>
-          expect(document.activeElement.closest("li")?.querySelector("h3")?.textContent).toBe("Page two"),
-        );
+        fireEvent.keyDown(inFocus(), { key: "2" });
+        await waitFor(() => {
+          expect(screen.getAllByRole("radio", { name: "Target (2)" })[0]?.getAttribute("aria-checked")).toBe("true");
+        });
+        await waitFor(() => {
+          expect(inFocus().closest("li")?.querySelector("h3")?.textContent).toBe("Page two");
+        });
       }
-      await act(async () => {});
+      await act(() => Promise.resolve());
       await clean(container);
     });
   }

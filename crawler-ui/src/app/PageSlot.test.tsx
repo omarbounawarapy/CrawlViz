@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, type ComponentType, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import PageSlot from "./PageSlot";
@@ -10,8 +10,13 @@ afterEach(() => {
 
 describe("PageSlot", () => {
   it("says the page is loading until its download arrives", async () => {
-    let arrive;
-    const Page = lazy(() => new Promise((resolve) => (arrive = resolve)));
+    let arrive: (page: { default: ComponentType }) => void = () => undefined;
+    const Page = lazy(
+      () =>
+        new Promise<{ default: ComponentType }>((resolve) => {
+          arrive = resolve;
+        }),
+    );
     render(
       <PageSlot section="data">
         <Page />
@@ -24,9 +29,9 @@ describe("PageSlot", () => {
   });
 
   it("a failed download leaves the shell, and another section still opens", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const Broken = lazy(() => Promise.reject(new Error("Failed to fetch the page")));
-    const shell = (section, page) => (
+    vi.spyOn(console, "error").mockReturnValue(undefined);
+    const Broken = lazy<ComponentType>(() => Promise.reject(new Error("Failed to fetch the page")));
+    const shell = (section: string, page: ReactNode) => (
       <>
         <nav>Sections</nav>
         <PageSlot section={section}>{page}</PageSlot>

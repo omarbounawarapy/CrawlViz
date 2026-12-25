@@ -169,7 +169,7 @@ Two tests in `tests/load/test_load_runs.py` use the harness:
 
 The `smoke` limits are about five times a measured 200-page run. The `full` limits (7200 s, 5 pages per second, 8192 MB, loop lag p99 1000 ms and max 10000 ms) are generous placeholders that have not been calibrated against a measured 50,000-page run. A pass on the full run means only that it stayed inside them.
 
-**Frontend:** `crawler-ui/` has `vitest` and `@testing-library/react` configured, with tests present for the reducer (`state/reducer.test.js`) and the app shell (`App.test.jsx`):
+**Frontend:** `crawler-ui/` has `vitest` and `@testing-library/react` configured, with tests present for the reducer (`features/crawl-session/model/reducer.test.ts`) and the app shell (`App.test.tsx`):
 
 ```bash
 cd crawler-ui && npm test

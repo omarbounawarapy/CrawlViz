@@ -29,7 +29,7 @@ Phase F, starting from these numbers.
 
 ## Accessibility (axe)
 
-`crawler-ui/src/a11y.test.jsx` runs axe under jsdom on the landing page, the loader, each route and the not-found page, and passes,
+`crawler-ui/src/a11y.test.tsx` runs axe under jsdom on the landing page, the loader, each route and the not-found page, and passes,
 so those pages have no axe violations in jsdom. A browser run on the live app is not
 done yet.
 

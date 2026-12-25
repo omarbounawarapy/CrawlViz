@@ -10,21 +10,23 @@ const failure = {
   message: "The crawl of isi.json stopped. The backend log has the details.",
 };
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it("says why the last crawl failed", async () => {
-  fetchCrawlStatus.mockResolvedValue({ running: false, last_error: failure });
+  vi.mocked(fetchCrawlStatus).mockResolvedValue({ running: false, last_error: failure });
   render(<FailedCrawlBanner />);
   expect((await screen.findByRole("alert")).textContent).toBe(failure.message);
 });
 
 it("notices a crawl that fails while the graph is open", async () => {
   vi.useFakeTimers();
-  fetchCrawlStatus.mockResolvedValue({ running: true, last_error: null });
+  vi.mocked(fetchCrawlStatus).mockResolvedValue({ running: true, last_error: null });
   render(<FailedCrawlBanner />);
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(screen.queryByRole("alert")).toBeNull();
-  fetchCrawlStatus.mockResolvedValue({ running: false, last_error: failure });
+  vi.mocked(fetchCrawlStatus).mockResolvedValue({ running: false, last_error: failure });
   await act(() => vi.advanceTimersByTimeAsync(3000));
   expect(screen.getByRole("alert").textContent).toBe(failure.message);
 });

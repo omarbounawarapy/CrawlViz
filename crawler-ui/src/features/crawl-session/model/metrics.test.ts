@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { deriveMetrics } from "./metrics";
-import { INITIAL_STATE } from "./crawlState";
+import type { NodeState } from "../../../../../docs/crawl_messages";
+import { sketch } from "../../../test/sketch";
+import { INITIAL_STATE, type CrawlPage, type CrawlState } from "./crawlState";
 
-function stateWithNodes(states) {
-  const nodes = new Map(states.map((s, i) => [String(i), { node_id: String(i), state: s }]));
-  return { ...INITIAL_STATE, nodes };
+function stateWithNodes(states: NodeState[]): CrawlState {
+  const pages = states.map((state, index) => sketch<CrawlPage>({ node_id: String(index), state }));
+  return { ...INITIAL_STATE, nodes: new Map(pages.map((page) => [page.node_id, page])) };
 }
 
 describe("deriveMetrics", () => {
