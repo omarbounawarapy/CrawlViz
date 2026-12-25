@@ -1,61 +1,51 @@
-import { getTheme } from "../../theme";
 import { Button, Status, Tabs, TextInput } from "../../shared/ui";
+import type { EditorDraft } from "./editorDraft";
+import styles from "./EditorToolbar.module.css";
+import { toolbarMessages as copy } from "./messages";
+import type { BlueprintEditor } from "./useBlueprintEditor";
 
-const { text, background } = getTheme().colors;
+const NAME_ID = "bp-file-name";
+const VIEWS = [
+  ["form", copy.form],
+  ["json", copy.json],
+] as const;
+
+export interface EditorToolbarProps {
+  /** Ties the form or JSON switch to its panel. */
+  tabsId: string;
+  editor: BlueprintEditor;
+  draft: EditorDraft;
+}
 
 /** The open blueprint's name, the form or JSON switch, and Save; it stays on screen while the form scrolls. */
-export default function EditorToolbar({ editor }) {
-  const { draft, edit, errorFor, switchTab, dirty, status, save, saving } = editor;
+export function EditorToolbar({ tabsId, editor, draft }: EditorToolbarProps) {
+  const { edit, errorFor, dirty, status } = editor;
   const isNew = draft.file === null;
   return (
-    <div
-      style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 3,
-        background: background.primary,
-        padding: "8px 0",
-        borderTop: `1px solid ${background.border}`,
-        borderBottom: `1px solid ${background.border}`,
-        display: "flex",
-        gap: 12,
-        alignItems: "center",
-        flexWrap: "wrap",
-      }}
-    >
+    <div className={styles.toolbar}>
       {isNew ? (
-        <span style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 220px", minWidth: 0 }}>
-          <label htmlFor="bp-file-name" style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>
-            File name
-          </label>
+        <span className={styles.naming}>
+          <label htmlFor={NAME_ID}>{copy.fileName}</label>
           <TextInput
-            id="bp-file-name"
-            invalid={!!errorFor("bp-file-name")}
-            aria-invalid={!!errorFor("bp-file-name") || undefined}
-            placeholder="e.g. my-topic.json"
+            id={NAME_ID}
+            invalid={errorFor(NAME_ID) !== undefined}
+            placeholder={copy.fileNameExample}
             value={draft.newName}
-            onChange={(e) => edit({ newName: e.target.value })}
-            style={{ flex: 1, width: "auto", minWidth: 0 }}
+            onChange={(event) => {
+              edit({ newName: event.target.value });
+            }}
           />
         </span>
       ) : (
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{draft.file}</span>
+        <span className={styles.name}>{draft.file}</span>
       )}
-      <Tabs
-        id="bp-view"
-        label="Editor view"
-        value={draft.tab}
-        onChange={switchTab}
-        options={[
-          ["form", "Form"],
-          ["json", "JSON"],
-        ]}
-      />
-      <span style={{ flex: 1 }} />
-      {dirty && !isNew && <span style={{ fontSize: 13, color: text.secondary }}>Unsaved changes</span>}
-      {status && <Status ok={status.ok}>{status.text}</Status>}
-      <Button variant="primary" onClick={save} disabled={saving}>
-        {isNew ? "Create" : "Save"}
+      <Tabs id={tabsId} label={copy.view} value={draft.tab} onChange={editor.switchTab} options={VIEWS} />
+      <span className={styles.state}>
+        {dirty && !isNew && <span>{copy.unsaved}</span>}
+        {status && <Status ok={status.ok}>{status.text}</Status>}
+      </span>
+      <Button variant="primary" onClick={editor.save} disabled={editor.saving}>
+        {isNew ? copy.create : copy.save}
       </Button>
     </div>
   );

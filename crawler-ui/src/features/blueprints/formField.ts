@@ -1,14 +1,17 @@
-import { Field } from "../../shared/ui";
+import type { BlueprintFormState } from "./blueprintForm";
 
-// Each field's DOM id, so validation errors can focus the field they name.
-export const bpId = (...parts) => ["bp", ...parts].join("-");
+/** What each step of the form is handed. */
+export interface StepProps {
+  form: BlueprintFormState;
+  set: (patch: Partial<BlueprintFormState>) => void;
+  /** The validation error filed under a field's id. */
+  errorFor: (id: string) => string | undefined;
+}
 
-/** A labelled form field that shows the validation error filed under its id. */
-export const fieldWith = (errorFor) =>
-  function field(label, id, node, extra) {
-    return (
-      <Field label={label} id={id} error={errorFor(id)} {...extra}>
-        {(a) => node(a, !!errorFor(id))}
-      </Field>
-    );
-  };
+/** A field's id and the validation error filed under it, for `Field`. */
+export const fieldAt = (errorFor: StepProps["errorFor"]) => (id: string) => ({ id, error: errorFor(id) });
+
+export const withoutRow = <Row>(rows: Row[], index: number) => rows.filter((_, each) => each !== index);
+
+export const withRow = <Row>(rows: Row[], index: number, patch: Partial<Row>) =>
+  rows.map((row, each) => (each === index ? { ...row, ...patch } : row));

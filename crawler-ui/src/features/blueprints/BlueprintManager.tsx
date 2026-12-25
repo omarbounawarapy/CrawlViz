@@ -1,126 +1,154 @@
-/**
- * Blueprints: pick a saved blueprint, edit it as a form or as raw JSON, save.
- *
- * A blueprint says where a crawl starts, what counts as relevant and when it
- * stops. The data model (constants, validation, form <-> blueprint
- * conversion) lives in blueprintForm.ts, the editing state in useBlueprintEditor.ts.
- */
-
-import { getTheme } from "../../theme";
-import { Page } from "../common";
+import { failureText } from "../../shared/api";
 import { Button, Status, TabPanel } from "../../shared/ui";
-import BlueprintForm from "./BlueprintForm";
-import BlueprintList from "./BlueprintList";
-import BlueprintReview from "./BlueprintReview";
-import BlueprintStepper from "./BlueprintStepper";
-import DiscardDialog from "./DiscardDialog";
-import EditorToolbar from "./EditorToolbar";
-import ErrorSummary from "./ErrorSummary";
+import { Page } from "../common";
+import { BlueprintForm } from "./BlueprintForm";
+import { BlueprintList } from "./BlueprintList";
+import styles from "./BlueprintManager.module.css";
+import { BlueprintReview } from "./BlueprintReview";
+import { BlueprintStepper } from "./BlueprintStepper";
+import { STEPS, stepOf, type StepId } from "./blueprintSteps";
+import { DiscardDialog } from "./DiscardDialog";
+import type { EditorDraft } from "./editorDraft";
+import { EditorToolbar } from "./EditorToolbar";
+import { ErrorSummary } from "./ErrorSummary";
 import JsonEditor from "./JsonEditor";
-import { formToBlueprint } from "./blueprintForm";
-import { STEPS, stepOf } from "./blueprintSteps";
+import { pageMessages as copy } from "./messages";
 import { saveRunHandover } from "./runHandover";
-import { useBlueprintEditor } from "./useBlueprintEditor";
+import { useBlueprintEditor, type BlueprintEditor } from "./useBlueprintEditor";
 
-const { text, accent } = getTheme().colors;
+const PAGE_WIDTH = 720;
+const TABS_ID = "bp-view";
 
-export default function BlueprintManager({ onNavigate }) {
-  const editor = useBlueprintEditor();
-  const { templates, listError, reloadList, draft, edit, dirty, status, problems, errorFor, discarding } = editor;
-  const step = draft?.step;
-  const setStep = (next) => edit({ step: next });
+function StepButtons({ step, onStep }: { step: StepId; onStep: (step: StepId) => void }) {
+  const index = STEPS.findIndex(([id]) => id === step);
+  const previous = STEPS[index - 1];
+  const next = STEPS[index + 1];
+  return (
+    <div className={styles.moves}>
+      <Button
+        disabled={!previous}
+        onClick={() => {
+          if (previous) onStep(previous[0]);
+        }}
+      >
+        {copy.back}
+      </Button>
+      {next && (
+        <Button
+          onClick={() => {
+            onStep(next[0]);
+          }}
+        >
+          {copy.next(next[1])}
+        </Button>
+      )}
+    </div>
+  );
+}
 
-  const runThis = () => {
-    saveRunHandover(draft.file);
-    onNavigate?.("run");
+interface EditorProps {
+  editor: BlueprintEditor;
+  draft: EditorDraft;
+  onRun: (file: string) => void;
+}
+
+/** The open blueprint, one step of its form at a time, or as JSON. */
+function Editor({ editor, draft, onRun }: EditorProps) {
+  const { edit, problems } = editor;
+  const { step, form, file } = draft;
+  const goTo = (next: StepId) => {
+    edit({ step: next });
   };
-
-  const focusField = (id) => {
+  const focusField = (id: string) => {
     const target = stepOf(id);
-    if (draft.tab === "form" && target && target !== step) setStep(target);
+    if (draft.tab === "form" && target !== null) goTo(target);
     // The field may only exist once its step has rendered.
     requestAnimationFrame(() => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.scrollIntoView({ block: "center" });
-      el.focus();
+      const field = document.getElementById(id);
+      field?.scrollIntoView({ block: "center" });
+      field?.focus();
     });
   };
 
-  const stepIndex = STEPS.findIndex(([id]) => id === step);
-
   return (
-    <Page
-      title="Blueprints"
-      lead="A blueprint says where a crawl starts, what counts as relevant, and when it stops."
-      width={720}
-    >
+    <div className={styles.editor}>
+      <EditorToolbar tabsId={TABS_ID} editor={editor} draft={draft} />
+      {problems.length > 0 && <ErrorSummary problems={problems} onFocusField={focusField} />}
+      <TabPanel tabsId={TABS_ID} value={draft.tab}>
+        {draft.tab === "json" ? (
+          <JsonEditor
+            value={draft.json}
+            onChange={(json) => {
+              edit({ json });
+            }}
+          />
+        ) : (
+          <>
+            <BlueprintStepper step={step} problems={problems} onStep={goTo} />
+            {step === "review" ? (
+              <BlueprintReview
+                form={form}
+                isSaved={file !== null}
+                dirty={editor.dirty}
+                onDelete={editor.remove}
+                onRun={() => {
+                  if (file !== null) onRun(file);
+                }}
+              />
+            ) : (
+              <BlueprintForm
+                step={step}
+                form={form}
+                errorFor={editor.errorFor}
+                set={(patch) => {
+                  edit({ form: { ...form, ...patch } });
+                }}
+              />
+            )}
+            <StepButtons step={step} onStep={goTo} />
+          </>
+        )}
+      </TabPanel>
+    </div>
+  );
+}
+
+export interface BlueprintManagerProps {
+  onNavigate: (section: "run") => void;
+}
+
+/** Pick a saved blueprint, edit it as a form or as JSON, and save, run or delete it. */
+export default function BlueprintManager({ onNavigate }: BlueprintManagerProps) {
+  const editor = useBlueprintEditor();
+  const { draft, discarding, status, listError } = editor;
+  return (
+    <Page title={copy.title} lead={copy.lead} width={PAGE_WIDTH}>
       {listError && (
-        <div role="alert" style={{ maxWidth: "60ch", marginBottom: 20 }}>
-          <p style={{ fontSize: 14, color: accent.red, marginBottom: 12 }}>
-            Could not load blueprints: {listError.message}. Start the backend with make dev-backend, then try again.
-          </p>
-          <Button onClick={reloadList}>Try again</Button>
+        <div role="alert" className={styles.failure}>
+          <p>{copy.failed(failureText(listError))}</p>
+          <Button onClick={editor.reloadList}>{copy.retry}</Button>
         </div>
       )}
-
       <BlueprintList
-        templates={templates}
+        templates={editor.templates}
         selected={draft?.file ?? null}
-        failed={Boolean(listError)}
         onOpen={editor.open}
         onNew={editor.startNew}
       />
-
       {discarding && <DiscardDialog onDiscard={discarding.confirm} onKeep={discarding.cancel} />}
-
-      {!draft && (
+      {draft ? (
+        <Editor
+          editor={editor}
+          draft={draft}
+          onRun={(file) => {
+            saveRunHandover(file);
+            onNavigate("run");
+          }}
+        />
+      ) : (
         <>
           {status && <Status ok={status.ok}>{status.text}</Status>}
-          <p style={{ fontSize: 14, color: text.muted }}>Choose a blueprint to edit it, or create a new one.</p>
-        </>
-      )}
-
-      {draft && (
-        <>
-          <EditorToolbar editor={editor} />
-
-          {problems.length > 0 && <ErrorSummary errors={problems} onFocusField={focusField} />}
-
-          <TabPanel tabsId="bp-view" value={draft.tab}>
-            {draft.tab === "form" ? (
-              <>
-                <BlueprintStepper step={step} errors={problems} onStep={setStep} />
-                {step === "review" ? (
-                  <BlueprintReview
-                    blueprint={formToBlueprint(draft.form)}
-                    isSaved={draft.file !== null}
-                    dirty={dirty}
-                    onRun={runThis}
-                    onDelete={editor.remove}
-                  />
-                ) : (
-                  <BlueprintForm
-                    form={draft.form}
-                    set={(patch) => edit({ form: { ...draft.form, ...patch } })}
-                    errorFor={errorFor}
-                    step={step}
-                  />
-                )}
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 28 }}>
-                  <Button onClick={() => setStep(STEPS[stepIndex - 1][0])} disabled={stepIndex === 0}>
-                    Back
-                  </Button>
-                  <Button onClick={() => setStep(STEPS[stepIndex + 1][0])} disabled={stepIndex === STEPS.length - 1}>
-                    Next: {STEPS[Math.min(stepIndex + 1, STEPS.length - 1)][1]}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <JsonEditor value={draft.json} onChange={(json) => edit({ json })} />
-            )}
-          </TabPanel>
-          <div style={{ height: 48 }} />
+          <p className={styles.choose}>{copy.choose}</p>
         </>
       )}
     </Page>

@@ -1,0 +1,48 @@
+.toolbar {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+  border-block: var(--stroke-hairline) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+.name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.naming {
+  display: flex;
+  flex: 1 1 13.75rem;
+  align-items: center;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.naming label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.naming input {
+  flex: 1;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.state {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs) var(--space-md);
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}

@@ -1,47 +1,56 @@
-import { SectionTitle } from "../common";
 import { TabPanel, Tabs } from "../../shared/ui";
-import ManualFields from "./ManualFields";
-import ProfileExtraction from "./ProfileExtraction";
-import ProposeFields from "./ProposeFields";
+import { SectionTitle } from "../common";
 import { withAddedFields } from "./blueprintForm";
+import styles from "./ExtractionStep.module.css";
+import type { StepProps } from "./formField";
+import { ManualFields } from "./ManualFields";
+import { extractionMessages as copy } from "./messages";
+import { ProfileExtraction } from "./ProfileExtraction";
+import { ProposeFields } from "./ProposeFields";
+
+const TITLE_ID = "sec-extraction";
+const TABS_ID = "bp-extract";
+const MODES = [
+  ["profile", copy.profile],
+  ["manual", copy.manual],
+] as const;
 
 /** What is read from each page. */
-export default function ExtractionStep({ form, set, errorFor }) {
+export function ExtractionStep({ form, set, errorFor }: StepProps) {
+  const { manualFields, extractionMode } = form;
   return (
-    <section aria-labelledby="sec-extraction">
-      <SectionTitle id="sec-extraction">Extraction</SectionTitle>
-      <div id="bp-extraction" tabIndex={-1} style={{ marginBottom: 12 }}>
+    <section aria-labelledby={TITLE_ID}>
+      <SectionTitle id={TITLE_ID}>{copy.title}</SectionTitle>
+      <div id="bp-extraction" tabIndex={-1} className={styles.mode}>
         <Tabs
-          id="bp-extract"
-          label="Extraction mode"
-          value={form.extractionMode}
-          onChange={(extractionMode) => set({ extractionMode })}
-          options={[
-            ["profile", "Site profile"],
-            ["manual", "Manual fields"],
-          ]}
+          id={TABS_ID}
+          label={copy.mode}
+          value={extractionMode}
+          options={MODES}
+          onChange={(mode) => {
+            set({ extractionMode: mode });
+          }}
         />
       </div>
-      <TabPanel tabsId="bp-extract" value={form.extractionMode}>
-        {form.extractionMode === "profile" ? (
-          <ProfileExtraction
-            profileId={form.profileId}
-            checklist={form.profileChecklist}
-            onProfileChange={(profileId) => set({ profileId })}
-            onChecklistChange={(profileChecklist) => set({ profileChecklist })}
-          />
+      <TabPanel tabsId={TABS_ID} value={extractionMode}>
+        {extractionMode === "profile" ? (
+          <ProfileExtraction profileId={form.profileId} profileChecklist={form.profileChecklist} onChange={set} />
         ) : (
           <>
             <ProposeFields
               seedUrl={form.seeds[0]?.url}
               provider={form.llmType}
               model={form.llmModel}
-              onAdd={(added) => set({ manualFields: withAddedFields(form.manualFields, added) })}
+              onAdd={(added) => {
+                set({ manualFields: withAddedFields(manualFields, added) });
+              }}
             />
             <ManualFields
-              fields={form.manualFields}
-              onChange={(manualFields) => set({ manualFields })}
+              fields={manualFields}
               errorFor={errorFor}
+              onChange={(fields) => {
+                set({ manualFields: fields });
+              }}
             />
           </>
         )}

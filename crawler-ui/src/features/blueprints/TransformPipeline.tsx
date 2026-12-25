@@ -1,81 +1,84 @@
-import { getTheme } from "../../theme";
-import { Button, Select, TextInput } from "../../shared/ui";
+import { Button, TextInput } from "../../shared/ui";
+import type { TransformRow } from "./blueprintForm";
 import { TRANSFORMS, settingOf } from "./blueprintFormat";
+import { withoutRow, withRow } from "./formField";
+import { extractionMessages as copy } from "./messages";
+import { OptionSelect } from "./OptionSelect";
+import styles from "./TransformPipeline.module.css";
 
-const { text } = getTheme().colors;
+interface TransformFieldsProps {
+  transform: TransformRow;
+  number: number;
+  onChange: (transform: TransformRow) => void;
+  onRemove: () => void;
+}
 
-export default function TransformPipeline({ transforms, onChange }) {
-  const add = () => onChange([...transforms, { type: "strip", paramValue: "" }]);
-  const rm = (i) => onChange(transforms.filter((_, idx) => idx !== i));
-  const upd = (i, patch) => onChange(transforms.map((t, idx) => (idx === i ? { ...t, ...patch } : t)));
-
+function TransformFields({ transform, number, onChange, onRemove }: TransformFieldsProps) {
+  const setting = settingOf(transform.type);
   return (
-    <div>
-      {transforms.map((t, i) => {
-        const cfg = settingOf(t.type);
-        return (
-          <div
-            key={i}
-            role="group"
-            aria-label={`Transform ${i + 1}`}
-            style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end", marginBottom: 8 }}
-          >
-            <label
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
-                fontSize: 12,
-                color: text.secondary,
-                flex: "0 1 150px",
-                minWidth: 0,
-              }}
-            >
-              Transform {i + 1}
-              <Select
-                value={t.type}
-                onChange={(e) => {
-                  upd(i, { type: e.target.value, paramValue: settingOf(e.target.value)?.initial ?? "" });
-                }}
-              >
-                {TRANSFORMS.map((tr) => (
-                  <option key={tr} value={tr}>
-                    {tr}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {cfg ? (
-              <label
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
-                  fontSize: 12,
-                  color: text.secondary,
-                  flex: "1 1 160px",
-                  minWidth: 0,
-                }}
-              >
-                {cfg.label}
-                <TextInput
-                  type={cfg.inputType}
-                  value={t.paramValue}
-                  onChange={(e) => upd(i, { paramValue: e.target.value })}
-                />
-              </label>
-            ) : (
-              <span style={{ fontSize: 13, color: text.muted, flex: "1 1 160px", alignSelf: "center" }}>
-                No setting
-              </span>
-            )}
-            <Button variant="quiet" aria-label={`Remove transform ${i + 1}`} onClick={() => rm(i)}>
-              Remove
-            </Button>
-          </div>
-        );
-      })}
-      <Button onClick={add}>Add transform</Button>
+    <div role="group" aria-label={copy.transform(number)} className={styles.transform}>
+      <label className={styles.type}>
+        {copy.transform(number)}
+        <OptionSelect
+          value={transform.type}
+          options={TRANSFORMS}
+          onChange={(type) => {
+            onChange({ type, paramValue: settingOf(type)?.initial ?? "" });
+          }}
+        />
+      </label>
+      {setting ? (
+        <label className={styles.setting}>
+          {setting.label}
+          <TextInput
+            type={setting.inputType}
+            value={transform.paramValue}
+            onChange={(event) => {
+              onChange({ ...transform, paramValue: event.target.value });
+            }}
+          />
+        </label>
+      ) : (
+        <span className={styles.none}>{copy.noSetting}</span>
+      )}
+      <Button variant="quiet" aria-label={copy.removeTransform(number)} onClick={onRemove}>
+        {copy.remove}
+      </Button>
+    </div>
+  );
+}
+
+export interface TransformPipelineProps {
+  /** Names the group, for the field's label. */
+  id?: string;
+  transforms: TransformRow[];
+  onChange: (transforms: TransformRow[]) => void;
+}
+
+/** The changes made to each extracted value, in order. */
+export function TransformPipeline({ id, transforms, onChange }: TransformPipelineProps) {
+  return (
+    <div id={id} className={styles.pipeline}>
+      {transforms.map((transform, index) => (
+        <TransformFields
+          key={index}
+          transform={transform}
+          number={index + 1}
+          onChange={(changed) => {
+            onChange(withRow(transforms, index, changed));
+          }}
+          onRemove={() => {
+            onChange(withoutRow(transforms, index));
+          }}
+        />
+      ))}
+      <Button
+        onClick={() => {
+          onChange([...transforms, { type: "strip", paramValue: "" }]);
+        }}
+      >
+        {copy.addTransform}
+      </Button>
     </div>
   );
 }

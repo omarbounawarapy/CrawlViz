@@ -1,63 +1,71 @@
-import { SectionTitle } from "../common";
-import { Field, Grid, TextInput } from "../../shared/ui";
 import { formatDuration } from "../../shared/lib";
-import FormNumberField from "./FormNumberField";
-import { bpId, fieldWith } from "./formField";
+import { Field, Grid, TextInput } from "../../shared/ui";
+import { SectionTitle } from "../common";
+import type { NumberText } from "./blueprintForm";
+import { fieldAt, type StepProps } from "./formField";
+import { FormNumberField } from "./FormNumberField";
+import { limitMessages as copy } from "./messages";
 
+const TITLE_ID = "sec-stop";
 const MS_PER_SECOND = 1000;
 
-// A long limit in seconds is hard to read, so the hint says it in minutes, hours or days.
-const lengthOf = (seconds) => (seconds === "" ? "" : `That is ${formatDuration(Number(seconds) * MS_PER_SECOND)}.`);
+/** A long limit in seconds is hard to read, so the hint says it in minutes, hours or days. */
+const lengthOf = (seconds: NumberText) =>
+  seconds === "" ? "" : copy.length(formatDuration(Number(seconds) * MS_PER_SECOND));
 
 /** When the crawl stops. */
-export default function LimitsStep({ form, set, errorFor }) {
-  const field = fieldWith(errorFor);
+export function LimitsStep({ form, set, errorFor }: StepProps) {
+  const at = fieldAt(errorFor);
   return (
-    <section aria-labelledby="sec-stop">
-      <SectionTitle id="sec-stop">Stop conditions</SectionTitle>
+    <section aria-labelledby={TITLE_ID}>
+      <SectionTitle id={TITLE_ID}>{copy.title}</SectionTitle>
       <Grid>
-        {field("Max pages", bpId("max_nodes"), (a, bad) => (
-          <FormNumberField {...a} invalid={bad} value={form.maxNodes} onChange={(text) => set({ maxNodes: text })} />
-        ))}
-        {field(
-          "Max depth",
-          bpId("max_depth"),
-          (a, bad) => (
-            <FormNumberField {...a} invalid={bad} value={form.maxDepth} onChange={(text) => set({ maxDepth: text })} />
-          ),
-          { hint: "Links followed from a starting page." },
-        )}
+        <Field {...at("bp-max_nodes")} label={copy.pages}>
+          <FormNumberField
+            value={form.maxNodes}
+            onChange={(maxNodes) => {
+              set({ maxNodes });
+            }}
+          />
+        </Field>
+        <Field {...at("bp-max_depth")} label={copy.depth} hint={copy.depthHint}>
+          <FormNumberField
+            value={form.maxDepth}
+            onChange={(maxDepth) => {
+              set({ maxDepth });
+            }}
+          />
+        </Field>
       </Grid>
       <Grid>
-        {field(
-          "Max duration (seconds)",
-          bpId("max_duration"),
-          (a, bad) => (
-            <FormNumberField
-              {...a}
-              invalid={bad}
-              value={form.maxDuration}
-              onChange={(text) => set({ maxDuration: text })}
-            />
-          ),
-          { hint: lengthOf(form.maxDuration) },
-        )}
-        {field(
-          "No-progress timeout (seconds)",
-          bpId("no_progress_timeout"),
-          (a, bad) => (
-            <FormNumberField
-              {...a}
-              invalid={bad}
-              value={form.noProgressTimeout}
-              onChange={(text) => set({ noProgressTimeout: text })}
-            />
-          ),
-          { hint: `Stops if no new page is found for this long. ${lengthOf(form.noProgressTimeout)}` },
-        )}
+        <Field {...at("bp-max_duration")} label={copy.duration} hint={lengthOf(form.maxDuration)}>
+          <FormNumberField
+            value={form.maxDuration}
+            onChange={(maxDuration) => {
+              set({ maxDuration });
+            }}
+          />
+        </Field>
+        <Field
+          {...at("bp-no_progress_timeout")}
+          label={copy.noProgress}
+          hint={`${copy.noProgressHint} ${lengthOf(form.noProgressTimeout)}`}
+        >
+          <FormNumberField
+            value={form.noProgressTimeout}
+            onChange={(noProgressTimeout) => {
+              set({ noProgressTimeout });
+            }}
+          />
+        </Field>
       </Grid>
-      <Field label="Stop URL (optional)" hint="Stop as soon as this page is reached. Leave empty to disable.">
-        {(a) => <TextInput {...a} value={form.stopUrl} onChange={(e) => set({ stopUrl: e.target.value })} />}
+      <Field label={copy.stopUrl} hint={copy.stopUrlHint}>
+        <TextInput
+          value={form.stopUrl}
+          onChange={(event) => {
+            set({ stopUrl: event.target.value });
+          }}
+        />
       </Field>
     </section>
   );

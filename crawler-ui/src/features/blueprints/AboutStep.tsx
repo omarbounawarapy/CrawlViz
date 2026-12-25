@@ -1,57 +1,45 @@
+import { Field, Grid, TextInput } from "../../shared/ui";
 import { SectionTitle } from "../common";
-import { Grid, TextInput } from "../../shared/ui";
-import { bpId, fieldWith } from "./formField";
+import { fieldAt, type StepProps } from "./formField";
+import { aboutMessages as copy } from "./messages";
+
+const TITLE_ID = "sec-basics";
 
 /** What the blueprint is called and what it looks for. */
-export default function AboutStep({ form, set, errorFor }) {
-  const field = fieldWith(errorFor);
+export function AboutStep({ form, set, errorFor }: StepProps) {
+  const at = fieldAt(errorFor);
   return (
-    <section aria-labelledby="sec-basics">
-      <SectionTitle id="sec-basics">Basics</SectionTitle>
+    <section aria-labelledby={TITLE_ID}>
+      <SectionTitle id={TITLE_ID}>{copy.title}</SectionTitle>
       <Grid>
-        {field(
-          "Blueprint ID",
-          bpId("blueprint_id"),
-          (a, bad) => (
-            <TextInput
-              {...a}
-              invalid={bad}
-              value={form.blueprintId}
-              placeholder="my_topic_crawl"
-              onChange={(e) => set({ blueprintId: e.target.value })}
-            />
-          ),
-          { hint: "A short name for this blueprint." },
-        )}
-        {field(
-          "Run ID",
-          bpId("id"),
-          (a, bad) => (
-            <TextInput
-              {...a}
-              invalid={bad}
-              value={form.runId}
-              placeholder="run_1"
-              onChange={(e) => set({ runId: e.target.value })}
-            />
-          ),
-          { hint: "Labels the crawls it produces." },
-        )}
-      </Grid>
-      {field(
-        "Target topic",
-        bpId("target_topic"),
-        (a, bad) => (
+        <Field {...at("bp-blueprint_id")} label={copy.blueprintId} hint={copy.blueprintIdHint}>
           <TextInput
-            {...a}
-            invalid={bad}
-            value={form.targetTopic}
-            placeholder="e.g. Type 2 diabetes"
-            onChange={(e) => set({ targetTopic: e.target.value })}
+            value={form.blueprintId}
+            placeholder={copy.blueprintIdExample}
+            onChange={(event) => {
+              set({ blueprintId: event.target.value });
+            }}
           />
-        ),
-        { hint: "The crawler scores every link against this." },
-      )}
+        </Field>
+        <Field {...at("bp-id")} label={copy.runId} hint={copy.runIdHint}>
+          <TextInput
+            value={form.runId}
+            placeholder={copy.runIdExample}
+            onChange={(event) => {
+              set({ runId: event.target.value });
+            }}
+          />
+        </Field>
+      </Grid>
+      <Field {...at("bp-target_topic")} label={copy.topic} hint={copy.topicHint}>
+        <TextInput
+          value={form.targetTopic}
+          placeholder={copy.topicExample}
+          onChange={(event) => {
+            set({ targetTopic: event.target.value });
+          }}
+        />
+      </Field>
     </section>
   );
 }

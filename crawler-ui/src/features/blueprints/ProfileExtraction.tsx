@@ -1,49 +1,70 @@
-import { getTheme } from "../../theme";
 import { Button, Chip, Field, Select } from "../../shared/ui";
 import { PROFILES, profileFields } from "./blueprintFormat";
+import { extractionMessages as copy } from "./messages";
+import styles from "./ProfileExtraction.module.css";
 
-const { text } = getTheme().colors;
+const FIELDS_ID = "bp-profile-fields";
+
+export interface ProfileChoice {
+  profileId: string;
+  /** The profile's fields to keep. */
+  profileChecklist: string[];
+}
+
+export interface ProfileExtractionProps extends ProfileChoice {
+  onChange: (choice: ProfileChoice) => void;
+}
 
 /** Extraction fields taken from a known site's profile. */
-export default function ProfileExtraction({ profileId, checklist, onProfileChange, onChecklistChange }) {
+export function ProfileExtraction({ profileId, profileChecklist, onChange }: ProfileExtractionProps) {
   const fields = profileFields(profileId);
-  const toggle = (f) => onChecklistChange(checklist.includes(f) ? checklist.filter((x) => x !== f) : [...checklist, f]);
-  const toggleAll = () => onChecklistChange(checklist.length === fields.length ? [] : [...fields]);
+  const keepsAll = profileChecklist.length === fields.length;
+  const keep = (names: string[]) => {
+    onChange({ profileId, profileChecklist: names });
+  };
 
   return (
     <div>
-      <Field label="Site profile" hint="Selectors and transforms are filled in for you.">
-        {(a) => (
-          <Select
-            {...a}
-            value={profileId}
-            onChange={(e) => {
-              onProfileChange(e.target.value);
-              onChecklistChange(profileFields(e.target.value));
-            }}
-          >
-            {[...PROFILES].map(([id, p]) => (
-              <option key={id} value={id}>
-                {p.label}
-              </option>
-            ))}
-          </Select>
-        )}
+      <Field label={copy.profile} hint={copy.profileHint}>
+        <Select
+          value={profileId}
+          onChange={(event) => {
+            onChange({ profileId: event.target.value, profileChecklist: profileFields(event.target.value) });
+          }}
+        >
+          {[...PROFILES].map(([id, { label }]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
       </Field>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: text.primary }} id="bp-profile-fields">
-          Fields to keep
-        </span>
-        <Button variant="quiet" onClick={toggleAll}>
-          {checklist.length === fields.length ? "Clear all" : "Select all"}
+      <div className={styles.heading}>
+        <span id={FIELDS_ID}>{copy.fieldsToKeep}</span>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            keep(keepsAll ? [] : fields);
+          }}
+        >
+          {keepsAll ? copy.clearAll : copy.selectAll}
         </Button>
       </div>
-      <div role="group" aria-labelledby="bp-profile-fields" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {fields.map((f) => (
-          <Chip key={f} pressed={checklist.includes(f)} onClick={() => toggle(f)}>
-            {f}
-          </Chip>
-        ))}
+      <div role="group" aria-labelledby={FIELDS_ID} className={styles.fields}>
+        {fields.map((name) => {
+          const isKept = profileChecklist.includes(name);
+          return (
+            <Chip
+              key={name}
+              pressed={isKept}
+              onClick={() => {
+                keep(isKept ? profileChecklist.filter((each) => each !== name) : [...profileChecklist, name]);
+              }}
+            >
+              {name}
+            </Chip>
+          );
+        })}
       </div>
     </div>
   );

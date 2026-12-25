@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { proposeExtraction } from "./api";
-import { withAddedFields } from "./blueprintForm";
-import ProposeFields from "./ProposeFields";
+import { proposeExtraction, type ProposedField } from "./api";
+import { BLANK_FIELD, withAddedFields } from "./blueprintForm";
+import { ProposeFields, type ProposeFieldsProps } from "./ProposeFields";
 
 vi.mock("./api", () => ({ proposeExtraction: vi.fn() }));
 
-const proposed = (name) => ({
+const proposed = (name: string): ProposedField => ({
   name,
   selector: `//${name}`,
   type: "scalar",
@@ -16,19 +16,24 @@ const proposed = (name) => ({
   pages_matched: 1,
 });
 const URL = "https://shop.test/1";
-const onAdd = vi.fn();
-const show = (props) => render(<ProposeFields seedUrl={URL} provider="groq" model="m" onAdd={onAdd} {...props} />);
-const button = (name) => screen.getByRole("button", { name });
+const onAdd = vi.fn<ProposeFieldsProps["onAdd"]>();
+const show = (props: Partial<ProposeFieldsProps> = {}) =>
+  render(<ProposeFields seedUrl={URL} provider="groq" model="m" onAdd={onAdd} {...props} />);
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 afterEach(cleanup);
 
 describe("proposing extraction fields", () => {
   it("shows what each field found and adds the ones kept", async () => {
-    proposeExtraction.mockResolvedValue({
+    vi.mocked(proposeExtraction).mockResolvedValue({
       fields: [proposed("title"), proposed("menu")],
       left_out: [{ name: "price", reason: "the selector found no text" }],
       pages: [URL],
+      input_tokens: 1,
+      output_tokens: 1,
     });
     show();
     fireEvent.click(button("Propose fields"));
@@ -37,14 +42,14 @@ describe("proposing extraction fields", () => {
     expect(screen.getByText(/price: the selector found no text/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /^menu/ }));
     fireEvent.click(button("Add 1 field"));
-    expect(onAdd.mock.calls[0][0].map((f) => [f.name, f.selector, f.fieldType])).toEqual([
+    expect(onAdd.mock.calls[0]?.[0].map((f) => [f.name, f.selector, f.fieldType])).toEqual([
       ["title", "//title", "scalar"],
     ]);
     expect(screen.queryByText("title text")).toBeNull();
   });
 
   it("says what failed and can be tried again", async () => {
-    proposeExtraction.mockRejectedValue(new Error("https://shop.test/1 answered with status 404."));
+    vi.mocked(proposeExtraction).mockRejectedValue(new Error("https://shop.test/1 answered with status 404."));
     show();
     fireEvent.click(button("Propose fields"));
     await screen.findByText(/answered with status 404/);
@@ -63,10 +68,7 @@ describe("proposing extraction fields", () => {
 });
 
 it("keeps names apart and drops blank fields when fields are added", () => {
-  const mine = [
-    { name: "title", selector: "//h2" },
-    { name: "", selector: "" },
-  ];
-  const added = [{ name: "title", selector: "//h1" }];
+  const mine = [{ ...BLANK_FIELD, name: "title", selector: "//h2" }, BLANK_FIELD];
+  const added = [{ ...BLANK_FIELD, name: "title", selector: "//h1" }];
   expect(withAddedFields(mine, added).map((f) => f.name)).toEqual(["title", "title_2"]);
 });

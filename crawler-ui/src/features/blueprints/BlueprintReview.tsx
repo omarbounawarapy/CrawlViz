@@ -1,62 +1,55 @@
-import { formatCount } from "../../shared/lib";
-import { getTheme } from "../../theme";
-import { Row, SectionTitle } from "../common";
+import { MISSING, formatCount } from "../../shared/lib";
 import { Button, ConfirmButton } from "../../shared/ui";
+import { Row, SectionTitle } from "../common";
 import { useCrawlCost } from "../config";
+import { formToBlueprint, type BlueprintFormState } from "./blueprintForm";
 import { extractedFields } from "./blueprintFormat";
+import styles from "./BlueprintReview.module.css";
+import { reviewMessages as copy } from "./messages";
 
-const theme = getTheme();
-const { text } = theme.colors;
+const TITLE_ID = "sec-review";
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const count = (x) => Object.keys(x || {}).length;
-
-function ReviewCost({ pages }) {
+function CallsRow({ pages }: { pages: number }) {
   const estimate = useCrawlCost(pages);
-  if (!estimate) return <Row label="LLM calls (estimate)">…</Row>;
+  if (!estimate) return <Row label={copy.calls}>{copy.callsPending}</Row>;
   return (
-    <Row
-      label="LLM calls (estimate)"
-      note={estimate.capped ? "Capped by the per-crawl call limit." : "From the example page, at the saved settings."}
-    >
-      up to {formatCount(estimate.calls)}
+    <Row label={copy.calls} note={estimate.capped ? copy.callsCapped : copy.callsNote}>
+      {copy.callsUpTo(estimate.calls)}
     </Row>
   );
 }
 
+export interface BlueprintReviewProps {
+  form: BlueprintFormState;
+  isSaved: boolean;
+  dirty: boolean;
+  onRun: () => void;
+  onDelete: () => void;
+}
+
 /** What the blueprint will run, in words; a saved one can be run or deleted from here. */
-export default function BlueprintReview({ blueprint, isSaved, dirty, onRun, onDelete }) {
+export function BlueprintReview({ form, isSaved, dirty, onRun, onDelete }: BlueprintReviewProps) {
+  const { seeds, domains, scoring, extraction, stop_conditions: limits } = formToBlueprint(form);
+  // An emptied box holds no number yet.
+  const hasPages = Number.isFinite(limits.max_nodes);
   return (
-    <section aria-labelledby="sec-review">
-      <SectionTitle id="sec-review">What this will run</SectionTitle>
-      <p
-        style={{
-          fontFamily: theme.typography.fontDisplay,
-          fontSize: 18,
-          lineHeight: 1.4,
-          color: text.primary,
-          marginBottom: 6,
-          maxWidth: "52ch",
-        }}
-      >
-        {blueprint.target_topic || "No target topic set."}
-      </p>
-      <Row label="Starts from">{plural(blueprint.seeds.filter((x) => x.url).length, "page", "pages")}</Row>
-      <Row label="Domains">{count(blueprint.domains)}</Row>
-      <Row label="Scoring strategy">{blueprint.scoring.strategy}</Row>
-      <Row label="Scored by">{blueprint.scoring.params.scoring_type || "—"}</Row>
-      <Row label="Extraction fields">{formatCount(extractedFields(blueprint.extraction).length)}</Row>
-      <Row label="Stops after">{formatCount(Number(blueprint.stop_conditions.max_nodes))} pages</Row>
-      <ReviewCost pages={blueprint.stop_conditions.max_nodes} />
-      <Row label="Maximum depth">
-        {formatCount(Number(blueprint.stop_conditions.max_depth))} links from a start page
-      </Row>
+    <section aria-labelledby={TITLE_ID}>
+      <SectionTitle id={TITLE_ID}>{copy.title}</SectionTitle>
+      <p className={styles.topic}>{form.targetTopic || copy.noTopic}</p>
+      <Row label={copy.startsFrom}>{copy.pages(seeds.filter(({ url }) => url).length)}</Row>
+      <Row label={copy.domains}>{formatCount(Object.keys(domains).length)}</Row>
+      <Row label={copy.strategy}>{scoring.strategy}</Row>
+      <Row label={copy.scoredBy}>{scoring.params.scoring_type || MISSING}</Row>
+      <Row label={copy.fields}>{formatCount(extractedFields(extraction).length)}</Row>
+      <Row label={copy.stopsAfter}>{hasPages ? copy.pages(limits.max_nodes) : MISSING}</Row>
+      {hasPages && <CallsRow pages={limits.max_nodes} />}
+      <Row label={copy.depth}>{Number.isFinite(limits.max_depth) ? copy.links(limits.max_depth) : MISSING}</Row>
       {isSaved && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
-          <Button onClick={onRun} disabled={dirty} title={dirty ? "Save first to run the saved version" : undefined}>
-            Run this blueprint
+        <div className={styles.actions}>
+          <Button onClick={onRun} disabled={dirty} title={dirty ? copy.saveFirst : undefined}>
+            {copy.run}
           </Button>
-          <ConfirmButton label="Delete blueprint" confirmLabel="Confirm delete" onConfirm={onDelete} />
+          <ConfirmButton label={copy.remove} confirmLabel={copy.confirmRemove} onConfirm={onDelete} />
         </div>
       )}
     </section>

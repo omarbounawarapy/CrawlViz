@@ -1,32 +1,27 @@
-import { getTheme } from "../../theme";
+import styles from "./ErrorSummary.module.css";
+import { toolbarMessages as copy } from "./messages";
+import type { BlueprintProblem } from "./validateBlueprint";
 
-const { accent } = getTheme().colors;
+export interface ErrorSummaryProps {
+  problems: BlueprintProblem[];
+  onFocusField: (id: string) => void;
+}
 
 /** What to fix before saving; each line takes the reader to its field. */
-export default function ErrorSummary({ errors, onFocusField }) {
+export function ErrorSummary({ problems, onFocusField }: ErrorSummaryProps) {
   return (
-    <div role="alert" style={{ padding: "12px 0", borderBottom: `1px solid ${accent.red}` }}>
-      <p style={{ fontSize: 14, fontWeight: 600, color: accent.red, marginBottom: 6 }}>
-        {errors.length === 1 ? "1 thing to fix before saving" : `${errors.length} things to fix before saving`}
-      </p>
-      <ul style={{ listStyle: "none" }}>
-        {errors.map((e, i) => (
-          <li key={i}>
+    <div role="alert" className={styles.summary}>
+      <p>{copy.toFix(problems.length)}</p>
+      <ul>
+        {problems.map(({ id, message }) => (
+          <li key={`${id} ${message}`}>
             <button
               type="button"
-              onClick={() => onFocusField(e.id)}
-              style={{
-                background: "none",
-                border: "none",
-                padding: "4px 0",
-                minHeight: 28,
-                fontSize: 14,
-                color: accent.red,
-                textDecoration: "underline",
-                textAlign: "left",
+              onClick={() => {
+                onFocusField(id);
               }}
             >
-              {e.message}
+              {message}
             </button>
           </li>
         ))}

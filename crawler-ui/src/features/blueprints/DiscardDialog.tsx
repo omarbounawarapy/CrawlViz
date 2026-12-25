@@ -1,32 +1,33 @@
-import { getTheme } from "../../theme";
+import { useEffect, useRef } from "react";
 import { Button } from "../../shared/ui";
+import styles from "./DiscardDialog.module.css";
+import { discardMessages as copy } from "./messages";
 
-const { text } = getTheme().colors;
+const QUESTION_ID = "bp-discard-q";
+
+export interface DiscardDialogProps {
+  onDiscard: () => void;
+  onKeep: () => void;
+}
 
 /** Asks, inline, before unsaved edits are dropped. */
-export default function DiscardDialog({ onDiscard, onKeep }) {
+export function DiscardDialog({ onDiscard, onKeep }: DiscardDialogProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.focus();
+  }, []);
   return (
     <div
+      ref={dialog}
       role="alertdialog"
-      aria-label="Unsaved changes"
-      aria-describedby="bp-discard-q"
+      aria-label={copy.title}
+      aria-describedby={QUESTION_ID}
       tabIndex={-1}
-      ref={(el) => el?.focus()}
-      style={{
-        border: `1px solid ${text.primary}`,
-        padding: "12px 14px",
-        marginBottom: 20,
-        display: "flex",
-        gap: 12,
-        alignItems: "center",
-        flexWrap: "wrap",
-      }}
+      className={styles.dialog}
     >
-      <span id="bp-discard-q" style={{ fontSize: 14, flex: "1 1 240px" }}>
-        You have unsaved changes. Discard them?
-      </span>
-      <Button onClick={onDiscard}>Discard changes</Button>
-      <Button onClick={onKeep}>Keep editing</Button>
+      <span id={QUESTION_ID}>{copy.question}</span>
+      <Button onClick={onDiscard}>{copy.discard}</Button>
+      <Button onClick={onKeep}>{copy.keep}</Button>
     </div>
   );
 }

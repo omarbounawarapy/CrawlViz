@@ -1,44 +1,41 @@
-import { getTheme } from "../../theme";
-import { STEPS, stepOf } from "./blueprintSteps";
+import { useEffect, useRef } from "react";
+import styles from "./BlueprintStepper.module.css";
+import { STEPS, stepOf, type StepId } from "./blueprintSteps";
+import { toolbarMessages as copy } from "./messages";
+import type { BlueprintProblem } from "./validateBlueprint";
 
-const { text, accent } = getTheme().colors;
+export interface BlueprintStepperProps {
+  step: StepId;
+  problems: BlueprintProblem[];
+  onStep: (step: StepId) => void;
+}
 
 /** The form's steps; one that holds a field with an error is marked. */
-export default function BlueprintStepper({ step, errors, onStep }) {
-  const stepHasError = (id) => errors.some((e) => stepOf(e.id) === id);
+export function BlueprintStepper({ step, problems, onStep }: BlueprintStepperProps) {
+  const current = useRef<HTMLButtonElement>(null);
+  // On a narrow screen the strip scrolls, and the step can change from the buttons under the form.
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [step]);
+
   return (
-    <nav aria-label="Blueprint steps" style={{ margin: "14px 0 4px", overflowX: "auto" }}>
-      <ol style={{ listStyle: "none", display: "flex", gap: 4, minWidth: "min-content" }}>
-        {STEPS.map(([id, name], i) => (
+    <nav aria-label={copy.steps} className={styles.steps}>
+      <ol>
+        {STEPS.map(([id, name], index) => (
           <li key={id}>
             <button
+              ref={id === step ? current : undefined}
               type="button"
               aria-current={id === step ? "step" : undefined}
-              onClick={() => onStep(id)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                minHeight: 40,
-                padding: "0 12px",
-                background: "transparent",
-                borderTop: "none",
-                borderLeft: "none",
-                borderRight: "none",
-                borderBottom: `2px solid ${id === step ? text.primary : "transparent"}`,
-                whiteSpace: "nowrap",
-                fontSize: 14,
-                fontWeight: id === step ? 600 : 500,
-                color: id === step ? text.primary : text.secondary,
+              onClick={() => {
+                onStep(id);
               }}
             >
-              <span className="num" style={{ fontSize: 12, color: text.muted }}>
-                {i + 1}
-              </span>
+              <span className={styles.number}>{index + 1}</span>
               {name}
-              {stepHasError(id) && (
-                <svg width="9" height="9" viewBox="0 0 9 9" role="img" aria-label="has errors">
-                  <path d="M4.5 0.5 8.5 8.5H0.5Z" fill={accent.red} />
+              {problems.some((problem) => stepOf(problem.id) === id) && (
+                <svg viewBox="0 0 9 9" role="img" aria-label={copy.hasErrors}>
+                  <path d="M4.5 0.5 8.5 8.5H0.5Z" />
                 </svg>
               )}
             </button>

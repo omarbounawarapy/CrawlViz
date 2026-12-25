@@ -1,61 +1,40 @@
-import { getTheme } from "../../theme";
 import { Button } from "../../shared/ui";
+import styles from "./BlueprintList.module.css";
+import { pageMessages as copy } from "./messages";
 
-const theme = getTheme();
-const { text } = theme.colors;
+const LABEL_ID = "bp-list-label";
+
+export interface BlueprintListProps {
+  /** The file names; undefined while they are not known. */
+  templates: string[] | undefined;
+  selected: string | null;
+  onOpen: (name: string) => void;
+  onNew: () => void;
+}
 
 /** The saved blueprints, the open one marked, and the button for a new one. */
-export default function BlueprintList({ templates, selected, failed, onOpen, onNew }) {
+export function BlueprintList({ templates, selected, onOpen, onNew }: BlueprintListProps) {
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-        <span id="bp-list-label" style={{ fontSize: 13, fontWeight: 600, color: text.primary }}>
-          Saved blueprints
-        </span>
-        <Button onClick={onNew}>New blueprint</Button>
+      <div className={styles.heading}>
+        <span id={LABEL_ID}>{copy.saved}</span>
+        <Button onClick={onNew}>{copy.create}</Button>
       </div>
-      <ul aria-labelledby="bp-list-label" style={{ listStyle: "none", marginBottom: 28 }}>
-        {templates.length === 0 && !failed && (
-          <li
-            style={{
-              padding: "11px 0",
-              fontSize: 14,
-              color: text.muted,
-              borderBottom: `1px solid ${theme.colors.rowBorder}`,
-            }}
-          >
-            No blueprints yet. Create one to describe a crawl.
-          </li>
-        )}
-        {templates.map((t) => (
-          <li key={t} style={{ borderBottom: `1px solid ${theme.colors.rowBorder}` }}>
+      <ul aria-labelledby={LABEL_ID} className={styles.list}>
+        {templates?.length === 0 && <li className={styles.none}>{copy.none}</li>}
+        {templates?.map((name) => (
+          <li key={name}>
             <button
               type="button"
-              aria-current={t === selected ? "true" : undefined}
-              onClick={() => t !== selected && onOpen(t)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                width: "100%",
-                minHeight: 40,
-                padding: "0 2px",
-                background: "transparent",
-                border: "none",
-                textAlign: "left",
-                fontSize: 14,
-                fontWeight: t === selected ? 600 : 400,
-                color: text.primary,
+              aria-current={name === selected ? "true" : undefined}
+              onClick={() => {
+                if (name !== selected) onOpen(name);
               }}
             >
-              <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" style={{ flexShrink: 0 }}>
-                {t === selected ? (
-                  <rect x="0.5" y="0.5" width="8" height="8" fill={text.primary} />
-                ) : (
-                  <rect x="0.5" y="0.5" width="8" height="8" fill="none" stroke={text.muted} />
-                )}
+              <svg viewBox="0 0 9 9" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="8" height="8" />
               </svg>
-              {t}
+              {name}
             </button>
           </li>
         ))}

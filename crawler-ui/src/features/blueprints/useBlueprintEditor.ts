@@ -162,7 +162,8 @@ export function useBlueprintEditor() {
   };
 
   return {
-    templates: list.data?.templates ?? [],
+    /** Undefined until the list has loaded. */
+    templates: list.data?.templates,
     listError: list.error,
     reloadList: list.refetch,
     draft,
