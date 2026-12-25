@@ -1,18 +1,27 @@
-import { getIn, humanize, sameValue } from "./configModel";
+import { getIn, humanize, isFreeMap, sameValue } from "./configModel";
 import { STAGE_NAMES } from "./pipelineNames";
 
 const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** Leaf [path, value] pairs of a nested partial config. */
+/** Leaf [path, value] pairs of a nested partial config; a map with names people chose is one leaf. */
 export function flatten(values, prefix = "") {
   return Object.entries(values ?? {}).flatMap(([k, v]) => {
     const path = prefix ? `${prefix}.${k}` : k;
-    return isPlain(v) ? flatten(v, path) : [[path, v]];
+    return isPlain(v) && !isFreeMap(path) ? flatten(v, path) : [[path, v]];
   });
 }
 
-export const shown = (v) =>
-  v === null || v === undefined ? "no limit" : typeof v === "boolean" ? (v ? "on" : "off") : String(v);
+const mapText = (map) =>
+  Object.entries(map)
+    .map(([name, value]) => `${name}: ${value}`)
+    .join(", ") || "none";
+
+/** @param {unknown} v */
+export const shown = (v) => {
+  if (v === null || v === undefined) return "no limit";
+  if (typeof v === "boolean") return v ? "on" : "off";
+  return isPlain(v) ? mapText(v) : String(v);
+};
 
 // A 0-1 slider with no unit is a fraction: people read it as a percentage, as the control draws it.
 const isFraction = (field) =>

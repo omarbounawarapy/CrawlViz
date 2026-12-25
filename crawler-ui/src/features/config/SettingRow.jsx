@@ -109,6 +109,7 @@ export default function SettingRow({
           <FieldControl
             field={field}
             value={value}
+            saved={saved}
             onChange={onChange}
             id={id}
             error={error}
