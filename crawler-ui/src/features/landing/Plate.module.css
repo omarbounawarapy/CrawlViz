@@ -1,0 +1,76 @@
+.plate {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.link,
+.page,
+.dropped,
+.note {
+  animation: appear 0.6s ease-out backwards;
+}
+
+.link {
+  stroke: var(--color-scrollbar);
+  stroke-width: 1.2;
+}
+
+.dropped {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 2.5;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-vermilion);
+}
+
+.leader {
+  stroke: var(--color-vermilion);
+}
+
+.card {
+  fill: var(--color-sheet);
+  stroke: var(--color-rule);
+}
+
+/* Sizes in the drawing's own units: the text scales with it. */
+.score {
+  fill: var(--color-vermilion);
+  font-family: var(--type-data-family);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.words {
+  fill: var(--color-ink);
+  font-family: var(--type-annotation-family);
+  font-size: 14px;
+}
+
+/* On a reload the drawing is simply there. */
+.still * {
+  animation: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The drawing is so small here that its note could not be read. */
+@media (width <= 35rem) {
+  .note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate * {
+    animation: none;
+  }
+}

@@ -1,152 +1,137 @@
+import type { MouseEvent } from "react";
+import { matchesMedia } from "../../shared/lib";
 import { Spider } from "../loading";
+import styles from "./Landing.module.css";
+import { ActionLink, Figure, OutsideLink, Prose } from "./LandingParts";
+import { BlueprintFile, Drift, Evidence, HowItDecides, Limits, Replay } from "./LandingSections";
+import { landingMessages as copy } from "./messages";
 import Plate from "./Plate";
-import { HowItDecides, Evidence, Replay, BlueprintFile, Limits } from "./LandingSections";
-import "./landing.css";
 
-const REPO = "https://github.com/omarbounawarapy/crawlviz";
+const REPOSITORY = "https://github.com/omarbounawarapy/crawlviz";
+const WORDMARK_SPIDER_PX = 28;
+const GRAPH = "/graph";
+const HERO_PLATE = { seed: 12489193, branches: 5 };
 
-function Logo() {
+const MAIN = "landing-main";
+const NAV_SECTIONS = [
+  { id: "how", name: copy.how.nav },
+  { id: "evidence", name: copy.evidence.nav },
+  { id: "replay", name: copy.replay.nav },
+  { id: "limits", name: copy.limits.nav },
+];
+
+const opensElsewhere = ({ ctrlKey, metaKey, shiftKey }: MouseEvent) => ctrlKey || metaKey || shiftKey;
+
+/** The address holds the page of the app, so a link within this page scrolls instead of changing it. */
+const jumpTo = (id: string) => (event: MouseEvent) => {
+  event.preventDefault();
+  const section = document.getElementById(id);
+  if (!section) return;
+  const isCalm = matchesMedia("(prefers-reduced-motion: reduce)");
+  section.scrollIntoView({ behavior: isCalm ? "auto" : "smooth", block: "start" });
+  section.tabIndex = -1;
+  section.focus({ preventScroll: true });
+};
+
+function Wordmark() {
   return (
-    <span className="lp-wordmark">
-      <Spider size={28} />
-      CrawlViz
+    <span className={styles.wordmark}>
+      <Spider size={WORDMARK_SPIDER_PX} />
+      {copy.name}
     </span>
   );
 }
 
-export default function Landing({ onEnter, instant = false }) {
-  const open = (demo) => (e) => {
-    e.preventDefault();
-    if (demo) {
-      try {
-        window.history.replaceState(null, "", `${window.location.pathname}?demo${window.location.hash}`);
-      } catch {
-        /* ignore */
-      }
-    }
-    onEnter("/graph");
-  };
+function Header({ onOpen }: { onOpen: (event: MouseEvent) => void }) {
+  return (
+    <header className={styles.header}>
+      <Wordmark />
+      <nav className={styles.nav} aria-label={copy.sections}>
+        {NAV_SECTIONS.map(({ id, name }) => (
+          <a key={id} href={`#${id}`} className={styles.section} onClick={jumpTo(id)}>
+            {name}
+          </a>
+        ))}
+      </nav>
+      <ActionLink href={`#${GRAPH}`} onClick={onOpen}>
+        {copy.openGraph}
+      </ActionLink>
+    </header>
+  );
+}
 
-  // The app routes on location.hash, so in-page anchors must scroll, not navigate.
-  const jump = (id) => (e) => {
-    e.preventDefault();
-    const el = document.getElementById(id);
-    if (!el) return;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView?.({ behavior: calm ? "auto" : "smooth", block: "start" });
-    el.setAttribute("tabindex", "-1");
-    el.focus({ preventScroll: true });
+export interface LandingProps {
+  /** Goes to a page of the app. */
+  onEnter: (path: string) => void;
+  /** Without the entrance, as on a reload. */
+  instant?: boolean;
+}
+
+export default function Landing({ onEnter, instant = false }: LandingProps) {
+  const open = (event: MouseEvent) => {
+    if (opensElsewhere(event)) return;
+    event.preventDefault();
+    onEnter(GRAPH);
   };
+  const openSample = (event: MouseEvent) => {
+    if (opensElsewhere(event)) return;
+    window.history.replaceState(null, "", `${window.location.pathname}?demo${window.location.hash}`);
+    open(event);
+  };
+  const openGraph = (
+    <ActionLink href={`#${GRAPH}`} isPrimary onClick={open}>
+      {copy.openGraph}
+    </ActionLink>
+  );
 
   return (
-    <div className={instant ? "lp lp-instant" : "lp"}>
-      <a className="lp-skip" href="#lp-main" onClick={jump("lp-main")}>
-        Skip to content
+    <div className={styles.landing}>
+      <a className="skip-link" href={`#${MAIN}`} onClick={jumpTo(MAIN)}>
+        {copy.skip}
       </a>
-      <header className="lp-top">
-        <Logo />
-        <nav className="lp-nav" aria-label="Sections">
-          <a href="#how" onClick={jump("how")}>
-            How it decides
-          </a>
-          <a href="#evidence" onClick={jump("evidence")}>
-            Evidence
-          </a>
-          <a href="#replay" onClick={jump("replay")}>
-            Replay
-          </a>
-          <a href="#limits" onClick={jump("limits")}>
-            Limits
-          </a>
-        </nav>
-        <a className="lp-btn lp-btn-sm" href="#/graph" onClick={open(false)}>
-          Open the graph
-        </a>
-      </header>
-
-      <main id="lp-main">
-        <section className="lp-hero">
-          <div className="lp-hero-copy">
-            <h1>Crawl only the links worth following.</h1>
-            <p className="lp-lead">
-              CrawlViz is a topic-focused web crawler. It scores every candidate link before it is fetched, draws the
-              crawl as a live graph, and keeps the reason for every decision so you can replay it.
-            </p>
-            <div className="lp-actions">
-              <a className="lp-btn lp-btn-solid" href="#/graph" onClick={open(false)}>
-                Open the graph
-              </a>
-              <a className="lp-btn" href="#/graph?demo" onClick={open(true)}>
-                Load a sample replay
-              </a>
+      <Header onOpen={open} />
+      <main id={MAIN}>
+        <section className={styles.hero}>
+          <div>
+            <h1 className={styles.headline}>{copy.hero.title}</h1>
+            <p className={styles.lead}>{copy.hero.lead}</p>
+            <div className={styles.actions}>
+              {openGraph}
+              <ActionLink href={`?demo#${GRAPH}`} onClick={openSample}>
+                {copy.loadSample}
+              </ActionLink>
             </div>
-            <p className="lp-fine">Runs locally. Open source, Apache 2.0.</p>
+            <p className={styles.fine}>{copy.hero.fine}</p>
           </div>
-          <figure className="lp-plate">
-            <Plate seed={12489193} branches={5} />
-            <figcaption>
-              Illustrative graph, not a real crawl. Circles that stand out more are further along; red rings mark links
-              judged relevant.
-            </figcaption>
-          </figure>
+          <Figure caption={copy.hero.caption}>
+            <Plate {...HERO_PLATE} isStill={instant} />
+          </Figure>
         </section>
-
-        <section className="lp-sec lp-drift" aria-labelledby="drift-h">
-          <div className="lp-sec-head">
-            <h2 id="drift-h">A breadth-first crawl has no idea what the page means.</h2>
-            <p>
-              Start from “Black Hole” on Wikipedia and a structural crawl drifts into science fiction and video games
-              within a few hops. Those pages are densely linked to the seed and entirely off topic.
-            </p>
-          </div>
-          <div className="lp-pair">
-            <figure>
-              <Plate seed={77} branches={7} compact selective={false} />
-              <figcaption>
-                <strong>Follow every link.</strong> The frontier grows by structure alone.
-              </figcaption>
-            </figure>
-            <figure>
-              <Plate seed={77} branches={7} compact />
-              <figcaption>
-                <strong>Follow the relevant ones.</strong> Low scorers are dropped before they are fetched.
-              </figcaption>
-            </figure>
-          </div>
-        </section>
-
+        <Drift />
         <HowItDecides />
-
         <Evidence />
-
         <Replay />
-
         <BlueprintFile />
-
         <Limits />
-
-        <section className="lp-cta" aria-labelledby="cta-h">
-          <h2 id="cta-h">Read why each page was followed or skipped.</h2>
-          <p className="lp-run">
-            Clone the repository, then run <code>make dev</code> and open <span className="num">localhost:5173</span>.
+        <section className={styles.start} aria-labelledby="start-title">
+          <h2 id="start-title" className={styles.invitation}>
+            {copy.start.title}
+          </h2>
+          <p className={styles.run}>
+            <Prose>{copy.start.how}</Prose>
           </p>
-          <div className="lp-actions">
-            <a className="lp-btn lp-btn-solid" href="#/graph" onClick={open(false)}>
-              Open the graph
-            </a>
-            <a className="lp-btn" href={REPO} target="_blank" rel="noreferrer">
-              Read the source<span className="sr-only"> (opens GitHub in a new tab)</span>
-            </a>
+          <div className={styles.actions}>
+            {openGraph}
+            <OutsideLink href={REPOSITORY}>{copy.start.source}</OutsideLink>
           </div>
         </section>
       </main>
-
-      <footer className="lp-foot">
-        <Logo />
-        <span>Apache 2.0</span>
-        <a href={REPO} target="_blank" rel="noreferrer">
-          GitHub<span className="sr-only"> (opens in a new tab)</span>
-        </a>
+      <footer className={styles.footer}>
+        <Wordmark />
+        <span>{copy.licence}</span>
+        <OutsideLink href={REPOSITORY} className={styles.source}>
+          {copy.github}
+        </OutsideLink>
       </footer>
     </div>
   );

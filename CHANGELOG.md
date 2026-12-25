@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Landing page: its section links stay on narrow screens, the workspace picture follows the theme, and the text says what the crawler sends to the LLM and why the reference run ended.
 - Settings page: pressing Enter adds an API key or saves a preset, and a chosen file that holds no settings is refused with the reason.
 - Settings page: in the priority strategies' picture a bar is as long as its link's score, also for a link found deep in the site, and on a phone the charts keep a readable size and scroll sideways.
 - Settings page: text boxes and sliders have their full width, a problem with a pipeline's value is written under it, and on a phone a word with an explanation no longer spreads the lines of its sentence.

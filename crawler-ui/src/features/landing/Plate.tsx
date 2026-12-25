@@ -1,170 +1,139 @@
 import { useMemo } from "react";
 import { formatScore } from "../../shared/lib";
-import { buildPlate } from "./plate";
+import { colorVar } from "../../shared/theme";
+import { landingMessages } from "./messages";
+import styles from "./Plate.module.css";
+import { growPlate, placeNote, type PlateGraph, type PlateNote, type PlatePage } from "./plateGraph";
 
-const STAGE = [
-  "var(--color-ink)",
-  "var(--color-stage-scored)",
-  "var(--color-stage-filtered)",
-  "var(--color-stage-fetched)",
-];
+const { plate: copy } = landingMessages;
 
-const STROKE = ["var(--color-ink)", "var(--color-ink-2)", "var(--color-stage-scored)", "var(--color-stage-filtered)"];
+const FULL = { width: 640, height: 520, reach: 130 };
+const COMPACT = { width: 320, height: 260, reach: 62 };
 
-/** An illustrative crawl graph, drawn from a seed; `selective` rings the links judged relevant. */
-export default function Plate({ seed, branches, compact = false, selective = true }) {
-  const plate = useMemo(
-    () => buildPlate({ seed, branches, w: compact ? 320 : 640, h: compact ? 260 : 520, reach: compact ? 62 : 130 }),
-    [seed, branches, compact],
+/** The marks by depth: the closer to the seed, the further along a page is, and the darker. */
+const FILLS = [colorVar.ink, colorVar.stageScored, colorVar.stageFiltered, colorVar.stageFetched];
+const EDGES = [colorVar.ink, colorVar.ink2, colorVar.stageScored, colorVar.stageFiltered];
+
+/** Links judged at least this relevant wear a ring. */
+const RING_FROM = 0.55;
+
+const LINE_HEIGHT = 16;
+
+/** The drawing grows from the seed outwards. */
+const appearing = (depth: number, order: number) => ({
+  animationDelay: `${String(0.05 + depth * 0.12 + order * 0.004)}s`,
+});
+
+function radiusOf({ depth }: PlatePage, isCompact: boolean): number {
+  const radius = depth === 0 ? 11 : 10 - depth * 1.6;
+  return isCompact ? radius * 0.55 + 1 : radius;
+}
+
+interface PageMarkProps {
+  page: PlatePage;
+  radius: number;
+  /** Shows what the crawler judged: rings, dropped links and trusted ones. */
+  isJudged: boolean;
+}
+
+function PageMark({ page, radius, isJudged }: PageMarkProps) {
+  const { id, x, y, depth, score, kind } = page;
+  const square = { x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 };
+  if (isJudged && kind === "dropped") {
+    return <rect {...square} className={styles.dropped} style={appearing(depth, id)} />;
+  }
+  const look = { fill: FILLS[depth], stroke: EDGES[depth], strokeWidth: depth === 0 ? 2 : 1.5 };
+  return (
+    <g className={styles.page} style={appearing(depth, id)}>
+      {isJudged && depth > 0 && score > RING_FROM ? (
+        <circle
+          className={styles.ring}
+          cx={x}
+          cy={y}
+          r={radius + 3.5}
+          strokeWidth={0.75 + score * 3}
+          opacity={0.35 + score * 0.65}
+        />
+      ) : null}
+      {isJudged && kind === "trusted" ? (
+        <rect {...square} {...look} transform={`rotate(45 ${String(x)} ${String(y)})`} />
+      ) : (
+        <circle cx={x} cy={y} r={radius} {...look} />
+      )}
+    </g>
   );
-  const byId = useMemo(() => new Map(plate.nodes.map((n) => [n.id, n])), [plate]);
-  const hot = useMemo(
-    () =>
-      plate.nodes
-        .filter((n) => n.depth > 1 && n.score > 0.5 && n.x < plate.w - 230 && n.y > 90)
-        .sort(
-          (a, b) =>
-            Math.hypot(b.x - plate.nodes[0].x, b.y - plate.nodes[0].y) -
-            Math.hypot(a.x - plate.nodes[0].x, a.y - plate.nodes[0].y),
-        ),
-    [plate],
+}
+
+/** The score of one page and the reason for it, on a leader line. */
+function Note({ note: { page, side, x, y, width, height } }: { note: PlateNote }) {
+  const isRight = side.x > 0;
+  const textX = isRight ? x : x + width;
+  return (
+    <g className={styles.note} style={{ animationDelay: "0.6s" }}>
+      <line
+        className={styles.leader}
+        x1={page.x + side.x * 9}
+        y1={page.y + side.y * 9}
+        x2={isRight ? x - 4 : x + width + 4}
+        y2={side.y > 0 ? y + 8 : y + height - 4}
+      />
+      <rect className={styles.card} x={x - 10} y={y - 6} width={width + 20} height={height + 12} />
+      <g textAnchor={isRight ? "start" : "end"}>
+        <text className={styles.score} x={textX} y={y + LINE_HEIGHT}>
+          {formatScore("nlp", page.score)}
+        </text>
+        {copy.reason.map((line, index) => (
+          <text key={line} className={styles.words} x={textX} y={y + 36 + index * LINE_HEIGHT}>
+            {line}
+          </text>
+        ))}
+      </g>
+    </g>
   );
-  const lead = hot[0];
-  const note = useMemo(() => {
-    if (!lead) return null;
-    const W = 190,
-      H = 58;
-    const tries = [
-      [1, -1],
-      [-1, -1],
-      [1, 1],
-      [-1, 1],
-    ]
-      .map(([dx, dy]) => {
-        const bx = dx > 0 ? lead.x + 34 : lead.x - 34 - W;
-        const by = dy < 0 ? lead.y - 34 - H : lead.y + 34;
-        const hits = plate.nodes.filter(
-          (n) => n.x > bx - 14 && n.x < bx + W + 14 && n.y > by - 14 && n.y < by + H + 14,
-        ).length;
-        const out =
-          bx < plate.box.x ||
-          bx + W > plate.box.x + plate.box.w ||
-          by < plate.box.y ||
-          by + H > plate.box.y + plate.box.h
-            ? 50
-            : 0;
-        return { dx, dy, bx, by, hits: hits + out };
-      })
-      .sort((a, b) => a.hits - b.hits);
-    return { ...tries[0], W, H };
-  }, [lead, plate]);
-  const k = compact ? 0.55 : 1;
+}
+
+const viewBoxOf = ({ box }: PlateGraph) => [box.x, box.y, box.width, box.height].join(" ");
+
+export interface PlateProps {
+  /** The number the drawing grows from. */
+  seed: number;
+  branches: number;
+  isCompact?: boolean;
+  /** False for a crawl that follows every link. */
+  isSelective?: boolean;
+  /** Without the entrance. */
+  isStill?: boolean;
+}
+
+/** An illustrative crawl graph, not crawl data. */
+export default function Plate({ seed, branches, isCompact = false, isSelective = true, isStill = false }: PlateProps) {
+  const graph = useMemo(
+    () => growPlate({ seed, branches, ...(isCompact ? COMPACT : FULL) }),
+    [seed, branches, isCompact],
+  );
+  const note = isCompact ? null : placeNote(graph);
   return (
     <svg
-      className="plate-svg"
-      viewBox={`${plate.box.x} ${plate.box.y} ${plate.box.w} ${plate.box.h}`}
+      className={isStill ? `${styles.plate ?? ""} ${styles.still ?? ""}` : styles.plate}
+      viewBox={viewBoxOf(graph)}
       role="img"
-      aria-label={
-        selective
-          ? "Illustrative crawl graph. Circles that stand out more are pages further along; red rings mark links judged most relevant; dashed squares are links dropped before fetching."
-          : "Illustrative crawl graph that follows every link: the frontier fans out by structure alone, with no relevance marks."
-      }
+      aria-label={isSelective ? copy.selective : copy.everyLink}
     >
-      <g className="plate-edges">
-        {plate.edges.map(([a, b], i) => {
-          const p = byId.get(a),
-            c = byId.get(b);
-          return (
-            <line
-              key={i}
-              x1={p.x}
-              y1={p.y}
-              x2={c.x}
-              y2={c.y}
-              style={{ animationDelay: `${0.05 + c.depth * 0.12 + i * 0.004}s` }}
-            />
-          );
-        })}
-      </g>
-      <g className="plate-nodes">
-        {plate.nodes.map((n) => {
-          const r = (n.depth === 0 ? 11 : 10 - n.depth * 1.6) * k + (compact ? 1 : 0);
-          const delay = { animationDelay: `${0.1 + n.depth * 0.12 + n.id * 0.004}s` };
-          if (n.kind === "dropped" && selective) {
-            return (
-              <rect
-                key={n.id}
-                x={n.x - r}
-                y={n.y - r}
-                width={r * 2}
-                height={r * 2}
-                className="plate-drop"
-                style={delay}
-              />
-            );
-          }
-          return (
-            <g key={n.id} className="plate-node" style={delay}>
-              {selective && n.depth > 0 && n.score > 0.55 && (
-                <circle
-                  cx={n.x}
-                  cy={n.y}
-                  r={r + 3.5}
-                  fill="none"
-                  stroke="var(--color-vermilion)"
-                  strokeWidth={0.75 + n.score * 3}
-                  opacity={0.35 + n.score * 0.65}
-                />
-              )}
-              {n.kind === "trusted" && selective ? (
-                <rect
-                  x={n.x - r}
-                  y={n.y - r}
-                  width={r * 2}
-                  height={r * 2}
-                  transform={`rotate(45 ${n.x} ${n.y})`}
-                  fill={STAGE[n.depth]}
-                  stroke={STROKE[n.depth]}
-                  strokeWidth="1.5"
-                />
-              ) : (
-                <circle
-                  cx={n.x}
-                  cy={n.y}
-                  r={r}
-                  fill={STAGE[n.depth]}
-                  stroke={STROKE[n.depth]}
-                  strokeWidth={n.depth === 0 ? 2 : 1.5}
-                />
-              )}
-            </g>
-          );
-        })}
-      </g>
-      {!compact && lead && note && (
-        <g className="plate-leader" style={{ animationDelay: "0.6s" }}>
-          <line
-            x1={lead.x + note.dx * 9}
-            y1={lead.y + note.dy * 9}
-            x2={note.dx > 0 ? note.bx - 4 : note.bx + note.W + 4}
-            y2={note.dy < 0 ? note.by + note.H - 4 : note.by + 8}
-            stroke="var(--color-vermilion)"
-            strokeWidth="1"
-          />
-          <rect x={note.bx - 10} y={note.by - 6} width={note.W + 20} height={note.H + 12} className="plate-card" />
-          <g textAnchor={note.dx > 0 ? "start" : "end"}>
-            <text x={note.dx > 0 ? note.bx : note.bx + note.W} y={note.by + 16} className="plate-score">
-              {formatScore("nlp", lead.score)}
-            </text>
-            <text x={note.dx > 0 ? note.bx : note.bx + note.W} y={note.by + 36} className="plate-note">
-              Matches the topic; page lists
-            </text>
-            <text x={note.dx > 0 ? note.bx : note.bx + note.W} y={note.by + 52} className="plate-note">
-              the terms the crawl asks for.
-            </text>
-          </g>
-        </g>
-      )}
+      {graph.links.map(({ from, to }) => (
+        <line
+          key={to.id}
+          className={styles.link}
+          x1={from.x}
+          y1={from.y}
+          x2={to.x}
+          y2={to.y}
+          style={appearing(to.depth, to.id)}
+        />
+      ))}
+      {graph.pages.map((page) => (
+        <PageMark key={page.id} page={page} radius={radiusOf(page, isCompact)} isJudged={isSelective} />
+      ))}
+      {note ? <Note note={note} /> : null}
     </svg>
   );
 }
