@@ -1,199 +1,197 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { isAbortError, useApiResource } from "../../shared/api";
-import { fetchTemplates, fetchTemplate, createTemplate, updateTemplate, deleteTemplate } from "./api";
-import { DEFAULT_BLUEPRINT, validateBlueprint, blueprintToForm, formToBlueprint } from "./blueprintModel";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { failureText, isAbortError, useApiMutation, useApiResource } from "../../shared/api";
+import { createTemplate, deleteTemplate, fetchTemplate, fetchTemplates, updateTemplate } from "./api";
+import {
+  blueprintOf,
+  fileNameOf,
+  inTab,
+  isDirty,
+  newDraft,
+  openedDraft,
+  problemsIn,
+  savedDraft,
+  type EditorDraft,
+  type EditorTab,
+} from "./editorDraft";
+import { editorMessages as copy } from "./messages";
+import type { BlueprintProblem } from "./validateBlueprint";
 
-const pretty = (bp) => JSON.stringify(bp, null, 2);
+export interface EditorStatus {
+  ok: boolean;
+  text: string;
+}
 
-const nameOf = (n) => (n.endsWith(".json") ? n : `${n}.json`);
+const failure = (reason: unknown): EditorStatus => ({ ok: false, text: failureText(reason) });
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Loads a blueprint. A newer choice cancels it, so a slow answer cannot replace that choice. */
+function useLatestTemplate() {
+  const latest = useRef<AbortController | null>(null);
+  const cancel = () => {
+    latest.current?.abort();
+  };
+  useEffect(() => cancel, []);
+
+  /** The blueprint, or null when another choice was made meanwhile. */
+  const load = async (name: string) => {
+    cancel();
+    const request = new AbortController();
+    latest.current = request;
+    try {
+      const reply = await fetchTemplate(name, request.signal);
+      return request.signal.aborted ? null : (reply.content ?? reply);
+    } catch (error: unknown) {
+      if (request.signal.aborted || isAbortError(error)) return null;
+      throw error;
+    }
+  };
+  return { load, cancel };
+}
+
+/** Cmd/Ctrl+S saves; null leaves the browser's own shortcut alone. */
+function useSaveShortcut(save: (() => void) | null) {
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (save === null || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
+    event.preventDefault();
+    save();
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      onKey(event);
+    };
+    window.addEventListener("keydown", listener);
+    return () => {
+      window.removeEventListener("keydown", listener);
+    };
+  }, []);
+}
+
+async function store(draft: EditorDraft) {
+  const blueprint = blueprintOf(draft);
+  const file = draft.file ?? fileNameOf(draft);
+  await (draft.file === null ? createTemplate(file, blueprint) : updateTemplate(file, blueprint));
+  return { file, blueprint };
+}
 
 /**
- * The saved blueprints and the one being edited: its form and JSON views, validation errors,
- * unsaved changes, and opening, creating, saving and deleting.
+ * The saved blueprints and the one being edited: opening, creating, saving and deleting, its
+ * validation errors, and the question before unsaved changes are dropped.
  */
-export default function useBlueprintEditor() {
-  const { data: list, error: listError, refetch: reloadList } = useApiResource("templates", fetchTemplates);
-  const templates = list?.templates ?? [];
-  const [selected, setSelected] = useState(null); // filename
-  const [mode, setMode] = useState("idle"); // idle | edit | new
-  const [tab, setTab] = useState("form"); // form | json
-  const [newName, setNewName] = useState("");
-  const [status, setStatus] = useState(null); // { ok, msg }
-  const [errors, setErrors] = useState([]); // [{ id, message }]
-  const [form, setForm] = useState(() => blueprintToForm(null));
-  const [editorText, setEditorText] = useState(() => pretty(DEFAULT_BLUEPRINT));
-  const [baseline, setBaseline] = useState(() => pretty(DEFAULT_BLUEPRINT));
-  const [pending, setPending] = useState(null); // action waiting on "discard changes?"
-  const [step, setStep] = useState("about");
+export function useBlueprintEditor() {
+  const list = useApiResource("templates", fetchTemplates);
+  const [draft, setDraft] = useState<EditorDraft | null>(null);
+  const [status, setStatus] = useState<EditorStatus | null>(null);
+  const [problems, setProblems] = useState<BlueprintProblem[]>([]);
+  // What to do once unsaved changes may be dropped.
+  const [waiting, setWaiting] = useState<{ action: () => void } | null>(null);
+  const template = useLatestTemplate();
+  const saving = useApiMutation(store);
+  const dirty = draft !== null && isDirty(draft);
 
-  const current = useCallback(() => {
-    if (tab === "form") return { ok: true, bp: formToBlueprint(form) };
-    try {
-      return { ok: true, bp: JSON.parse(editorText) };
-    } catch (e) {
-      return { ok: false, bp: null, msg: e.message };
-    }
-  }, [tab, form, editorText]);
-
-  const dirty = useMemo(() => {
-    if (mode === "idle") return false;
-    const c = current();
-    return mode === "new" ? true : !c.ok || pretty(c.bp) !== baseline;
-  }, [mode, current, baseline]);
-
-  const errorFor = useCallback((id) => errors.find((e) => e.id === id)?.message, [errors]);
-
-  // The blueprint being opened. A newer choice cancels it, so a slow answer cannot replace that choice.
-  const openRequest = useRef(null);
-  useEffect(() => () => openRequest.current?.abort(), []);
-
-  const openTemplate = async (name) => {
-    openRequest.current?.abort();
-    const request = new AbortController();
-    openRequest.current = request;
-    try {
-      const data = await fetchTemplate(name, request.signal);
-      if (request.signal.aborted) return;
-      const opened = blueprintToForm(data.content ?? data);
-      // As the form would write it, so that opening a blueprint is not a change to it.
-      const bp = formToBlueprint(opened);
-      setSelected(name);
-      setForm(opened);
-      setEditorText(pretty(bp));
-      setBaseline(pretty(bp));
-      setMode("edit");
-      setTab("form");
-      setStep("about");
-      setStatus(null);
-      setErrors([]);
-    } catch (e) {
-      if (request.signal.aborted || isAbortError(e)) return;
-      setStatus({ ok: false, msg: e.message });
-    }
+  const show = (next: EditorDraft | null, outcome: EditorStatus | null = null) => {
+    setDraft(next);
+    setStatus(outcome);
+    setProblems([]);
+  };
+  const edit = (patch: Partial<EditorDraft>) => {
+    setDraft((now) => now && { ...now, ...patch });
+  };
+  const guarded = (action: () => void) => {
+    if (dirty) setWaiting({ action });
+    else action();
   };
 
+  const open = async (name: string) => {
+    try {
+      const blueprint = await template.load(name);
+      if (blueprint !== null) show(openedDraft(name, blueprint));
+    } catch (error: unknown) {
+      setStatus(failure(error));
+    }
+  };
   const startNew = () => {
-    openRequest.current?.abort();
-    setSelected(null);
-    setNewName("");
-    setForm(blueprintToForm(null));
-    setEditorText(pretty(DEFAULT_BLUEPRINT));
-    setBaseline(pretty(DEFAULT_BLUEPRINT));
-    setMode("new");
-    setTab("form");
-    setStep("about");
-    setStatus(null);
-    setErrors([]);
+    template.cancel();
+    show(newDraft());
   };
 
-  // Leaving with unsaved edits asks first, inline.
-  const guarded = (action) => (dirty ? setPending(() => action) : action());
-
-  const switchTab = (next) => {
-    if (next === tab) return;
-    if (tab === "form") {
-      setEditorText(pretty(formToBlueprint(form)));
-    } else {
-      try {
-        const next = blueprintToForm(JSON.parse(editorText));
-        setForm(next);
-        if (!dirty) setBaseline(pretty(formToBlueprint(next)));
-      } catch (e) {
-        setStatus({ ok: false, msg: `The JSON is not valid (${e.message}). Fix it before switching to the form.` });
-        return;
-      }
-    }
-    setStatus(null);
-    setTab(next);
-  };
-
-  const save = async () => {
-    const { ok, bp, msg } = current();
-    if (!ok) {
-      setStatus({ ok: false, msg: `The JSON is not valid (${msg}).` });
-      return;
-    }
-    const errs = validateBlueprint(bp);
-    if (mode === "new" && !newName.trim())
-      errs.unshift({ id: "bp-file-name", message: "Give the blueprint a file name." });
-    if (errs.length) {
-      setErrors(errs);
+  const switchTab = (tab: EditorTab) => {
+    if (draft === null) return;
+    try {
+      setDraft(inTab(draft, tab));
       setStatus(null);
-      return;
-    }
-    setErrors([]);
-    try {
-      if (mode === "new") {
-        const name = nameOf(newName.trim());
-        await createTemplate(name, bp);
-        reloadList();
-        setSelected(name);
-        setMode("edit");
-        setBaseline(pretty(bp));
-        setStatus({ ok: true, msg: "Created" });
-      } else {
-        await updateTemplate(selected, bp);
-        setBaseline(pretty(bp));
-        setStatus({ ok: true, msg: "Saved" });
-      }
-    } catch (e) {
-      setStatus({ ok: false, msg: e.message });
+    } catch (error: unknown) {
+      setStatus({ ok: false, text: copy.invalidJsonForForm(reasonOf(error)) });
     }
   };
 
-  // Cmd/Ctrl+S saves.
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && mode !== "idle") {
-        e.preventDefault();
-        save();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  // ConfirmButton asks for the second press, with no timer to race (WCAG 2.2.1, 3.3.4).
-  const remove = async () => {
+  /** Whether the draft can be saved; what is wrong is shown. */
+  const check = (candidate: EditorDraft) => {
     try {
-      await deleteTemplate(selected);
-      setSelected(null);
-      setMode("idle");
-      setForm(blueprintToForm(null));
-      setEditorText(pretty(DEFAULT_BLUEPRINT));
-      reloadList();
-      setStatus({ ok: true, msg: "Deleted" });
-    } catch (e) {
-      setStatus({ ok: false, msg: e.message });
+      const found = problemsIn(candidate);
+      setProblems(found);
+      setStatus(null);
+      return found.length === 0;
+    } catch (error: unknown) {
+      setStatus({ ok: false, text: copy.invalidJson(reasonOf(error)) });
+      return false;
+    }
+  };
+  const save = async () => {
+    if (draft === null || saving.pending || !check(draft)) return;
+    try {
+      const { file, blueprint } = await saving.mutate(draft);
+      // Another blueprint may have been opened meanwhile.
+      setDraft((now) => (now?.file === draft.file ? savedDraft(now, file, blueprint) : now));
+      setStatus({ ok: true, text: draft.file === null ? copy.created : copy.saved });
+      if (draft.file === null) list.refetch();
+    } catch (error: unknown) {
+      setStatus(failure(error));
+    }
+  };
+  useSaveShortcut(draft && (() => void save()));
+
+  const remove = async () => {
+    if (draft?.file == null) return;
+    try {
+      await deleteTemplate(draft.file);
+      show(null, { ok: true, text: copy.deleted });
+      list.refetch();
+    } catch (error: unknown) {
+      setStatus(failure(error));
     }
   };
 
   return {
-    templates,
-    listError,
-    reloadList,
-    selected,
-    mode,
-    tab,
-    switchTab,
-    newName,
-    setNewName,
-    status,
-    errors,
-    errorFor,
-    form,
-    setForm,
-    editorText,
-    setEditorText,
+    templates: list.data?.templates ?? [],
+    listError: list.error,
+    reloadList: list.refetch,
+    draft,
     dirty,
-    pending,
-    setPending,
-    guarded,
-    openTemplate,
-    startNew,
-    save,
-    remove,
-    step,
-    setStep,
+    edit,
+    status,
+    problems,
+    errorFor: (id: string) => problems.find((problem) => problem.id === id)?.message,
+    /** Set while the reader is asked whether to drop unsaved changes. */
+    discarding: waiting && {
+      confirm: () => {
+        setWaiting(null);
+        waiting.action();
+      },
+      cancel: () => {
+        setWaiting(null);
+      },
+    },
+    open: (name: string) => {
+      guarded(() => void open(name));
+    },
+    startNew: () => {
+      guarded(startNew);
+    },
+    switchTab,
+    save: () => void save(),
+    saving: saving.pending,
+    remove: () => void remove(),
   };
 }
+
+export type BlueprintEditor = ReturnType<typeof useBlueprintEditor>;

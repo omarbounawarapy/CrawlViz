@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { proposeExtraction } from "./api";
-import { withAddedFields } from "./blueprintModel";
+import { withAddedFields } from "./blueprintForm";
 import ProposeFields from "./ProposeFields";
 
 vi.mock("./api", () => ({ proposeExtraction: vi.fn() }));

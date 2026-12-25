@@ -1,12 +1,12 @@
 import { Button, Field, Grid, Group, Select, TextInput } from "../../shared/ui";
-import { EXPORT_TYPES, FIELD_TYPES } from "./blueprintModel";
+import { BLANK_FIELD } from "./blueprintForm";
+import { EXPORT_TYPES, FIELD_TYPES } from "./blueprintFormat";
 import { bpId } from "./formField";
 import TransformPipeline from "./TransformPipeline";
 
 /** Extraction fields written by hand: a name, an XPath and the transforms applied to its value. */
 export default function ManualFields({ fields, onChange, errorFor }) {
-  const add = () =>
-    onChange([...fields, { name: "", selector: "", fieldType: "scalar", exportType: "text", transforms: [] }]);
+  const add = () => onChange([...fields, BLANK_FIELD]);
   const rm = (i) => onChange(fields.filter((_, idx) => idx !== i));
   const upd = (i, patch) => onChange(fields.map((f, idx) => (idx === i ? { ...f, ...patch } : f)));
 
@@ -15,7 +15,7 @@ export default function ManualFields({ fields, onChange, errorFor }) {
       {fields.map((f, i) => (
         <Group key={i} title={f.name || `Field ${i + 1}`} onRemove={() => rm(i)}>
           <Grid>
-            <Field label="Name">
+            <Field label="Name" id={bpId("field", i, "name")} error={errorFor(bpId("field", i, "name"))}>
               <TextInput value={f.name} placeholder="e.g. title" onChange={(e) => upd(i, { name: e.target.value })} />
             </Field>
             <Field
@@ -35,7 +35,7 @@ export default function ManualFields({ fields, onChange, errorFor }) {
             </Field>
           </Grid>
           <Grid>
-            <Field label="Type">
+            <Field label="Type" id={bpId("field", i, "type")} error={errorFor(bpId("field", i, "type"))}>
               <Select value={f.fieldType} onChange={(e) => upd(i, { fieldType: e.target.value })}>
                 {FIELD_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -44,7 +44,7 @@ export default function ManualFields({ fields, onChange, errorFor }) {
                 ))}
               </Select>
             </Field>
-            <Field label="Stored as">
+            <Field label="Stored as" id={bpId("field", i, "export")} error={errorFor(bpId("field", i, "export"))}>
               <Select value={f.exportType} onChange={(e) => upd(i, { exportType: e.target.value })}>
                 {EXPORT_TYPES.map((t) => (
                   <option key={t} value={t}>

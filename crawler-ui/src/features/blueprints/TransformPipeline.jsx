@@ -1,6 +1,6 @@
 import { getTheme } from "../../theme";
 import { Button, Select, TextInput } from "../../shared/ui";
-import { ALL_TRANSFORMS, TRANSFORMS_WITH_CONFIG } from "./blueprintModel";
+import { TRANSFORMS, settingOf } from "./blueprintFormat";
 
 const { text } = getTheme().colors;
 
@@ -12,7 +12,7 @@ export default function TransformPipeline({ transforms, onChange }) {
   return (
     <div>
       {transforms.map((t, i) => {
-        const cfg = TRANSFORMS_WITH_CONFIG[t.type];
+        const cfg = settingOf(t.type);
         return (
           <div
             key={i}
@@ -35,11 +35,10 @@ export default function TransformPipeline({ transforms, onChange }) {
               <Select
                 value={t.type}
                 onChange={(e) => {
-                  const nc = TRANSFORMS_WITH_CONFIG[e.target.value];
-                  upd(i, { type: e.target.value, paramValue: nc ? String(nc.default) : "" });
+                  upd(i, { type: e.target.value, paramValue: settingOf(e.target.value)?.initial ?? "" });
                 }}
               >
-                {ALL_TRANSFORMS.map((tr) => (
+                {TRANSFORMS.map((tr) => (
                   <option key={tr} value={tr}>
                     {tr}
                   </option>

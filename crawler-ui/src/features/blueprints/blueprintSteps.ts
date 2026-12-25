@@ -6,14 +6,18 @@ export const STEPS = [
   ["extraction", "Extraction"],
   ["limits", "Limits"],
   ["review", "Review"],
+] as const;
+
+export type StepId = (typeof STEPS)[number][0];
+
+const FIELDS_OF_STEPS: readonly (readonly [StepId, RegExp])[] = [
+  ["about", /^bp-(blueprint_id|id|target_topic)$/],
+  ["sources", /^bp-(seed|domain)/],
+  ["relevance", /^bp-(strategy|scoring|expansion|num-descriptions|llm)/],
+  ["extraction", /^bp-(field|extraction)/],
+  ["limits", /^bp-(max_|no_progress)/],
 ];
 
-// Which step holds the field an error id names.
-export function stepOf(id = "") {
-  if (/^bp-(blueprint_id|id|target_topic)$/.test(id)) return "about";
-  if (/^bp-(seed|domain)/.test(id)) return "sources";
-  if (/^bp-(strategy|scoring|expansion|num-descriptions|llm)/.test(id)) return "relevance";
-  if (/^bp-(field|extraction)/.test(id)) return "extraction";
-  if (/^bp-(max_|no_progress)/.test(id)) return "limits";
-  return null;
-}
+/** The step that holds the field with this id, or null for a field outside the steps. */
+export const stepOf = (fieldId: string): StepId | null =>
+  FIELDS_OF_STEPS.find(([, fields]) => fields.test(fieldId))?.[0] ?? null;

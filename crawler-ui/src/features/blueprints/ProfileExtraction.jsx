@@ -1,12 +1,12 @@
 import { getTheme } from "../../theme";
 import { Button, Chip, Field, Select } from "../../shared/ui";
-import { PROFILES } from "./blueprintModel";
+import { PROFILES, profileFields } from "./blueprintFormat";
 
 const { text } = getTheme().colors;
 
 /** Extraction fields taken from a known site's profile. */
 export default function ProfileExtraction({ profileId, checklist, onProfileChange, onChecklistChange }) {
-  const fields = PROFILES[profileId]?.fields || [];
+  const fields = profileFields(profileId);
   const toggle = (f) => onChecklistChange(checklist.includes(f) ? checklist.filter((x) => x !== f) : [...checklist, f]);
   const toggleAll = () => onChecklistChange(checklist.length === fields.length ? [] : [...fields]);
 
@@ -19,10 +19,10 @@ export default function ProfileExtraction({ profileId, checklist, onProfileChang
             value={profileId}
             onChange={(e) => {
               onProfileChange(e.target.value);
-              onChecklistChange([...PROFILES[e.target.value].fields]);
+              onChecklistChange(profileFields(e.target.value));
             }}
           >
-            {Object.entries(PROFILES).map(([id, p]) => (
+            {[...PROFILES].map(([id, p]) => (
               <option key={id} value={id}>
                 {p.label}
               </option>

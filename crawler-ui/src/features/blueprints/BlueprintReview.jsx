@@ -3,7 +3,7 @@ import { getTheme } from "../../theme";
 import { Row, SectionTitle } from "../common";
 import { Button, ConfirmButton } from "../../shared/ui";
 import { useCrawlCost } from "../config";
-import { extractedFields } from "./blueprintModel";
+import { extractedFields } from "./blueprintFormat";
 
 const theme = getTheme();
 const { text } = theme.colors;

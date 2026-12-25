@@ -3,6 +3,7 @@
  * optional signal, so a caller can cancel a load it no longer needs.
  */
 import { request } from "../../shared/api";
+import type { BlueprintFile } from "./blueprintFormat";
 
 export interface TemplateList {
   templates: string[];
@@ -23,7 +24,7 @@ export interface ProviderModels {
 }
 
 /** A stored blueprint: the backend sends it wrapped in `content` or bare. */
-export type TemplateReply = { content?: Record<string, unknown> } & Record<string, unknown>;
+export type TemplateReply = { content?: BlueprintFile } & BlueprintFile;
 
 const templatePath = (name: string) => `/templates/${encodeURIComponent(name)}`;
 
@@ -32,10 +33,10 @@ export const fetchTemplates = (signal?: AbortSignal) => request<TemplateList>("G
 export const fetchTemplate = (name: string, signal?: AbortSignal) =>
   request<TemplateReply>("GET", templatePath(name), { signal });
 
-export const createTemplate = (name: string, content: Record<string, unknown>) =>
+export const createTemplate = (name: string, content: BlueprintFile) =>
   request<unknown>("POST", `/templates?name=${encodeURIComponent(name)}`, { body: { content } });
 
-export const updateTemplate = (name: string, content: Record<string, unknown>) =>
+export const updateTemplate = (name: string, content: BlueprintFile) =>
   request<unknown>("PUT", templatePath(name), { body: { content } });
 
 export const deleteTemplate = (name: string) => request<unknown>("DELETE", templatePath(name));
