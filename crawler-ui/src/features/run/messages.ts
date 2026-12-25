@@ -13,7 +13,6 @@ export const runMessages = {
   started: (name: string) => `Started "${name}".`,
   stopped: "Crawl stopped.",
   nothingToStop: "No active crawl.",
-  unreachable: (reason: string) => `${reason} Check that it is running (make dev-backend), then try again.`,
 } as const;
 
 export const sessionMessages = {
