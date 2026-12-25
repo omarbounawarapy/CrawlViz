@@ -1,145 +1,93 @@
-import { useMemo } from "react";
-import { getTheme } from "../../../theme";
-import useReducedMotion from "./useReducedMotion";
-import { priorityParts, rank } from "./strategyModel";
-import sample from "./sampleData.json";
+import { useMemo, type CSSProperties } from "react";
 import { formatDecimal } from "../../../shared/lib";
-import FillDefs from "./FillDefs";
-import { FILLS, LLM_FILL, paint } from "./strategyFills";
+import sample from "./sampleData.json";
+import { LLM_FILL, partFill } from "./strategyFills";
+import { featureName, strategyMessages as copy } from "./strategyMessages";
+import { priorityParts, rank, type StrategyWeights } from "./strategyModel";
+import styles from "./StrategyRanking.module.css";
 
-const theme = getTheme();
-const { text, background } = theme.colors;
+const LLM_PART = "llm";
+const SMALLEST_SCALE = 1e-6;
 
-const ROW = 34,
-  BAR_W = 200;
+const partName = (key: string) => (key === LLM_PART ? copy.llmScore : featureName(key));
+
+const sumOf = (parts: { value: number }[]) => parts.reduce((total, { value }) => total + value, 0);
+
+/** The example links with the parts that raise their priority, and what the parts are drawn in. */
+function scoreLinks(weights: StrategyWeights, nlp: number, llm: number) {
+  const links = sample.strategyLinks.map((link) => {
+    const score = priorityParts(link, weights, nlp, llm);
+    const raising = [...score.parts, { key: LLM_PART, value: score.llm }].filter(({ value }) => value > 0);
+    // Depth and negative weights lower the total, so each part is lowered alike: the bar is as long as the score.
+    const kept = score.total / Math.max(sumOf(raising), SMALLEST_SCALE);
+    return { ...link, total: score.total, parts: raising.map(({ key, value }) => ({ key, value: value * kept })) };
+  });
+  const features = new Set(links.flatMap(({ parts }) => parts.map(({ key }) => key)));
+  features.delete(LLM_PART);
+  const legend = [
+    ...[...features].map((key, index) => ({ key, fill: partFill(index) })),
+    { key: LLM_PART, fill: LLM_FILL },
+  ];
+  return { links, legend, longest: Math.max(...links.map(({ total }) => total), SMALLEST_SCALE) };
+}
+
+export interface StrategyRankingProps {
+  active: string;
+  weights: StrategyWeights;
+  nlp: number;
+  llm: number;
+}
 
 /** The example links in the order the weights give them, each bar split into what adds up its score. */
-export default function StrategyRanking({ active, weights, nlp, llm }) {
-  const reduced = useReducedMotion();
+export default function StrategyRanking({ active, weights, nlp, llm }: StrategyRankingProps) {
   const order = useMemo(() => rank(sample.strategyLinks, weights, nlp, llm), [weights, nlp, llm]);
-  const results = useMemo(
-    () => sample.strategyLinks.map((l) => priorityParts(l, weights, nlp, llm)),
-    [weights, nlp, llm],
-  );
-  const scale = Math.max(...results.map((r) => r.total), 1e-6);
-  const barKeys = [...new Set(results.flatMap((r) => r.parts.filter((p) => p.value > 0).map((p) => p.key)))];
-  const legend = [
-    ...barKeys.map((k, i) => ({ key: k, name: k.replace(/_/g, " "), fill: paint(FILLS[i % FILLS.length]) })),
-    { key: "llm", name: "LLM score", fill: LLM_FILL },
-  ];
-  const fillOf = Object.fromEntries(legend.map((l) => [l.key, l.fill]));
+  const { links, legend, longest } = useMemo(() => scoreLinks(weights, nlp, llm), [weights, nlp, llm]);
+  const fillOf = new Map(legend.map(({ key, fill }) => [key, fill]));
+  const ranked = order.flatMap((index) => links[index] ?? []);
   return (
     <>
-      <FillDefs />
-      <ol
-        aria-label={`Example links in ${active} order`}
-        style={{ listStyle: "none", margin: "0 0 4px", padding: 0, position: "relative", height: ROW * order.length }}
-      >
-        {order.map((idx, pos) => {
-          const link = sample.strategyLinks[idx];
-          const r = results[idx];
-          let offset = 0;
-          const segs = [...r.parts.filter((p) => p.value > 0), { key: "llm", value: r.llm }].filter((s) => s.value > 0);
-          return (
-            <li
-              key={link.label}
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: pos * ROW,
-                height: ROW,
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                // Opaque, so a row sliding past another hides it rather than printing over it.
-                background: background.panel,
-                zIndex: order.length - pos,
-                transition: reduced ? "none" : "top 320ms ease",
-              }}
+      <ol aria-label={copy.order(active)} className={styles.links} style={{ "--rows": ranked.length } as CSSProperties}>
+        {ranked.map(({ label, depth, total, parts }, place) => (
+          <li key={label} className={styles.link} style={{ "--place": place } as CSSProperties}>
+            <span className={styles.name}>
+              {label}
+              <span className={styles.depth}>{copy.depth(depth)}</span>
+            </span>
+            {/* The bar's name lists every part, so the split is read, not only seen (WCAG 1.1.1). */}
+            <span
+              role="img"
+              aria-label={copy.bar(
+                total,
+                parts.map(({ key, value }) => ({ name: partName(key), value })),
+              )}
+              className={styles.bar}
             >
-              <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: 13, lineHeight: 1.2, color: text.primary }}>
-                {link.label}
-                <span style={{ color: text.muted }}> · depth {link.depth}</span>
-              </span>
-              {/* The bar's name lists every part, so the split is read, not only seen (WCAG 1.1.1). */}
-              <svg
-                viewBox={`0 0 ${BAR_W} 16`}
-                preserveAspectRatio="none"
-                height="16"
-                role="img"
-                style={{ width: `min(${BAR_W}px, 42%)`, flexShrink: 0 }}
-                aria-label={`Priority ${formatDecimal(r.total, 1)}: ${segs.map((g) => `${g.key === "llm" ? "LLM score" : g.key.replace(/_/g, " ")} ${formatDecimal(g.value, 2)}`).join(", ")}`}
-              >
-                {segs.map((g) => {
-                  const w = (g.value / scale) * BAR_W;
-                  const el = (
-                    <rect
-                      key={g.key}
-                      x={offset}
-                      y="0"
-                      width={Math.max(w, 0)}
-                      height="16"
-                      fill={fillOf[g.key]}
-                      stroke={background.panel}
-                      strokeWidth="1"
-                    />
-                  );
-                  offset += w;
-                  return el;
-                })}
-              </svg>
-              <span
-                aria-hidden="true"
-                style={{ fontSize: 13, color: text.secondary, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
-              >
-                {formatDecimal(r.total, 1)}
-              </span>
-            </li>
-          );
-        })}
+              {parts.map(({ key, value }) => (
+                <span
+                  key={key}
+                  className={styles.part}
+                  style={{ "--share": value / longest, "--part-fill": fillOf.get(key) } as CSSProperties}
+                />
+              ))}
+            </span>
+            <span aria-hidden="true" className={styles.total}>
+              {formatDecimal(total, 1)}
+            </span>
+          </li>
+        ))}
       </ol>
-
-      {/* The scale: bars share one length per unit, so the longest bar is the largest total on this page. */}
-      <div
-        aria-hidden="true"
-        style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 8px", fontSize: 12, color: text.muted }}
-      >
-        <span style={{ flex: "1 1 auto" }} />
-        <span
-          style={{
-            width: `min(${BAR_W}px, 42%)`,
-            flexShrink: 0,
-            marginRight: 36,
-            display: "flex",
-            justifyContent: "space-between",
-            borderTop: `1px solid ${background.border}`,
-            paddingTop: 2,
-          }}
-        >
+      <div aria-hidden="true" className={styles.scale}>
+        <span className={styles.ends}>
           <span>0</span>
-          <span>{formatDecimal(scale, 1)} (longest bar)</span>
+          <span>{copy.longest(longest)}</span>
         </span>
+        <span className={styles.total} />
       </div>
-      <ul
-        aria-label="Bar parts"
-        style={{
-          listStyle: "none",
-          padding: 0,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "2px 14px",
-          margin: "0 0 14px",
-          fontSize: 12,
-          color: text.secondary,
-        }}
-      >
-        {legend.map((l) => (
-          <li key={l.key} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <svg width="12" height="12" aria-hidden="true">
-              <rect width="12" height="12" fill={l.fill} />
-            </svg>
-            {l.name}
+      <ul aria-label={copy.legend} className={styles.legend}>
+        {legend.map(({ key, fill }) => (
+          <li key={key} className={styles.entry}>
+            <span aria-hidden="true" className={styles.swatch} style={{ "--part-fill": fill } as CSSProperties} />
+            {partName(key)}
           </li>
         ))}
       </ul>

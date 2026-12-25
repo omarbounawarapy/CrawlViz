@@ -1,0 +1,29 @@
+.title {
+  cursor: pointer;
+  font-weight: var(--type-strong-weight);
+}
+
+.sum {
+  max-inline-size: 60ch;
+  margin-block: var(--space-xs) var(--space-sm);
+  color: var(--color-ink-2);
+}
+
+.weight {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(5rem, 1fr) 3rem;
+  gap: var(--space-md);
+  align-items: center;
+  padding-block: 3px;
+}
+
+.hint {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.value {
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+}

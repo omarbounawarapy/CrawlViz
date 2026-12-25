@@ -1,90 +1,90 @@
-import { getTheme } from "../../../theme";
-import { FEATURES, weightTotal } from "./strategyModel";
-import { Button } from "../../../shared/ui";
+import { useId } from "react";
 import { formatDecimal } from "../../../shared/lib";
+import { Button } from "../../../shared/ui";
+import { FEATURE_HINTS, featureName, strategyMessages as copy } from "./strategyMessages";
+import { FEATURES, weightTotal, type StrategyKey, type StrategyWeights as Weights } from "./strategyModel";
+import styles from "./StrategyWeights.module.css";
 
-const theme = getTheme();
-const { text } = theme.colors;
+const DEPTH_PENALTY = "depth_penalty";
+const LARGEST_WEIGHT = 1;
+const LARGEST_DEPTH_PENALTY = 0.3;
 
-// What each weight measures, in the words the card shows under its name. Matches the features
-// in nlp/feature_extractor.py; a feature without a line here is shown by its name alone.
-const FEATURE_HINT = {
-  target_similarity: "How close the link is to the topic's reference texts",
-  novelty_injection: "How unlike the pages already seen it is",
-  coverage_gap: "Close to the topic, in a region the crawl has barely covered",
-  contextual_consistency: "Whether the text around the link matches the page it sits on",
-  lexical_overlap: "Words shared by the link's anchor text and the page that linked to it",
-  cluster_distance: "How far it is from the nearest cluster of pages seen so far",
-  semantic_delta: "How far its meaning moves from the page that linked to it",
-  region_density: "How many pages already seen lie close to it",
-  anchor_similarity: "How close its anchor text is to the topic",
-  parent_relevance: "How relevant the page that linked to it was",
-  boilerplate_score: "How much it looks like site furniture (contact, privacy, copyright)",
-  depth_penalty: "How much less a link counts for each level of depth",
-};
+interface WeightSliderProps {
+  feature: string;
+  strategy: StrategyKey;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+function WeightSlider({ feature, strategy, value, onChange }: WeightSliderProps) {
+  const hintId = useId();
+  const hint = FEATURE_HINTS[feature];
+  return (
+    <div className={styles.weight}>
+      <span>
+        {featureName(feature)}
+        {hint ? (
+          <span id={hintId} className={styles.hint}>
+            {hint}
+          </span>
+        ) : null}
+      </span>
+      <input
+        type="range"
+        min="0"
+        max={feature === DEPTH_PENALTY ? LARGEST_DEPTH_PENALTY : LARGEST_WEIGHT}
+        step="0.01"
+        value={value}
+        aria-label={`${strategy} ${featureName(feature)}`}
+        aria-describedby={hint ? hintId : undefined}
+        onChange={(event) => {
+          onChange(Number(event.target.value));
+        }}
+      />
+      <span aria-hidden="true" className={styles.value}>
+        {formatDecimal(value, 2)}
+      </span>
+    </div>
+  );
+}
+
+export interface StrategyWeightsProps {
+  active: StrategyKey;
+  weights: Weights;
+  /** The strategy's default weights. */
+  base: Weights;
+  onChange: (path: string, value: unknown) => void;
+}
 
 /** One slider per weight of the chosen strategy, and the way back to its defaults. */
-export default function StrategyWeights({ active, weights, base, onChange }) {
-  const keys = [...new Set([...FEATURES, ...Object.keys(weights)])].filter((k) => k !== "depth_penalty");
-  const set = (key, v) => onChange(`priority.${active}_weights`, { ...weights, [key]: v });
-  const modified = JSON.stringify(weights) !== JSON.stringify(base);
-
+export default function StrategyWeights({ active, weights, base, onChange }: StrategyWeightsProps) {
+  const path = `priority.${active}_weights`;
+  const features = new Set([...FEATURES, ...Object.keys(weights)]);
+  features.delete(DEPTH_PENALTY);
+  const isChanged = JSON.stringify(weights) !== JSON.stringify(base);
   return (
     <details open>
-      <summary style={{ fontSize: 13, fontWeight: 600, cursor: "pointer", marginBottom: 6 }}>
-        Weights of the {active} strategy
-      </summary>
-      <p style={{ fontSize: 13, color: text.secondary, margin: "0 0 6px", maxWidth: "60ch" }}>
-        The weights add up to {formatDecimal(weightTotal(weights), 2)}. Only their proportions count; the NLP share
-        above sets how much they weigh against the LLM score.
-      </p>
-      {[...keys, "depth_penalty"].map((k) => {
-        const v = weights[k] ?? 0;
-        return (
-          <div
-            key={k}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 240px) minmax(80px, 1fr) 48px",
-              alignItems: "center",
-              gap: 10,
-              padding: "3px 0",
-            }}
-          >
-            <span style={{ fontSize: 13 }}>
-              {k.replace(/_/g, " ")}
-              {FEATURE_HINT[k] && (
-                <span id={`sc-w-${k}-hint`} style={{ display: "block", fontSize: 12, color: text.muted }}>
-                  {FEATURE_HINT[k]}
-                </span>
-              )}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max={k === "depth_penalty" ? 0.3 : 1}
-              step="0.01"
-              value={v}
-              aria-label={`${active} ${k.replace(/_/g, " ")}`}
-              aria-describedby={FEATURE_HINT[k] ? `sc-w-${k}-hint` : undefined}
-              onChange={(e) => set(k, Number(e.target.value))}
-            />
-            <span
-              aria-hidden="true"
-              style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: text.secondary }}
-            >
-              {formatDecimal(v, 2)}
-            </span>
-          </div>
-        );
-      })}
+      <summary className={styles.title}>{copy.weights(active)}</summary>
+      <p className={styles.sum}>{copy.weightSum(weightTotal(weights))}</p>
+      {[...features, DEPTH_PENALTY].map((feature) => (
+        <WeightSlider
+          key={feature}
+          feature={feature}
+          strategy={active}
+          value={weights[feature] ?? 0}
+          onChange={(value) => {
+            onChange(path, { ...weights, [feature]: value });
+          }}
+        />
+      ))}
       <Button
         variant="quiet"
-        style={{ padding: 0, marginTop: 6 }}
-        disabled={!modified}
-        onClick={() => onChange(`priority.${active}_weights`, { ...base })}
+        disabled={!isChanged}
+        onClick={() => {
+          onChange(path, { ...base });
+        }}
       >
-        Reset {active} to default
+        {copy.reset(active)}
       </Button>
     </details>
   );
