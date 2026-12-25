@@ -1,17 +1,24 @@
-import { NumberField } from "../../shared/ui";
+import { NumberField } from "../../../shared/ui";
+import type { ControlProps } from "./controlProps";
 
-// An empty box reports "" for a field that must have a value, so the page's own check says
-// "Required"; the box never holds the old number back.
-export default function NumberInput({ field, value, onChange, id, invalid, describedBy }) {
+const isEmpty = (value: unknown) => value === "" || value === null || value === undefined;
+
+/**
+ * A number box. An empty one reports "" for a setting that must have a value, so the page's own
+ * check says "Required"; the box never holds the old number back.
+ */
+export default function NumberInput({ field, value, onChange, id, name, invalid, describedBy }: ControlProps) {
   return (
     <NumberField
       id={id}
-      value={value === "" || value === undefined ? null : value}
-      onChange={(next) => onChange(next === null && !field.nullable ? "" : next)}
+      value={isEmpty(value) ? null : Number(value)}
+      onChange={(next) => {
+        onChange(next === null && !field.nullable ? "" : next);
+      }}
       nullable
       unit={field.unit}
       invalid={invalid}
-      aria-label={field.ariaLabel}
+      aria-label={name}
       integer={field.type === "integer"}
       aria-describedby={describedBy}
     />

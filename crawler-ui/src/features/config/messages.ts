@@ -1,5 +1,5 @@
 /** The words of the settings. */
-import { formatCount, plural } from "../../shared/lib";
+import { formatCount, formatRounded, plural } from "../../shared/lib";
 
 export const fieldMessages = {
   required: "Required",
@@ -48,4 +48,27 @@ export const suggestionMessages = {
   noSavingFix: "Send half",
   unbounded: (workers: number, stages: string) =>
     `No queue limit with ${String(workers)} or more workers (${stages}) can let memory grow on a large crawl.`,
+} as const;
+
+export const controlMessages = {
+  on: "On",
+  off: "Off",
+  noLimit: "No limit",
+  noLimitFor: (label: string) => `${label}: No limit`,
+  decrease: (label: string) => `Decrease ${label}`,
+  increase: (label: string) => `Increase ${label}`,
+  inPercent: (label: string) => `${label} (percent)`,
+  percentSpoken: (percent: number) => `${String(percent)} percent`,
+  withUnit: (value: number, unit: string) => `${String(value)} ${unit}`,
+  headerWords: { keyLabel: "Header", valueLabel: "Value" },
+  mapWords: { keyLabel: "Name", valueLabel: "Value" },
+  weightWords: { keyLabel: "Feature", valueLabel: "Weight" },
+  newName: (keyLabel: string) => `New ${keyLabel.toLowerCase()}`,
+  addName: (keyLabel: string) => `Add ${keyLabel.toLowerCase()}`,
+  add: "Add",
+  removeName: (name: string) => `Remove ${name}`,
+  remove: "Remove",
+  valueFor: (valueLabel: string, name: string) => `${valueLabel} for ${name}`,
+  sum: (total: number, zeroLeavesOut: boolean) =>
+    `Sum ${formatRounded(total, 3)}.${zeroLeavesOut ? " A weight of 0 leaves its feature out." : ""}`,
 } as const;

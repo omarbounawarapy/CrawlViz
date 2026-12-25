@@ -1,0 +1,67 @@
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  inline-size: min(18.75rem, 100%);
+}
+
+.track {
+  position: relative;
+  block-size: 1.75rem;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rail,
+.fill {
+  position: absolute;
+  inset-block-start: calc(50% - 2px);
+  block-size: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.rail {
+  inset-inline: 0;
+  background: var(--color-control);
+}
+
+.fill {
+  background: var(--color-ink);
+}
+
+/* The mark is 18px; the square around it, which takes the pointer, is the smallest target allowed. */
+.thumb {
+  position: absolute;
+  inset-block-start: calc(50% - var(--size-target-min) / 2);
+  display: grid;
+  place-items: center;
+  block-size: var(--size-target-min);
+  inline-size: var(--size-target-min);
+  margin-inline-start: calc(var(--size-target-min) / -2);
+  border-radius: var(--radius-full);
+  cursor: grab;
+  touch-action: none;
+
+  &::before {
+    block-size: 0.875rem;
+    inline-size: 0.875rem;
+    border: 2px solid var(--color-sheet);
+    border-radius: var(--radius-full);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-ink);
+    content: "";
+  }
+
+  &[data-invalid]::before {
+    box-shadow: 0 0 0 1px var(--color-plum-error);
+  }
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-md);
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+}

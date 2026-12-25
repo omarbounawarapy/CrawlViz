@@ -1,128 +1,175 @@
-import { useState } from "react";
-import { getTheme } from "../../theme";
-import { Button, TextInput } from "../../shared/ui";
+import { useId, useState, type FocusEvent } from "react";
+import { Button, NumberField, TextInput } from "../../../shared/ui";
+import { controlMessages as copy } from "../messages";
+import type { ControlNames } from "./controlProps";
+import styles from "./KeyValueEditor.module.css";
 
-const theme = getTheme();
-const { text } = theme.colors;
+type EntryValue = string | number;
+export type Entries = Record<string, EntryValue>;
 
 /**
- * Rows of name and value; `numeric` coerces values to numbers.
- *
- * `names` says which rows can change. "free": people choose the names, so a row can be added,
- * renamed and removed. "known": the crawler knows the names, and one that is left out keeps its
- * value, so a row can be added, and removed only while it is not in `saved`. "fixed": every name is there.
+ * Which rows can change. "free": people choose the names, so a row can be added, renamed and
+ * removed. "known": the crawler knows the names, and one that is left out keeps its value, so a
+ * row can be added, and removed only while it is not saved. "fixed": every name is there.
  */
+export type NamePolicy = "free" | "known" | "fixed";
+
+interface EntryWords {
+  /** What a name and a value are called: "Header" and "Value". */
+  keyLabel: string;
+  valueLabel: string;
+  /** The values are numbers. */
+  numeric?: boolean;
+}
+
+export interface KeyValueEditorProps extends Omit<ControlNames, "name">, EntryWords {
+  value: Entries;
+  saved?: Entries;
+  names?: NamePolicy;
+  onChange: (value: Entries) => void;
+}
+
+interface ValueBoxProps {
+  id?: string;
+  label?: string;
+  value: EntryValue;
+  numeric: boolean;
+  onChange: (value: EntryValue) => void;
+}
+
+function ValueBox({ id, label, value, numeric, onChange }: ValueBoxProps) {
+  if (!numeric) {
+    return (
+      <TextInput
+        id={id}
+        aria-label={label}
+        value={value}
+        className={styles.text}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    );
+  }
+  return (
+    <NumberField
+      id={id}
+      aria-label={label}
+      value={Number(value)}
+      className={styles.number}
+      onChange={(next) => {
+        onChange(next ?? 0);
+      }}
+    />
+  );
+}
+
+interface NewEntryProps extends EntryWords {
+  onAdd: (name: string, value: EntryValue) => void;
+}
+
+/** The row a new entry is typed in. Its labels stay visible while it is filled in (WCAG 3.3.2). */
+function NewEntry({ keyLabel, valueLabel, numeric = false, onAdd }: NewEntryProps) {
+  const empty = numeric ? 0 : "";
+  const [name, setName] = useState("");
+  const [value, setValue] = useState<EntryValue>(empty);
+  const valueId = useId();
+  const add = () => {
+    if (!name.trim()) return;
+    onAdd(name.trim(), value);
+    setName("");
+    setValue(empty);
+  };
+  return (
+    <div className={styles.entry}>
+      <label className={styles.label}>
+        {copy.newName(keyLabel)}
+        <TextInput
+          value={name}
+          className={styles.name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+        />
+      </label>
+      <div className={styles.label}>
+        <label htmlFor={valueId}>{valueLabel}</label>
+        <ValueBox id={valueId} value={value} numeric={numeric} onChange={setValue} />
+      </div>
+      <Button onClick={add} aria-label={copy.addName(keyLabel)}>
+        {copy.add}
+      </Button>
+    </div>
+  );
+}
+
+const total = (entries: Entries) => Object.values(entries).reduce<number>((sum, value) => sum + Number(value), 0);
+
+/** Rows of a name and a value. */
 export default function KeyValueEditor({
-  value,
-  saved,
-  onChange,
+  value: entries,
+  saved = {},
   names = "free",
-  numeric,
-  keyLabel,
-  valueLabel,
+  onChange,
   id,
   labelledBy,
   describedBy,
-}) {
-  const entries = Object.entries(value ?? {});
-  const [draftKey, setDraftKey] = useState("");
-  const [draftVal, setDraftVal] = useState("");
-  const canRemove = (k) => names === "free" || !Object.hasOwn(saved ?? {}, k);
-  const set = (k, v) => onChange({ ...(value ?? {}), [k]: numeric ? Number(v) : v });
-  const rename = (oldK, newK) => {
-    if (!newK || newK === oldK) return;
-    const next = {};
-    entries.forEach(([k, v]) => {
-      next[k === oldK ? newK : k] = v;
-    });
-    onChange(next);
+  ...words
+}: KeyValueEditorProps) {
+  const { keyLabel, valueLabel, numeric = false } = words;
+  const set = (name: string, value: EntryValue) => {
+    onChange({ ...entries, [name]: value });
   };
-  const remove = (k) => {
-    const next = { ...(value ?? {}) };
-    delete next[k];
-    onChange(next);
+  const remove = (name: string) => {
+    onChange(Object.fromEntries(Object.entries(entries).filter(([key]) => key !== name)));
   };
-  const add = () => {
-    const k = draftKey.trim();
-    if (!k || (numeric && Number.isNaN(Number(draftVal)))) return;
-    set(k, draftVal);
-    setDraftKey("");
-    setDraftVal("");
+  const rename = (name: string, event: FocusEvent<HTMLInputElement>) => {
+    const renamed = event.target.value.trim();
+    if (renamed === name) return;
+    // An empty name, or one another row has, would lose a row: the old name comes back.
+    if (!renamed || Object.hasOwn(entries, renamed)) event.target.value = name;
+    else
+      onChange(Object.fromEntries(Object.entries(entries).map(([key, kept]) => [key === name ? renamed : key, kept])));
   };
-  const sum = numeric ? entries.reduce((a, [, v]) => a + Number(v || 0), 0) : null;
   return (
-    <div
-      id={id}
-      role="group"
-      aria-labelledby={labelledBy}
-      aria-describedby={describedBy}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 6,
-        alignItems: "flex-end",
-        textAlign: "left",
-        maxWidth: "100%",
-      }}
-    >
-      {entries.map(([k, v]) => (
-        <div key={k} style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
+    <div id={id} role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} className={styles.editor}>
+      {Object.entries(entries).map(([name, value]) => (
+        <div key={name} className={styles.entry}>
           {names === "free" ? (
             <TextInput
-              aria-label={`${keyLabel} ${k}`}
-              defaultValue={k}
-              style={{ width: "min(170px, 100%)" }}
-              onBlur={(e) => rename(k, e.target.value.trim())}
+              aria-label={`${keyLabel} ${name}`}
+              defaultValue={name}
+              className={styles.name}
+              onBlur={(event) => {
+                rename(name, event);
+              }}
             />
           ) : (
-            <span style={{ alignSelf: "center", overflowWrap: "anywhere" }}>{k}</span>
+            <span className={styles["fixed-name"]}>{name}</span>
           )}
-          <TextInput
-            aria-label={`${valueLabel} for ${k}`}
-            value={v}
-            type={numeric ? "number" : "text"}
-            step={numeric ? "any" : undefined}
-            style={{ width: numeric ? 90 : "min(220px, 100%)" }}
-            onChange={(e) => set(k, e.target.value)}
+          <ValueBox
+            label={copy.valueFor(valueLabel, name)}
+            value={value}
+            numeric={numeric}
+            onChange={(next) => {
+              set(name, next);
+            }}
           />
-          {canRemove(k) && (
-            <Button variant="quiet" aria-label={`Remove ${k}`} onClick={() => remove(k)}>
-              Remove
+          {names === "free" || !Object.hasOwn(saved, name) ? (
+            <Button
+              variant="quiet"
+              aria-label={copy.removeName(name)}
+              onClick={() => {
+                remove(name);
+              }}
+            >
+              {copy.remove}
             </Button>
-          )}
+          ) : null}
         </div>
       ))}
-      {names !== "fixed" && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end", alignItems: "flex-end" }}>
-          {/* Visible labels: a placeholder alone disappears as soon as you type (WCAG 3.3.2). */}
-          <label style={{ display: "flex", flexDirection: "column", fontSize: 12, color: text.secondary }}>
-            New {keyLabel.toLowerCase()}
-            <TextInput
-              value={draftKey}
-              style={{ width: "min(170px, 100%)" }}
-              onChange={(e) => setDraftKey(e.target.value)}
-            />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", fontSize: 12, color: text.secondary }}>
-            {valueLabel}
-            <TextInput
-              value={draftVal}
-              type={numeric ? "number" : "text"}
-              step={numeric ? "any" : undefined}
-              style={{ width: numeric ? 90 : "min(220px, 100%)" }}
-              onChange={(e) => setDraftVal(e.target.value)}
-            />
-          </label>
-          <Button onClick={add} aria-label={`Add ${keyLabel.toLowerCase()}`}>
-            Add
-          </Button>
-        </div>
-      )}
-      {numeric && (
-        <span style={{ fontSize: 13, color: text.muted }}>
-          Sum {Math.round(sum * 1000) / 1000}.{names === "known" && " A weight of 0 leaves its feature out."}
-        </span>
-      )}
+      {names === "fixed" ? null : <NewEntry {...words} onAdd={set} />}
+      {numeric ? <span className={styles.sum}>{copy.sum(total(entries), names === "known")}</span> : null}
     </div>
   );
 }

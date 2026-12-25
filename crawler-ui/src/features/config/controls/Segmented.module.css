@@ -1,0 +1,37 @@
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: var(--stroke-hairline) solid var(--color-control);
+  border-radius: var(--radius-sm);
+}
+
+.choice {
+  min-block-size: var(--size-field);
+  padding-inline: var(--space-md);
+  border: none;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-weight: var(--type-nav-weight);
+
+  &[aria-checked="true"] {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+    font-weight: var(--type-strong-weight);
+  }
+
+  /* The frame clips an outline drawn outside the choice. */
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+
+  &[aria-checked="true"]:focus-visible {
+    outline-color: var(--color-on-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: var(--size-target-touch);
+  }
+}

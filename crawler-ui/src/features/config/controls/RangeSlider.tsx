@@ -1,167 +1,136 @@
-import { useRef } from "react";
-import { getTheme } from "../../theme";
-import { clampPair, roundStep as round } from "./rangeModel";
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { clampPair, roundStep, type Pair, type Scale } from "../rangeModel";
+import type { ControlNames } from "./controlProps";
+import styles from "./RangeSlider.module.css";
 
-const theme = getTheme();
-const { text, background } = theme.colors;
+type End = keyof Pair;
+
+const STEPS_PER_PAGE = 10;
+const DEFAULT_STEP = 0.01;
+
+export interface RangeSliderProps extends Omit<ControlNames, "id" | "name">, Pair, Partial<Scale> {
+  onChange: (low: number, high: number) => void;
+  /** A value as it is shown and read out. */
+  format?: (value: number) => string;
+  lowLabel: string;
+  highLabel: string;
+  invalid?: boolean;
+}
+
+/** Where a key takes the value, or undefined for a key that does nothing. */
+function keyTarget(key: string, value: number, { min, max, step }: Scale): number | undefined {
+  const targets: Partial<Record<string, number>> = {
+    ArrowLeft: value - step,
+    ArrowDown: value - step,
+    ArrowRight: value + step,
+    ArrowUp: value + step,
+    PageDown: value - step * STEPS_PER_PAGE,
+    PageUp: value + step * STEPS_PER_PAGE,
+    Home: min,
+    End: max,
+  };
+  return targets[key];
+}
+
+/** The pointer handlers of the track: a press takes the thumb it is on, or the nearest one. */
+function useDrag(pair: Pair, { min, max }: Scale, move: (end: End, value: number) => void) {
+  const dragged = useRef<End | null>(null);
+  const valueAt = (event: PointerEvent<HTMLElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const share = width ? (event.clientX - left) / width : 0;
+    return min + share * (max - min);
+  };
+  const stop = () => {
+    dragged.current = null;
+  };
+  return {
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button > 0) return;
+      const value = valueAt(event);
+      const nearest = Math.abs(value - pair.low) <= Math.abs(value - pair.high) ? "low" : "high";
+      const held = (event.target as HTMLElement).dataset.thumb as End | undefined;
+      dragged.current = held ?? nearest;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      move(dragged.current, value);
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      if (dragged.current) move(dragged.current, valueAt(event));
+    },
+    onPointerUp: stop,
+    onPointerCancel: stop,
+  };
+}
 
 /**
- * One track, two thumbs. Dragging picks the nearest thumb; the thumbs can
- * never cross, so the schema's low < high rule cannot be broken from here.
+ * One track with two thumbs, each a slider named by its end, in a group named by the row's
+ * label. The thumbs can never cross, so the schema's "low below high" cannot be broken here.
  */
 export default function RangeSlider({
   low,
   high,
   min = 0,
   max = 1,
-  step = 0.01,
+  step = DEFAULT_STEP,
   onChange,
   format = String,
-  lowLabel = "Low",
-  highLabel = "High",
-  invalid,
+  lowLabel,
+  highLabel,
+  invalid = false,
   labelledBy,
   describedBy,
-}) {
-  const track = useRef(null);
-  const bounds = { min, max, step };
-  const pct = (v) => `${((v - min) / (max - min)) * 100}%`;
+}: RangeSliderProps) {
+  const scale = { min, max, step };
+  const share = (value: number) => ((value - min) / (max - min)) * 100;
+  const percent = (value: number) => `${String(share(value))}%`;
 
-  const move = (which, value) => {
-    const next = clampPair({ low, high }, which, value, bounds);
+  const move = (end: End, value: number) => {
+    const next = clampPair({ low, high }, end, value, scale);
     if (next.low !== low || next.high !== high) onChange(next.low, next.high);
   };
-  const valueAt = (clientX) => {
-    const r = track.current.getBoundingClientRect();
-    const t = r.width ? (clientX - r.left) / r.width : 0;
-    return min + Math.max(0, Math.min(1, t)) * (max - min);
-  };
-  const nearest = (v) => (Math.abs(v - low) <= Math.abs(v - high) ? "low" : "high");
+  const drag = useDrag({ low, high }, scale, move);
 
-  const onPointerDown = (e) => {
-    if (e.button > 0) return;
-    const v = valueAt(e.clientX);
-    const which = e.target.dataset?.thumb ?? nearest(v);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    track.current.dataset.dragging = which;
-    move(which, v);
-  };
-  const onPointerMove = (e) => {
-    const which = track.current.dataset.dragging;
-    if (which) move(which, valueAt(e.clientX));
-  };
-  const onPointerUp = () => {
-    delete track.current.dataset.dragging;
-  };
-
-  const onKeyDown = (which) => (e) => {
-    const cur = which === "low" ? low : high;
-    const big = step * 10;
-    const target = {
-      ArrowLeft: cur - step,
-      ArrowDown: cur - step,
-      ArrowRight: cur + step,
-      ArrowUp: cur + step,
-      PageDown: cur - big,
-      PageUp: cur + big,
-      Home: min,
-      End: max,
-    }[e.key];
-    if (target === undefined) return;
-    e.preventDefault();
-    move(which, target);
-  };
-
-  const thumb = (which, value, lo, hi, label) => (
-    <div
-      role="slider"
-      tabIndex={0}
-      data-thumb={which}
-      aria-label={label}
-      aria-describedby={describedBy}
-      aria-valuemin={lo}
-      aria-valuemax={hi}
-      aria-valuenow={value}
-      aria-valuetext={format(value)}
-      aria-orientation="horizontal"
-      onKeyDown={onKeyDown(which)}
-      style={{
-        position: "absolute",
-        top: "50%",
-        left: pct(value),
-        width: 18,
-        height: 18,
-        marginLeft: -9,
-        marginTop: -9,
-        borderRadius: "50%",
-        background: text.primary,
-        border: `2px solid ${background.panel}`,
-        boxShadow: `0 0 0 1px ${invalid ? theme.colors.accent.red : text.primary}`,
-        cursor: "grab",
-        touchAction: "none",
-      }}
-    />
-  );
+  const thumbs = [
+    { end: "low", value: low, from: min, to: roundStep(high - step), label: lowLabel },
+    { end: "high", value: high, from: roundStep(low + step), to: max, label: highLabel },
+  ] as const;
+  const fill: CSSProperties = { insetInlineStart: percent(low), inlineSize: `${String(share(high) - share(low))}%` };
 
   return (
-    // One group, named by the row's label; each thumb is its own slider named by its end.
-    <div
-      role="group"
-      aria-labelledby={labelledBy}
-      style={{ display: "flex", flexDirection: "column", gap: 4, width: "min(300px, 100%)" }}
-    >
-      <div
-        ref={track}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        style={{ position: "relative", height: 28, cursor: "pointer", touchAction: "none" }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: "50%",
-            height: 4,
-            marginTop: -2,
-            borderRadius: 2,
-            background: theme.colors.control,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: pct(low),
-            width: `calc(${pct(high)} - ${pct(low)})`,
-            top: "50%",
-            height: 4,
-            marginTop: -2,
-            borderRadius: 2,
-            background: text.primary,
-          }}
-        />
-        {thumb("low", low, min, round(high - step), lowLabel)}
-        {thumb("high", high, round(low + step), max, highLabel)}
+    <div role="group" aria-labelledby={labelledBy} className={styles.range}>
+      <div className={styles.track} {...drag}>
+        <div className={styles.rail} />
+        <div className={styles.fill} style={fill} />
+        {thumbs.map(({ end, value, from, to, label }) => (
+          <div
+            key={end}
+            role="slider"
+            tabIndex={0}
+            data-thumb={end}
+            data-invalid={invalid || undefined}
+            aria-label={label}
+            aria-describedby={describedBy}
+            aria-valuemin={from}
+            aria-valuemax={to}
+            aria-valuenow={value}
+            aria-valuetext={format(value)}
+            aria-orientation="horizontal"
+            onKeyDown={(event: KeyboardEvent) => {
+              const target = keyTarget(event.key, value, scale);
+              if (target === undefined) return;
+              event.preventDefault();
+              move(end, target);
+            }}
+            className={styles.thumb}
+            style={{ insetInlineStart: percent(value) }}
+          />
+        ))}
       </div>
-      <div
-        className="num"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          columnGap: 12,
-          fontSize: 13,
-          color: text.secondary,
-        }}
-      >
-        <span>
-          {lowLabel} {format(low)}
-        </span>
-        <span>
-          {highLabel} {format(high)}
-        </span>
+      <div className={styles.values}>
+        {thumbs.map(({ end, value, label }) => (
+          <span key={end}>
+            {label} {format(value)}
+          </span>
+        ))}
       </div>
     </div>
   );

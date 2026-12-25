@@ -1,6 +1,6 @@
 import { getTheme } from "../../theme";
 import { ScrollRegion } from "../common";
-import FieldControl from "./FieldControl";
+import FieldControl from "./controls/FieldControl";
 import { ValueSource } from "./ValueSource";
 import { stageName } from "./pipelineNames";
 import { getIn } from "./settingsValues";
@@ -54,7 +54,8 @@ export default function PipelinesTable({ fields, draft, defaults, saved, onChang
                 return (
                   <td key={c} style={{ padding: "6px 8px 6px 0" }}>
                     <FieldControl
-                      field={{ ...f, ariaLabel: `${stageName(r.name)} ${f.title.toLowerCase()}` }}
+                      field={f}
+                      name={`${stageName(r.name)} ${f.title.toLowerCase()}`}
                       value={v}
                       onChange={(nv) => onChange(f.path, nv)}
                       id={`${f.path}`}

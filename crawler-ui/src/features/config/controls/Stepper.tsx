@@ -1,30 +1,31 @@
-import { useEffect, useRef } from "react";
-import { getTheme } from "../../theme";
-import { clampRange } from "./rangeModel";
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { controlMessages as copy } from "../messages";
+import { clampRange } from "../rangeModel";
+import type { ControlNames } from "./controlProps";
+import styles from "./Stepper.module.css";
+import { useHoldToRepeat } from "./useHoldToRepeat";
 
-const theme = getTheme();
-const { text } = theme.colors;
+type Direction = 1 | -1;
 
-const HOLD_DELAY = 400;
-const HOLD_EVERY = 70;
-
-const btn = {
-  minWidth: 30,
-  minHeight: 30,
-  fontSize: 16,
-  lineHeight: 1,
-  borderRadius: theme.radii.sm,
-  border: `1px solid ${theme.colors.control}`,
-  background: "transparent",
-  color: text.primary,
+const KEY_DIRECTIONS: Partial<Record<string, Direction>> = {
+  ArrowUp: 1,
+  ArrowRight: 1,
+  ArrowDown: -1,
+  ArrowLeft: -1,
 };
 
-/**
- * `- n +` with hold-to-repeat; the value can only land inside [min, max]. A press changes the
- * value on release (the click), so sliding off the button cancels it (WCAG 2.5.2); holding
- * repeats only after HOLD_DELAY. `labelledBy` names the value from a visible label;
- * `label` is used for the buttons and when there is no visible label.
- */
+export interface StepperProps extends Omit<ControlNames, "name"> {
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (value: number) => void;
+  /** Names the buttons, and the value where no visible label does. */
+  label: string;
+  unit?: string;
+}
+
+/** `- n +` that repeats while a button is held; the value can only land inside [min, max]. */
 export default function Stepper({
   value,
   min = 0,
@@ -36,105 +37,70 @@ export default function Stepper({
   describedBy,
   unit,
   id,
-  disabled,
-}) {
+}: StepperProps) {
+  // A held button steps from the last value it asked for, also before that one is drawn.
   const latest = useRef(value);
   useEffect(() => {
     latest.current = value;
   }, [value]);
-  const timers = useRef({});
-  const stop = () => {
-    clearTimeout(timers.current.delay);
-    clearInterval(timers.current.repeat);
-  };
-  useEffect(() => stop, []);
 
-  const bump = (dir) => {
-    const next = clampRange(latest.current + dir * step, min, max);
-    if (next !== latest.current) {
-      latest.current = next;
-      onChange(next);
-    }
+  const goTo = (target: number) => {
+    const next = clampRange(target, min, max);
+    if (next === latest.current) return;
+    latest.current = next;
+    onChange(next);
   };
-  const hold = (dir) => (e) => {
-    if (e.button > 0 || disabled) return;
-    stop();
-    timers.current.repeated = false;
-    timers.current.delay = setTimeout(() => {
-      timers.current.repeated = true;
-      bump(dir);
-      timers.current.repeat = setInterval(() => bump(dir), HOLD_EVERY);
-    }, HOLD_DELAY);
+  const bump = (direction: Direction) => {
+    goTo(latest.current + direction * step);
   };
-  // The click (pointer released over the button, or a keyboard press) is the step. After a
-  // hold that already repeated, the click that ends it adds nothing.
-  const click = (dir) => () => {
-    if (timers.current.repeated) {
-      timers.current.repeated = false;
-      return;
-    }
-    bump(dir);
-  };
-  const onKeyDown = (e) => {
-    const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-    if (dir) {
-      e.preventDefault();
-      bump(dir);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      onChange(min);
-    } else if (e.key === "End" && Number.isFinite(max)) {
-      e.preventDefault();
-      onChange(max);
-    }
+  const holding = useHoldToRepeat(bump);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const direction = KEY_DIRECTIONS[event.key];
+    const edge = { Home: min, End: max }[event.key];
+    if (direction) bump(direction);
+    else if (edge !== undefined && Number.isFinite(edge)) goTo(edge);
+    else return;
+    event.preventDefault();
   };
 
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: disabled ? 0.5 : 1 }}>
+    <span className={styles.stepper}>
       <button
         type="button"
-        aria-label={`Decrease ${label}`}
-        disabled={disabled || value <= min}
-        onPointerDown={hold(-1)}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onClick={click(-1)}
-        style={btn}
+        aria-label={copy.decrease(label)}
+        disabled={value <= min}
+        className={styles.button}
+        {...holding(-1)}
       >
         −
       </button>
       <span
         id={id}
         role="spinbutton"
-        tabIndex={disabled ? -1 : 0}
+        tabIndex={0}
         aria-labelledby={labelledBy}
         aria-label={labelledBy ? undefined : label}
         aria-describedby={describedBy}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={Number.isFinite(max) ? max : undefined}
-        aria-valuetext={unit ? `${value} ${unit}` : undefined}
+        aria-valuetext={unit ? copy.withUnit(value, unit) : undefined}
         onKeyDown={onKeyDown}
-        className="num focus-box"
-        style={{ minWidth: 44, textAlign: "center", fontSize: 14, fontWeight: 600, color: text.primary }}
+        className={styles.value}
       >
         {value}
       </span>
       <button
         type="button"
-        aria-label={`Increase ${label}`}
-        disabled={disabled || value >= max}
-        onPointerDown={hold(1)}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onClick={click(1)}
-        style={btn}
+        aria-label={copy.increase(label)}
+        disabled={value >= max}
+        className={styles.button}
+        {...holding(1)}
       >
         +
       </button>
-      {unit && <span style={{ fontSize: 13, color: text.muted }}>{unit}</span>}
+      {unit ? <span className={styles.unit}>{unit}</span> : null}
     </span>
   );
 }

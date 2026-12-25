@@ -1,34 +1,42 @@
+import { controlMessages as copy } from "../messages";
+import type { ControlProps } from "./controlProps";
+import styles from "./LimitControl.module.css";
 import Stepper from "./Stepper";
 
-// "No limit" switch plus a stepper that appears while a limit is set.
-export default function LimitControl({ field, value, onChange, id, labelledBy, describedBy }) {
-  const step = field.step ?? 100;
-  const unlimited = value === null || value === undefined;
+const DEFAULT_STEP = 100;
+
+/** A "No limit" switch, and a stepper while a limit is set. */
+export default function LimitControl({ field, value, onChange, id, name, labelledBy, describedBy }: ControlProps) {
+  const step = field.step ?? DEFAULT_STEP;
+  const label = name ?? field.title;
+  const isUnlimited = value === null || value === undefined;
   return (
     <span
       role="group"
       aria-labelledby={labelledBy}
-      aria-label={labelledBy ? undefined : (field.ariaLabel ?? field.title)}
+      aria-label={labelledBy ? undefined : label}
       aria-describedby={describedBy}
-      style={{ display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}
+      className={styles.limit}
     >
-      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
+      <label className={styles.switch}>
         <input
           type="checkbox"
-          checked={unlimited}
-          aria-label={`${field.ariaLabel ?? field.title}: No limit`}
-          onChange={(e) => onChange(e.target.checked ? null : step)}
+          checked={isUnlimited}
+          aria-label={copy.noLimitFor(label)}
+          onChange={(event) => {
+            onChange(event.target.checked ? null : step);
+          }}
         />
-        No limit
+        {copy.noLimit}
       </label>
-      {!unlimited && (
+      {isUnlimited ? null : (
         <Stepper
           id={id}
-          label={field.ariaLabel ?? field.title}
-          labelledBy={field.ariaLabel ? undefined : labelledBy}
+          label={label}
+          labelledBy={labelledBy}
           value={Number(value)}
           min={Math.min(step, Number(value))}
-          max={field.maximum ?? Infinity}
+          max={field.maximum}
           step={step}
           onChange={onChange}
         />

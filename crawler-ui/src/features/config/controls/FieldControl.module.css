@@ -1,0 +1,19 @@
+.toggle {
+  display: inline-flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  font-size: var(--type-nav-size);
+}
+
+.select {
+  inline-size: min(12.5rem, 100%);
+}
+
+.text {
+  inline-size: min(20rem, 100%);
+}
+
+.long-text {
+  inline-size: min(26.25rem, 100%);
+}
