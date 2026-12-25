@@ -6,7 +6,7 @@ import { SectionTitle } from "../common";
 import { Field, Select, Status } from "../../shared/ui";
 import { GraphView } from "../graph";
 import Loading from "./Loading";
-import { LABEL } from "./shared";
+import { GRADE_NAMES } from "./labels";
 import { formatCount } from "../../shared/lib";
 
 const { text } = getTheme().colors;
@@ -69,7 +69,7 @@ function Plot({ g, graphName }) {
       <p style={{ fontSize: 13, color: text.muted, margin: "0 0 8px", maxWidth: "70ch" }}>
         {g.shown} of {formatCount(g.total)} pages, drawn as a spanning tree from the seed ({formatCount(g.cross_links)}{" "}
         other links not drawn). Topic: {g.topic || "n/a"}. Ring and number show the judge's label on a 0 to 100 scale:
-        {LABEL[1].name} prints 50, {LABEL[2].name} prints 100, {LABEL[0].name} is unmarked. The legend's "how far it
+        {GRADE_NAMES[1]} prints 50, {GRADE_NAMES[2]} prints 100, {GRADE_NAMES[0]} is unmarked. The legend's "how far it
         got" does not apply here; every page is shown as scored.
       </p>
       <div style={{ position: "relative", height: 520, border: `1px solid ${getTheme().colors.background.border}` }}>
@@ -86,7 +86,7 @@ function Plot({ g, graphName }) {
         <>
           <SectionTitle>{chosen.title}</SectionTitle>
           <p style={{ fontSize: 13, color: text.muted }}>
-            {LABEL[chosen.priority].name} · depth {chosen.depth}
+            {GRADE_NAMES[chosen.priority]} · depth {chosen.depth}
             {page && page.id === sel ? ` · ${page.links.length}${page.links.length >= 60 ? "+" : ""} links` : ""}
           </p>
           {pageError && <Status ok={false}>The page text could not be loaded: {pageError.message}</Status>}

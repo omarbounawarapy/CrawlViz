@@ -1,22 +1,26 @@
-import { getTheme } from "../../theme";
+import type { ReactNode } from "react";
+import { failureText, type ApiResource } from "../../shared/api";
+import styles from "./Benchmark.module.css";
+import { pageMessages as copy } from "./messages";
 
-const { text } = getTheme().colors;
+export interface LoadingProps<T> {
+  state: ApiResource<T>;
+  children: (data: T) => ReactNode;
+}
 
-function Loading({ state, children }) {
+/** Shows why a load failed or that it runs, otherwise what `children` makes of the data. */
+export default function Loading<T>({ state, children }: LoadingProps<T>) {
   if (state.error)
     return (
-      <p role="alert" style={{ color: getTheme().colors.accent.red, fontSize: 14 }}>
-        {state.error.message}
+      <p role="alert" className={styles.failure}>
+        {failureText(state.error)}
       </p>
     );
   if (state.data === undefined)
     return (
-      <p role="status" style={{ color: text.muted, fontSize: 14 }}>
-        Loading…
+      <p role="status" className={styles.waiting}>
+        {copy.loading}
       </p>
     );
-  return children(state.data);
+  return <>{children(state.data)}</>;
 }
-
-// Shows the error or a placeholder, otherwise calls children(data).
-export default Loading;

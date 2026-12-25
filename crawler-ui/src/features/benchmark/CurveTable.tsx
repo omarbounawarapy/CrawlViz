@@ -1,43 +1,46 @@
-import { getTheme } from "../../theme";
+import { classNames } from "../../shared/ui";
 import { ScrollRegion } from "../common";
-import { armName } from "./arms";
-import { num } from "./shared";
+import { armName, armsIn } from "./arms";
+import styles from "./Benchmark.module.css";
+import table from "./FigureTable.module.css";
+import { figure } from "./labels";
+import { resultsMessages as copy } from "./messages";
+import type { ArmCurves } from "./replies";
 
-const { text, background } = getTheme().colors;
+const ROW_STEP = 10;
 
-// The curves as numbers, every tenth k: what the chart shows on hover, for keyboard and screen readers.
-export default function CurveTable({ series, policies }) {
-  const maxK = Math.max(...policies.map((p) => series[p].points.length));
-  const ks = [1, ...Array.from({ length: Math.floor(maxK / 10) }, (_, i) => (i + 1) * 10)].filter((k) => k <= maxK);
-  const cell = { textAlign: "right", padding: "4px 8px" };
+/** The first k, then every tenth. */
+const tableRows = (maxK: number) => [
+  1,
+  ...Array.from({ length: Math.floor(maxK / ROW_STEP) }, (_, index) => (index + 1) * ROW_STEP),
+];
+
+/** The curves as numbers: what the chart shows on hover, for keyboard and screen readers. */
+export default function CurveTable({ series }: { series: ArmCurves }) {
+  const arms = armsIn(series);
+  const maxK = Math.max(0, ...Object.values(series).map(({ points }) => points.length));
   return (
-    <details style={{ margin: "10px 0 0" }}>
-      <summary style={{ fontSize: 13, cursor: "pointer", color: text.primary }}>The curves as a table</summary>
-      <ScrollRegion label="Curves table">
-        <table style={{ fontSize: 12, borderCollapse: "collapse", marginTop: 6 }}>
-          <caption className="sr-only">Share of the first k fetched pages that are relevant, mean over repeats</caption>
+    <details>
+      <summary className={styles.summary}>{copy.curvesAsTable}</summary>
+      <ScrollRegion label={copy.curvesTable}>
+        <table className={classNames(table.table, table.wide)}>
+          <caption className="sr-only">{copy.curvesCaption}</caption>
           <thead>
             <tr>
-              <th scope="col" style={{ ...cell, textAlign: "left", color: text.muted }}>
-                k
-              </th>
-              {policies.map((p) => (
-                <th scope="col" key={p} style={{ ...cell, color: text.muted }}>
-                  {armName(p)}
+              <th scope="col">k</th>
+              {arms.map((arm) => (
+                <th scope="col" key={arm}>
+                  {armName(arm)}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {ks.map((k) => (
-              <tr key={k} style={{ borderTop: `1px solid ${background.border}` }}>
-                <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 600 }}>
-                  {k}
-                </th>
-                {policies.map((p) => (
-                  <td key={p} className="num" style={cell}>
-                    {num(series[p].points[k - 1]?.mean, 2)}
-                  </td>
+            {tableRows(maxK).map((k) => (
+              <tr key={k}>
+                <th scope="row">{k}</th>
+                {arms.map((arm) => (
+                  <td key={arm}>{figure(series[arm]?.points[k - 1]?.mean, 2)}</td>
                 ))}
               </tr>
             ))}

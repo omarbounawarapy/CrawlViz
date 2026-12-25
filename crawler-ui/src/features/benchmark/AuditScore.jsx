@@ -1,7 +1,7 @@
 import { fetchAuditScore } from "./api";
 import { useApiResource } from "../../shared/api";
 import { getTheme } from "../../theme";
-import { LABEL, num } from "./shared";
+import { figure, GRADE_NAMES } from "./labels";
 
 const { text, background } = getTheme().colors;
 
@@ -13,15 +13,15 @@ export default function AuditScore({ annotator, refreshKey }) {
   return (
     <>
       <p style={{ fontSize: 13, color: text.secondary }}>
-        {s.n} of {s.sampled} annotated · binary agreement {num(s.agreement_binary)} · kappa {num(s.kappa)} [
-        {num(s.kappa_ci?.[0], 2)}, {num(s.kappa_ci?.[1], 2)}] · relevant: precision {num(s.relevant_precision, 2)},
-        recall {num(s.relevant_recall, 2)}
+        {s.n} of {s.sampled} annotated · binary agreement {figure(s.agreement_binary, 3)} · kappa {figure(s.kappa, 3)} [
+        {figure(s.kappa_ci?.[0], 2)}, {figure(s.kappa_ci?.[1], 2)}] · relevant: precision{" "}
+        {figure(s.relevant_precision, 2)}, recall {figure(s.relevant_recall, 2)}
       </p>
       {s.human_vs_annotator1 && (
         <p style={{ fontSize: 13, color: text.secondary }}>
           Annotator 2 against annotator 1 on {s.human_vs_annotator1.n} items: agreement{" "}
-          {num(s.human_vs_annotator1.agreement)}, kappa {num(s.human_vs_annotator1.kappa)} (binary{" "}
-          {num(s.human_vs_annotator1.kappa_binary)}).
+          {figure(s.human_vs_annotator1.agreement, 3)}, kappa {figure(s.human_vs_annotator1.kappa, 3)} (binary{" "}
+          {figure(s.human_vs_annotator1.kappa_binary, 3)}).
         </p>
       )}
       <table style={{ fontSize: 13, borderCollapse: "collapse" }}>
@@ -33,7 +33,7 @@ export default function AuditScore({ annotator, refreshKey }) {
             </th>
             {[0, 1, 2].map((c) => (
               <th scope="col" key={c} style={{ padding: "4px 10px", color: text.muted }}>
-                {LABEL[c].name}
+                {GRADE_NAMES[c]}
               </th>
             ))}
           </tr>
@@ -42,7 +42,7 @@ export default function AuditScore({ annotator, refreshKey }) {
           {s.confusion.map((row, r) => (
             <tr key={r}>
               <th scope="row" style={{ padding: "4px 10px", color: text.muted }}>
-                {LABEL[r].name}
+                {GRADE_NAMES[r]}
               </th>
               {row.map((v, c) => (
                 <td

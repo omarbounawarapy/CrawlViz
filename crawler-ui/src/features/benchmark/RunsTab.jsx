@@ -9,7 +9,7 @@ import ArmLabel from "./ArmLabel";
 import { armName } from "./arms";
 import JobPanel from "./JobPanel";
 import Loading from "./Loading";
-import { num } from "./shared";
+import { figure } from "./labels";
 import VisitOrder from "./VisitOrder";
 
 const { text, background } = getTheme().colors;
@@ -121,7 +121,7 @@ export default function RunsTab() {
                         {r.found}
                       </td>
                       <td className="num" style={{ padding: "5px 8px", textAlign: "right" }}>
-                        {num(r.harvest30, 2)}
+                        {figure(r.harvest30, 2)}
                       </td>
                       <td className="num" style={{ padding: "5px 8px", textAlign: "right" }}>
                         {formatCount(r.input_tokens + r.output_tokens)}

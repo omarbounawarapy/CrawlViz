@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { getTheme } from "../../theme";
 import { nextChoice } from "../common";
-import { LABEL } from "./shared";
+import { GRADE_NAMES } from "./labels";
 
 const { text, background } = getTheme().colors;
 
@@ -51,7 +51,7 @@ export default function LabelChoice({ id, value, onPick, onFocus, onKeyDown }) {
               border: `1px solid ${on ? text.primary : getTheme().colors.control}`,
             }}
           >
-            {LABEL[v].name}
+            {GRADE_NAMES[v]}
           </button>
         );
       })}

@@ -1,7 +1,9 @@
 import { getTheme } from "../../theme";
-import { LABEL } from "./shared";
+import { GRADE_NAMES, gradeName } from "./labels";
 
-const { text } = getTheme().colors;
+const { text, relevance } = getTheme().colors;
+
+const FILLS = ["var(--color-row-rule)", relevance.ramp[2], relevance.mark];
 
 export default function VisitOrder({ run }) {
   // One cell per fetched page, in fetch order: the visit order is the result.
@@ -29,12 +31,12 @@ export default function VisitOrder({ run }) {
         {run.labels.map((l, i) => (
           <span
             key={i}
-            title={`${i + 1}. ${page(i)}: ${LABEL[l]?.name ?? l}`}
+            title={`${i + 1}. ${page(i)}: ${gradeName(l)}`}
             style={{
               width: 14,
               height: 14,
               boxSizing: "border-box",
-              background: LABEL[l]?.fill,
+              background: FILLS[l],
               border:
                 l === 2 ? `2px solid ${text.primary}` : l === 0 ? `1px solid ${getTheme().colors.control}` : "none",
             }}
@@ -63,13 +65,13 @@ export default function VisitOrder({ run }) {
                 width: 10,
                 height: 10,
                 boxSizing: "border-box",
-                background: LABEL[l].fill,
+                background: FILLS[l],
                 marginRight: 5,
                 border:
                   l === 2 ? `2px solid ${text.primary}` : l === 0 ? `1px solid ${getTheme().colors.control}` : "none",
               }}
             />
-            {LABEL[l].name}
+            {GRADE_NAMES[l]}
           </li>
         ))}
       </ul>
@@ -78,7 +80,7 @@ export default function VisitOrder({ run }) {
         <ol style={{ fontSize: 13, paddingLeft: 28, margin: "6px 0", maxHeight: 240, overflow: "auto" }}>
           {run.labels.map((l, i) => (
             <li key={i} style={{ wordBreak: "break-all" }}>
-              {page(i)}: {LABEL[l]?.name ?? `label ${l}`}
+              {page(i)}: {gradeName(l)}
             </li>
           ))}
         </ol>

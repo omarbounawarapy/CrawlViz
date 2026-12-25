@@ -1,20 +1,24 @@
-import { getTheme } from "../../theme";
-import { formatDecimal, formatPercent } from "../../shared/lib";
+/** The labels of a page: how relevant it is to the topic, as the judge and the annotators grade it. */
+import { formatDecimal } from "../../shared/lib";
 
-const { text, relevance } = getTheme().colors;
+export const GRADES = [0, 1, 2] as const;
+export type Grade = (typeof GRADES)[number];
 
-// Label 0/1/2 is graded relevance, so it rides the relevance ramp: neutral for 0,
-// vermilion strengthening for 1 and 2. Shape (radius) repeats it.
-export const LABEL = {
-  // Pale fill, drawn with a 3:1 outline wherever it is a mark on its own (WCAG 1.4.11).
-  0: { name: "Not relevant (0)", fill: "var(--color-row-rule)", ink: text.muted, r: 3 },
-  1: { name: "Topical (1)", fill: relevance.ramp[2], ink: relevance.mark, r: 5 },
-  2: { name: "Target (2)", fill: relevance.mark, ink: relevance.mark, r: 8 },
+export const GRADE_NAMES: Readonly<Record<Grade, string>> = {
+  0: "Not relevant (0)",
+  1: "Topical (1)",
+  2: "Target (2)",
 };
 
-export const POLICY_ORDER = ["cascade", "no_llm", "llm_all", "anchor_lexical", "bfs", "random", "oracle"];
+/** The lowest label that counts as relevant. */
+export const RELEVANT_FROM: Grade = 1;
 
-// The benchmark tables say "n/a" for a figure a run did not record.
-const NOT_AVAILABLE = "n/a";
-export const pct = (v, d = 0) => (v == null ? NOT_AVAILABLE : formatPercent(v, d));
-export const num = (v, d = 3) => (v == null ? NOT_AVAILABLE : formatDecimal(Number(v), d));
+const isGrade = (label: number): label is Grade => (GRADES as readonly number[]).includes(label);
+
+export const gradeName = (label: number): string => (isGrade(label) ? GRADE_NAMES[label] : `Label ${String(label)}`);
+
+/** What the benchmark tables say for a figure a run did not record. */
+export const NOT_AVAILABLE = "n/a";
+
+export const figure = (value: number | null | undefined, digits: number): string =>
+  value == null ? NOT_AVAILABLE : formatDecimal(value, digits);

@@ -3,39 +3,40 @@
  * Overview (design, graph, hypotheses), Results (harvest@k), Runs (start and
  * inspect), Graph (the labelled frozen graph) and Audit (blind annotation).
  */
-import { useState } from "react";
-import { Page } from "../common";
+import { useState, type ComponentType } from "react";
 import { TabPanel, Tabs } from "../../shared/ui";
+import { Page } from "../common";
+import AuditTab from "./AuditTab";
+import styles from "./Benchmark.module.css";
+import GraphTab from "./GraphTab";
+import { pageMessages as copy } from "./messages";
 import OverviewTab from "./OverviewTab";
 import ResultsTab from "./ResultsTab";
 import RunsTab from "./RunsTab";
-import GraphTab from "./GraphTab";
-import AuditTab from "./AuditTab";
 
-const TABS = [
-  ["overview", "Overview"],
-  ["results", "Results"],
-  ["runs", "Runs"],
-  ["graph", "Graph"],
-  ["audit", "Audit"],
-];
+const TABS_ID = "bench";
+const COLUMN_WIDTH_PX = 820;
+
+const SECTIONS = {
+  overview: OverviewTab,
+  results: ResultsTab,
+  runs: RunsTab,
+  graph: GraphTab,
+  audit: AuditTab,
+} satisfies Record<string, ComponentType>;
+type Section = keyof typeof SECTIONS;
+
+const TABS = (Object.keys(SECTIONS) as Section[]).map((section) => [section, copy[section]] as const);
 
 export default function BenchmarkPage() {
-  const [tab, setTab] = useState("overview");
+  const [section, setSection] = useState<Section>("overview");
+  const Content = SECTIONS[section];
   return (
-    <Page
-      title="Benchmark"
-      width={820}
-      lead="Does the cascade find more relevant pages per fetch than the baselines, and at what token cost? Results, runs, the labelled graph and the human audit of the judge."
-    >
-      <Tabs id="bench" label="Benchmark sections" value={tab} onChange={setTab} options={TABS} />
-      <div style={{ marginTop: 8 }}>
-        <TabPanel tabsId="bench" value={tab}>
-          {tab === "overview" && <OverviewTab />}
-          {tab === "results" && <ResultsTab />}
-          {tab === "runs" && <RunsTab />}
-          {tab === "graph" && <GraphTab />}
-          {tab === "audit" && <AuditTab />}
+    <Page title={copy.title} width={COLUMN_WIDTH_PX} lead={copy.lead}>
+      <Tabs id={TABS_ID} label={copy.sections} value={section} onChange={setSection} options={TABS} />
+      <div className={styles.sections}>
+        <TabPanel tabsId={TABS_ID} value={section}>
+          <Content />
         </TabPanel>
       </div>
     </Page>
