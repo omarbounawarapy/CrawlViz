@@ -183,14 +183,14 @@ export function drawPages(
 
   // Handles for the annotation pass, and the page's visibility for it.
   nodeAll.each(function (d) {
-    d.__t = {
+    d.marks = {
       label: this.querySelector("text.label"),
       score: this.querySelector("text.score"),
       leader: this.querySelector("line.leader"),
     };
-    d.__vis = vis(d);
-    d.__t.label.setAttribute("opacity", d.__vis);
-    d.__t.score.setAttribute("opacity", d.__vis);
+    d.strength = vis(d);
+    d.marks.label.setAttribute("opacity", d.strength);
+    d.marks.score.setAttribute("opacity", d.strength);
   });
 
   nodeSel.exit().remove();
