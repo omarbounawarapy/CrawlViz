@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Benchmark audit: with only unanswered items shown, answering with a key moves to the next item. Before, the keyboard could lose its place.
 - A benchmark run can only be started with a number of repeats of at least 1. Before, an empty box started it with 0.
 - Benchmark results: changing the relevance threshold no longer shows the figures of the other threshold while the new ones load.
 - A blueprint whose seed page names a domain that is not the base URL of a listed domain is refused with a message naming both. Before, the crawl stopped at the start with a bare `KeyError`.

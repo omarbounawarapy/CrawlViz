@@ -19,6 +19,8 @@ const NO_CANDIDATES = [];
  * is inside the graph, so they never capture typing elsewhere (WCAG 2.1.4).
  * `heading` names the view for screen readers when the page has no other h1 for it.
  * `annotationId` is the id of the panel that describes the selection; a button jumps to it.
+ *
+ * @param {import("./graphTypes").GraphViewProps} props
  */
 export default function GraphView({
   nodes,
