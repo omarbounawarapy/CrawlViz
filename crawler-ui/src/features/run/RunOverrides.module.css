@@ -1,0 +1,62 @@
+.overrides {
+  margin-block-start: 1.25rem;
+}
+
+.panel {
+  margin-block-start: var(--space-sm);
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.scope {
+  max-inline-size: 60ch;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.problem {
+  color: var(--color-plum-error);
+  font-size: 0.875rem;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block: var(--space-sm);
+}
+
+.labelled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.filter label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.filter .search {
+  inline-size: min(13.75rem, 100%);
+}
+
+.filter .section {
+  inline-size: min(12.5rem, 100%);
+}
+
+.overridden {
+  margin-block-end: var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.overridden ul {
+  display: grid;
+  gap: 2px;
+  margin-block-start: var(--space-xs);
+  padding-inline-start: 1.125rem;
+  overflow-wrap: anywhere;
+}

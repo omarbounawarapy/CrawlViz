@@ -7,7 +7,7 @@ import {
   PIPELINE_STAGES,
   type CrawlFigures,
   type CrawlState,
-  type LlmFacts,
+  llmFactsOf,
 } from "../crawl-session";
 import { overviewMessages as copy } from "./messages";
 
@@ -24,9 +24,9 @@ const RATE_DIGITS = 2;
 const measure = (label: string, value: string, note: string | null = null): Measure => ({ label, value, note });
 
 /** What the crawl has asked of its LLM so far; nothing before the LLM is in use. */
-function llmMeasures({ subsystems: { llm } }: CrawlState): Measure[] {
-  if (!llm || llm.state === "off") return [];
-  const facts = llm.facts as LlmFacts;
+function llmMeasures({ subsystems }: CrawlState): Measure[] {
+  const facts = llmFactsOf(subsystems);
+  if (facts === null) return [];
   const cap = facts.budget_calls === null ? copy.noCap : copy.cap(formatCount(facts.budget_calls));
   const refused = facts.calls_refused > 0 ? copy.refused(formatCount(facts.calls_refused)) : "";
   const tokens = formatTokens(facts.input_tokens + facts.output_tokens, facts.budget_tokens);

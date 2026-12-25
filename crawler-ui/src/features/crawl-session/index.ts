@@ -20,4 +20,5 @@ export {
 export { deriveMetrics, type CrawlFigures } from "./model/metrics";
 export { NODE_STATE_ORDER, PIPELINE_STAGE_LABELS, PIPELINE_STAGES } from "./model/nodeStates";
 export { crawlReducer } from "./model/reducer";
+export { llmFactsOf } from "./model/subsystems";
 export type { LlmFacts, SubsystemEntry, SubsystemName, Subsystems, SubsystemState } from "./model/subsystems";
