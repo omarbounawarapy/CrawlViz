@@ -1,5 +1,5 @@
 /** The words of the Benchmark page. */
-import { formatCount } from "../../shared/lib";
+import { formatCount, formatPercent, plural } from "../../shared/lib";
 import { GRADE_NAMES } from "./labels";
 
 export const pageMessages = {
@@ -72,4 +72,67 @@ export const resultsMessages = {
   perThousandTokens: "Relevant / 1k tokens",
   validity: "Valid / invalid",
   short: "Short",
+} as const;
+
+export const jobMessages = {
+  title: "Run an arm",
+  arm: "Arm",
+  live: (arm: string) => `${arm} (live LLM)`,
+  replayed: (arm: string) => `${arm}, replayed from the cache (no LLM)`,
+  replaysExpansion: (arm: string) => `${arm} (replays its expansion)`,
+  baselinesOnly: (arms: string[]) => `Baselines only: ${arms.join(", ")}`,
+  graphFile: "Graph file",
+  budget: "Budget (fetched pages)",
+  repeats: "Repeats",
+  repeatsNeeded: "Enter how many times to run it, at least 1.",
+  llmCache: "LLM cache",
+  llmCacheHint: "A replay and the cascade without the LLM read it; keep it the same for runs you compare.",
+  runsFile: "Recorded runs file",
+  noEstimate: (arm: string, cap: number) =>
+    `No recorded run of "${arm}" to estimate tokens from (Groq's daily cap is ${formatCount(cap)}).`,
+  estimate: (tokens: number, runs: number, arm: string, perPage: number) =>
+    `About ${formatCount(tokens)} tokens, from ${formatCount(runs)} recorded ${plural(runs, "run", "runs")} of "${arm}" at ${formatCount(perPage)} per page`,
+  shareOfCap: (share: number, cap: number) => `${formatPercent(share)} of Groq's daily cap of ${formatCount(cap)}.`,
+  tooLarge: "Run in smaller pieces.",
+  start: "Start run",
+  analyze: "Run analysis",
+  stop: "Stop",
+  state: (state: string, elapsed: string) => `${state} · ${elapsed}`,
+  resultFiles: (written: number, expected: number | null) =>
+    `${formatCount(written)}${expected === null ? "" : ` of ${formatCount(expected)}`} result files written`,
+  rateLimits: (lines: number) => `${formatCount(lines)} rate-limit ${plural(lines, "line", "lines")}`,
+  output: "Job output",
+} as const;
+
+export const runsMessages = {
+  title: "Runs",
+  rowsShown: "Rows shown",
+  replays: "Replays",
+  invalid: "Invalid",
+  refresh: "Refresh",
+  help:
+    "An invalid run did not do what it was started for, so it is in no average; its reason is in the last column. " +
+    "A replay repeats a live run from stored answers and is not counted as another run.",
+  table: "Runs table",
+  caption: "Recorded runs. Choose an arm to see its visit order.",
+  columns: ["Arm", "Repeat", "Budget", "Fetched", "Found", "@30", "Tokens", "Status"],
+  replay: " (replay)",
+  runLabel: (arm: string, replay: string, repeat: number) => `${arm}${replay}, repeat ${String(repeat)}`,
+  invalidRun: "invalid",
+  shortRun: "short",
+} as const;
+
+export const visitMessages = {
+  relevant: (found: number, fetched: number) => `${formatCount(found)} relevant of ${formatCount(fetched)} fetched`,
+  misses: (count: number) => `${formatCount(count)} replay cache ${plural(count, "miss", "misses")}`,
+  short: "stopped well short of the budget, do not average with full repeats",
+  picture: (positions: number[]) =>
+    `Visit order, one cell per fetched page. ${
+      positions.length > 0 ? `Relevant at positions ${positions.join(", ")}` : "No relevant page"
+    }.`,
+  cell: (position: number, page: string, grade: string) => `${String(position)}. ${page}: ${grade}`,
+  key: "Cell key",
+  asList: "Visit order as a list",
+  listItem: (page: string, grade: string) => `${page}: ${grade}`,
+  manifest: "Manifest and settings",
 } as const;
