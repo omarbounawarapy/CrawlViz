@@ -55,6 +55,25 @@ describe("BlueprintManager", () => {
     expect(screen.queryByText("Unsaved changes")).toBeNull();
   });
 
+  it("counts a blueprint as changed only after an edit", async () => {
+    render(<BlueprintManager />);
+    await open("one.json");
+    await topic();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Form" }));
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+
+  it("takes the time limits in seconds and says how long that is", async () => {
+    render(<BlueprintManager />);
+    await open("one.json");
+    await topic();
+    click(/^5\s*Limits$/);
+    expect(screen.getByLabelText(/^Max duration \(seconds\)/).value).toBe("1000");
+    expect(screen.getAllByText(/16m 40s/)).toHaveLength(2);
+  });
+
   it("asks before leaving unsaved edits", async () => {
     render(<BlueprintManager />);
     await open("one.json");

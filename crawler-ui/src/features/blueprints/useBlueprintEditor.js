@@ -54,9 +54,11 @@ export default function useBlueprintEditor() {
     try {
       const data = await fetchTemplate(name, request.signal);
       if (request.signal.aborted) return;
-      const bp = data.content ?? data;
+      const opened = blueprintToForm(data.content ?? data);
+      // As the form would write it, so that opening a blueprint is not a change to it.
+      const bp = formToBlueprint(opened);
       setSelected(name);
-      setForm(blueprintToForm(bp));
+      setForm(opened);
       setEditorText(pretty(bp));
       setBaseline(pretty(bp));
       setMode("edit");
@@ -93,7 +95,9 @@ export default function useBlueprintEditor() {
       setEditorText(pretty(formToBlueprint(form)));
     } else {
       try {
-        setForm(blueprintToForm(JSON.parse(editorText)));
+        const next = blueprintToForm(JSON.parse(editorText));
+        setForm(next);
+        if (!dirty) setBaseline(pretty(formToBlueprint(next)));
       } catch (e) {
         setStatus({ ok: false, msg: `The JSON is not valid (${e.message}). Fix it before switching to the form.` });
         return;
