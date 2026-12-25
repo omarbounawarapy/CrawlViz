@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { failureText, isAbortError, useApiMutation, useApiResource } from "../../shared/api";
+import { createKeptEdits } from "../../shared/lib";
 import { createTemplate, deleteTemplate, fetchTemplate, fetchTemplates, updateTemplate } from "./api";
 import {
   blueprintOf,
@@ -15,6 +16,11 @@ import {
 } from "./editorDraft";
 import { editorMessages as copy } from "./messages";
 import type { BlueprintProblem } from "./validateBlueprint";
+
+const unsavedDraft = createKeptEdits<EditorDraft>();
+const keep = (draft: EditorDraft | null) => {
+  unsavedDraft.write(draft && isDirty(draft) ? draft : null);
+};
 
 export interface EditorStatus {
   ok: boolean;
@@ -79,7 +85,7 @@ async function store(draft: EditorDraft) {
  */
 export function useBlueprintEditor() {
   const list = useApiResource("templates", fetchTemplates);
-  const [draft, setDraft] = useState<EditorDraft | null>(null);
+  const [draft, setDraft] = useState(unsavedDraft.read);
   const [status, setStatus] = useState<EditorStatus | null>(null);
   const [problems, setProblems] = useState<BlueprintProblem[]>([]);
   // What to do once unsaved changes may be dropped.
@@ -87,6 +93,10 @@ export function useBlueprintEditor() {
   const template = useLatestTemplate();
   const saving = useApiMutation(store);
   const dirty = draft !== null && isDirty(draft);
+
+  useEffect(() => {
+    keep(draft);
+  }, [draft]);
 
   const show = (next: EditorDraft | null, outcome: EditorStatus | null = null) => {
     setDraft(next);
@@ -140,8 +150,11 @@ export function useBlueprintEditor() {
     if (draft === null || saving.pending || !check(draft)) return;
     try {
       const { file, blueprint } = await saving.mutate(draft);
-      // Another blueprint may have been opened meanwhile.
-      setDraft((now) => (now?.file === draft.file ? savedDraft(now, file, blueprint) : now));
+      // Another blueprint may have been opened meanwhile, or another page.
+      const afterSave = (now: EditorDraft | null) =>
+        now?.file === draft.file ? savedDraft(now, file, blueprint) : now;
+      setDraft(afterSave);
+      keep(afterSave(unsavedDraft.read()));
       setStatus({ ok: true, text: draft.file === null ? copy.created : copy.saved });
       if (draft.file === null) list.refetch();
     } catch (error: unknown) {
