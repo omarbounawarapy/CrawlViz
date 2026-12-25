@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import HeaderPresets from "./HeaderPresets";
-import SettingsEditor from "./SettingsEditor";
+import SettingsEditor from "./editor/SettingsEditor";
 import { HEADER_PRESETS, activePreset } from "./headerPresets";
 
 afterEach(cleanup);

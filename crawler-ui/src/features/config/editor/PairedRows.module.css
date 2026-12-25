@@ -1,0 +1,22 @@
+.share {
+  display: block;
+  inline-size: 15.625rem;
+  max-inline-size: 100%;
+}
+
+.track {
+  inline-size: 100%;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-ink-2);
+}
+
+.value {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--type-strong-weight);
+  text-align: center;
+}

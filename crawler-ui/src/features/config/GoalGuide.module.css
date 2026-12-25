@@ -1,0 +1,45 @@
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-inline-size: 66ch;
+}
+
+.lead {
+  color: var(--color-ink-2);
+  font-size: var(--type-nav-size);
+}
+
+.goal {
+  padding: var(--space-md) var(--space-lg);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.name {
+  color: var(--color-ink);
+  font-size: var(--type-annotation-size);
+  font-weight: var(--type-strong-weight);
+}
+
+.about {
+  margin-block: var(--space-xs) var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: var(--type-nav-size);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.quiet {
+  color: var(--color-muted);
+}
+
+.problem {
+  margin-block-end: var(--space-sm);
+  color: var(--color-plum-error);
+}

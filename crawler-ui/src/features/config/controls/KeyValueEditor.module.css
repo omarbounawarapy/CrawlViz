@@ -21,11 +21,13 @@
 }
 
 .name {
-  inline-size: min(10.625rem, 100%);
+  inline-size: 10.625rem;
+  max-inline-size: 100%;
 }
 
 .text {
-  inline-size: min(13.75rem, 100%);
+  inline-size: 13.75rem;
+  max-inline-size: 100%;
 }
 
 .number {
@@ -41,4 +43,15 @@
 
 .sum {
   color: var(--color-muted);
+}
+
+/* The row's control is under its label here, so the editor starts where the label does. */
+@media (width <= 600px) {
+  .editor {
+    align-items: flex-start;
+  }
+
+  .entry {
+    justify-content: flex-start;
+  }
 }

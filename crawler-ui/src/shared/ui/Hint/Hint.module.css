@@ -6,6 +6,8 @@
 
 /* A word in a sentence: it keeps the sentence's type and marks itself with a dotted rule. */
 .trigger {
+  /* Inside a line of text the line sets the height, on a phone too (WCAG 2.5.8, inline). */
+  min-block-size: 0;
   padding: 0;
   border: 0;
   background: none;

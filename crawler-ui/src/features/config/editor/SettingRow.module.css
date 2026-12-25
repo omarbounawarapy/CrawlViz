@@ -1,0 +1,66 @@
+.row {
+  display: flex;
+  gap: var(--space-xl);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-block: var(--space-md);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.words {
+  min-inline-size: 0;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  align-items: baseline;
+}
+
+.label {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.about {
+  max-inline-size: 58ch;
+  margin-block-start: 2px;
+  color: var(--color-muted);
+}
+
+.status {
+  color: var(--color-ink-2);
+  font-weight: var(--type-strong-weight);
+}
+
+.effect {
+  color: var(--color-ink-2);
+}
+
+.effect-label {
+  color: var(--color-muted);
+}
+
+.error {
+  margin-block-start: var(--space-xs);
+  color: var(--color-plum-error);
+}
+
+.control {
+  flex-shrink: 0;
+  max-inline-size: 100%;
+}
+
+/* Reflow (WCAG 1.4.10): at 320 CSS px the control drops under its label instead of pushing the
+   page sideways. */
+@media (width <= 600px) {
+  .row {
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  .control {
+    inline-size: 100%;
+  }
+}

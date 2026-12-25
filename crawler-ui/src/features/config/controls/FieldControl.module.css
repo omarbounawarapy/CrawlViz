@@ -7,13 +7,16 @@
 }
 
 .select {
-  inline-size: min(12.5rem, 100%);
+  inline-size: 12.5rem;
+  max-inline-size: 100%;
 }
 
 .text {
-  inline-size: min(20rem, 100%);
+  inline-size: 20rem;
+  max-inline-size: 100%;
 }
 
 .long-text {
-  inline-size: min(26.25rem, 100%);
+  inline-size: 26.25rem;
+  max-inline-size: 100%;
 }

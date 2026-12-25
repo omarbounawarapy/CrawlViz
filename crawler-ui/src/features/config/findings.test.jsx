@@ -157,7 +157,7 @@ describe("politeness card", () => {
 
 describe("the all-advanced section", () => {
   it("is named as advanced rather than empty", async () => {
-    const { default: SettingsEditor } = await import("./SettingsEditor");
+    const { default: SettingsEditor } = await import("./editor/SettingsEditor");
     const schema = (await import("./fixtures/schema.json")).default;
     const fields = buildFields(schema).map((f) => ({ ...f, advanced: true }));
     render(
