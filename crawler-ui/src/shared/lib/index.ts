@@ -11,6 +11,7 @@ export {
   formatEventTime,
   formatPercent,
   formatRelativeTime,
+  formatRounded,
   formatScore,
   SCORE_SCALES,
   formatTokens,

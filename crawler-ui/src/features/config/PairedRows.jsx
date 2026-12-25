@@ -1,6 +1,6 @@
 /** Rows that edit two settings with one control. */
 import { getTheme } from "../../theme";
-import RangeSlider from "./RangeSlider";
+import RangeSlider from "./controls/RangeSlider";
 import { getIn } from "./settingsValues";
 import { isActive, validateField } from "./settingsFields";
 import SettingRow from "./SettingRow";

@@ -63,6 +63,11 @@ export function formatDecimal(value: number | null | undefined, digits: number):
   return numberFormat({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 
+/** A number rounded to at most `digits` decimals, without trailing zeros: 0.30 is "0.3". */
+export function formatRounded(value: number, digits: number): string {
+  return numberFormat({ maximumFractionDigits: digits }).format(value);
+}
+
 /** A fraction from 0 to 1 as a percentage: 0.123 with one digit is "12.3%". */
 export function formatPercent(fraction: number | null | undefined, digits = 0): string {
   if (isMissing(fraction)) return MISSING;

@@ -1,13 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import RangeSlider from "./RangeSlider";
+import RangeSlider, { type RangeSliderProps } from "./RangeSlider";
 import Stepper from "./Stepper";
-import { clampPair } from "./rangeModel";
+import { clampPair } from "../rangeModel";
 
 afterEach(cleanup);
-
-// jsdom has no PointerEvent; without it fireEvent drops clientX.
-if (!window.PointerEvent) window.PointerEvent = class extends MouseEvent {};
 
 const B = { min: 0, max: 1, step: 0.01 };
 
@@ -25,7 +22,7 @@ describe("clampPair", () => {
 });
 
 describe("RangeSlider", () => {
-  const setup = (props = {}) => {
+  const setup = (props: Partial<RangeSliderProps> = {}) => {
     const onChange = vi.fn();
     render(<RangeSlider low={0.2} high={0.75} onChange={onChange} lowLabel="Low" highLabel="High" {...props} />);
     return onChange;
@@ -33,14 +30,13 @@ describe("RangeSlider", () => {
 
   it("exposes two slider roles bounded by each other", () => {
     setup();
-    const [low, high] = screen.getAllByRole("slider");
-    expect(low.getAttribute("aria-valuemax")).toBe("0.74");
-    expect(high.getAttribute("aria-valuemin")).toBe("0.21");
+    expect(screen.getByRole("slider", { name: "Low" }).getAttribute("aria-valuemax")).toBe("0.74");
+    expect(screen.getByRole("slider", { name: "High" }).getAttribute("aria-valuemin")).toBe("0.21");
   });
 
   it("moves by arrow keys and stops at the other thumb", () => {
     const onChange = setup({ low: 0.74, high: 0.75 });
-    const [low] = screen.getAllByRole("slider");
+    const low = screen.getByRole("slider", { name: "Low" });
     fireEvent.keyDown(low, { key: "ArrowRight" });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(low, { key: "ArrowLeft" });
@@ -49,9 +45,9 @@ describe("RangeSlider", () => {
 
   it("drags the nearest thumb with the pointer without crossing", () => {
     const onChange = setup();
-    const track = screen.getAllByRole("slider")[0].parentElement;
-    track.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 28 });
-    track.setPointerCapture = () => {};
+    const track = screen.getByRole("slider", { name: "Low" }).parentElement as HTMLElement;
+    track.getBoundingClientRect = () => new DOMRect(0, 0, 100, 28);
+    track.setPointerCapture = vi.fn();
     fireEvent.pointerDown(track, { clientX: 95, button: 0, pointerId: 1 });
     expect(onChange).toHaveBeenLastCalledWith(0.2, 0.95);
     fireEvent.pointerMove(track, { clientX: 5, pointerId: 1 });
@@ -63,7 +59,7 @@ describe("Stepper", () => {
   it("clamps to its bounds from buttons and keys", () => {
     const onChange = vi.fn();
     render(<Stepper label="Workers" value={1} min={1} max={3} onChange={onChange} />);
-    expect(screen.getByRole("button", { name: "Decrease Workers" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Decrease Workers" }).disabled).toBe(true);
     fireEvent.keyDown(screen.getByRole("spinbutton"), { key: "ArrowDown" });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("spinbutton"), { key: "ArrowUp" });
@@ -79,7 +75,7 @@ describe("Stepper", () => {
     vi.advanceTimersByTime(400 + 70 * 3);
     fireEvent.pointerUp(plus);
     vi.advanceTimersByTime(1000);
-    expect(onChange.mock.calls.map((c) => c[0])).toEqual([2, 3, 4, 5]);
+    expect(onChange.mock.calls.flat()).toEqual([2, 3, 4, 5]);
     vi.useRealTimers();
   });
 });

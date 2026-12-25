@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Renaming a request header to a name another header has keeps both. Before, one of the two was lost. Emptying the box of a weight asks for a number instead of setting it to 0.
 - The settings page refuses 0 where a setting must be more than 0, such as the export batch size, and says so. Before, only saving showed the problem.
 - A benchmark run says how many result files it has written. Before, it always said 0 unless a results folder was given.
 - Benchmark audit: with only unanswered items shown, answering with a key moves to the next item. Before, the keyboard could lose its place.
