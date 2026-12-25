@@ -1,0 +1,127 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--layer-toast) + 1);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  clip-path: inset(0);
+
+  /* As long as LEAVE_MS in SpiderLoader.tsx. */
+  transition: clip-path 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+
+  &[data-leaving] {
+    clip-path: inset(0 0 100%);
+  }
+}
+
+.centre {
+  position: relative;
+}
+
+/* The spider comes down on a thread, which is gone once it has landed. */
+.thread {
+  position: absolute;
+  inset-block-end: 50%;
+  inset-inline-start: calc(50% - 0.75px);
+  inline-size: 1.5px;
+  block-size: 60vh;
+  background: var(--color-ink);
+  transform-origin: bottom;
+  animation:
+    lengthen 0.9s var(--motion-ease-out) both,
+    vanish 0.4s ease-in 0.9s forwards;
+}
+
+.spider {
+  position: relative;
+  animation: descend 0.9s var(--motion-ease-out) both;
+}
+
+.panel {
+  position: absolute;
+  inset-block-end: max(2.5rem, 6vh);
+  inline-size: min(28.75rem, calc(100vw - 3rem));
+  padding: var(--space-md) var(--space-lg);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+}
+
+.title {
+  font-family: var(--type-wordmark-family);
+  font-size: var(--type-wordmark-size);
+  font-weight: var(--type-wordmark-weight);
+  letter-spacing: var(--type-wordmark-letter-spacing);
+}
+
+.bar {
+  block-size: var(--space-xs);
+  margin-block: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-rule);
+  overflow: hidden;
+}
+
+.fill {
+  block-size: 100%;
+  background: var(--color-ink);
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
+}
+
+.foot {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tip {
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  animation: rise 0.5s ease-out both;
+}
+
+@keyframes descend {
+  from {
+    transform: translateY(-60vh);
+  }
+}
+
+@keyframes lengthen {
+  from {
+    transform: scaleY(0.001);
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .fill {
+    transition: none;
+  }
+
+  .thread {
+    display: none;
+  }
+
+  .spider,
+  .tip {
+    animation: none;
+  }
+}

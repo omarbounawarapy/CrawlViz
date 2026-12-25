@@ -1,11 +1,11 @@
 import * as d3 from "d3";
 import { formatDecimal } from "../../shared/lib";
-import { getTheme } from "../../theme";
+import { LINK_MARK } from "./graphColors";
 import { ghostKey } from "./pageText";
 
-const theme = getTheme();
-
 const HIT_RADIUS = 8;
+
+const markOf = (link) => (link.decision === "dropped" ? LINK_MARK.dropped : LINK_MARK.trusted);
 
 /**
  * Draws the links the crawler skipped or followed on trust, around the page they were found on.
@@ -31,8 +31,8 @@ export function drawGhosts(container, candidates, onSkippedClick) {
         .type(d.decision === "dropped" ? d3.symbolSquare : d3.symbolDiamond)
         .size(0)(),
     )
-    .attr("fill", (d) => (d.decision === "dropped" ? theme.colors.background.primary : theme.colors.state.TRUSTED))
-    .attr("stroke", (d) => theme.colors.state.label[d.decision === "dropped" ? "DROPPED" : "TRUSTED"])
+    .attr("fill", (d) => markOf(d).fill)
+    .attr("stroke", (d) => markOf(d).stroke)
     .attr("stroke-width", 1)
     .attr("stroke-dasharray", (d) => (d.decision === "dropped" ? "2 1.5" : null))
     .attr("opacity", 0)
