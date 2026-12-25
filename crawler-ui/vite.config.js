@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     setupFiles: ["./src/test/setup.ts"],
     environment: "jsdom",
+    // Stylesheets are empty in tests, except the one global.test.ts reads.
+    css: { include: [/src\/global\.css/] },
     globals: true,
     testTimeout: 30000,
   },

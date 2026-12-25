@@ -28,8 +28,7 @@ body,
   color: var(--ink);
 }
 
-/* Sticky toolbars must not hide the field that has focus. */
-html,
+/* On the body only: on the root it would change what a rem is, and shrink every size with it. */
 body {
   font-family: var(--type-body-family);
   font-size: var(--type-body-size);
