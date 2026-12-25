@@ -3,6 +3,7 @@ import { getTheme } from "../../theme";
 import { Row, SectionTitle } from "../common";
 import { Button, ConfirmButton } from "../../shared/ui";
 import { useCrawlCost } from "../config";
+import { extractedFields } from "./blueprintModel";
 
 const theme = getTheme();
 const { text } = theme.colors;
@@ -44,7 +45,7 @@ export default function BlueprintReview({ blueprint, isSaved, dirty, onRun, onDe
       <Row label="Domains">{count(blueprint.domains)}</Row>
       <Row label="Scoring strategy">{blueprint.scoring.strategy}</Row>
       <Row label="Scored by">{blueprint.scoring.params.scoring_type || "—"}</Row>
-      <Row label="Extraction fields">{count(blueprint.extraction.fields)}</Row>
+      <Row label="Extraction fields">{formatCount(extractedFields(blueprint.extraction).length)}</Row>
       <Row label="Stops after">{formatCount(Number(blueprint.stop_conditions.max_nodes))} pages</Row>
       <ReviewCost pages={blueprint.stop_conditions.max_nodes} />
       <Row label="Maximum depth">

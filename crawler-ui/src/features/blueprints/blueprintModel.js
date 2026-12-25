@@ -32,6 +32,13 @@ export const EXPORT_TYPES = ["text", "real", "int", "json"];
 export const FIELD_TYPES = ["scalar", "list"];
 export const EXPANSION_STYLES = ["rich", "minimal"];
 
+// `document` reads a page once, `container` once per element its XPath matches.
+const EXTRACTION_MODES = ["document", "container"];
+
+// The backend's own limits for a blueprint that sets none (src/crawlviz/config/config.py). Times are in
+// seconds. The backend has no default for the no-progress timeout, so that one is the form's.
+const DEFAULT_LIMITS = { max_nodes: 500, max_depth: 5, max_duration: 3600, no_progress_timeout: 120, stop_url: "" };
+
 // Static profile registry — mirrors extraction_profiles.json
 export const PROFILES = {
   wikimd_standard: {
@@ -62,13 +69,7 @@ export const DEFAULT_BLUEPRINT = {
   },
   expansion: { style: "rich", num_descriptions: 50, llm_type: "openrouter", llm_model: "" },
   extraction: { mode: "document", fields: {} },
-  stop_conditions: {
-    max_nodes: 120000,
-    max_depth: 6000,
-    max_duration: 900000,
-    no_progress_timeout: 1000000,
-    stop_url: "",
-  },
+  stop_conditions: DEFAULT_LIMITS,
 };
 
 // ─── VALIDATION ────────────────────────────────────────────────────────────────
@@ -78,6 +79,12 @@ const TOPIC_HAS_WORD_CHARACTER = /[\p{L}\p{N}_]/u;
 
 // validateBlueprint returns [{ id, message }]. `id` is the DOM id of the field to focus
 // (see BlueprintManager's bpId), so an error can link straight to its field.
+
+/** The names of the fields a crawl extracts: a profile without a list means all of its fields. */
+export function extractedFields(extraction) {
+  if (!extraction?.profile_mode) return Object.keys(extraction?.fields || {});
+  return extraction.profile_field_checklist ?? PROFILES[extraction.profile_id]?.fields ?? [];
+}
 
 export function validateBlueprint(bp) {
   const errors = [];
@@ -112,9 +119,10 @@ export function validateBlueprint(bp) {
   if (!bp.expansion?.llm_type?.trim()) add("bp-llm-type", "LLM backend is required.");
   if (!bp.expansion?.llm_model?.trim()) add("bp-llm-model", "LLM model is required.");
 
-  if (bp.extraction?.mode !== "document") add("bp-extraction", "Extraction mode must be document.");
-  const fields = bp.extraction?.fields || {};
-  if (!Object.keys(fields).length) add("bp-extraction", "Choose or add at least one extraction field.");
+  if (!EXTRACTION_MODES.includes(bp.extraction?.mode ?? "document"))
+    add("bp-extraction", `Extraction mode must be one of: ${EXTRACTION_MODES.join(", ")}.`);
+  const fields = (!bp.extraction?.profile_mode && bp.extraction?.fields) || {};
+  if (!extractedFields(bp.extraction).length) add("bp-extraction", "Choose or add at least one extraction field.");
 
   Object.entries(fields).forEach(([fname, f], i) => {
     if (!f.selector?.trim()) add(`bp-field-${i}-selector`, `Field "${fname}": XPath selector is required.`);
@@ -142,6 +150,8 @@ export function validateBlueprint(bp) {
     ["max_duration", "Max duration"],
     ["no_progress_timeout", "No-progress timeout"],
   ].forEach(([k, name]) => {
+    // The backend fills in the others when they are left out.
+    if (sc[k] === undefined && k !== "no_progress_timeout") return;
     if (sc[k] === undefined || sc[k] === "" || isNaN(Number(sc[k]))) add(`bp-${k}`, `${name} must be a number.`);
   });
 
@@ -150,22 +160,28 @@ export function validateBlueprint(bp) {
 
 // ─── FORM ↔ BLUEPRINT CONVERSION ─────────────────────────────────────────────
 
+// Each part of the form keeps the object it came from in `saved`, so a key the form does not show
+// (a priority strategy, for example) is written back as it was.
+
 export function blueprintToForm(bp) {
   bp = bp || DEFAULT_BLUEPRINT;
-  const fields = bp.extraction?.fields || {};
-  const firstField = Object.values(fields)[0] || {};
-  const isProfile = !!firstField._profile_resolved;
+  const extraction = bp.extraction || {};
+  const isProfile = !!extraction.profile_mode;
+  const profileId = (isProfile && extraction.profile_id) || Object.keys(PROFILES)[0];
+  const limits = { ...DEFAULT_LIMITS, ...bp.stop_conditions };
 
   return {
+    saved: bp,
     blueprint_id: bp.blueprint_id || "",
     id: bp.id || "",
     target_topic: bp.target_topic || "",
-    seeds: (bp.seeds || [{ url: "", domain: "" }]).map((s) => ({ url: s.url || "", domain: s.domain || "" })),
+    seeds: (bp.seeds || [{}]).map((s) => ({ saved: s, url: s.url || "", domain: s.domain || "" })),
     domains: Object.entries(bp.domains || {}).map(([key, v]) => ({
+      saved: v,
       key,
       base_url: v.base_url || "",
       link_selector: v.link_selector || "",
-    })) || [{ key: "", base_url: "", link_selector: "" }],
+    })),
 
     // scoring
     scoringStrategy: bp.scoring?.strategy || "TOPICAL",
@@ -180,92 +196,93 @@ export function blueprintToForm(bp) {
 
     // extraction
     extractionMode: isProfile ? "profile" : "manual",
-    profileId: isProfile ? firstField._profile_id || Object.keys(PROFILES)[0] : Object.keys(PROFILES)[0],
-    profileChecklist: isProfile
-      ? Object.keys(fields)
-      : Object.keys(PROFILES)[0]
-        ? [...PROFILES[Object.keys(PROFILES)[0]].fields]
-        : [],
-    manualFields: isProfile
-      ? [{ name: "", selector: "", fieldType: "scalar", exportType: "text", transforms: [] }]
-      : Object.entries(fields).map(([name, f]) => ({
-          name,
-          selector: f.selector || "",
-          fieldType: f.type || "scalar",
-          exportType: f.export_type || "text",
-          transforms: (f.transform || []).map((t) => ({
-            type: t.type,
-            paramValue: t.max_len !== undefined ? String(t.max_len) : t.pattern !== undefined ? t.pattern : "",
-          })),
-        })),
+    profileId,
+    profileChecklist: isProfile ? extractedFields(extraction) : [...PROFILES[profileId].fields],
+    manualFields: Object.entries((!isProfile && extraction.fields) || {}).map(([name, f]) => ({
+      saved: f,
+      name,
+      selector: f.selector || "",
+      fieldType: f.type || "scalar",
+      exportType: f.export_type || "text",
+      transforms: (f.transform || []).map((t) => ({
+        type: t.type,
+        paramValue: t.max_len !== undefined ? String(t.max_len) : t.pattern !== undefined ? t.pattern : "",
+      })),
+    })),
 
     // stop
-    maxNodes: bp.stop_conditions?.max_nodes ?? 120000,
-    maxDepth: bp.stop_conditions?.max_depth ?? 6000,
-    maxDuration: bp.stop_conditions?.max_duration ?? 900000,
-    noProgressTimeout: bp.stop_conditions?.no_progress_timeout ?? 1000000,
-    stopUrl: bp.stop_conditions?.stop_url || "",
+    maxNodes: limits.max_nodes,
+    maxDepth: limits.max_depth,
+    maxDuration: limits.max_duration,
+    noProgressTimeout: limits.no_progress_timeout,
+    stopUrl: limits.stop_url || "",
   };
 }
 
-export function formToBlueprint(form) {
-  // Build domains object
-  const domains = {};
-  (form.domains || []).forEach((d) => {
-    if (d.key?.trim()) {
-      domains[d.key.trim()] = { base_url: d.base_url, link_selector: d.link_selector };
-    }
-  });
+function transformToStep({ type, paramValue }) {
+  if (!(type in TRANSFORMS_WITH_CONFIG)) return { type };
+  const { param, inputType } = TRANSFORMS_WITH_CONFIG[type];
+  return { type, [param]: inputType === "number" ? Number(paramValue) : paramValue };
+}
 
-  // Build extraction fields
-  const fields = {};
+function formToExtraction(form) {
+  const {
+    fields: _fields,
+    profile_mode: _mode,
+    profile_id: _id,
+    profile_field_checklist: _list,
+    ...kept
+  } = form.saved.extraction || {};
+  const extraction = { mode: "document", ...kept };
   if (form.extractionMode === "profile") {
-    // Stubs that BlueprintTranslator resolves server-side
-    (form.profileChecklist || []).forEach((fname) => {
-      fields[fname] = { _profile_resolved: true, _profile_id: form.profileId };
-    });
-  } else {
-    (form.manualFields || []).forEach((mf) => {
-      if (!mf.name?.trim()) return;
-      const transform = (mf.transforms || []).map((t) => {
-        const step = { type: t.type };
-        if (t.type in TRANSFORMS_WITH_CONFIG) {
-          const { param, inputType } = TRANSFORMS_WITH_CONFIG[t.type];
-          step[param] = inputType === "number" ? Number(t.paramValue) : t.paramValue;
-        }
-        return step;
-      });
-      fields[mf.name.trim()] = {
-        selector: mf.selector,
-        type: mf.fieldType,
-        transform,
-        export_type: mf.exportType,
-      };
-    });
+    // The backend fills in the selectors of these fields.
+    return {
+      ...extraction,
+      profile_mode: true,
+      profile_id: form.profileId,
+      profile_field_checklist: form.profileChecklist,
+    };
   }
+  const named = form.manualFields.filter((field) => field.name.trim());
+  const fields = named.map(({ saved, name, selector, fieldType, exportType, transforms }) => [
+    name.trim(),
+    { ...saved, selector, type: fieldType, transform: transforms.map(transformToStep), export_type: exportType },
+  ]);
+  return { ...extraction, fields: Object.fromEntries(fields) };
+}
 
-  // Exact blueprint shape — no extra keys, no renamed keys
+export function formToBlueprint(form) {
+  const { saved } = form;
+  const domains = form.domains
+    .filter((domain) => domain.key.trim())
+    .map(({ saved: kept, key, base_url, link_selector }) => [key.trim(), { ...kept, base_url, link_selector }]);
+
   return {
+    ...saved,
     blueprint_id: form.blueprint_id,
     id: form.id,
     target_topic: form.target_topic,
-    seeds: (form.seeds || []).map((s) => ({ url: s.url, domain: s.domain })),
-    domains,
+    seeds: form.seeds.map(({ saved: kept, url, domain }) => ({ ...kept, url, domain })),
+    domains: Object.fromEntries(domains),
     scoring: {
+      ...saved.scoring,
       strategy: form.scoringStrategy,
       params: {
+        ...saved.scoring?.params,
         scoring_type: form.scoringType,
         model_information: form.modelInformation,
       },
     },
     expansion: {
+      ...saved.expansion,
       style: form.expansionStyle,
       num_descriptions: Number(form.numDescriptions),
       llm_type: form.llmType,
       llm_model: form.llmModel,
     },
-    extraction: { mode: "document", fields },
+    extraction: formToExtraction(form),
     stop_conditions: {
+      ...saved.stop_conditions,
       max_nodes: Number(form.maxNodes),
       max_depth: Number(form.maxDepth),
       max_duration: Number(form.maxDuration),
