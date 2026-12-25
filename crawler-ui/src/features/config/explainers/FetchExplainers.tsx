@@ -1,40 +1,47 @@
-import { useState } from "react";
-import { getTheme } from "../../../theme";
+import { useId, useState } from "react";
 import { NumberField } from "../../../shared/ui";
-import PolitenessCard from "./PolitenessCard";
+import type { FetchSettings } from "../crawlSettings";
 import BackoffChart from "./BackoffChart";
+import { DEFAULT_LATENCY } from "./backoffModel";
+import styles from "./FetchExplainers.module.css";
+import { fetchMessages as copy } from "./fetchMessages";
+import PolitenessCard from "./PolitenessCard";
 
-const theme = getTheme();
-const { text } = theme.colors;
-
-export const DEFAULT_LATENCY = 0.3;
+export interface FetchExplainersProps {
+  cfg: FetchSettings;
+  workers: number;
+  maxRetries: number;
+  onChange: (path: string, value: unknown) => void;
+}
 
 /**
- * Pictures of the Fetch section. The one assumption they share, how long a
- * request takes, is an input here: it is not saved, and it is named on the page.
+ * Pictures of the Fetch section. The one assumption they share, how long a request takes, is an
+ * input here: it is not saved, and it is named on the page.
  */
-export default function FetchExplainers({ cfg, workers, maxRetries, onChange }) {
+export default function FetchExplainers({ cfg, workers, maxRetries, onChange }: FetchExplainersProps) {
   const [latency, setLatency] = useState(DEFAULT_LATENCY);
+  const latencyId = useId();
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-          fontSize: 13,
-          color: text.secondary,
-          margin: "4px 0 0",
-        }}
-      >
-        <label id="assumed-latency-label" htmlFor="assumed-latency">
-          Assumed time per request (for the pictures only, not saved)
-        </label>
-        <NumberField id="assumed-latency" value={latency} unit="s" onChange={setLatency} />
+      <div className={styles.latency}>
+        <label htmlFor={latencyId}>{copy.latency}</label>
+        <NumberField
+          id={latencyId}
+          value={latency}
+          unit="s"
+          onChange={(seconds) => {
+            setLatency(Math.max(seconds ?? DEFAULT_LATENCY, 0));
+          }}
+        />
       </div>
       <PolitenessCard cfg={cfg} workers={workers} maxRetries={maxRetries} latency={latency} />
-      <BackoffChart cfg={cfg} latency={latency} onMinDelay={(v) => onChange?.("fetch.min_delay", v)} />
+      <BackoffChart
+        cfg={cfg}
+        latency={latency}
+        onMinDelay={(seconds) => {
+          onChange("fetch.min_delay", seconds);
+        }}
+      />
     </>
   );
 }

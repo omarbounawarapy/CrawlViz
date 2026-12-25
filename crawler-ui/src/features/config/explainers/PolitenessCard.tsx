@@ -1,42 +1,43 @@
-import { getTheme } from "../../../theme";
-import ExplainerFrame from "./ExplainerFrame";
+import type { FetchSettings } from "../crawlSettings";
 import { politeness } from "./backoffModel";
+import ExplainerFrame from "./ExplainerFrame";
+import { fetchMessages as copy } from "./fetchMessages";
+import styles from "./PolitenessCard.module.css";
 
-const theme = getTheme();
-const { text } = theme.colors;
+const CRAWL_PAGES = 100;
+const SECONDS_PER_MINUTE = 60;
 
-const fmt = (v) => (Math.round(v * 100) / 100).toString();
+export interface PolitenessCardProps {
+  cfg: FetchSettings;
+  workers: number;
+  maxRetries: number;
+  /** Assumed seconds per request. */
+  latency: number;
+}
 
-/** The fetch settings as three plain numbers, so the effect of the sliders is visible without a chart. */
-export default function PolitenessCard({ cfg, workers, maxRetries, latency }) {
-  const p = politeness(cfg, { workers, maxRetries }, latency);
-  const minutes = p.requestsPerSecond > 0 ? 100 / p.requestsPerSecond / 60 : null;
-  const rows = [
-    [
-      `At most about ${fmt(p.requestsPerSecond)} requests per second across all workers`,
-      p.limitedBy === "min_delay"
-        ? "Set by the minimum delay and jitter."
-        : `Set by the ${p.inFlight} workers, since each request takes ${fmt(latency)} s.`,
-    ],
-    [
-      minutes === null
-        ? "A crawl of 100 pages has no time bound at this pace"
-        : `A crawl of 100 pages takes at least ${Math.round(minutes * 10) / 10} minutes at this pace`,
-      "Only the fetch time: parsing, scoring and the LLM can make it slower.",
-    ],
-    [`Up to ${p.inFlight} requests in flight at once`, "Pipelines › fetch › workers."],
-    [
-      `A page that keeps failing is tried up to ${p.attempts} time${p.attempts === 1 ? "" : "s"}`,
-      "Retries › max request retries, plus the first try.",
-    ],
+/** The fetch settings as a few plain facts, so the effect of the values is visible without a chart. */
+export default function PolitenessCard({ cfg, workers, maxRetries, latency }: PolitenessCardProps) {
+  const { requestsPerSecond, inFlight, attempts, limitedBy } = politeness(cfg, { workers, maxRetries }, latency);
+  const minutes = CRAWL_PAGES / requestsPerSecond / SECONDS_PER_MINUTE;
+  const facts = [
+    {
+      fact: copy.rate(requestsPerSecond),
+      why: limitedBy === "min_delay" ? copy.byDelay : copy.byWorkers(inFlight, latency),
+    },
+    {
+      fact: requestsPerSecond > 0 ? copy.crawlTime(CRAWL_PAGES, minutes) : copy.noTimeBound(CRAWL_PAGES),
+      why: copy.fetchOnly,
+    },
+    { fact: copy.inFlight(inFlight), why: copy.workersPlace },
+    { fact: copy.attempts(attempts), why: copy.retriesPlace },
   ];
   return (
-    <ExplainerFrame title="Politeness at a glance" summary="Uses your draft, including values you have not saved yet.">
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-        {rows.map(([headline, note]) => (
-          <li key={headline} style={{ fontSize: 14, color: text.primary }}>
-            {headline}
-            <span style={{ display: "block", fontSize: 13, color: text.muted, marginTop: 2 }}>{note}</span>
+    <ExplainerFrame title={copy.politeness} summary={copy.usesDraft}>
+      <ul className={styles.facts}>
+        {facts.map(({ fact, why }) => (
+          <li key={why}>
+            <p className={styles.fact}>{fact}</p>
+            <p className={styles.why}>{why}</p>
           </li>
         ))}
       </ul>
