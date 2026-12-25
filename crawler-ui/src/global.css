@@ -218,37 +218,11 @@ g[role="button"]:focus-visible circle:first-of-type {
   }
 }
 
-/* The data page's row of pickers; forms use Grid from shared/ui. */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-  align-items: end;
-}
-
-@media (width <= 900px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
-}
-
-@media (width <= 900px) {
-  .spec-field {
-    grid-template-columns: 1fr !important;
-  }
-}
-
-@media (width >= 901px) {
-  .form-grid-3 {
-    grid-template-columns: 1fr 1fr 150px;
-  }
 }
 
 /* Disclosure marker for <summary class="disclosure"> (drawn, not a glyph). */
