@@ -26,9 +26,10 @@ function Toggle({ value, onChange, id, labelledBy, describedBy }) {
 /**
  * One control chosen by the schema's ui_widget. `labelledBy` and `describedBy` are ids from
  * the row: native inputs are also named by the row's <label for>, the composite widgets
- * (radiogroup, spinbutton, key/value group) are named by aria-labelledby.
+ * (radiogroup, spinbutton, key/value group) are named by aria-labelledby. `saved` is the
+ * value in the saved settings.
  */
-export default function FieldControl({ field, value, onChange, id, error, labelledBy, describedBy }) {
+export default function FieldControl({ field, value, saved, onChange, id, error, labelledBy, describedBy }) {
   const invalid = Boolean(error);
   // In a table cell there is no row label: the field's ariaLabel names it instead.
   const lb = field.ariaLabel ? undefined : labelledBy;
@@ -93,6 +94,8 @@ export default function FieldControl({ field, value, onChange, id, error, labell
           id={id}
           value={value}
           onChange={onChange}
+          saved={saved}
+          names="fixed"
           keyLabel="Name"
           valueLabel="Value"
           labelledBy={lb}
@@ -118,6 +121,8 @@ export default function FieldControl({ field, value, onChange, id, error, labell
           id={id}
           value={value}
           onChange={onChange}
+          saved={saved}
+          names="known"
           numeric
           keyLabel="Feature"
           valueLabel="Weight"
