@@ -10,6 +10,7 @@ import {
   matches,
   setIn,
   validateField,
+  withPatch,
 } from "./configModel";
 
 const fields = buildFields(schema);
@@ -62,6 +63,18 @@ describe("patching", () => {
     expect(buildPatch(fields, draft, defaults)).toEqual({});
     const saved = setIn(defaults, "llm.max_tokens", 500);
     expect(buildPatch(fields, setIn(saved, "llm.max_tokens", null), saved)).toEqual({ llm: { max_tokens: null } });
+  });
+
+  it("merges a patch as the backend does: a header left out is gone, a weight left out stays", () => {
+    const settings = {
+      fetch: { extra_headers: { "X-A": "1", "X-B": "2" } },
+      nlp: { composite_weights: { a: 1, b: 2 } },
+    };
+    const patch = { fetch: { extra_headers: { "X-B": "2" } }, nlp: { composite_weights: { b: 3 } } };
+    expect(withPatch(settings, patch)).toEqual({
+      fetch: { extra_headers: { "X-B": "2" } },
+      nlp: { composite_weights: { a: 1, b: 3 } },
+    });
   });
 
   it("does not mutate its input", () => {

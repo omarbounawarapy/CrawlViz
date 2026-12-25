@@ -168,6 +168,13 @@ export function setIn(obj, path, value) {
 
 export const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+// The backend's FREE_MAPS: maps whose names people choose. A patch holds such a map whole, so a
+// name it leaves out was taken out.
+const FREE_MAPS = new Set(["extra_headers"]);
+
+/** @param {string} path */
+export const isFreeMap = (path) => FREE_MAPS.has(path.split(".").at(-1) ?? "");
+
 /**
  * The settings with a patch merged in, as the backend merges one.
  * @param {Record<string, unknown>} settings
@@ -178,7 +185,7 @@ export function withPatch(settings, patch) {
   return Object.entries(patch).reduce((merged, [key, value]) => {
     const inner = settings?.[key];
     const bothObjects = [value, inner].every((v) => v && typeof v === "object" && !Array.isArray(v));
-    return { ...merged, [key]: bothObjects ? withPatch(inner, value) : value };
+    return { ...merged, [key]: bothObjects && !isFreeMap(key) ? withPatch(inner, value) : value };
   }, settings ?? {});
 }
 

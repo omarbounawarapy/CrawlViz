@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { changesMarkdown } from "./presetModel";
+import { changesMarkdown, presetChanges } from "./presetModel";
 import defaults from "./fixtures/defaults.json";
 
 const cfg = (patch = {}) => JSON.parse(JSON.stringify({ ...defaults, ...patch }));
@@ -23,5 +23,15 @@ describe("changesMarkdown", () => {
     const current = cfg({ fetch: { ...defaults.fetch, min_delay: 2, jitter_max: 9 } });
     const md = changesMarkdown(current, defaults, "Exported 2026-10-16");
     expect(md).toContain("2 settings differ from the built-in defaults.");
+  });
+});
+
+describe("presetChanges", () => {
+  it("shows a header that was taken out", () => {
+    const [change] = presetChanges(
+      { fetch: { extra_headers: {} } },
+      { fetch: { extra_headers: { "X-Team": "blue" } } },
+    );
+    expect(change).toMatchObject({ path: "fetch.extra_headers", fromText: "X-Team: blue", toText: "none" });
   });
 });
