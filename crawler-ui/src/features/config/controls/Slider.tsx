@@ -1,3 +1,4 @@
+import { RangeInput } from "../../../shared/ui";
 import { controlMessages as copy } from "../messages";
 import type { SettingField } from "../settingsFields";
 import type { ControlProps } from "./controlProps";
@@ -17,18 +18,15 @@ function ValueSlider({ min, max, step, label, valueText, ...control }: ControlPr
   const { value, onChange, describedBy } = control;
   return (
     <span className={styles.slider}>
-      <input
-        type="range"
+      <RangeInput
         min={min}
         max={max}
         step={step}
         value={Number(value ?? min)}
         aria-label={label}
         aria-describedby={describedBy}
-        aria-valuetext={valueText}
-        onChange={(event) => {
-          onChange(Number(event.target.value));
-        }}
+        valueText={valueText}
+        onChange={onChange}
         className={styles.track}
       />
       <NumberInput {...control} />

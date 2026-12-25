@@ -1,3 +1,4 @@
+import { Checkbox } from "../../../shared/ui";
 import { controlMessages as copy } from "../messages";
 import type { ControlProps } from "./controlProps";
 import styles from "./LimitControl.module.css";
@@ -18,17 +19,15 @@ export default function LimitControl({ field, value, onChange, id, name, labelle
       aria-describedby={describedBy}
       className={styles.limit}
     >
-      <label className={styles.switch}>
-        <input
-          type="checkbox"
-          checked={isUnlimited}
-          aria-label={copy.noLimitFor(label)}
-          onChange={(event) => {
-            onChange(event.target.checked ? null : step);
-          }}
-        />
+      <Checkbox
+        checked={isUnlimited}
+        aria-label={copy.noLimitFor(label)}
+        onChange={(isTicked) => {
+          onChange(isTicked ? null : step);
+        }}
+      >
         {copy.noLimit}
-      </label>
+      </Checkbox>
       {isUnlimited ? null : (
         <Stepper
           id={id}

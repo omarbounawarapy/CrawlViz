@@ -23,15 +23,9 @@
   max-inline-size: 100%;
 }
 
-.choice,
 .fold {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
   align-items: center;
-}
-
-.choice {
-  min-block-size: var(--size-target-min);
-  cursor: pointer;
 }

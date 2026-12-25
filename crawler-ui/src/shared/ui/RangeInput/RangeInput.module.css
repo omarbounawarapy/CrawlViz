@@ -1,0 +1,19 @@
+/* The track is thin; the box around it is what the pointer has to hit. */
+.range {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: var(--size-target-min);
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (pointer: coarse) {
+  .range {
+    block-size: var(--size-target-touch);
+  }
+}

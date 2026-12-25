@@ -6,6 +6,7 @@
  * asking which one is on.
  */
 export { Button, type ButtonProps, type ButtonVariant } from "./Button/Button";
+export { Checkbox, type CheckboxProps } from "./Checkbox/Checkbox";
 export { Chip, type ChipProps } from "./Chip/Chip";
 export { classNames } from "./classNames";
 export { ConfirmButton, type ConfirmButtonProps } from "./ConfirmButton/ConfirmButton";
@@ -19,6 +20,7 @@ export { parseNumberText, type ParsedNumber } from "./NumberField/parseNumberTex
 export { Explain, type ExplainProps } from "./Term/Explain";
 export { GlossaryProvider, Term, type GlossaryProviderProps, type TermProps } from "./Term/Term";
 export type { GlossaryDefinitions } from "./Term/glossaryContext";
+export { RangeInput, type RangeInputProps } from "./RangeInput/RangeInput";
 export { Select, type SelectProps } from "./Select/Select";
 export { StageFailure, type StageFailureProps } from "./StageFailure/StageFailure";
 export { Status, type StatusProps } from "./Status/Status";

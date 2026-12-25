@@ -125,15 +125,6 @@ svg [role="slider"]:focus-visible {
   stroke-width: 3px;
 }
 
-input[type="range"] {
-  accent-color: var(--ink);
-  height: 4px;
-}
-
-input[type="checkbox"] {
-  accent-color: var(--ink);
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar) transparent;
@@ -192,15 +183,6 @@ g[role="button"]:focus-visible circle:first-of-type {
   summary,
   a[href] {
     min-height: 44px;
-  }
-
-  input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-  }
-
-  input[type="range"] {
-    height: 28px;
   }
 }
 
