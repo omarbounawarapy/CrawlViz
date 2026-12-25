@@ -101,3 +101,21 @@ class TestTargetTopicNeedsAWord:
         blueprint = translate()
         blueprint["target_topic"] = topic
         assert validate_blueprint(blueprint).target_topic == topic
+
+
+class TestSeedDomains:
+    """The crawl looks a seed page's domain up by base URL, so an unknown one cannot start."""
+
+    @pytest.mark.parametrize("domain", ["example", "https://example.com/", "https://other.test"])
+    def test_a_seed_naming_no_listed_base_url_is_refused(self, domain):
+        blueprint = translate(base_user_input())
+        base_url = next(iter(blueprint["domains"].values()))["base_url"]
+        blueprint["seeds"].append({"url": "https://example.com/late", "domain": domain})
+
+        with pytest.raises(BlueprintSchemaError) as refused:
+            validate_blueprint(blueprint)
+
+        message = str(refused.value)
+        assert "https://example.com/late" in message
+        assert repr(domain) in message
+        assert base_url in message
