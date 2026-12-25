@@ -118,18 +118,17 @@ describe("ConfigPage", () => {
     expect(names.slice(0, 4)).toEqual(["Start here", "Scoring cascade", "Fetch", "Priority"]);
   });
 
-  it("says which cut-off pair percentile mode is not using, without fading its text", async () => {
+  it("says which cut-off pair percentile mode is not using, in words", async () => {
     at("scoring-cascade");
     render(<ConfigPage />);
     const thresholds = await screen.findAllByRole("slider", { name: /threshold/i });
     expect(thresholds).toHaveLength(2);
-    const row = () => thresholds[0].closest(".setting-row");
+    const about = () => document.getElementById(thresholds[0].getAttribute("aria-describedby")).textContent;
     const percentiles = screen.getByRole("radio", { name: "Per-page percentiles" });
     expect(percentiles.getAttribute("aria-checked")).toBe("true");
-    expect(row().textContent).toMatch(/Not used with the current settings/);
-    expect(row().style.opacity).toBe("");
+    expect(about()).toMatch(/Not used with the current settings/);
     fireEvent.click(screen.getByRole("radio", { name: "Fixed score cut-offs" }));
-    await waitFor(() => expect(row().textContent).not.toMatch(/Not used with the current settings/));
+    await waitFor(() => expect(about()).not.toMatch(/Not used with the current settings/));
   });
 
   it("filters settings by search across sections", async () => {

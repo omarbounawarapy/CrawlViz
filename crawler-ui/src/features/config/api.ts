@@ -10,6 +10,22 @@ import type { SettingsValues } from "./settingsValues";
 /** A JSON reply the screens read field by field; typed precisely once the OpenAPI types are generated. */
 export type JsonObject = Record<string, unknown>;
 
+/** A starting point of the goal guide, with the settings it stands for. */
+export interface PresetGoal {
+  label: string;
+  description: string;
+  values: SettingsValues;
+}
+
+/** The presets by name; `labels` and `descriptions` cover the built-in ones. */
+export interface PresetList {
+  builtin: Record<string, SettingsValues>;
+  labels: Partial<Record<string, string>>;
+  descriptions: Partial<Record<string, string>>;
+  user: Record<string, SettingsValues>;
+  goals: Record<string, PresetGoal>;
+}
+
 const presetPath = (name: string) => `/config/presets/${encodeURIComponent(name)}`;
 
 export const fetchConfigSchema = (signal?: AbortSignal) => request<SettingsSchema>("GET", "/config/schema", { signal });
@@ -25,7 +41,7 @@ export const resetConfig = (section?: string) =>
 export const patchLiveConfig = (values: SettingsValues) =>
   request<JsonObject>("PATCH", "/config/live", { body: { values } });
 
-export const fetchPresets = (signal?: AbortSignal) => request<JsonObject>("GET", "/config/presets", { signal });
+export const fetchPresets = (signal?: AbortSignal) => request<PresetList>("GET", "/config/presets", { signal });
 /** Without `values`, the server saves the current settings under `name`. */
 export const savePreset = (name: string, values?: SettingsValues) =>
   request<JsonObject>("PUT", presetPath(name), values ? { body: { values } } : {});

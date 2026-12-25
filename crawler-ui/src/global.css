@@ -250,16 +250,3 @@ svg .body,
 svg .selection-ring {
   vector-effect: non-scaling-stroke;
 }
-
-/* Reflow (WCAG 1.4.10): at 320 CSS px a setting's control drops under its label instead of
-   pushing the page sideways. */
-@media (width <= 600px) {
-  .setting-row {
-    flex-direction: column;
-    gap: 8px !important;
-  }
-
-  .setting-control {
-    width: 100%;
-  }
-}

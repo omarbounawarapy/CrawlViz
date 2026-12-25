@@ -1,0 +1,10 @@
+.badge {
+  display: inline-block;
+  padding-inline: var(--space-sm);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  vertical-align: middle;
+}

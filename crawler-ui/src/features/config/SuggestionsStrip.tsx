@@ -1,38 +1,41 @@
-import { getTheme } from "../../theme";
 import { Button } from "../../shared/ui";
+import { suggestionMessages as copy } from "./messages";
+import type { Suggestion } from "./suggestions";
+import styles from "./SuggestionsStrip.module.css";
 
-const theme = getTheme();
+export interface SuggestionsStripProps {
+  items: Suggestion[];
+  onApply: (suggestion: Suggestion) => void;
+  onDismiss: (id: string) => void;
+}
 
-/** Suggestions for the open section, each with a one-click fix (when safe) and a dismiss. */
-export default function SuggestionsStrip({ items, onApply, onDismiss }) {
+/** Suggestions for the open section, each with a one-click fix (when there is a safe one) and a dismiss. */
+export default function SuggestionsStrip({ items, onApply, onDismiss }: SuggestionsStripProps) {
   if (items.length === 0) return null;
   return (
-    <ul
-      aria-label="Suggestions"
-      style={{ listStyle: "none", margin: "8px 0 12px", padding: 0, display: "grid", gap: 6 }}
-    >
-      {items.map((s) => (
-        <li
-          key={s.id}
-          style={{
-            display: "flex",
-            gap: 10,
-            alignItems: "center",
-            flexWrap: "wrap",
-            padding: "8px 10px",
-            border: `1px solid ${theme.colors.background.border}`,
-            borderRadius: theme.radii.md,
-            background: "color-mix(in srgb, var(--color-ink) 3%, transparent)",
-          }}
-        >
-          <span style={{ flex: "1 1 280px", fontSize: 13, color: theme.colors.text.primary }}>{s.text}</span>
-          {s.fix && <Button onClick={() => onApply(s)}>{s.fix.label}</Button>}
+    <ul aria-label={copy.list} className={styles.list}>
+      {items.map((suggestion) => (
+        <li key={suggestion.id} className={styles.item}>
+          <span id={`suggestion-${suggestion.id}`} className={styles.text}>
+            {suggestion.text}
+          </span>
+          {suggestion.fix ? (
+            <Button
+              onClick={() => {
+                onApply(suggestion);
+              }}
+            >
+              {suggestion.fix.label}
+            </Button>
+          ) : null}
           <Button
             variant="quiet"
-            onClick={() => onDismiss(s.id)}
-            aria-label={`Dismiss suggestion: ${s.text.slice(0, 40)}`}
+            aria-describedby={`suggestion-${suggestion.id}`}
+            onClick={() => {
+              onDismiss(suggestion.id);
+            }}
           >
-            Dismiss
+            {copy.dismiss}
           </Button>
         </li>
       ))}

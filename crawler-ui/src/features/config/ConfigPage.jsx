@@ -10,7 +10,7 @@ import { suggest } from "./suggestions";
 import { SECTION_GROUPS } from "./intentGroups";
 import GoalGuide from "./GoalGuide";
 import { SectionIndex, SectionPicker } from "./SectionNav";
-import SettingsEditor from "./SettingsEditor";
+import SettingsEditor from "./editor/SettingsEditor";
 import SettingsToolbar from "./SettingsToolbar";
 import { fieldExtras, sectionExtras } from "./sectionExtras";
 import KeysPanel from "./KeysPanel";
@@ -43,8 +43,8 @@ function ConfigPageContent() {
   const settings = useSettingsDraft();
   const { schema, fields, gaps, saved, defaults, draft, errors, status, dirty, change } = settings;
   const [dismissed, setDismissed] = useState([]);
-  const [query, setQuery] = useState("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [filter, setFilter] = useState({ query: "", showAdvanced: false });
+  const { query, showAdvanced } = filter;
   const { data: crawl, refetch: refetchCrawl } = useApiResource("status", fetchCrawlStatus);
   const running = Boolean(crawl?.running);
   const queues = crawl?.queues ?? null;
@@ -57,10 +57,7 @@ function ConfigPageContent() {
   }, [refetchCrawl]);
 
   // How many rows a search finds, announced as it is typed (WCAG 4.1.3).
-  const searchCount = useMemo(
-    () => (query ? fields.filter((f) => matches(f, query) && (showAdvanced || !f.advanced || query)).length : 0),
-    [fields, query, showAdvanced],
-  );
+  const searchCount = useMemo(() => (query ? fields.filter((f) => matches(f, query)).length : 0), [fields, query]);
 
   const guide = useMemo(() => (schema ? buildSections(schema) : []), [schema]);
   const order = useMemo(() => guide.map((g) => g.name), [guide]);
@@ -74,7 +71,7 @@ function ConfigPageContent() {
   );
   const current = entries.find((e) => e.slug === wanted) ?? entries[0];
   const openSlug = (slug) => {
-    setQuery("");
+    setFilter({ ...filter, query: "" });
     navigate(`/config/${slug}`);
   };
   const openSection = (name) => openSlug(sectionSlug(name));
@@ -113,11 +110,9 @@ function ConfigPageContent() {
           <SettingsToolbar
             settings={settings}
             running={running}
-            query={query}
-            onQuery={setQuery}
+            filter={filter}
+            onFilter={setFilter}
             matchCount={searchCount}
-            showAdvanced={showAdvanced}
-            onToggleAdvanced={() => setShowAdvanced((v) => !v)}
           />
           {running && (
             <p style={{ fontSize: 13, color: theme.colors.text.secondary, margin: "8px 0 0", maxWidth: "62ch" }}>

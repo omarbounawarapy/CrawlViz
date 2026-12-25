@@ -1,72 +1,82 @@
-import { getTheme } from "../../theme";
-import { ScrollRegion } from "../common";
-import FieldControl from "./controls/FieldControl";
+import { ScrollRegion } from "../../common";
+import FieldControl from "../controls/FieldControl";
+import { editorMessages as copy } from "../messages";
+import { stageName } from "../pipelineNames";
+import type { SettingField } from "../settingsFields";
+import { valuesOf, type EditorValues } from "./editorValues";
+import styles from "./PipelinesTable.module.css";
 import { ValueSource } from "./ValueSource";
-import { stageName } from "./pipelineNames";
-import { getIn } from "./settingsValues";
 
-const theme = getTheme();
+interface PipelineCellProps {
+  field: SettingField;
+  stage: string;
+  values: EditorValues;
+}
 
-// One row per pipeline, one column per setting, instead of N identical rows.
-export default function PipelinesTable({ fields, draft, defaults, saved, onChange, errors, changedWords }) {
-  const rows = [];
-  fields.forEach((f) => {
-    let row = rows.find((r) => r.name === f.group);
-    if (!row) {
-      row = { name: f.group, cells: {} };
-      rows.push(row);
-    }
-    row.cells[f.key] = f;
-  });
-  const cols = [...new Set(fields.map((f) => f.key))];
-  const th = {
-    textAlign: "left",
-    fontSize: 13,
-    fontWeight: 600,
-    padding: "6px 8px 6px 0",
-    color: theme.colors.text.secondary,
-  };
+function PipelineCell({ field, stage, values }: PipelineCellProps) {
+  const { value, defaultValue, saved } = valuesOf(field, values);
+  const error = values.errors?.[field.path];
+  const errorId = `${field.path}-error`;
   return (
-    <ScrollRegion label="Pipelines settings table">
-      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}>
+    <>
+      <div className={styles.cell}>
+        <FieldControl
+          field={field}
+          name={copy.cellName(stage, field.title)}
+          value={value}
+          onChange={(next) => {
+            values.onChange(field.path, next);
+          }}
+          id={field.path}
+          invalid={Boolean(error)}
+          describedBy={error ? errorId : undefined}
+        />
+        <ValueSource value={value} saved={saved} defaultValue={defaultValue} changedWords={values.changedWords} />
+      </div>
+      {error ? (
+        <p id={errorId} role="alert" className={styles.error}>
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+export interface PipelinesTableProps {
+  fields: SettingField[];
+  values: EditorValues;
+}
+
+/** One row per pipeline and one column per setting, instead of as many equal rows as pipelines. */
+export default function PipelinesTable({ fields, values }: PipelinesTableProps) {
+  const pipelines = [...new Set(fields.map(({ group }) => group ?? ""))];
+  const columns = new Map(fields.map(({ key, title }) => [key, title]));
+  return (
+    <ScrollRegion label={copy.pipelinesTable}>
+      <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col" style={th}>
-              Pipeline
+            <th scope="col" className={styles.column}>
+              {copy.pipeline}
             </th>
-            {cols.map((c) => (
-              <th scope="col" key={c} style={th}>
-                {fields.find((f) => f.key === c).title}
+            {[...columns].map(([key, title]) => (
+              <th scope="col" key={key} className={styles.column}>
+                {title}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.name} style={{ borderTop: `1px solid ${theme.colors.rowBorder}` }}>
-              <th scope="row" style={{ padding: "8px 8px 8px 0", fontSize: 14, fontWeight: 400, textAlign: "left" }}>
-                {stageName(r.name)}
+          {pipelines.map((pipeline) => (
+            <tr key={pipeline}>
+              <th scope="row" className={styles.stage}>
+                {stageName(pipeline)}
               </th>
-              {cols.map((c) => {
-                const f = r.cells[c];
-                if (!f) return <td key={c} />;
-                const v = getIn(draft, f.path);
+              {[...columns.keys()].map((key) => {
+                const field = fields.find((candidate) => candidate.group === pipeline && candidate.key === key);
                 return (
-                  <td key={c} style={{ padding: "6px 8px 6px 0" }}>
-                    <FieldControl
-                      field={f}
-                      name={`${stageName(r.name)} ${f.title.toLowerCase()}`}
-                      value={v}
-                      onChange={(nv) => onChange(f.path, nv)}
-                      id={`${f.path}`}
-                      error={errors[f.path]}
-                    />
-                    <ValueSource
-                      value={v}
-                      saved={getIn(saved, f.path)}
-                      defaultValue={getIn(defaults, f.path)}
-                      changedWords={changedWords}
-                    />
+                  <td key={key}>
+                    {field ? <PipelineCell field={field} stage={stageName(pipeline)} values={values} /> : null}
                   </td>
                 );
               })}

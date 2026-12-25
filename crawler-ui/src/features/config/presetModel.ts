@@ -70,12 +70,13 @@ function changeOf(path: string, from: unknown, to: unknown, field: SettingField 
   };
 }
 
-/** The LLM's part of a priority, in percent. */
-function llmShare(values: SettingsValues): number {
-  const llm = Number(getIn(values, LLM_BIAS));
-  const total = Number(getIn(values, NLP_BIAS)) + llm;
-  return total > 0 ? Math.round((llm / total) * 100) : EVEN_SHARE;
+/** The LLM's part of a priority, in percent, from the two weights. */
+export function llmShareOf(nlpBias: unknown, llmBias: unknown): number {
+  const total = Number(nlpBias) + Number(llmBias);
+  return total > 0 ? Math.round((Number(llmBias) / total) * 100) : EVEN_SHARE;
 }
+
+const llmShare = (values: SettingsValues) => llmShareOf(getIn(values, NLP_BIAS), getIn(values, LLM_BIAS));
 
 // The NLP and LLM biases are one slider on the page ("NLP 60 % · LLM 40 %"), so a change to
 // either one is shown as that slider moving, not as two raw weights.

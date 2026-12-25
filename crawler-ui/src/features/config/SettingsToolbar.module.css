@@ -1,0 +1,34 @@
+.toolbar {
+  position: sticky;
+  z-index: var(--layer-sticky);
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  padding-block: var(--space-sm);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+  background: var(--color-paper);
+}
+
+.label {
+  font-weight: var(--type-strong-weight);
+}
+
+.search {
+  inline-size: min(13.75rem, 100%);
+}
+
+/* The actions stand at the far end. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.unsaved {
+  color: var(--color-ink-2);
+}
