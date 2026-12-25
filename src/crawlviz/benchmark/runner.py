@@ -222,6 +222,10 @@ class CascadeRanking:
     links: LinkRanking
     nlp: NLPService
 
+    def asking(self, annotator: Annotator) -> "CascadeRanking":
+        """The same ranking with another source of LLM scores."""
+        return replace(self, links=replace(self.links, annotator=annotator))
+
 
 async def cascade_ranking(
     topic: str,

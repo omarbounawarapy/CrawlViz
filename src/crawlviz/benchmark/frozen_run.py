@@ -147,6 +147,17 @@ class Buckets:
         }
 
 
+def scoring_settings(buckets: Buckets, seed: int) -> dict[str, Any]:  # Any: ScoreStage's arguments
+    """How a run with this seed sets up its ``ScoreStage``."""
+    return {
+        "percentile_min_links": PERCENTILE_MIN_LINKS,
+        "max_concurrency": 1,
+        "rng": random.Random(f"{seed}:scoring"),
+        "budget_rng": random.Random(f"{seed}:scoring_budget"),
+        **asdict(buckets),
+    }
+
+
 @dataclass(frozen=True)
 class LinkRanking:
     """How a run ranks links: who scores them, which reach the LLM, what orders them."""
@@ -215,11 +226,7 @@ class FrozenRun:
             self._ranking.annotator,
             self._ranking.scorer,
             broker,
-            percentile_min_links=PERCENTILE_MIN_LINKS,
-            max_concurrency=1,
-            rng=random.Random(f"{settings.seed}:scoring"),
-            budget_rng=random.Random(f"{settings.seed}:scoring_budget"),
-            **asdict(self._ranking.buckets),
+            **scoring_settings(self._ranking.buckets, settings.seed),
         )
         self._retry = RetryStage(
             broker,
