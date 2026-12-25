@@ -1,7 +1,90 @@
-// Pure helpers behind the settings editor. The backend's JSON Schema is the
-// only description of what can be edited; nothing here names a setting.
+/**
+ * The settings that can be edited, read from the backend's JSON Schema. The schema is the only
+ * description of them; nothing here names a setting, except the hints `schemaGaps` looks for.
+ */
+import { fieldMessages as copy } from "./messages";
+import type { SettingsValues } from "./settingsValues";
+import { getIn } from "./settingsValues";
 
-const ACRONYMS = {
+/** A value to choose: a word that names itself, or a value with a label. */
+export type FieldOption = string | { label: string; value: unknown };
+
+/** One node of the schema: a setting, or an object of them. */
+export interface SchemaNode {
+  $ref?: string;
+  type?: string;
+  anyOf?: SchemaNode[];
+  properties?: Record<string, SchemaNode>;
+  description?: string;
+  default?: unknown;
+  minimum?: number;
+  exclusiveMinimum?: number;
+  maximum?: number;
+  ui_widget?: string;
+  ui_unit?: string;
+  ui_effect?: string;
+  ui_step?: number;
+  ui_pair?: string;
+  ui_active_when?: ActiveWhen;
+  ui_apply?: string;
+  ui_advanced?: boolean;
+  ui_options?: FieldOption[];
+  ui_section?: string;
+}
+
+export interface SettingsSchema {
+  properties?: Record<string, SchemaNode>;
+  $defs?: Record<string, SchemaNode>;
+  ui_sections?: SettingsSection[];
+  ui_glossary?: Record<string, string>;
+}
+
+/** A part of the page, with its one-sentence purpose. */
+export interface SettingsSection {
+  name: string;
+  help: string;
+}
+
+/** The setting beside this one that must hold `value` for this one to count. */
+export interface ActiveWhen {
+  field: string;
+  value: unknown;
+}
+
+/** One editable setting, as the schema describes it. */
+export interface SettingField {
+  /** Where its value is in the settings: "fetch.min_delay". */
+  path: string;
+  /** The last part of the path. */
+  key: string;
+  /** The first part of the path. */
+  topKey: string;
+  /** The object it is in below its top one, so a table can lay it out ("filter" of `pipelines.filter.workers`). */
+  group: string | null;
+  title: string;
+  description: string;
+  type?: string;
+  nullable: boolean;
+  widget: string;
+  minimum?: number;
+  maximum?: number;
+  unit?: string;
+  effect?: string;
+  step?: number;
+  /** The key of the setting it is drawn with, as the two ends of a range. */
+  pair?: string;
+  activeWhen?: ActiveWhen;
+  /** "live" can change a running crawl; anything else waits for the next one. */
+  apply: string;
+  advanced: boolean;
+  options?: FieldOption[];
+  default?: unknown;
+  section: string;
+}
+
+const NEXT_RUN = "next_run";
+const NUMBER_WIDGETS = ["number", "slider", "stepper", "limit", "range"];
+const ACRONYMS: Partial<Record<string, string>> = {
   llm: "LLM",
   nlp: "NLP",
   ui: "UI",
@@ -9,301 +92,196 @@ const ACRONYMS = {
   api: "API",
   ws: "WS",
   http: "HTTP",
-  nlp_bias: "NLP bias",
 };
 
-/**
- * One editable setting, as the schema describes it (`buildFields`); more keys than these exist.
- * @typedef {{ path: string, title: string, section: string, widget: string, apply?: string, unit?: string }} SettingField
- */
-
-export function humanize(key = "") {
-  const words = key
-    .replace(/[_-]+/g, " ")
-    .trim()
-    .split(/\s+/)
-    .map((w, i) => {
-      const lower = w.toLowerCase();
-      return ACRONYMS[lower] ?? (i === 0 ? lower[0]?.toUpperCase() + lower.slice(1) : lower);
-    });
-  return words.join(" ");
+/** A key in words: "http_total_timeout" is "HTTP total timeout". */
+export function humanize(key: string): string {
+  const words = key.replace(/[_-]+/g, " ").trim().toLowerCase().split(/\s+/);
+  return words
+    .map((word, index) => ACRONYMS[word] ?? (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(" ");
 }
 
-function resolve(schema, node) {
-  if (node?.$ref) return schema.$defs?.[node.$ref.split("/").pop()] ?? {};
-  return node ?? {};
+function resolve(schema: SettingsSchema, node: SchemaNode): SchemaNode {
+  if (node.$ref === undefined) return node;
+  return schema.$defs?.[node.$ref.split("/").at(-1) ?? ""] ?? {};
 }
 
 // `int | None` arrives as anyOf [{type: integer}, {type: null}].
-function unwrap(schema, node) {
-  if (!node?.anyOf) return { node: resolve(schema, node), nullable: false };
-  const nullable = node.anyOf.some((n) => n.type === "null");
-  const inner = node.anyOf.find((n) => n.type !== "null") ?? {};
-  return { node: { ...resolve(schema, inner), ...node, anyOf: undefined }, nullable };
+function unwrap(schema: SettingsSchema, node: SchemaNode): { node: SchemaNode; nullable: boolean } {
+  if (!node.anyOf) return { node: resolve(schema, node), nullable: false };
+  const inner = node.anyOf.find(({ type }) => type !== "null") ?? {};
+  return {
+    node: { ...resolve(schema, inner), ...node, anyOf: undefined },
+    nullable: node.anyOf.some(({ type }) => type === "null"),
+  };
 }
 
-function widgetFor(field, node) {
-  if (field.ui_widget) return field.ui_widget;
+function widgetFor(hinted: SchemaNode, node: SchemaNode): string {
+  if (hinted.ui_widget) return hinted.ui_widget;
   if (node.type === "boolean") return "toggle";
   if (node.type === "integer" || node.type === "number") return "number";
-  if (node.type === "object") return "headers";
-  return "text";
+  return node.type === "object" ? "headers" : "text";
 }
 
-/**
- * Flatten RuntimeConfig's schema into editable leaves:
- * { path: "fetch.min_delay", key, title, description, widget, type, nullable,
- *   minimum, maximum, unit, apply, advanced, options, section, group }
- * Nested objects that are plain settings groups (pipelines.filter.*) are
- * descended into; `group` names that sub-object so a table can lay it out.
- * @param {object | undefined} schema
- * @returns {SettingField[]}
- */
-export function buildFields(schema) {
-  const fields = [];
-  const walk = (def, prefix, topKey, group) => {
-    Object.entries(def.properties ?? {}).forEach(([key, raw]) => {
-      const { node, nullable } = unwrap(schema, raw);
-      const path = prefix ? `${prefix}.${key}` : key;
-      const isGroup = node.type === "object" && node.properties && !raw.ui_widget;
-      if (isGroup) {
-        walk(node, path, topKey, key);
-        return;
-      }
-      fields.push({
-        path,
-        key,
-        topKey,
-        group,
-        title: humanize(key),
-        description: (raw.description ?? node.description ?? "").replace(/\s*--\s*/g, ". "),
-        type: node.type,
-        nullable,
-        widget: widgetFor(raw, node),
-        minimum: node.minimum ?? node.exclusiveMinimum,
-        maximum: node.maximum,
-        unit: raw.ui_unit,
-        effect: raw.ui_effect,
-        step: raw.ui_step,
-        pair: raw.ui_pair,
-        activeWhen: raw.ui_active_when,
-        apply: raw.ui_apply ?? "next_run",
-        advanced: Boolean(raw.ui_advanced),
-        options: raw.ui_options,
-        default: raw.default,
-        section: raw.ui_section ?? humanize(topKey),
-      });
-    });
+interface Place {
+  path: string;
+  key: string;
+  topKey: string;
+  group: string | null;
+}
+
+function fieldAt(place: Place, raw: SchemaNode, node: SchemaNode, nullable: boolean): SettingField {
+  return {
+    ...place,
+    title: humanize(place.key),
+    description: (raw.description ?? node.description ?? "").replace(/\s*--\s*/g, ". "),
+    type: node.type,
+    nullable,
+    widget: widgetFor(raw, node),
+    minimum: node.minimum ?? node.exclusiveMinimum,
+    maximum: node.maximum,
+    unit: raw.ui_unit,
+    effect: raw.ui_effect,
+    step: raw.ui_step,
+    pair: raw.ui_pair,
+    activeWhen: raw.ui_active_when,
+    apply: raw.ui_apply ?? NEXT_RUN,
+    advanced: raw.ui_advanced ?? false,
+    options: raw.ui_options,
+    default: raw.default,
+    section: raw.ui_section ?? humanize(place.topKey),
   };
-  Object.entries(schema.properties ?? {}).forEach(([topKey, ref]) => {
-    walk(resolve(schema, ref), topKey, topKey, null);
-  });
+}
+
+/** Every editable setting. Objects that only hold settings (`pipelines.filter.*`) are descended into. */
+export function buildFields(schema: SettingsSchema): SettingField[] {
+  const fields: SettingField[] = [];
+  const walk = (parent: SchemaNode, prefix: string, topKey: string, group: string | null) => {
+    for (const [key, raw] of Object.entries(parent.properties ?? {})) {
+      const { node, nullable } = unwrap(schema, raw);
+      const path = `${prefix}.${key}`;
+      if (node.type === "object" && node.properties && !raw.ui_widget) walk(node, path, topKey, key);
+      else fields.push(fieldAt({ path, key, topKey, group }, raw, node, nullable));
+    }
+  };
+  for (const [topKey, node] of Object.entries(schema.properties ?? {})) {
+    walk(resolve(schema, node), topKey, topKey, null);
+  }
   return fields;
 }
 
-/**
- * Sections in workflow order, each with its one-sentence purpose, from the schema's `ui_sections`.
- * @param {any} schema
- * @returns {{ name: string, help: string }[]}
- */
-export function buildSections(schema) {
-  return (schema.ui_sections ?? []).map((s) => ({ name: s.name, help: s.help }));
+/** The sections in workflow order. */
+export const buildSections = (schema: SettingsSchema): SettingsSection[] =>
+  (schema.ui_sections ?? []).map(({ name, help }) => ({ name, help }));
+
+/** Sorts names as `order` has them; those it does not name keep their own order, last. */
+const inOrder = (order: string[]) => {
+  const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
+  return (a: string, b: string) => rank(a) - rank(b);
+};
+
+/** The fields of each section, the sections in the sequence of `order`. */
+export function groupBySection(fields: SettingField[], order: string[] = []): [string, SettingField[]][] {
+  const sections = new Map<string, SettingField[]>();
+  for (const field of fields) {
+    const members = sections.get(field.section);
+    if (members) members.push(field);
+    else sections.set(field.section, [field]);
+  }
+  const compare = inOrder(order);
+  return [...sections].sort(([a], [b]) => compare(a, b));
 }
 
-/** [section, fields][] in `order`'s sequence; sections it does not name keep schema order, last. */
-export function groupBySection(fields, order = []) {
-  const out = new Map();
-  fields.forEach((f) => {
-    if (!out.has(f.section)) out.set(f.section, []);
-    out.get(f.section).push(f);
-  });
-  const rank = (name) => {
-    const i = order.indexOf(name);
-    return i < 0 ? order.length : i;
-  };
-  return [...out.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+/** The sections holding a changed field: what the save bar says is unsaved, and where. */
+export function changedSections(fields: SettingField[], patch: SettingsValues, order: string[] = []): string[] {
+  const changed = fields.filter(({ path }) => getIn(patch, path) !== undefined);
+  return [...new Set(changed.map(({ section }) => section))].sort(inOrder(order));
 }
 
-export const sectionSlug = (name) =>
+export const sectionSlug = (name: string): string =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** The sibling path a pair/active-when hint names, relative to `field`'s own object. */
-export const siblingPath = (field, key) => field.path.split(".").slice(0, -1).concat(key).join(".");
+/** The path of the setting called `key` beside `field`. */
+const siblingPath = (field: SettingField, key: string) => [...field.path.split(".").slice(0, -1), key].join(".");
 
-/** False while a field's `ui_active_when` sibling holds another value (the control is dimmed). */
-export function isActive(field, draft) {
-  if (!field.activeWhen) return true;
-  return getIn(draft, siblingPath(field, field.activeWhen.field)) === field.activeWhen.value;
+/** False while the setting it depends on holds another value (the control is dimmed). */
+export const isActive = (field: SettingField, draft: SettingsValues): boolean =>
+  !field.activeWhen || getIn(draft, siblingPath(field, field.activeWhen.field)) === field.activeWhen.value;
+
+export interface FieldRange {
+  low: SettingField;
+  high: SettingField;
 }
 
 /**
- * Pairs two-thumb range fields within `list`: {low, high} for the first field
- * of a pair, null for its partner (drawn with it), undefined for a plain field.
+ * How a field of `list` is drawn when it may be one end of a range: the range for the first of
+ * the two, null for the second (drawn with it), undefined for a field that stands alone.
  */
-export function rangeOf(field, list, widget = "range") {
+export function rangeOf(field: SettingField, list: SettingField[], widget = "range"): FieldRange | null | undefined {
   if (field.widget !== widget || !field.pair) return undefined;
   const partnerPath = siblingPath(field, field.pair);
-  const at = list.findIndex((f) => f.path === partnerPath);
-  if (at < 0) return undefined;
-  return at < list.indexOf(field) ? null : { low: field, high: list[at] };
-}
-/**
- * @param {any} obj
- * @param {string} path
- * @returns {unknown}
- */
-export const getIn = (obj, path) => path.split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
-
-/**
- * @param {any} obj
- * @param {string} path
- * @param {unknown} value
- * @returns {Record<string, unknown>}
- */
-export function setIn(obj, path, value) {
-  const [head, ...rest] = path.split(".");
-  const next = { ...(obj ?? {}) };
-  next[head] = rest.length ? setIn(next[head], rest.join("."), value) : value;
-  return next;
+  const partner = list.find(({ path }) => path === partnerPath);
+  if (!partner) return undefined;
+  return list.indexOf(partner) < list.indexOf(field) ? null : { low: field, high: partner };
 }
 
-export const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-// The backend's FREE_MAPS: maps whose names people choose. A patch holds such a map whole, so a
-// name it leaves out was taken out.
-const FREE_MAPS = new Set(["extra_headers"]);
-
-/** @param {string} path */
-export const isFreeMap = (path) => FREE_MAPS.has(path.split(".").at(-1) ?? "");
-
-/**
- * The settings with a patch merged in, as the backend merges one.
- * @param {Record<string, unknown>} settings
- * @param {Record<string, unknown>} patch
- * @returns {Record<string, unknown>}
- */
-export function withPatch(settings, patch) {
-  return Object.entries(patch).reduce((merged, [key, value]) => {
-    const inner = settings?.[key];
-    const bothObjects = [value, inner].every((v) => v && typeof v === "object" && !Array.isArray(v));
-    return { ...merged, [key]: bothObjects && !isFreeMap(key) ? withPatch(inner, value) : value };
-  }, settings ?? {});
+/** A problem the server found with one value. */
+export interface ValueProblem {
+  path: string;
+  message: string;
 }
 
 /**
- * Nested patch holding only the leaves where `draft` differs from `base`.
- * @param {SettingField[]} fields
- * @param {Record<string, unknown>} draft
- * @param {Record<string, unknown>} base
- * @returns {Record<string, unknown>}
+ * The server's problems, keyed by the field they belong to. A problem with one entry of a map
+ * (`providers.endpoints.openai`) goes to the map's field and names the entry, so the form can
+ * show it next to the control.
  */
-export function buildPatch(fields, draft, base) {
-  let patch = {};
-  fields.forEach((f) => {
-    const value = getIn(draft, f.path);
-    if (!sameValue(value, getIn(base, f.path))) patch = setIn(patch, f.path, value ?? null);
-  });
-  return patch;
-}
-
-/** The part of `patch` that can be pushed to a running crawl. */
-export function livePatch(fields, patch) {
-  let out = {};
-  fields.forEach((f) => {
-    if (f.apply !== "live") return;
-    const v = getIn(patch, f.path);
-    if (v !== undefined) out = setIn(out, f.path, v);
-  });
-  return out;
-}
-
-/**
- * @param {Record<string, unknown>} patch
- * @returns {boolean}
- */
-export const isEmptyPatch = (patch) => Object.keys(patch).length === 0;
-
-/** The sections holding a changed field, in `order`: what the save bar says is unsaved, and where. */
-export function changedSections(fields, patch, order = []) {
-  const names = new Set();
-  fields.forEach((f) => {
-    if (getIn(patch, f.path) !== undefined) names.add(f.section);
-  });
-  const rank = (name) => {
-    const i = order.indexOf(name);
-    return i < 0 ? order.length : i;
-  };
-  return [...names].sort((a, b) => rank(a) - rank(b));
-}
-
-/**
- * Server validation problems keyed by the field they belong to. A problem about one entry of a
- * map (`providers.endpoints.openai`) lands on the map's field and names the entry, so the
- * form can show it next to the control.
- */
-export function errorsByField(fields, problems = []) {
-  const out = {};
+export function errorsByField(fields: SettingField[], problems: ValueProblem[] = []): Partial<Record<string, string>> {
+  const errors: Partial<Record<string, string>> = {};
   for (const { path, message } of problems) {
-    const field = fields.find((f) => path === f.path || path.startsWith(`${f.path}.`));
+    const field = fields.find((candidate) => path === candidate.path || path.startsWith(`${candidate.path}.`));
     const key = field?.path ?? path;
-    const detail = field && path !== field.path ? `${path.slice(field.path.length + 1)}: ${message}` : message;
-    out[key] = out[key] ? `${out[key]} ${detail}` : detail;
+    const detail = path === key ? message : `${path.slice(key.length + 1)}: ${message}`;
+    errors[key] = errors[key] ? `${errors[key]} ${detail}` : detail;
   }
-  return out;
+  return errors;
 }
 
-/**
- * Client-side bounds check mirroring the schema; the server stays authoritative.
- * @param {SettingField} field
- * @param {unknown} value
- * @returns {string | null}
- */
-export function validateField(field, value) {
-  if (["number", "slider", "stepper", "limit", "range"].includes(field.widget)) {
-    if (value === null || value === undefined || value === "") {
-      return field.nullable ? null : "Required";
-    }
-    const n = Number(value);
-    if (Number.isNaN(n)) return "Must be a number";
-    if (field.type === "integer" && !Number.isInteger(n)) return "Must be a whole number";
-    if (field.minimum != null && n < field.minimum) return `At least ${field.minimum}`;
-    if (field.maximum != null && n > field.maximum) return `At most ${field.maximum}`;
-  }
+/** What is wrong with a value by the schema's bounds, or null. The server has the last word. */
+export function validateField(field: SettingField, value: unknown): string | null {
+  if (!NUMBER_WIDGETS.includes(field.widget)) return null;
+  if (value === null || value === undefined || value === "") return field.nullable ? null : copy.required;
+  const number = Number(value);
+  const { minimum, maximum } = field;
+  if (Number.isNaN(number)) return copy.notNumber;
+  if (field.type === "integer" && !Number.isInteger(number)) return copy.notWhole;
+  if (minimum !== undefined && number < minimum) return copy.atLeast(minimum);
+  if (maximum !== undefined && number > maximum) return copy.atMost(maximum);
   return null;
 }
 
-export function matches(field, query) {
-  if (!query) return true;
-  const q = query.toLowerCase();
-  return [field.path, field.title, field.description, field.section].some((s) => s?.toLowerCase().includes(q));
+/** Whether a search finds the field by its path, name, description or section. */
+export function matches(field: SettingField, query: string): boolean {
+  const wanted = query.toLowerCase();
+  return [field.path, field.title, field.description, field.section].some((text) =>
+    text.toLowerCase().includes(wanted),
+  );
 }
-
-const snap = (v, min, step) => Math.round((v - min) / step) * step + min;
-export const roundStep = (v) => Math.round(v * 1e6) / 1e6;
-
-/** Move one thumb of a low/high pair to `value`; the thumbs can never cross or leave [min, max]. */
-export function clampPair({ low, high }, which, value, { min, max, step }) {
-  const v = roundStep(snap(value, min, step));
-  if (which === "low") return { low: Math.max(min, Math.min(v, roundStep(high - step))), high };
-  return { low, high: Math.min(max, Math.max(v, roundStep(low + step))) };
-}
-
-export const clampRange = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /**
- * The hints this page cannot draw without. An API server started before the
- * schema grew them serves plain sliders and no glossary; name what is missing so
- * the page can say so instead of quietly looking wrong.
+ * The hints this page cannot draw without. An API server started before the schema grew them
+ * serves plain sliders and no glossary; what is missing is named, so the page can say so
+ * instead of quietly looking wrong.
  */
-export function schemaGaps(schema, fields) {
-  const gaps = [];
-  if (!schema?.ui_glossary) gaps.push("the glossary");
-  const low = fields.find((f) => f.path === "scoring_cascade.low_threshold");
-  if (!low?.pair) gaps.push("range pairs");
-  const delay = fields.find((f) => f.path === "fetch.min_delay");
-  if (!delay?.effect) gaps.push("effect lines");
+export function schemaGaps(schema: SettingsSchema, fields: SettingField[]): string[] {
+  const field = (path: string) => fields.find((candidate) => candidate.path === path);
+  const gaps: string[] = [];
+  if (!schema.ui_glossary) gaps.push(copy.glossaryGap);
+  if (!field("scoring_cascade.low_threshold")?.pair) gaps.push(copy.pairsGap);
+  if (!field("fetch.min_delay")?.effect) gaps.push(copy.effectsGap);
   return gaps;
 }

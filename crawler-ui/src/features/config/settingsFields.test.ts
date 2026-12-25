@@ -3,37 +3,42 @@ import schema from "./fixtures/schema.json";
 import defaults from "./fixtures/defaults.json";
 import {
   buildFields,
-  buildPatch,
   errorsByField,
-  getIn,
   groupBySection,
   matches,
-  setIn,
+  schemaGaps,
   validateField,
-  withPatch,
-} from "./configModel";
+  type SettingField,
+} from "./settingsFields";
+import { buildPatch, getIn, setIn, withPatch } from "./settingsValues";
 
 const fields = buildFields(schema);
-const byPath = Object.fromEntries(fields.map((f) => [f.path, f]));
+
+/** The field at a path; the test fails when the schema has none. */
+function fieldAt(path: string): SettingField {
+  const field = fields.find((candidate) => candidate.path === path);
+  if (!field) throw new Error(`The schema has no ${path}`);
+  return field;
+}
 
 describe("buildFields", () => {
   it("flattens nested pipeline settings with their group", () => {
-    const f = byPath["pipelines.filter.workers"];
+    const f = fieldAt("pipelines.filter.workers");
     expect(f).toMatchObject({ group: "filter", topKey: "pipelines", type: "integer", minimum: 1, maximum: 64 });
   });
 
   it("reads hints and unwraps nullable numbers", () => {
-    expect(byPath["fetch.min_delay"]).toMatchObject({ apply: "live", unit: "s", widget: "number" });
-    expect(byPath["llm.max_tokens"]).toMatchObject({ nullable: true, type: "integer" });
-    expect(byPath["fetch.extra_headers"].widget).toBe("headers");
-    expect(byPath["nlp.composite_weights"].widget).toBe("weights");
-    expect(byPath["fetch.respect_robots"].widget).toBe("toggle");
+    expect(fieldAt("fetch.min_delay")).toMatchObject({ apply: "live", unit: "s", widget: "number" });
+    expect(fieldAt("llm.max_tokens")).toMatchObject({ nullable: true, type: "integer" });
+    expect(fieldAt("fetch.extra_headers").widget).toBe("headers");
+    expect(fieldAt("nlp.composite_weights").widget).toBe("weights");
+    expect(fieldAt("fetch.respect_robots").widget).toBe("toggle");
   });
 
   it("covers every leaf of the default config", () => {
-    const leaves = [];
-    const walk = (o, p) =>
-      Object.entries(o).forEach(([k, v]) => {
+    const leaves: string[] = [];
+    const walk = (o: object, p: string) => {
+      for (const [k, v] of Object.entries(o) as [string, unknown][]) {
         const path = p ? `${p}.${k}` : k;
         const isLeaf =
           v === null ||
@@ -42,7 +47,8 @@ describe("buildFields", () => {
           k.endsWith("_weights");
         if (isLeaf) leaves.push(path);
         else walk(v, path);
-      });
+      }
+    };
     walk(defaults, "");
     expect(fields.map((f) => f.path).sort()).toEqual(leaves.sort());
   });
@@ -105,19 +111,19 @@ describe("effect hint", () => {
     };
     const [threshold, model] = buildFields(tiny);
     expect(threshold).toMatchObject({ effect: "Lower flushes sooner.", unit: "links" });
-    expect(model.effect).toBeUndefined();
+    expect(model?.effect).toBeUndefined();
   });
 });
 
 describe("validation and search", () => {
   it("applies the schema bounds", () => {
-    const w = byPath["pipelines.filter.workers"];
+    const w = fieldAt("pipelines.filter.workers");
     expect(validateField(w, 0)).toMatch(/At least 1/);
     expect(validateField(w, 100)).toMatch(/At most 64/);
     expect(validateField(w, 1.5)).toMatch(/whole number/);
     expect(validateField(w, 10)).toBeNull();
-    expect(validateField(byPath["llm.max_tokens"], null)).toBeNull();
-    expect(validateField(byPath["fetch.min_delay"], "")).toBe("Required");
+    expect(validateField(fieldAt("llm.max_tokens"), null)).toBeNull();
+    expect(validateField(fieldAt("fetch.min_delay"), "")).toBe("Required");
   });
 
   it("groups by section and searches names and descriptions", () => {
@@ -129,14 +135,12 @@ describe("validation and search", () => {
 });
 
 describe("schemaGaps", () => {
-  it("is empty for a current schema", async () => {
-    const { schemaGaps } = await import("./configModel");
+  it("is empty for a current schema", () => {
     const current = { ...schema, ui_glossary: { backoff: "x" } };
     const withEffect = fields.map((f) => (f.path === "fetch.min_delay" ? { ...f, effect: "x" } : f));
     expect(schemaGaps(current, withEffect)).toEqual([]);
   });
-  it("names what a stale server lacks", async () => {
-    const { schemaGaps } = await import("./configModel");
+  it("names what a stale server lacks", () => {
     const withoutGlossary = { ...schema, ui_glossary: undefined };
     const withoutAnnotations = fields.map((f) => ({ ...f, pair: undefined, effect: undefined }));
     expect(schemaGaps(withoutGlossary, withoutAnnotations)).toEqual(["the glossary", "range pairs", "effect lines"]);

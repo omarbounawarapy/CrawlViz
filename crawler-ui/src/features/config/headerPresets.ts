@@ -1,10 +1,27 @@
-// Complete header sets for the Fetch section. Each one fills every header field at once.
-// Browser-like sets send what that browser sends; the crawler still identifies itself
-// through robots.txt rules only if a site checks the user agent, so pick one honestly.
+/**
+ * Complete header sets for the Fetch section. Each one fills every header field at once.
+ * Browser-like sets send what that browser sends; the crawler still identifies itself
+ * through robots.txt rules only if a site checks the user agent, so pick one honestly.
+ */
+import { sameValue, type SettingsValues } from "./settingsValues";
 
-export const HEADER_FIELDS = ["user_agent", "accept", "accept_encoding", "accept_language", "extra_headers"];
+export interface HeaderValues extends SettingsValues {
+  user_agent: string;
+  accept: string;
+  accept_encoding: string;
+  accept_language: string;
+  extra_headers: Record<string, string>;
+}
 
-export const HEADER_PRESETS = [
+export interface HeaderPreset {
+  name: string;
+  about: string;
+  values: HeaderValues;
+}
+
+const HEADER_FIELDS = ["user_agent", "accept", "accept_encoding", "accept_language", "extra_headers"];
+
+export const HEADER_PRESETS: HeaderPreset[] = [
   {
     name: "Polite research bot",
     about: "Says who it is and why. Best for sites that welcome crawlers.",
@@ -64,9 +81,9 @@ export const HEADER_PRESETS = [
   },
 ];
 
-const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
-
 /** The preset whose values the draft's `fetch` currently holds, if any. */
-export function activePreset(fetch) {
-  return HEADER_PRESETS.find((p) => HEADER_FIELDS.every((k) => same(p.values[k], fetch?.[k]))) ?? null;
+export function activePreset(fetch: SettingsValues): HeaderPreset | null {
+  const holds = ({ values }: HeaderPreset) =>
+    HEADER_FIELDS.every((name) => sameValue(values[name] ?? "", fetch[name] ?? ""));
+  return HEADER_PRESETS.find(holds) ?? null;
 }

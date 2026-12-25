@@ -15,7 +15,7 @@ import SettingsToolbar from "./SettingsToolbar";
 import { fieldExtras, sectionExtras } from "./sectionExtras";
 import KeysPanel from "./KeysPanel";
 import { useRoute } from "../../hooks/useRoute";
-import { buildSections, groupBySection, matches, sectionSlug } from "./configModel";
+import { buildSections, groupBySection, matches, sectionSlug } from "./settingsFields";
 import GlossaryScope from "./GlossaryScope";
 import useSettingsDraft from "./useSettingsDraft";
 

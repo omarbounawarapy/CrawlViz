@@ -1,4 +1,24 @@
-// Priority of a link under a strategy's weights. Mirrors priority/strategy.py `_score`.
+/** Priority of a link under a strategy's weights. Mirrors priority/strategy.py `_score`. */
+import type { PrioritySettings } from "../crawlSettings";
+
+/** What each part of a link's score counts for, and how much depth takes off. */
+export type StrategyWeights = Partial<Record<string, number>>;
+
+export interface ExampleLink {
+  label: string;
+  depth: number;
+  /** The LLM's score, 0 to 1. */
+  llm: number;
+  features: StrategyWeights;
+  /** Labelled by hand in sampleData.json. */
+  onTopic: boolean;
+}
+
+export type StrategyKey = "aggressive" | "balanced" | "exploration";
+
+const DEPTH_PENALTY = "depth_penalty";
+const TOP_LINKS = 5;
+const PRECISION = 1e6;
 
 export const FEATURES = [
   "target_similarity",
@@ -10,65 +30,91 @@ export const FEATURES = [
   "semantic_delta",
 ];
 
-/** Weight keys the backend accepts besides FEATURES and the depth penalty. */
-export const EXTRA_FEATURES = ["region_density", "anchor_similarity", "parent_relevance", "boilerplate_score"];
+const featureWeights = (weights: StrategyWeights): [string, number][] =>
+  Object.entries(weights).flatMap(([key, weight]) => (key === DEPTH_PENALTY ? [] : [[key, Number(weight)]]));
 
-/** Per-part contribution to one link's priority; `total` is clamped at 0 and rounded like Python. */
-export function priorityParts(link, weights, nlpBias, llmBias) {
-  const features = Object.entries(weights).filter(([key]) => key !== "depth_penalty");
-  const totalWeight = features.reduce((a, [, w]) => a + Math.abs(w), 0) || 1;
-  const parts = features.map(([key, w]) => ({ key, value: (nlpBias * w * (link.features[key] ?? 0)) / totalWeight }));
-  const llm = llmBias * Math.max(0, Math.min(1, link.llm ?? 0));
-  const mixed = parts.reduce((a, p) => a + p.value, 0) + llm;
-  const raw = mixed / (1 + link.depth * (weights.depth_penalty ?? 0));
-  const depth = raw - mixed;
-  return { parts, depth, llm, total: Math.round(Math.max(0, raw) * 1e6) / 1e6 };
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+export interface PriorityParts {
+  parts: { key: string; value: number }[];
+  /** What the link's depth takes off; negative. */
+  depth: number;
+  llm: number;
+  /** Clamped at 0 and rounded as Python does. */
+  total: number;
+}
+
+/** What each part adds to one link's priority. */
+export function priorityParts(
+  link: ExampleLink,
+  weights: StrategyWeights,
+  nlpBias: number,
+  llmBias: number,
+): PriorityParts {
+  const features = featureWeights(weights);
+  const totalWeight = sum(features.map(([, weight]) => Math.abs(weight))) || 1;
+  const parts = features.map(([key, weight]) => ({
+    key,
+    value: (nlpBias * weight * (link.features[key] ?? 0)) / totalWeight,
+  }));
+  const llm = llmBias * Math.max(0, Math.min(1, link.llm));
+  const mixed = sum(parts.map(({ value }) => value)) + llm;
+  const raw = mixed / (1 + link.depth * (weights[DEPTH_PENALTY] ?? 0));
+  return { parts, depth: raw - mixed, llm, total: Math.round(Math.max(0, raw) * PRECISION) / PRECISION };
 }
 
 /** Link indices best first; ties keep their original order. */
-export function rank(links, weights, nlpBias, llmBias) {
+export function rank(links: ExampleLink[], weights: StrategyWeights, nlpBias: number, llmBias: number): number[] {
   return links
-    .map((l, i) => ({ i, p: priorityParts(l, weights, nlpBias, llmBias).total }))
-    .sort((a, b) => b.p - a.p || a.i - b.i)
-    .map((x) => x.i);
+    .map((link, index) => ({ index, total: priorityParts(link, weights, nlpBias, llmBias).total }))
+    .sort((a, b) => b.total - a.total)
+    .map(({ index }) => index);
 }
 
-/**
- * What a strategy's top five look like on the example page: how many are off
- * topic (`onTopic` is hand-labelled in sampleData.json) and their average depth.
- */
-export function topFiveSummary(links, weights, nlpBias, llmBias) {
-  const top = rank(links, weights, nlpBias, llmBias)
-    .slice(0, 5)
-    .map((i) => links[i]);
-  const offTopic = top.filter((l) => l.onTopic === false).length;
-  const depth = top.length ? top.reduce((a, l) => a + l.depth, 0) / top.length : 0;
+export interface TopFive {
+  count: number;
+  offTopic: number;
+  /** Their average depth, to one decimal. */
+  depth: number;
+  labels: string[];
+}
+
+/** What a strategy's top five look like on the example page. */
+export function topFiveSummary(
+  links: ExampleLink[],
+  weights: StrategyWeights,
+  nlpBias: number,
+  llmBias: number,
+): TopFive {
+  const best = rank(links, weights, nlpBias, llmBias).slice(0, TOP_LINKS);
+  const top = best.flatMap((index) => links[index] ?? []);
+  const depth = sum(top.map((link) => link.depth)) / Math.max(top.length, 1);
   return {
     count: top.length,
-    offTopic,
+    offTopic: top.filter(({ onTopic }) => !onTopic).length,
     depth: Math.round(depth * 10) / 10,
-    labels: top.map((l) => l.label),
+    labels: top.map(({ label }) => label),
   };
 }
 
 /** The weights' total without the depth penalty, which is not a feature weight. */
-export function weightTotal(weights) {
-  return Object.entries(weights ?? {})
-    .filter(([key]) => key !== "depth_penalty")
-    .reduce((a, [, w]) => a + (Number(w) || 0), 0);
-}
-
-const DEFAULT_NLP_BIAS = 60;
-const DEFAULT_LLM_BIAS = 40;
+export const weightTotal = (weights: StrategyWeights): number =>
+  sum(featureWeights(weights).map(([, weight]) => weight || 0));
 
 /** How much the NLP score and the LLM score each count towards a priority. */
-export const biases = (priority) => ({
-  nlp: Number(priority?.nlp_bias ?? DEFAULT_NLP_BIAS),
-  llm: Number(priority?.llm_bias ?? DEFAULT_LLM_BIAS),
+export const biases = (priority: PrioritySettings): { nlp: number; llm: number } => ({
+  nlp: priority.nlp_bias,
+  llm: priority.llm_bias,
 });
 
+export interface Strategy {
+  key: StrategyKey;
+  title: string;
+  blurb: string;
+}
+
 /** The strategies a crawl can order its queue by, as their cards describe them. */
-export const STRATEGIES = [
+export const STRATEGIES: Strategy[] = [
   {
     key: "aggressive",
     title: "Aggressive",

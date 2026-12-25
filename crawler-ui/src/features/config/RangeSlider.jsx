@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { getTheme } from "../../theme";
-import { clampPair, roundStep as round } from "./configModel";
+import { clampPair, roundStep as round } from "./rangeModel";
 
 const theme = getTheme();
 const { text, background } = theme.colors;

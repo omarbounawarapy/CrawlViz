@@ -20,7 +20,7 @@ const f = (v) => (Math.round(v * 100) / 100).toString();
 export default function CascadeFunnel({ cfg }) {
   const c = useMemo(() => {
     if (typeof cfg?.low_threshold !== "number") return null;
-    return cascadeCounts(sample.cascadeScores, { ...cfg, max_llm_links: cfg.max_llm_links_per_node });
+    return cascadeCounts(sample.cascadeScores, cfg);
   }, [cfg]);
   const bins = useMemo(() => {
     const out = Array.from({ length: BINS }, () => []);

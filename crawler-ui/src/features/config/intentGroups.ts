@@ -3,7 +3,14 @@
  * has a heading and one line saying when to reach for it. Fields not listed
  * here fall under "Other settings".
  */
-export const FETCH_GROUPS = [
+export interface IntentGroup {
+  title: string;
+  hint: string;
+  /** The settings in it. */
+  paths: string[];
+}
+
+const FETCH_GROUPS: IntentGroup[] = [
   {
     title: "Be gentler",
     hint: "Slow every request down, and back off further when a site says too many requests.",
@@ -37,4 +44,4 @@ export const FETCH_GROUPS = [
   },
 ];
 
-export const SECTION_GROUPS = { Fetch: FETCH_GROUPS };
+export const SECTION_GROUPS: Partial<Record<string, IntentGroup[]>> = { Fetch: FETCH_GROUPS };

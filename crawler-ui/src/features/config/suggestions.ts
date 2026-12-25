@@ -1,50 +1,76 @@
-// Plain-language hints computed from the current draft. Each rule names the section it
-// belongs to and, when it has a safe one-click fix, the values to set.
+/**
+ * Plain-language hints computed from the current draft. Each rule names the section it belongs
+ * to and, when it has a safe one-click fix, the values to set.
+ */
+import { crawlSettings, type CrawlSettings } from "./crawlSettings";
+import { suggestionMessages as copy } from "./messages";
+import type { SettingsValues } from "./settingsValues";
 
-const RULES = [
+export interface SuggestionFix {
+  label: string;
+  /** [path, value] of each setting it changes. */
+  set: [string, unknown][];
+}
+
+export interface Suggestion {
+  id: string;
+  section: string;
+  text: string;
+  fix?: SuggestionFix;
+}
+
+interface Rule {
+  id: string;
+  section: string;
+  /** The hint, or null when it does not apply. */
+  textFor: (settings: CrawlSettings) => string | null;
+  fix?: SuggestionFix;
+}
+
+const GENTLE_DELAY = 1;
+const BUSY_FETCHERS = 4;
+const MANY_WORKERS = 16;
+const HALF = 0.5;
+
+const RULES: Rule[] = [
   {
     id: "gentle-delay",
     section: "Fetch",
-    when: (c) => c.fetch.min_delay < 1 && c.pipelines.fetch.workers >= 4,
-    text: (c) =>
-      `A pause of ${c.fetch.min_delay}s with ${c.pipelines.fetch.workers} request workers is fast enough to draw 429 responses from small sites.`,
-    fix: { label: "Set the pause to 1 s", set: [["fetch.min_delay", 1]] },
+    textFor: ({ fetch, pipelines }) => {
+      const workers = pipelines.fetch?.workers ?? 0;
+      return fetch.min_delay < GENTLE_DELAY && workers >= BUSY_FETCHERS ? copy.fast(fetch.min_delay, workers) : null;
+    },
+    fix: { label: copy.fastFix, set: [["fetch.min_delay", GENTLE_DELAY]] },
   },
   {
     id: "ignore-robots",
     section: "Fetch",
-    when: (c) => c.fetch.respect_robots === false,
-    text: () => "Many sites block crawlers that ignore robots.txt, and doing so often breaks their terms.",
-    fix: { label: "Honor robots.txt", set: [["fetch.respect_robots", true]] },
+    textFor: ({ fetch }) => (fetch.respect_robots ? null : copy.robots),
+    fix: { label: copy.robotsFix, set: [["fetch.respect_robots", true]] },
   },
   {
     id: "no-saving",
     section: "Scoring cascade",
-    when: (c) => c.scoring_cascade.high_score_llm_fraction >= 1,
-    text: () => "Every confident link still goes to the LLM, so the cascade saves no model calls on the high bucket.",
-    fix: { label: "Send half", set: [["scoring_cascade.high_score_llm_fraction", 0.5]] },
+    textFor: (settings) => (settings.scoring_cascade.high_score_llm_fraction >= 1 ? copy.noSaving : null),
+    fix: { label: copy.noSavingFix, set: [["scoring_cascade.high_score_llm_fraction", HALF]] },
   },
   {
     id: "unbounded-queue",
     section: "Pipelines",
-    when: (c) => Object.values(c.pipelines).some((p) => p.max_queue_size == null && p.workers >= 16),
-    text: (c) => {
-      const names = Object.entries(c.pipelines)
-        .filter(([, p]) => p.max_queue_size == null && p.workers >= 16)
-        .map(([n]) => n);
-      return `No queue limit with 16 or more workers (${names.join(", ")}) can let memory grow on a large crawl.`;
+    textFor: ({ pipelines }) => {
+      const unbounded = Object.entries(pipelines).filter(
+        ([, { max_queue_size, workers }]) => max_queue_size === null && workers >= MANY_WORKERS,
+      );
+      return unbounded.length > 0 ? copy.unbounded(MANY_WORKERS, unbounded.map(([name]) => name).join(", ")) : null;
     },
   },
 ];
 
-/** Suggestions that apply to `cfg`, minus the dismissed ids. */
-export function suggest(cfg, dismissed = []) {
-  if (!cfg) return [];
-  return RULES.filter((r) => !dismissed.includes(r.id)).flatMap((r) => {
-    try {
-      return r.when(cfg) ? [{ id: r.id, section: r.section, text: r.text(cfg), fix: r.fix }] : [];
-    } catch {
-      return [];
-    }
+/** The suggestions that apply to the draft, minus the dismissed ids. */
+export function suggest(draft: SettingsValues, dismissed: string[] = []): Suggestion[] {
+  const settings = crawlSettings(draft);
+  return RULES.filter(({ id }) => !dismissed.includes(id)).flatMap(({ id, section, textFor, fix }) => {
+    const text = textFor(settings);
+    return text === null ? [] : [{ id, section, text, fix }];
   });
 }

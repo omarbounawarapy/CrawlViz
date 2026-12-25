@@ -3,7 +3,7 @@ import { ScrollRegion } from "../common";
 import FieldControl from "./FieldControl";
 import { ValueSource } from "./ValueSource";
 import { stageName } from "./pipelineNames";
-import { getIn } from "./configModel";
+import { getIn } from "./settingsValues";
 
 const theme = getTheme();
 

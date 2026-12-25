@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import RangeSlider from "./RangeSlider";
 import Stepper from "./Stepper";
-import { clampPair } from "./configModel";
+import { clampPair } from "./rangeModel";
 
 afterEach(cleanup);
 

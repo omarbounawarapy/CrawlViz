@@ -1,56 +1,54 @@
-// The glossary comes from the backend schema (`ui_glossary`). Pages that already
-// fetched the schema prime it; otherwise the first Term that renders fetches it.
+/**
+ * The glossary comes from the backend schema (`ui_glossary`). Pages that already fetched the
+ * schema prime it; otherwise the first Term that renders fetches it.
+ */
 import { useEffect, useSyncExternalStore } from "react";
+import type { GlossaryDefinitions } from "../../shared/ui";
 import { fetchConfigSchema } from "./api";
 
-let value = null;
-let pending = null;
-const listeners = new Set();
+const NO_GLOSSARY: GlossaryDefinitions = {};
 
-const notify = () => listeners.forEach((l) => l());
+let loaded: GlossaryDefinitions | null = null;
+let pending: Promise<void> | null = null;
+const listeners = new Set<() => void>();
 
-export function primeGlossary(glossary) {
-  if (!glossary || typeof glossary !== "object") return;
-  value = glossary;
-  notify();
+function replaceGlossary(glossary: GlossaryDefinitions | null) {
+  loaded = glossary;
+  for (const listener of listeners) listener();
 }
 
-export function loadGlossary() {
-  if (value) return Promise.resolve(value);
-  if (!pending) {
-    pending = fetchConfigSchema()
-      .then((schema) => {
-        primeGlossary(schema.ui_glossary ?? {});
-        return value;
-      })
-      .catch(() => {
-        pending = null;
-        return {};
-      });
-  }
-  return pending;
+export function primeGlossary(glossary: GlossaryDefinitions | undefined): void {
+  if (glossary) replaceGlossary(glossary);
 }
 
-const NO_GLOSSARY = {};
+function loadGlossary(): void {
+  if (loaded || pending) return;
+  pending = fetchConfigSchema()
+    .then(({ ui_glossary }) => {
+      primeGlossary(ui_glossary ?? NO_GLOSSARY);
+    })
+    .catch(() => {
+      // The words then show without definitions; the next Term that mounts tries again.
+      pending = null;
+    });
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
 
 /** The glossary as { term: definition }; one shared empty object until it has loaded. */
-export function useGlossary() {
-  const glossary = useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => value,
-  );
-  useEffect(() => {
-    if (!value) loadGlossary();
-  }, []);
+export function useGlossary(): GlossaryDefinitions {
+  const glossary = useSyncExternalStore(subscribe, () => loaded);
+  useEffect(loadGlossary, []);
   return glossary ?? NO_GLOSSARY;
 }
 
 /** Test helper: forget what was primed. */
-export function resetGlossaryForTests() {
-  value = null;
+export function resetGlossaryForTests(): void {
   pending = null;
-  notify();
+  replaceGlossary(null);
 }

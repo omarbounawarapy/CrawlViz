@@ -3,7 +3,7 @@ import { suggest } from "./suggestions";
 import { presetChanges, flatten } from "./presetModel";
 import defaults from "./fixtures/defaults.json";
 
-const cfg = (patch = {}) => JSON.parse(JSON.stringify({ ...defaults, ...patch }));
+const cfg = (patch: Partial<typeof defaults> = {}) => structuredClone({ ...defaults, ...patch });
 
 describe("suggest", () => {
   it("is silent on the defaults", () => {
@@ -13,9 +13,7 @@ describe("suggest", () => {
     const c = cfg();
     c.fetch.min_delay = 0.2;
     c.pipelines.fetch.workers = 8;
-    const [s] = suggest(c);
-    expect(s.id).toBe("gentle-delay");
-    expect(s.fix.set).toEqual([["fetch.min_delay", 1]]);
+    expect(suggest(c)).toMatchObject([{ id: "gentle-delay", fix: { set: [["fetch.min_delay", 1]] } }]);
   });
   it("flags unbounded queues with many workers and honors dismissals", () => {
     const c = cfg();

@@ -1,6 +1,8 @@
-// Pure helpers for the prompt studio.
+/** Pure helpers for the prompt studio. */
 
-export const STRATEGY_HELP = {
+const CHARS_PER_TOKEN = 4;
+
+export const STRATEGY_HELP: Partial<Record<string, string>> = {
   TOPICAL: "Stay on the subject. Best when you want pages that are about the target itself.",
   PATHFINDING: "Reward stepping stones. Best when the target sits a few clicks inside a site.",
   EXPLORATION: "Reward variety. Best early in a crawl, or to map an unfamiliar area.",
@@ -10,36 +12,42 @@ export const STRATEGY_HELP = {
 };
 
 /** Rough token count (about four characters per token in English). */
-export const estimateTokens = (text) => Math.ceil((text ?? "").length / 4);
+export const estimateTokens = (text: string): number => Math.ceil(text.length / CHARS_PER_TOKEN);
 
-/**
- * Line diff of `before` against `after`, as [{ kind: "same" | "add" | "del", text }],
- * from the longest common subsequence of lines.
- */
-export function lineDiff(before = "", after = "") {
-  const a = before.split("\n");
-  const b = after.split("\n");
-  const lcs = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+export interface DiffLine {
+  kind: "same" | "add" | "del";
+  text: string;
+}
+
+/** `lengths[i][j]` is the longest common subsequence of `before` from line i and `after` from line j. */
+function commonLengths(before: string[], after: string[]): number[][] {
+  const lengths = [...before, ""].map(() => [...after, ""].map(() => 0));
+  for (let i = before.length - 1; i >= 0; i--) {
+    for (let j = after.length - 1; j >= 0; j--) {
+      const row = lengths[i] ?? [];
+      const below = lengths[i + 1] ?? [];
+      row[j] = before[i] === after[j] ? (below[j + 1] ?? 0) + 1 : Math.max(below[j] ?? 0, row[j + 1] ?? 0);
     }
   }
-  const out = [];
+  return lengths;
+}
+
+/** Line diff of `before` against `after`, from the longest common subsequence of their lines. */
+export function lineDiff(before = "", after = ""): DiffLine[] {
+  const old = before.split("\n");
+  const fresh = after.split("\n");
+  const lengths = commonLengths(old, fresh);
+  const lines: DiffLine[] = [];
   let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ kind: "same", text: a[i] });
+  for (const [j, text] of fresh.entries()) {
+    // Old lines go first while dropping them keeps as much in common as keeping them would.
+    while (i < old.length && old[i] !== text && (lengths[i + 1]?.[j] ?? 0) >= (lengths[i]?.[j + 1] ?? 0)) {
+      lines.push({ kind: "del", text: old[i] ?? "" });
       i++;
-      j++;
-    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-      out.push({ kind: "del", text: a[i++] });
-    } else {
-      out.push({ kind: "add", text: b[j++] });
     }
+    const isSame = i < old.length && old[i] === text;
+    lines.push({ kind: isSame ? "same" : "add", text });
+    if (isSame) i++;
   }
-  while (i < a.length) out.push({ kind: "del", text: a[i++] });
-  while (j < b.length) out.push({ kind: "add", text: b[j++] });
-  return out;
+  return [...lines, ...old.slice(i).map((text): DiffLine => ({ kind: "del", text }))];
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { changesMarkdown, presetChanges } from "./presetModel";
 import defaults from "./fixtures/defaults.json";
 
-const cfg = (patch = {}) => JSON.parse(JSON.stringify({ ...defaults, ...patch }));
+const cfg = (patch: Partial<typeof defaults> = {}) => structuredClone({ ...defaults, ...patch });
 
 describe("changesMarkdown", () => {
   it("says so when nothing differs from the defaults", () => {

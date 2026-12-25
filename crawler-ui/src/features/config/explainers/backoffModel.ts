@@ -1,76 +1,105 @@
-// The wait before each request. Mirrors the per-host pacer the worker loop
-// reserves a slot from (HostPacer in src/crawlviz/fetch/host_pacer.py): per host,
-// wait = max(min_delay - latency, 0) + backoff (+ jitter); backoff grows on
-// 429, decays otherwise.
-
 /**
- * `outcomes`: "ok" | "429" | "fail" per request. `latency` is how long a request
- * itself takes. Returns per-request wait (jitter excluded) and the backoff after each.
+ * The wait before each request. Mirrors the per-host pacer the worker loop reserves a slot from
+ * (HostPacer in src/crawlviz/fetch/host_pacer.py): per host, wait = max(min_delay - latency, 0)
+ * + backoff (+ jitter); backoff grows on 429, decays otherwise.
  */
-export function simulate(outcomes, cfg, latency = 0) {
+import type { FetchSettings } from "../crawlSettings";
+
+/** How a request ended: answered, told to slow down, or failed for another reason. */
+export type Outcome = "ok" | "429" | "fail";
+
+type BackoffSettings = Omit<FetchSettings, "respect_robots" | "jitter_max">;
+type PaceSettings = Pick<FetchSettings, "min_delay" | "jitter_max">;
+
+export const DEFAULT_LATENCY = 0.3;
+const RATE_WINDOW = 10;
+const SHORTEST_SPAN = 3;
+const SHORTEST_GAP = 0.001;
+
+function nextBackoff(backoff: number, outcome: Outcome, cfg: BackoffSettings): number {
+  if (outcome === "fail") return Math.max(backoff * cfg.backoff_failure_decay, 0);
+  if (outcome === "ok") return Math.max(backoff * cfg.backoff_success_decay, 0);
+  return backoff === 0 ? cfg.backoff_start : Math.min(backoff * cfg.backoff_growth, cfg.backoff_max);
+}
+
+/** The wait before each request, jitter left out. `latency` is how long a request itself takes. */
+export function simulate(outcomes: Outcome[], cfg: BackoffSettings, latency = 0): number[] {
   let backoff = 0;
-  const waits = [];
-  const backoffs = [];
-  outcomes.forEach((kind, i) => {
-    const sinceLast = i === 0 ? Infinity : latency;
-    waits.push(Math.max(cfg.min_delay - sinceLast, 0) + backoff);
-    if (kind === "429") {
-      backoff = backoff === 0 ? cfg.backoff_start : Math.min(backoff * cfg.backoff_growth, cfg.backoff_max);
-    } else if (kind === "fail") {
-      backoff = Math.max(backoff * cfg.backoff_failure_decay, 0);
-    } else {
-      backoff = Math.max(backoff * cfg.backoff_success_decay, 0);
-    }
-    backoffs.push(backoff);
-  });
-  return { waits, backoffs };
-}
-
-/** `n` requests with `burst` consecutive 429s starting at request `at`. */
-export function scenario(n, burst, at = Math.floor(n / 3)) {
-  return Array.from({ length: n }, (_, i) => (i >= at && i < at + burst ? "429" : "ok"));
-}
-
-/** Timeline: when each request starts (s), the wait before it and the rate over a trailing window. */
-export function timeline(outcomes, cfg, latency = 0.3) {
-  const { waits } = simulate(outcomes, cfg, latency);
-  const jitter = (cfg.jitter_max ?? 0) / 2; // expected value of uniform(0, jitter_max)
-  let t = 0;
-  const points = waits.map((w, i) => {
-    t += i === 0 ? 0 : Math.max(w + jitter, latency);
-    return { t, wait: w + jitter, outcome: outcomes[i] };
-  });
-  return points.map((p, i) => {
-    const from = points.slice(0, i + 1).filter((q, j) => j === i || p.t - q.t <= 10);
-    const span = Math.max(p.t - from[0].t, 3);
-    return { ...p, rate: from.length / span };
+  return outcomes.map((outcome, index) => {
+    const sinceLast = index === 0 ? Infinity : latency;
+    const wait = Math.max(cfg.min_delay - sinceLast, 0) + backoff;
+    backoff = nextBackoff(backoff, outcome, cfg);
+    return wait;
   });
 }
 
-/** The headline numbers shown under the chart. */
-export function summary(cfg, latency = 0.3) {
-  const jitter = (cfg.jitter_max ?? 0) / 2;
-  const gap = Math.max(cfg.min_delay, latency) + jitter;
-  return {
-    steadyRate: 1 / Math.max(gap, 0.001),
-    worstWait: cfg.min_delay + cfg.backoff_max + (cfg.jitter_max ?? 0),
-  };
+/** `count` requests with `burst` 429s in a row starting at request `at`. */
+export const scenario = (count: number, burst: number, at = Math.floor(count / 3)): Outcome[] =>
+  Array.from({ length: count }, (_, index) => (index >= at && index < at + burst ? "429" : "ok"));
+
+export interface TimedRequest {
+  /** When it starts, in seconds. */
+  t: number;
+  wait: number;
+  outcome: Outcome;
+  /** Requests per second over the seconds before it. */
+  rate: number;
+}
+
+/** The expected value of a random pause between 0 and `jitter_max`. */
+const meanJitter = ({ jitter_max }: PaceSettings) => jitter_max / 2;
+
+/** When each request starts, the wait before it, and the rate over a trailing window. */
+export function timeline(
+  outcomes: Outcome[],
+  cfg: BackoffSettings & PaceSettings,
+  latency = DEFAULT_LATENCY,
+): TimedRequest[] {
+  const waits = simulate(outcomes, cfg, latency).map((wait) => wait + meanJitter(cfg));
+  const starts: number[] = [];
+  return outcomes.map((outcome, index) => {
+    const wait = waits[index] ?? 0;
+    const t = index === 0 ? 0 : (starts[index - 1] ?? 0) + Math.max(wait, latency);
+    starts.push(t);
+    const recent = starts.filter((start) => t - start <= RATE_WINDOW);
+    const span = Math.max(t - (recent[0] ?? t), SHORTEST_SPAN);
+    return { t, wait, outcome, rate: recent.length / span };
+  });
+}
+
+/** The headline numbers under the chart: requests per second at a steady pace, and the longest wait. */
+export function summary(
+  cfg: PaceSettings & Pick<FetchSettings, "backoff_max">,
+  latency = DEFAULT_LATENCY,
+): { steadyRate: number; worstWait: number } {
+  const gap = Math.max(cfg.min_delay, latency) + meanJitter(cfg);
+  return { steadyRate: 1 / Math.max(gap, SHORTEST_GAP), worstWait: cfg.min_delay + cfg.backoff_max + cfg.jitter_max };
+}
+
+export interface Politeness {
+  requestsPerSecond: number;
+  inFlight: number;
+  attempts: number;
+  limitedBy: "min_delay" | "workers";
 }
 
 /**
- * The fetch settings in plain numbers: the most requests per second the crawl can
- * make, the most in flight at once, and how many times one page can be tried.
- * The rate is the lower of the global pace (min_delay plus half the jitter, on
- * average) and what the workers can sustain while each request takes `latency`.
+ * The fetch settings in plain numbers: the most requests per second the crawl can make, the most
+ * in flight at once, and how many times one page can be tried. The rate is the lower of the
+ * global pace (the shortest pause plus half the jitter, on average) and what the workers can
+ * sustain while each request takes `latency`.
  */
-export function politeness(cfg, { workers, maxRetries }, latency = 0.3) {
+export function politeness(
+  cfg: Parameters<typeof summary>[0],
+  { workers, maxRetries }: { workers: number; maxRetries: number },
+  latency = DEFAULT_LATENCY,
+): Politeness {
   const { steadyRate } = summary(cfg, latency);
-  const workerRate = workers / Math.max(latency, 0.001);
-  const limitedBy = steadyRate <= workerRate ? "min_delay" : "workers";
+  const workerRate = workers / Math.max(latency, SHORTEST_GAP);
   return {
     requestsPerSecond: Math.min(steadyRate, workerRate),
     inFlight: workers,
     attempts: maxRetries + 1,
-    limitedBy,
+    limitedBy: steadyRate <= workerRate ? "min_delay" : "workers",
   };
 }

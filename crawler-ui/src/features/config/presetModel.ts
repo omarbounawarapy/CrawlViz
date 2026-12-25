@@ -1,123 +1,134 @@
-import { getIn, humanize, isFreeMap, sameValue } from "./configModel";
+/** What a preset, a goal or a draft changes, in the words the page uses. */
+import { changeMessages as copy } from "./messages";
 import { STAGE_NAMES } from "./pipelineNames";
+import { humanize, type SettingField } from "./settingsFields";
+import { getIn, isFreeMap, isValues, sameValue, type SettingsValues } from "./settingsValues";
 
-const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+export interface SettingChange {
+  path: string;
+  /** Its whole place on the page: "Pipelines › Fetch › Workers". */
+  label: string;
+  /** Its place inside its section: "Fetch › Workers". */
+  name: string;
+  from: unknown;
+  to: unknown;
+  fromText: string;
+  toText: string;
+}
 
-/** Leaf [path, value] pairs of a nested partial config; a map with names people chose is one leaf. */
-export function flatten(values, prefix = "") {
-  return Object.entries(values ?? {}).flatMap(([k, v]) => {
-    const path = prefix ? `${prefix}.${k}` : k;
-    return isPlain(v) && !isFreeMap(path) ? flatten(v, path) : [[path, v]];
+const NLP_BIAS = "priority.nlp_bias";
+const LLM_BIAS = "priority.llm_bias";
+const EVEN_SHARE = 50;
+const SEPARATOR = " › ";
+
+/** Leaf [path, value] pairs of a part of the settings; a map with names people chose is one leaf. */
+export function flatten(values: SettingsValues, prefix = ""): [string, unknown][] {
+  return Object.entries(values).flatMap(([key, value]): [string, unknown][] => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    return isValues(value) && !isFreeMap(path) ? flatten(value, path) : [[path, value]];
   });
 }
 
-const mapText = (map) =>
+const mapText = (map: SettingsValues) =>
   Object.entries(map)
-    .map(([name, value]) => `${name}: ${value}`)
-    .join(", ") || "none";
+    .map(([name, value]) => `${name}: ${shown(value)}`)
+    .join(", ") || copy.none;
 
-/** @param {unknown} v */
-export const shown = (v) => {
-  if (v === null || v === undefined) return "no limit";
-  if (typeof v === "boolean") return v ? "on" : "off";
-  return isPlain(v) ? mapText(v) : String(v);
-};
+export function shown(value: unknown): string {
+  if (value === null || value === undefined) return copy.noLimit;
+  if (typeof value === "boolean") return value ? copy.on : copy.off;
+  if (isValues(value)) return mapText(value);
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
 
 // A 0-1 slider with no unit is a fraction: people read it as a percentage, as the control draws it.
-const isFraction = (field) =>
-  Boolean(field) && field.widget === "slider" && field.minimum === 0 && field.maximum === 1 && field.unit === "";
-
-// A path as the page names it: a pipeline's key reads as its stage name, as the Pipelines table shows it.
-const labelPath = (path) =>
-  path
-    .split(".")
-    .map((part, i, all) => (all[0] === "pipelines" && i === 1 ? (STAGE_NAMES[part] ?? humanize(part)) : humanize(part)))
-    .join(" › ");
+const isFraction = ({ widget, minimum, maximum, unit }: SettingField) =>
+  widget === "slider" && minimum === 0 && maximum === 1 && unit === "";
 
 /** A value as the page shows it: fractions as percentages, everything else as `shown` does. */
-export function valueText(v, field) {
-  if (field && isFraction(field) && typeof v === "number") return `${Math.round(v * 100)} %`;
-  return shown(v);
+const valueText = (value: unknown, field: SettingField | undefined) =>
+  field && isFraction(field) && typeof value === "number" ? copy.percent(Math.round(value * 100)) : shown(value);
+
+/** The parts of a path as the page names them: a pipeline's key reads as its stage name. */
+const partNames = (path: string) =>
+  path.split(".").map((part, index, all) => {
+    const isStage = all[0] === "pipelines" && index === 1;
+    return (isStage ? STAGE_NAMES[part] : undefined) ?? humanize(part);
+  });
+
+function changeOf(path: string, from: unknown, to: unknown, field: SettingField | undefined): SettingChange {
+  const names = partNames(path);
+  const label = names.join(SEPARATOR);
+  return {
+    path,
+    label,
+    name: names.slice(1).join(SEPARATOR) || label,
+    from,
+    to,
+    fromText: valueText(from, field),
+    toText: valueText(to, field),
+  };
+}
+
+/** The LLM's part of a priority, in percent. */
+function llmShare(values: SettingsValues): number {
+  const llm = Number(getIn(values, LLM_BIAS));
+  const total = Number(getIn(values, NLP_BIAS)) + llm;
+  return total > 0 ? Math.round((llm / total) * 100) : EVEN_SHARE;
 }
 
 // The NLP and LLM biases are one slider on the page ("NLP 60 % · LLM 40 %"), so a change to
 // either one is shown as that slider moving, not as two raw weights.
-function mergeShares(changes, current, values) {
-  const nlp = "priority.nlp_bias";
-  const llm = "priority.llm_bias";
-  const both = getIn(values, nlp) !== undefined && getIn(values, llm) !== undefined;
-  if (!both) return changes;
-  const share = (n, l) => {
-    const total = Number(n) + Number(l);
-    return total > 0 ? Math.round((Number(l) / total) * 100) : 50;
-  };
-  const from = share(getIn(current, nlp), getIn(current, llm));
-  const to = share(getIn(values, nlp), getIn(values, llm));
-  const rest = changes.filter((c) => c.path !== nlp && c.path !== llm);
-  if (from === to) return rest;
-  const sharePair = (l) => `NLP ${100 - l} % · LLM ${l} %`;
-  return [
-    ...rest,
-    {
-      path: nlp,
-      name: "NLP and LLM share of priority",
-      label: "Priority › NLP and LLM share",
-      from: sharePair(from),
-      to: sharePair(to),
-      fromText: sharePair(from),
-      toText: sharePair(to),
-    },
-  ];
+function mergeShares(changes: SettingChange[], current: SettingsValues, values: SettingsValues): SettingChange[] {
+  if (getIn(values, NLP_BIAS) === undefined || getIn(values, LLM_BIAS) === undefined) return changes;
+  const rest = changes.filter(({ path }) => path !== NLP_BIAS && path !== LLM_BIAS);
+  const before = llmShare(current);
+  const after = llmShare(values);
+  if (before === after) return rest;
+  const from = copy.shares(before);
+  const to = copy.shares(after);
+  const names = { label: copy.sharesLabel, name: copy.sharesName };
+  return [...rest, { path: NLP_BIAS, ...names, from, to, fromText: from, toText: to }];
 }
 
 /**
- * What applying `values` would change against `current`:
- * [{ path, label, name, from, to, fromText, toText }]. `fields` (the schema's editable fields)
- * say how a value reads, for example a fraction as a percentage.
- * @param {Record<string, unknown>} values
- * @param {Record<string, unknown>} current
- * @param {import("./configModel").SettingField[]} [fields]
- * @returns {{ path: string, label: string, name: string, from: unknown, to: unknown, fromText: string, toText: string }[]}
+ * What applying `values` would change against `current`. `fields` (the schema's editable
+ * settings) say how a value reads, for example a fraction as a percentage.
  */
-export function presetChanges(values, current, fields = []) {
-  const byPath = new Map(fields.map((f) => [f.path, f]));
+export function presetChanges(
+  values: SettingsValues,
+  current: SettingsValues,
+  fields: SettingField[] = [],
+): SettingChange[] {
+  const byPath = new Map(fields.map((field) => [field.path, field]));
   const changes = flatten(values)
-    .map(([path, to]) => ({ path, to, from: getIn(current, path) }))
-    .filter((c) => !sameValue(c.from, c.to));
-  return mergeShares(changes, current, values).map((c) => {
-    const field = byPath.get(c.path);
-    const inside = labelPath(c.path).split(" › ").slice(1).join(" › ");
-    const name = c.name ?? (inside || labelPath(c.path));
-    return {
-      ...c,
-      label: c.label ?? labelPath(c.path),
-      name,
-      fromText: c.fromText ?? valueText(c.from, field),
-      toText: c.toText ?? valueText(c.to, field),
-    };
-  });
+    .filter(([path, to]) => !sameValue(getIn(current, path), to))
+    .map(([path, to]) => changeOf(path, getIn(current, path), to, byPath.get(path)));
+  return mergeShares(changes, current, values);
 }
 
-/** Markdown for a methods section: every setting that differs from the built-in defaults, grouped by section. */
-export function changesMarkdown(current, defaults, when, fields = []) {
+const sectionOf = ({ path }: SettingChange) => {
+  const [top = "", ...rest] = path.split(".");
+  return rest.length > 0 ? humanize(top) : copy.topLevel;
+};
+
+/** Markdown for a methods section: every setting that differs from the built-in defaults, by section. */
+export function changesMarkdown(
+  current: SettingsValues,
+  defaults: SettingsValues,
+  when: string,
+  fields: SettingField[] = [],
+): string {
   const changes = presetChanges(current, defaults, fields);
-  const lines = [
-    "# Settings changed from defaults",
+  const sections = [...new Set(changes.map(sectionOf))];
+  const lines = sections.flatMap((section) => [
     "",
-    `${when}. ${changes.length === 1 ? "One setting differs" : `${changes.length} settings differ`} from the built-in defaults.`,
-  ];
-  if (changes.length === 0) return [...lines, "", "No setting differs from the built-in defaults."].join("\n") + "\n";
-  const sections = new Map();
-  changes.forEach((c) => {
-    const section = c.path.includes(".") ? humanize(c.path.split(".")[0]) : "Top level";
-    if (!sections.has(section)) sections.set(section, []);
-    sections.get(section).push(c);
-  });
-  sections.forEach((items, section) => {
-    lines.push("", `## ${section}`, "");
-    items.forEach((c) => {
-      lines.push(`- ${c.name}: default ${c.fromText}, changed to ${c.toText}`);
-    });
-  });
-  return lines.join("\n") + "\n";
+    `## ${section}`,
+    "",
+    ...changes
+      .filter((change) => sectionOf(change) === section)
+      .map(({ name, fromText, toText }) => `- ${copy.changed(name, fromText, toText)}`),
+  ]);
+  const body = changes.length === 0 ? ["", copy.reportNone] : lines;
+  return [`# ${copy.reportTitle}`, "", copy.reportCount(when, changes.length), ...body, ""].join("\n");
 }

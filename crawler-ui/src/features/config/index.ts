@@ -9,18 +9,8 @@
 export { default as GlossaryScope } from "./GlossaryScope";
 export { default as SettingsEditor } from "./SettingsEditor";
 export { useCrawlCost } from "./crawlCost";
-export {
-  buildFields,
-  buildPatch,
-  buildSections,
-  getIn,
-  isEmptyPatch,
-  sectionSlug,
-  setIn,
-  validateField,
-  withPatch,
-} from "./configModel";
-export type { SettingField } from "./configModel";
+export { buildFields, buildSections, sectionSlug, validateField, type SettingField } from "./settingsFields";
+export { buildPatch, getIn, isEmptyPatch, setIn, withPatch } from "./settingsValues";
 export { presetChanges, shown } from "./presetModel";
 export { loadSettings } from "./loadSettings";
 export type { ChangedWords } from "./changedWords";

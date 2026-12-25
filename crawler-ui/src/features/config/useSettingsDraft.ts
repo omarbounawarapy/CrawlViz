@@ -1,49 +1,72 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useApiResource } from "../../shared/api";
+import { useEffect, useMemo, useState } from "react";
+import { ApiError, useApiResource } from "../../shared/api";
 import { patchLiveConfig, resetConfig, saveConfig } from "./api";
-import {
-  buildFields,
-  buildPatch,
-  changedSections,
-  errorsByField,
-  getIn,
-  isEmptyPatch,
-  livePatch,
-  schemaGaps,
-  setIn,
-  validateField,
-  withPatch,
-} from "./configModel";
 import { primeGlossary } from "./glossary";
 import { loadSettings } from "./loadSettings";
+import { draftMessages as copy } from "./messages";
+import { buildFields, changedSections, errorsByField, schemaGaps, validateField } from "./settingsFields";
+import type { SettingField } from "./settingsFields";
+import { buildPatch, getIn, isEmptyPatch, livePatch, setIn, withPatch } from "./settingsValues";
+import type { SettingsValues } from "./settingsValues";
 
-const loadWithGlossary = async (signal) => {
+/** What the last action did, for the save bar. */
+export interface DraftStatus {
+  ok: boolean;
+  text: string;
+}
+
+const loadWithGlossary = async (signal: AbortSignal) => {
   const settings = await loadSettings(signal);
   primeGlossary(settings.schema.ui_glossary);
   return settings;
 };
 
-function clientErrorsOf(fields, draft) {
-  const errors = {};
-  if (!draft) return errors;
-  fields.forEach((field) => {
-    const error = validateField(field, getIn(draft, field.path));
-    if (error) errors[field.path] = error;
-  });
-  return errors;
-}
-
 /** The browser asks before the page is left with unsaved edits. */
-function useLeaveWarning(dirty) {
+function useLeaveWarning(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return undefined;
-    const warn = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [dirty]);
+}
+
+/** The settings as stored, and the edits on top of them. */
+function useStoredAndDraft() {
+  const { data, error: loadError, refetch: reload } = useApiResource("settings", loadWithGlossary);
+  const [stored, setStored] = useState<SettingsValues | null>(null); // what the last save or reset answered
+  const [edited, setEdited] = useState<SettingsValues | null>(null); // null until something is edited
+  const [before, setBefore] = useState<SettingsValues | null>(null); // what the last save replaced, for its undo
+  const schema = data?.schema ?? null;
+  const saved = stored ?? data?.saved ?? null;
+  const draft = edited ?? saved;
+  const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
+  const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
+
+  /** The settings on the server are now `values`: the draft starts over from them. */
+  const replaceStored = (values: SettingsValues) => {
+    setBefore(saved);
+    setStored(values);
+    setEdited(null);
+  };
+  return {
+    ...{ schema, defaults: data?.defaults ?? null, saved, draft, fields, patch, before, loadError, reload },
+    ...{ setEdited, setBefore, replaceStored },
+  };
+}
+
+const hasInvalid = (fields: SettingField[], draft: SettingsValues | null) =>
+  draft !== null && fields.some((field) => validateField(field, getIn(draft, field.path)) !== null);
+
+/** What an action that failed is shown as: the problems by field, and the message for the save bar. */
+function failureOf(fields: SettingField[], failure: unknown) {
+  const problems = failure instanceof ApiError ? failure.errors : undefined;
+  const text = failure instanceof Error ? failure.message : String(failure);
+  return { errors: errorsByField(fields, problems), status: { ok: false, text } };
 }
 
 /**
@@ -51,98 +74,79 @@ function useLeaveWarning(dirty) {
  * and how it is saved, applied to the running crawl, reverted or reset.
  */
 export default function useSettingsDraft() {
-  const { data, error: loadError, refetch: reload } = useApiResource("settings", loadWithGlossary);
-  const [stored, setStored] = useState(null); // what the last save, reset or import answered
-  const [edited, setEdited] = useState(null); // null until something is edited
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState(null);
+  const settings = useStoredAndDraft();
+  const { schema, defaults, saved, draft, fields, patch, before, setEdited, setBefore, replaceStored } = settings;
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [status, setStatus] = useState<DraftStatus | null>(null);
   const [saving, setSaving] = useState(false);
-  const [before, setBefore] = useState(null); // what the last save replaced, for its undo
 
-  const schema = data?.schema ?? null;
-  const defaults = data?.defaults ?? null;
-  const saved = stored ?? data?.saved ?? null;
-  const draft = edited ?? saved;
-
-  const fields = useMemo(() => (schema ? buildFields(schema) : []), [schema]);
   const gaps = useMemo(() => (schema ? schemaGaps(schema, fields) : []), [schema, fields]);
-  const patch = useMemo(() => (draft && saved ? buildPatch(fields, draft, saved) : {}), [fields, draft, saved]);
   const live = useMemo(() => livePatch(fields, patch), [fields, patch]);
-  const unsavedIn = useMemo(() => changedSections(fields, patch, []), [fields, patch]);
-  const blocked = useMemo(() => Object.keys(clientErrorsOf(fields, draft)).length > 0, [fields, draft]);
+  const unsavedIn = useMemo(() => changedSections(fields, patch), [fields, patch]);
+  const blocked = useMemo(() => hasInvalid(fields, draft), [fields, draft]);
   const dirty = !isEmptyPatch(patch);
   useLeaveWarning(dirty);
 
-  const setValue = useCallback((path, value) => setEdited((current) => setIn(current ?? saved, path, value)), [saved]);
+  const setValue = (path: string, value: unknown) => {
+    setEdited((current) => setIn(current ?? saved, path, value));
+  };
 
-  const change = useCallback(
-    (path, value) => {
-      setValue(path, value);
-      setStatus(null);
-      setErrors((current) => (current[path] ? { ...current, [path]: undefined } : current));
-    },
-    [setValue],
-  );
+  const change = (path: string, value: unknown) => {
+    setValue(path, value);
+    setStatus(null);
+    setErrors((current) => (current[path] ? { ...current, [path]: undefined } : current));
+  };
 
   /** Put a preset's or a file's values into the draft; the other fields stay as they are. */
-  const merge = (values) => {
-    setEdited(withPatch(draft, values));
+  const merge = (values: SettingsValues) => {
+    setEdited(withPatch(draft ?? {}, values));
     setStatus(null);
     setErrors({});
   };
 
-  /** The settings on the server are now `values`: the draft starts over from them. */
-  const replaceStored = (values) => {
-    setBefore(saved);
-    setStored(values);
-    setEdited(null);
-    setErrors({});
-  };
-
-  const showFailure = (e) => {
-    setErrors(errorsByField(fields, e.errors));
-    setStatus({ ok: false, text: e.message });
-  };
-
-  /** Resolves with whether the draft was stored; a failure is shown in the status line. */
-  const save = async () => {
-    if (!dirty || blocked || saving) return false;
+  /** Runs an action that stores settings; resolves with whether it worked, and shows what went wrong. */
+  const store = async (send: () => Promise<SettingsValues>, done: string) => {
     setSaving(true);
     setStatus(null);
     try {
-      replaceStored(await saveConfig(patch));
-      setStatus({ ok: true, text: "Saved. New values apply from the next crawl." });
+      replaceStored(await send());
+      setErrors({});
+      setStatus({ ok: true, text: done });
       return true;
-    } catch (e) {
-      showFailure(e);
+    } catch (failure) {
+      const shown = failureOf(fields, failure);
+      setErrors(shown.errors);
+      setStatus(shown.status);
       return false;
     } finally {
       setSaving(false);
     }
   };
 
-  /** Put the settings back as they were before the last save or reset. */
-  const undo = async () => {
-    setSaving(true);
-    try {
-      const undone = await saveConfig(buildPatch(fields, before, saved));
-      replaceStored(undone);
-      setBefore(null);
-      setStatus({ ok: true, text: "Undone. The saved settings are as they were before." });
-    } catch (e) {
-      showFailure(e);
-    } finally {
-      setSaving(false);
-    }
+  const canSave = dirty && !blocked && !saving;
+
+  const save = async () => {
+    if (canSave) await store(() => saveConfig(patch), copy.saved);
   };
 
+  /** Changes the running crawl first, then stores the whole draft. */
   const applyLive = async () => {
-    try {
+    if (!canSave) return;
+    const send = async () => {
       await patchLiveConfig(live);
-      if (await save()) setStatus({ ok: true, text: "Saved and applied to the running crawl." });
-    } catch (e) {
-      showFailure(e);
-    }
+      return saveConfig(patch);
+    };
+    await store(send, copy.savedLive);
+  };
+
+  /** Put the settings back as they were before the last save or reset. */
+  const undo = async () => {
+    if (!before || !saved) return;
+    if (await store(() => saveConfig(buildPatch(fields, before, saved)), copy.undone)) setBefore(null);
+  };
+
+  const resetAll = async () => {
+    await store(() => resetConfig(), copy.allReset);
   };
 
   const revert = () => {
@@ -152,43 +156,19 @@ export default function useSettingsDraft() {
   };
 
   /** Drafts only: the section returns to defaults and is saved with the rest. */
-  const resetSection = (section, sectionFields) => {
-    sectionFields.forEach((field) => setValue(field.path, getIn(defaults, field.path)));
-    setStatus({ ok: true, text: `${section} set to defaults. Save to apply.` });
-  };
-
-  const resetAll = async () => {
-    try {
-      replaceStored(await resetConfig());
-      setStatus({ ok: true, text: "All settings reset to the built-in defaults." });
-    } catch (e) {
-      setStatus({ ok: false, text: e.message });
-    }
+  const resetSection = (section: string, sectionFields: SettingField[]) => {
+    for (const { path } of sectionFields) setValue(path, getIn(defaults, path));
+    setStatus({ ok: true, text: copy.sectionReset(section) });
   };
 
   return {
-    schema,
-    fields,
-    gaps,
-    saved,
-    defaults,
-    draft,
-    loadError,
-    reload,
-    errors,
-    status,
-    saving,
-    dirty,
-    blocked,
+    ...{ schema, fields, gaps, saved, defaults, draft, errors, status, saving, dirty, blocked, unsavedIn },
+    loadError: settings.loadError,
+    reload: settings.reload,
     hasLive: !isEmptyPatch(live),
-    unsavedIn,
-    change,
-    save,
-    applyLive,
-    revert,
-    resetSection,
-    resetAll,
-    merge,
+    ...{ change, merge, save, applyLive, revert, resetSection, resetAll },
     undo: before && !dirty && !saving ? undo : null,
   };
 }
+
+export type SettingsDraft = ReturnType<typeof useSettingsDraft>;
