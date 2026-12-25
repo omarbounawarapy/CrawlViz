@@ -5,7 +5,7 @@ import time
 from typing import Any
 
 from crawlviz.crawl import EventBroker
-from crawlviz.fetch import FetchStage
+from crawlviz.fetch import FetchConfig, FetchStage
 from crawlviz.shared import Domain, Node
 
 MIN_DELAY = 0.05
@@ -35,7 +35,10 @@ def make_node(node_id: int, host: str) -> Node:
 async def fetch_all(nodes: list[Node], workers: int) -> dict[str, list[float]]:
     fetcher = TimingFetcher()
     pipeline = FetchStage(
-        EventBroker(), max_concurrency=workers, fetcher=fetcher, min_delay=MIN_DELAY, jitter_max=0
+        EventBroker(),
+        fetcher,
+        FetchConfig(min_delay=MIN_DELAY, jitter_max=0, respect_robots=False),
+        max_concurrency=workers,
     )
     for node in nodes:
         await pipeline.queue.put(node)

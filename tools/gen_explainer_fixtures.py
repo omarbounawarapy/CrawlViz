@@ -25,7 +25,7 @@ from yarl import URL
 
 import crawlviz.fetch.fetch_stage as rp
 from crawlviz.extract.link_context import TextWithLinks
-from crawlviz.fetch import FetchStage, host_pacer
+from crawlviz.fetch import FetchConfig, FetchStage, host_pacer
 from crawlviz.priority import strategy as strat
 from crawlviz.scoring import ScoreStage
 
@@ -173,15 +173,9 @@ async def _backoff_run(cfg: dict, outcomes: list[str]) -> list[float]:
     try:
         pipe = FetchStage(
             _Broker(),
+            _Scripted(outcomes, log),
+            FetchConfig(**cfg, jitter_max=0.0, respect_robots=False),
             max_concurrency=1,
-            fetcher=_Scripted(outcomes, log),
-            jitter_max=0.0,
-            min_delay=cfg["min_delay"],
-            backoff_start=cfg["backoff_start"],
-            max_backoff=cfg["backoff_max"],
-            backoff_growth=cfg["backoff_growth"],
-            backoff_success_decay=cfg["backoff_success_decay"],
-            backoff_failure_decay=cfg["backoff_failure_decay"],
         )
         from crawlviz.shared import Domain, Node
 

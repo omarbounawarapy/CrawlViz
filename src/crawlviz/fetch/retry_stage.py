@@ -14,6 +14,7 @@ from crawlviz.fetch.fetch_stage import FetchStage
 from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.http_failure import is_permanent_failure
 from crawlviz.fetch.robots import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE
+from crawlviz.fetch.settings import RetryConfig
 from crawlviz.shared import (
     REJECTION_ERROR_NAMES,
     BackgroundTasks,
@@ -34,37 +35,32 @@ class RetryStage(BasePipeline):
 
     Args:
         event_broker: The crawl's EventBroker.
+        settings: How often a node is tried again, how long that waits and how far it is demoted.
         requests_pipeline: The live FetchStage instance. Required for
             RequestFailedEvent handling to actually retry -- without it,
             failures are logged but the node is not requeued.
-        max_request_retries: How many times a single node may be requeued
-            after a page-fetch failure before it's given up on.
     """
 
     def __init__(
         self,
         event_broker: EventEmitter,
+        settings: RetryConfig,
+        *,
         requests_pipeline: FetchStage | None = None,
         max_queue_size: int = 0,
         max_concurrency: int = 1,
-        max_request_retries: int = 3,
-        max_scoring_retries: int = 3,
-        retry_base_delay: float = 2.0,
-        retry_growth: float = 2.0,
-        empty_score_demotion: float = 5,
-        fetch_retry_demotion: float = 2,
         fetch_status: FetchStatus | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
         self._fetch_status = fetch_status or FetchStatus()
         self.requests_pipeline = requests_pipeline
-        self.max_request_retries = max_request_retries
-        self.max_scoring_retries = max_scoring_retries
-        self.retry_base_delay = retry_base_delay
-        self.retry_growth = retry_growth
-        self.empty_score_demotion = empty_score_demotion
-        self.fetch_retry_demotion = fetch_retry_demotion
+        self.max_request_retries = settings.max_request_retries
+        self.max_scoring_retries = settings.max_scoring_retries
+        self.retry_base_delay = settings.base_delay
+        self.retry_growth = settings.growth
+        self.empty_score_demotion = settings.empty_score_demotion
+        self.fetch_retry_demotion = settings.fetch_retry_demotion
         self._scoring_retry_counts: dict[int, int] = {}
         self._pending = BackgroundTasks()  # delayed requeues; the benchmark runner reads it
         # Per-node retry attempt counter, keyed by node id.

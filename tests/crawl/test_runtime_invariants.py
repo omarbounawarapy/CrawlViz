@@ -49,7 +49,7 @@ from crawlviz.priority import PrioritizeStage
 from crawlviz.crawl import StopConditions, StopController
 from crawlviz.storage import StorageSink
 from crawlviz.scoring import ScoreStage
-from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
 
 BASE_URL = "https://synthetic.test"
 EXTRACTION = {"mode": "document", "fields": {}}
@@ -190,13 +190,13 @@ class Crawl:
         b, s = self.broker, self.storage
         self.requests = FetchStage(
             b,
+            site,
+            FetchConfig(min_delay=0, respect_robots=False),
             max_concurrency=1,
-            fetcher=site,
-            min_delay=0,
             rng=random.Random(f"{seed}:requests"),
         )
         self.scoring = make_scoring(b, nlp, llm, rng=random.Random(f"{seed}:scoring"))
-        self.retry = RetryStage(b, requests_pipeline=self.requests, retry_base_delay=0.01)
+        self.retry = RetryStage(b, RetryConfig(base_delay=0.01), requests_pipeline=self.requests)
         self.pipelines = [
             self.requests,
             ExtractStage(b, EXTRACTION),
@@ -248,7 +248,9 @@ class Crawl:
 
 async def test_higher_priority_node_is_fetched_first():
     site = SyntheticSite({})
-    requests = FetchStage(EventBroker(), max_concurrency=1, fetcher=site, min_delay=0)
+    requests = FetchStage(
+        EventBroker(), site, FetchConfig(min_delay=0, respect_robots=False), max_concurrency=1
+    )
     domain = Domain("synthetic", BASE_URL, ".//a")
 
     for node_id, (page, priority) in enumerate([("mid", 20.0), ("best", 40.0), ("worst", 0.5)]):
@@ -306,7 +308,7 @@ async def _score_one_ready_node(nlp_score: float, run_for: float):
     scoring = make_scoring(broker, nlp, FixedLlm())
     pipelines = [
         scoring,
-        RetryStage(broker),
+        RetryStage(broker, RetryConfig()),
         PrioritizeStage(broker),
         StorageSink(storage, broker),
     ]

@@ -35,7 +35,7 @@ from crawlviz.events import (
     StopCrawlEvent,
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
-from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
 from crawlviz.priority import PrioritizeStage, StrategyFn
 from crawlviz.shared import Domain, Node
 from crawlviz.storage import Storage, StorageSink
@@ -47,6 +47,9 @@ EXTRACTION: dict[str, Any] = {"mode": "document", "fields": {}}  # Any: blueprin
 # Every similarity score lies between these, so with them no link is dropped or trusted.
 BELOW_EVERY_SCORE = -1.0
 ABOVE_EVERY_SCORE = 2.0
+
+# Recorded pages come from memory: no host to spare and no robots.txt to ask for.
+FROZEN_SITE_FETCH = FetchConfig(min_delay=0, respect_robots=False)
 
 POLL_SECONDS = 0.02
 STARTUP_SECONDS = 0.05  # lets the stages subscribe their workers before the seed page
@@ -193,9 +196,9 @@ class FrozenRun:
         gated = LockstepFetcher(self._fetcher, self._pages_fetched, settings.budget)
         self._requests = FetchStage(
             broker,
+            gated if settings.lockstep else self._fetcher,
+            FROZEN_SITE_FETCH,
             max_concurrency=1,
-            fetcher=gated if settings.lockstep else self._fetcher,
-            min_delay=0,
             rng=NoJitter(),
         )
         self._scoring = ParkingScoring(
@@ -209,8 +212,8 @@ class FrozenRun:
         )
         self._retry = RetryStage(
             broker,
+            RetryConfig(base_delay=settings.retry_base_delay),
             requests_pipeline=self._requests,
-            retry_base_delay=settings.retry_base_delay,
         )
         self._priority = PrioritizeStage(broker)
         self._priority.strategy = self._ranking.strategy  # not registered: the registry is global

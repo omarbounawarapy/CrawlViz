@@ -10,7 +10,7 @@ import pytest
 from aiohttp import web
 
 from crawlviz.events import PageFetchedEvent, RequestFailedEvent
-from crawlviz.fetch import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE, FetchStage
+from crawlviz.fetch import ROBOTS_DISALLOWED, ROBOTS_UNREADABLE, FetchConfig, FetchStage
 from crawlviz.shared import NetworkClient
 
 FORBIDS_PRIVATE = "User-agent: *\nDisallow: /private\n"
@@ -57,10 +57,8 @@ async def _fetch(url: str, *, respect_robots: bool = True) -> PageFetchedEvent |
     stage = FetchStage(
         broker,
         client,
+        FetchConfig(min_delay=0, jitter_max=0, respect_robots=respect_robots),
         max_concurrency=1,
-        min_delay=0,
-        jitter_max=0,
-        respect_robots=respect_robots,
     )
     node = SimpleNamespace(
         get_id=lambda: 1,

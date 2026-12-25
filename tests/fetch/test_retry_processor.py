@@ -3,7 +3,7 @@
 import asyncio
 
 from crawlviz.events import RequestFailedEvent, ScoreRescheduledEvent, ScoringFailedEvent
-from crawlviz.fetch import RetryStage
+from crawlviz.fetch import RetryConfig, RetryStage
 
 
 class FakeNode:
@@ -30,9 +30,9 @@ class FakeRequests:
         self.queue = asyncio.Queue()
 
 
-def make(**kw):
+def make(**settings):
     broker, reqs = FakeBroker(), FakeRequests()
-    rp = RetryStage(broker, requests_pipeline=reqs, retry_base_delay=0.01, **kw)
+    rp = RetryStage(broker, RetryConfig(base_delay=0.01, **settings), requests_pipeline=reqs)
     return rp, broker, reqs
 
 

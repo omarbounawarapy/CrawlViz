@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from crawlviz.crawl import EventBroker
-from crawlviz.fetch import FetchStage
+from crawlviz.fetch import FetchConfig, FetchStage
 from crawlviz.shared import Domain, Node
 from tests.synthetic_crawl import build_synthetic_crawl
 
@@ -57,10 +57,9 @@ def _node(node_id: int) -> Node:
 def _stage(fetcher: FlakyFetcher, workers: int, page_budget: int | None) -> FetchStage:
     return FetchStage(
         EventBroker(),
+        fetcher,
+        FetchConfig(min_delay=0, jitter_max=0, respect_robots=False),
         max_concurrency=workers,
-        fetcher=fetcher,
-        min_delay=0,
-        jitter_max=0,
         page_budget=page_budget,
     )
 

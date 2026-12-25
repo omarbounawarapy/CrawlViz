@@ -144,27 +144,13 @@ def build_page_fetcher(fetch: FetchConfig) -> NetworkClient:
 
 
 def _requests(inputs: StageInputs, built: Built) -> CrawlStage:
-    fetch = inputs.config.fetch
     return FetchStage(
         inputs.broker,
+        inputs.fetcher,
+        inputs.config.fetch,
         max_concurrency=inputs.fetch_concurrency,
         max_queue_size=_queue_size(inputs.config.pipelines.fetch.max_queue_size),
-        fetcher=inputs.fetcher,
-        min_delay=fetch.min_delay,
-        user_agent=fetch.user_agent,
-        respect_robots=fetch.respect_robots,
         rng=inputs.rng("requests"),
-        jitter_max=fetch.jitter_max,
-        robots_ttl=fetch.robots_ttl_seconds,
-        backoff_start=fetch.backoff_start,
-        max_backoff=fetch.backoff_max,
-        backoff_growth=fetch.backoff_growth,
-        backoff_success_decay=fetch.backoff_success_decay,
-        backoff_failure_decay=fetch.backoff_failure_decay,
-        extra_headers=fetch.extra_headers,
-        accept=fetch.accept,
-        accept_encoding=fetch.accept_encoding,
-        accept_language=fetch.accept_language,
         page_budget=inputs.stop_conditions["max_nodes"],
         status_reporter=inputs.status_reporter,
     )
@@ -172,18 +158,12 @@ def _requests(inputs: StageInputs, built: Built) -> CrawlStage:
 
 def _retry(inputs: StageInputs, built: Built) -> CrawlStage:
     settings = inputs.config.pipelines.retry
-    retries = inputs.config.retries
     return RetryStage(
         inputs.broker,
+        inputs.config.retries,
         requests_pipeline=cast(FetchStage, built["requests"]),
         max_queue_size=_queue_size(settings.max_queue_size),
         max_concurrency=settings.workers,
-        max_request_retries=retries.max_request_retries,
-        max_scoring_retries=retries.max_scoring_retries,
-        retry_base_delay=retries.base_delay,
-        retry_growth=retries.growth,
-        empty_score_demotion=retries.empty_score_demotion,
-        fetch_retry_demotion=retries.fetch_retry_demotion,
         fetch_status=cast(FetchStage, built["requests"]).status,
     )
 
