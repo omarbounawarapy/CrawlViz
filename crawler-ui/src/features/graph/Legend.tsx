@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 
+import { matchesMedia } from "../../shared/lib";
 import { colorVar } from "../../shared/theme";
 import { graphMessages as copy } from "./messages";
 import styles from "./Legend.module.css";
@@ -16,7 +17,7 @@ const STAGES = [
 const RELEVANCES = [0.15, 0.5, 0.9] as const;
 
 /** On a phone the key would cover the whole plate, so it starts folded there. */
-const isWideScreen = () => typeof window.matchMedia !== "function" || window.matchMedia(WIDE_SCREEN).matches;
+const isWideScreen = () => matchesMedia(WIDE_SCREEN, true);
 
 interface ScaleEndsProps {
   low: string;

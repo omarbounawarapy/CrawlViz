@@ -335,7 +335,6 @@ A dashed circle sized by log of its page count, labelled "+N pages", paper fill 
 ## Known Gaps
 
 - Run, Config and Data are redesigned in the plate grammar on a shared page frame (`src/features/common/Page.jsx`): serif title, one-sentence lead, ruled rows, no cards. Data is a specimen list (serif title, URL, excerpt, field census, expandable fields, and the LLM score plus "Open in graph" when the page is in the current graph). Blueprints is a six-step editor (About, Sources, Relevance, Extraction, Limits, Review) on shared form components (`src/features/common/Form.jsx`). Page titles are 22px serif and section titles 17px. Plum on a destructive control appears only when it is armed.
-- The landing page's workspace picture shows the light theme in both.
 - The three faces still load from Google Fonts in `index.html`; self-hosting them under `public/fonts/` is pending.
 - The bridge-node ring is deferred: the backend emits no bridge signal. The crawl-topic title in the top rule is deferred: app state carries no blueprint name.
 

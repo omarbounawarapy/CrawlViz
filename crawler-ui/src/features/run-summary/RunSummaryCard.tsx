@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { formatCount, formatDuration, formatScore, formatTokens, MISSING } from "../../shared/lib";
+import { formatCount, formatDuration, formatScore, formatTokens, matchesMedia, MISSING } from "../../shared/lib";
 import { Button } from "../../shared/ui";
 import { pathOf } from "../../utils/formatters";
 import { crawlStatusWords, type CrawlFigures, type CrawlState, type LlmFacts } from "../crawl-session";
@@ -34,7 +34,7 @@ function figuresOf({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metr
 }
 
 // On a phone the open card would leave no room for the graph, so it starts folded, like the legend.
-const startsOpen = () => (typeof window.matchMedia === "function" ? window.matchMedia(ROOMY_SCREEN).matches : true);
+const startsOpen = () => matchesMedia(ROOMY_SCREEN, true);
 
 /** Why a crawl ran out of links on its start page; null when it got further or was stopped by a limit. */
 function deadEnd({ state, metrics }: Pick<RunSummaryCardProps, "state" | "metrics">): string | null {
