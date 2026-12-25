@@ -15,7 +15,12 @@ export function crawlEstimate(cost, pages) {
   return { calls, uncapped: raw, tokens: cost.tokensPerPage * pages, capped: cost.cap !== null && raw > cost.cap };
 }
 
-/** The estimate for `pages` pages under the saved settings and `overrides`; null until they have loaded. */
+/**
+ * The estimate for `pages` pages under the saved settings and `overrides`; null until they have loaded.
+ * @param {unknown} pages
+ * @param {Record<string, unknown> | null} [overrides]
+ * @returns {{ calls: number, uncapped: number, tokens: number, capped: boolean } | null}
+ */
 export function useCrawlCost(pages, overrides = null) {
   const { data: saved } = useApiResource("settings", fetchConfig);
   const settings = useMemo(() => (saved && overrides ? withPatch(saved, overrides) : saved), [saved, overrides]);

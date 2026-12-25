@@ -101,7 +101,11 @@ export function buildFields(schema) {
   return fields;
 }
 
-/** Sections in workflow order, each with its one-sentence purpose, from the schema's `ui_sections`. */
+/**
+ * Sections in workflow order, each with its one-sentence purpose, from the schema's `ui_sections`.
+ * @param {any} schema
+ * @returns {{ name: string, help: string }[]}
+ */
 export function buildSections(schema) {
   return (schema.ui_sections ?? []).map((s) => ({ name: s.name, help: s.help }));
 }
