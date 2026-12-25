@@ -1,185 +1,116 @@
-/**
- * Data: what the crawler actually stored, as a specimen sheet.
- *
- * Each extracted page is an entry: serif title, its URL, a short excerpt, a
- * one-line census of the fields it holds, and every field on demand. When the
- * page also exists in the current graph, its LLM score (the one place
- * vermilion means "promising") and an "Open in graph" link appear beside it.
- */
 import { useMemo, useState } from "react";
-import { useApiResource } from "../../shared/api";
-import { fetchDatasets, fetchRecords } from "./api";
-import { ExportRow } from "./ExportRow";
-import { formatCount } from "../../shared/lib";
-import { getTheme } from "../../theme";
+import { failureText, useApiResource } from "../../shared/api";
+import { Button } from "../../shared/ui";
 import { Page } from "../common";
-import { Button, Field, Select } from "../../shared/ui";
-import Specimen from "./Specimen";
-import { plural, when } from "./storedRecord";
+import type { CrawlState } from "../crawl-session";
+import { fetchDatasets, fetchRecords, type RecordPage } from "./api";
+import styles from "./DataExplorer.module.css";
+import { DatasetChoice, type Choice } from "./DatasetChoice";
+import { ExportRow } from "./ExportRow";
+import { dataMessages as copy } from "./messages";
+import { Specimen, type GraphPage } from "./Specimen";
+import { fieldsOf, textOf } from "./storedRecord";
 
-const theme = getTheme();
-const { text, background, accent } = theme.colors;
+const PAGE_WIDTH = 820;
+const NOTHING_CHOSEN: Choice = { datasetId: "", runId: "", perPage: 25 };
+const NO_RECORDS: RecordPage = { total: 0, records: [] };
 
-const CORE = new Set(["id", "crawl_id", "url", "created_at", "title", "llm_score"]);
+export interface DataExplorerProps {
+  graphNodes: CrawlState["nodes"];
+  onOpenNode: (page: GraphPage) => void;
+}
 
-const LIMITS = [10, 25, 50];
-
-const DEFAULT_LIMIT = 25;
-
-export default function DataExplorer({ graphNodes, onOpenNode }) {
-  const [datasetId, setDatasetId] = useState("");
-  const [runId, setRunId] = useState("");
-  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+/**
+ * What the crawler stored, one entry for each extracted page. A page that is also in the current
+ * graph gets a button that opens it there.
+ */
+export default function DataExplorer({ graphNodes, onOpenNode }: DataExplorerProps) {
+  const [choice, setChoice] = useState(NOTHING_CHOSEN);
   const [offset, setOffset] = useState(0);
+  const { datasetId, runId, perPage } = choice;
 
   // A newer choice cancels the load it replaces, so a slow answer for the dataset you left
   // cannot land on top of the one you are looking at.
-  const datasetList = useApiResource("datasets", fetchDatasets);
-  const sample = useApiResource(datasetId ? JSON.stringify([datasetId, runId, limit, offset]) : null, (signal) =>
-    fetchRecords(datasetId, runId || null, limit, offset, signal),
+  const datasets = useApiResource("datasets", fetchDatasets);
+  const sample = useApiResource(datasetId ? JSON.stringify([datasetId, runId, perPage, offset]) : null, (signal) =>
+    fetchRecords(datasetId, runId || null, perPage, offset, signal),
   );
-  const resources = [sample, datasetList];
-  const error = resources.find((resource) => resource.error)?.error;
-  const retry = () => resources.filter((resource) => resource.error).forEach((resource) => resource.refetch());
+  const failed = [sample, datasets].filter(({ error }) => error !== null);
+  const dataset = datasets.data?.find((each) => each.dataset_id === datasetId);
+  const pageByUrl = useMemo(() => new Map([...graphNodes.values()].map((page) => [page.url, page])), [graphNodes]);
 
-  const datasets = datasetList.data ?? [];
-  const dataset = datasets.find((candidate) => candidate.dataset_id === datasetId);
-  const runs = dataset?.runs ?? [];
-
-  // page URL -> node, so a stored page can point back at the graph.
-  const nodeByUrl = useMemo(() => {
-    const m = new Map();
-    if (graphNodes) for (const n of graphNodes.values()) if (n.url) m.set(n.url, n);
-    return m;
-  }, [graphNodes]);
-
-  const onDataset = (id) => {
-    setDatasetId(id);
-    setRunId("");
-    setOffset(0);
-  };
-  const onRun = (id) => {
-    setRunId(id);
-    setOffset(0);
-  };
-  const onLimit = (perPage) => {
-    setLimit(perPage);
-    setOffset(0);
-  };
-
-  const rows = sample.data?.records ?? [];
-  const fields = rows.length ? Object.keys(rows[0]).filter((c) => !CORE.has(c)) : [];
-  const total = sample.data?.total ?? 0;
-  const range = rows.length ? `${formatCount(offset + 1)} to ${formatCount(offset + rows.length)}` : "0";
+  const { records, total } = sample.data ?? NO_RECORDS;
+  const fields = fieldsOf(records);
+  const last = offset + records.length;
+  const range = records.length > 0 ? copy.range(offset + 1, last) : copy.emptyRange;
 
   return (
-    <Page
-      title="Extracted data"
-      lead="What the crawler actually stored. Choose a dataset, and one run of it if you want."
-      width={820}
-    >
-      <div className="form-grid form-grid-3" style={{ marginBottom: 4 }}>
-        <Field
-          label="Dataset"
-          hint={dataset ? <span style={{ wordBreak: "break-all" }}>Table {dataset.dataset_id}</span> : undefined}
-        >
-          <Select value={datasetId} onChange={(e) => onDataset(e.target.value)} disabled={datasets.length === 0}>
-            <option value="">{datasets.length === 0 && !error ? "No datasets yet" : "Choose a dataset"}</option>
-            {datasets.map((d) => (
-              <option key={d.dataset_id} value={d.dataset_id}>
-                {[d.blueprint_name, d.site].filter(Boolean).join(" · ")}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Run"
-          hint={
-            runId ? (
-              <span style={{ fontFamily: theme.typography.fontMono, fontSize: 12, wordBreak: "break-all" }}>
-                {runId}
-              </span>
-            ) : undefined
-          }
-        >
-          <Select value={runId} onChange={(e) => onRun(e.target.value)} disabled={runs.length === 0}>
-            <option value="">All runs</option>
-            {runs.map((run) => (
-              <option key={run.run_id} value={run.run_id}>
-                {[when(run.last_saved_at), plural(run.records, "record", "records")].join(" · ")}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Per page">
-          <Select value={limit} onChange={(e) => onLimit(Number(e.target.value))} disabled={!datasetId}>
-            {LIMITS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      {error && (
-        <div role="alert" style={{ maxWidth: "60ch", margin: "8px 0 20px" }}>
-          <p style={{ fontSize: 14, color: accent.red, marginBottom: 12 }}>
-            Could not load records: {error.message}. Check that the backend is running (make dev-backend), then try
-            again.
-          </p>
-          <Button onClick={retry}>Try again</Button>
-        </div>
-      )}
-
-      {sample.loading && (
-        <p role="status" style={{ fontSize: 14, color: text.muted, margin: "16px 0" }}>
-          Loading records…
-        </p>
-      )}
-
-      {!datasetId && !error && (
-        <div style={{ marginTop: 24 }}>
-          <p style={{ fontFamily: theme.typography.fontDisplay, fontSize: 20, color: text.primary, marginBottom: 6 }}>
-            No dataset chosen.
-          </p>
-          <p style={{ fontSize: 14, color: text.muted, maxWidth: "52ch" }}>
-            Records appear here once you choose a dataset above.
-          </p>
-        </div>
-      )}
-
-      {datasetId && !error && !sample.loading && (
-        <section aria-label="Extracted records" style={{ marginTop: 16 }}>
-          <p role="status" style={{ fontSize: 14, color: text.secondary, marginBottom: 12 }}>
-            {rows.length === 0 ? "No records matched." : `Showing ${range} of ${plural(total, "record", "records")}.`}
-          </p>
-          {dataset && rows.length > 0 && <ExportRow dataset={dataset} runId={runId || null} />}
-          {rows.map((row) => (
-            <Specimen
-              key={row.id ?? row.url}
-              row={row}
-              fields={fields}
-              node={nodeByUrl.get(row.url)}
-              onOpenNode={onOpenNode}
-            />
-          ))}
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              alignItems: "center",
-              borderTop: `1px solid ${background.border}`,
-              padding: "14px 0 0",
+    <Page title={copy.title} lead={copy.lead} width={PAGE_WIDTH}>
+      <DatasetChoice
+        choice={choice}
+        datasets={datasets.data}
+        onChange={(changed) => {
+          setChoice(changed);
+          setOffset(0);
+        }}
+      />
+      {failed[0] && (
+        <div role="alert" className={styles.failure}>
+          <p>{copy.failed(failureText(failed[0].error))}</p>
+          <Button
+            onClick={() => {
+              failed.forEach(({ refetch }) => {
+                refetch();
+              });
             }}
           >
-            <Button onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0}>
-              Previous
+            {copy.retry}
+          </Button>
+        </div>
+      )}
+      {sample.loading && (
+        <p role="status" className={styles.loading}>
+          {copy.loading}
+        </p>
+      )}
+      {!datasetId && failed.length === 0 && (
+        <div className={styles.none}>
+          <p className={styles.missing}>{copy.noneChosen}</p>
+          <p>{copy.noneChosenHint}</p>
+        </div>
+      )}
+      {datasetId && failed.length === 0 && !sample.loading && (
+        <section aria-label={copy.records} className={styles.records}>
+          <p role="status" className={styles.count}>
+            {records.length === 0 ? copy.noMatch : copy.showing(range, total)}
+          </p>
+          {dataset && records.length > 0 && <ExportRow dataset={dataset} runId={runId || null} />}
+          {records.map((record) => (
+            <Specimen
+              key={textOf(record.id) || textOf(record.url)}
+              record={record}
+              fields={fields}
+              page={pageByUrl.get(textOf(record.url))}
+              onOpenPage={onOpenNode}
+            />
+          ))}
+          <div className={styles.pager}>
+            <Button
+              disabled={offset === 0}
+              onClick={() => {
+                setOffset(Math.max(0, offset - perPage));
+              }}
+            >
+              {copy.previous}
             </Button>
-            <span className="num" style={{ fontSize: 13, color: text.muted }}>
-              {range}
-            </span>
-            <Button onClick={() => setOffset(offset + limit)} disabled={offset + rows.length >= total}>
-              Next
+            <span>{range}</span>
+            <Button
+              disabled={last >= total}
+              onClick={() => {
+                setOffset(offset + perPage);
+              }}
+            >
+              {copy.next}
             </Button>
           </div>
         </section>

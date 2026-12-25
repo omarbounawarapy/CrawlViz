@@ -1,47 +1,65 @@
 /** Reading a stored record: its cells are strings, some of them JSON. */
 import { MISSING, formatCount, formatDateTime } from "../../shared/lib";
 
-export const plural = (n, one, many) => `${formatCount(n)} ${n === 1 ? one : many}`;
+/** One extracted page: the columns every table has, and one for each field of its blueprint. */
+export type StoredRecord = Record<string, unknown>;
 
-// A value that is not a date is shown as it came, so the reader still sees it.
-export const when = (iso) => {
+// The columns the entry shows by itself, so they are no fields.
+const CORE = new Set(["id", "crawl_id", "url", "created_at", "title", "llm_score"]);
+const SHORTEST_PROSE = 80;
+
+export const fieldsOf = (records: StoredRecord[]) => Object.keys(records[0] ?? {}).filter((name) => !CORE.has(name));
+
+export const fieldName = (key: string) => key.replace(/_/g, " ");
+
+/** A cell as text; empty when it holds nothing to show. */
+export function textOf(cell: unknown): string {
+  if (typeof cell === "string") return cell;
+  return typeof cell === "number" || typeof cell === "boolean" ? String(cell) : "";
+}
+
+/** A stored time in the reader's words. A value that is not a date is shown as it came. */
+export function savedAt(iso: string): string {
   const shown = formatDateTime(iso);
-  return shown === MISSING ? iso || "" : shown;
-};
+  return shown === MISSING ? iso : shown;
+}
 
-export function tryParse(raw) {
-  if (typeof raw !== "string") return null;
+/** The value a cell holds as JSON; undefined when it holds plain text. */
+export function parsedCell(cell: unknown): unknown {
+  if (typeof cell !== "string") return cell ?? undefined;
   try {
-    return JSON.parse(raw);
+    return JSON.parse(cell);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
-/** Parsed array for a stored cell, or null when it is not a JSON array. */
-const asArray = (raw) => {
-  const v = tryParse(raw);
-  return Array.isArray(v) ? v : null;
-};
+function listIn(cell: unknown): unknown[] {
+  const value = parsedCell(cell);
+  return Array.isArray(value) ? value : [];
+}
 
-/** First paragraph long enough to read as prose (skips bylines and headers). */
-export function excerptOf(row) {
-  const paras = asArray(row.paragraphs);
-  if (!paras) return null;
-  const best = paras.map(String).find((p) => p.replace(/\s+/g, " ").trim().length > 80);
-  const s = (best ?? paras.map(String).find((p) => p.trim()) ?? "").replace(/\s+/g, " ").trim();
-  return s || null;
+/** One item of a stored list as text. */
+export const itemText = (item: unknown) =>
+  typeof item === "object" && item !== null ? JSON.stringify(item) : String(item);
+
+/** First paragraph long enough to read as prose (skips bylines and headers), else the first with any text. */
+export function excerptOf(record: StoredRecord): string | null {
+  const paragraphs = listIn(record.paragraphs)
+    .map((item) => itemText(item).replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return paragraphs.find((text) => text.length > SHORTEST_PROSE) ?? paragraphs[0] ?? null;
 }
 
 /** "12 paragraphs · 5 headings": counts for each stored list field. */
-export function censusOf(row, fields) {
+export function censusOf(record: StoredRecord, fields: string[]): string {
   return fields
-    .map((f) => [f, asArray(row[f])])
-    .filter(([, arr]) => arr && arr.length)
-    .map(([f, arr]) => {
-      const name = f.replace(/_/g, " ");
+    .flatMap((key) => {
+      const { length } = listIn(record[key]);
+      if (length === 0) return [];
+      const name = fieldName(key);
       const one = name === "categories" ? "category" : name.replace(/s$/, "");
-      return `${formatCount(arr.length)} ${arr.length === 1 ? one : name}`;
+      return [`${formatCount(length)} ${length === 1 ? one : name}`];
     })
     .join(" · ");
 }

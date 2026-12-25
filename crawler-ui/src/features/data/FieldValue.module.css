@@ -1,0 +1,27 @@
+.text,
+.list {
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: grid;
+  gap: 0.375rem;
+  padding-inline-start: 1.125rem;
+}
+
+.json {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--type-data-family);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: var(--color-muted);
+}
