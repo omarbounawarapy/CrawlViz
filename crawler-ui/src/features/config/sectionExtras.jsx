@@ -4,16 +4,18 @@
  */
 import { getTheme } from "../../theme";
 import { Button } from "../../shared/ui";
-import CostReadout from "./CostReadout";
 import HeaderPresets from "./HeaderPresets";
-import PipelineFlow from "./PipelineFlow";
 import PromptStudio from "./PromptStudio";
 import ProviderTable from "./ProviderTable";
 import CascadeFunnel from "./explainers/CascadeFunnel";
+import ClusterExample from "./explainers/ClusterExample";
+import ContextExample from "./explainers/ContextExample";
+import CostReadout from "./explainers/CostReadout";
 import ExploreLevers from "./explainers/ExploreLevers";
 import FetchExplainers from "./explainers/FetchExplainers";
+import PipelineFlow from "./explainers/PipelineFlow";
 import StrategyCards from "./explainers/StrategyCards";
-import { TopKExample, ClusterExample, ContextExample } from "./explainers/TopKExample";
+import TopKExample from "./explainers/TopKExample";
 
 const theme = getTheme();
 
@@ -49,7 +51,7 @@ export const sectionExtras = ({ defaults, queues, onChange, onOpenSection }) => 
   Priority: (d) => (
     <StrategyCards
       priority={d.priority}
-      defaults={defaults?.priority}
+      defaults={defaults?.priority ?? d.priority}
       defaultStrategy={d.scoring_cascade.default_priority_strategy}
       onChange={onChange}
     />

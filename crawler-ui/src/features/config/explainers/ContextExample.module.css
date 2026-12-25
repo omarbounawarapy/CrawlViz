@@ -1,0 +1,10 @@
+.paragraph {
+  color: var(--color-muted);
+  font-size: var(--type-nav-size);
+  line-height: 1.5;
+}
+
+.kept {
+  background: var(--color-row-rule);
+  color: var(--color-ink);
+}

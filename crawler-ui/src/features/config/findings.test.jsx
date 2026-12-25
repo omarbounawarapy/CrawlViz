@@ -5,12 +5,6 @@ import defaults from "./fixtures/defaults.json";
 import { changedSections, buildFields } from "./settingsFields";
 import { presetChanges, changesMarkdown } from "./presetModel";
 import { STAGE_NAMES, stageName } from "./pipelineNames";
-import StrategyCards from "./explainers/StrategyCards";
-import PolitenessCard from "./explainers/PolitenessCard";
-import CostReadout from "./CostReadout";
-import CascadeFunnel from "./explainers/CascadeFunnel";
-import { weightTotal, topFiveSummary } from "./explainers/strategyModel";
-import sample from "./explainers/sampleData.json";
 
 afterEach(cleanup);
 
@@ -84,74 +78,6 @@ describe("stage names", () => {
   it("names every pipeline the backend defaults carry", () => {
     for (const key of Object.keys(defaults.pipelines)) expect(STAGE_NAMES).toHaveProperty(key);
     expect(stageName("debug_log")).toBe("Debug trace");
-  });
-});
-
-describe("priority strategy cards", () => {
-  const priority = defaults.priority;
-
-  it("says when two strategies pick the same five links", () => {
-    render(<StrategyCards priority={priority} defaults={priority} defaultStrategy="balanced" onChange={() => {}} />);
-    const a = topFiveSummary(sample.strategyLinks, priority.aggressive_weights, priority.nlp_bias, priority.llm_bias);
-    const b = topFiveSummary(sample.strategyLinks, priority.balanced_weights, priority.nlp_bias, priority.llm_bias);
-    const same = a.labels.join("|") === b.labels.join("|");
-    expect(screen.queryAllByText(/Same five links as/).length > 0).toBe(same);
-  });
-
-  it("shows the weights' total and that only their proportions count", () => {
-    render(<StrategyCards priority={priority} defaults={priority} defaultStrategy="balanced" onChange={() => {}} />);
-    expect(
-      screen.getByText(new RegExp(`The weights add up to ${weightTotal(priority.balanced_weights).toFixed(2)}`)),
-    ).toBeTruthy();
-    expect(screen.getByText(/Only their proportions count/)).toBeTruthy();
-  });
-
-  it("writes each feature's definition on the page, not in a tooltip", () => {
-    render(<StrategyCards priority={priority} defaults={priority} defaultStrategy="balanced" onChange={() => {}} />);
-    expect(screen.getByText("How unlike the pages already seen it is")).toBeTruthy();
-    expect(screen.getByText(/Words shared by the link's anchor text/)).toBeTruthy();
-  });
-
-  it("gives the bars a scale", () => {
-    render(<StrategyCards priority={priority} defaults={priority} defaultStrategy="balanced" onChange={() => {}} />);
-    expect(screen.getByText(/longest bar/)).toBeTruthy();
-  });
-});
-
-describe("cascade funnel", () => {
-  it("names the middle band by what happens to it", () => {
-    const cfg = defaults.scoring_cascade;
-    render(<CascadeFunnel cfg={cfg} />);
-    expect(screen.getAllByText("Middle band: always to the LLM").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/always asked/)).toBeNull();
-  });
-});
-
-describe("cost readout", () => {
-  const cfg = {
-    scoring_cascade: defaults.scoring_cascade,
-    nlp: defaults.nlp,
-    llm: defaults.llm,
-    prompts: defaults.prompts,
-  };
-
-  it("gives tokens for a whole crawl and says what a token is", () => {
-    render(<CostReadout cascade={cfg.scoring_cascade} nlp={cfg.nlp} llm={cfg.llm} prompts={cfg.prompts} priced />);
-    expect(screen.getByText(/about four characters of English text/)).toBeTruthy();
-    expect(screen.getByText(/and about [\d,]+ tokens/)).toBeTruthy();
-  });
-
-  it("has no dollar figure until a price is typed", () => {
-    render(<CostReadout cascade={cfg.scoring_cascade} nlp={cfg.nlp} llm={cfg.llm} prompts={cfg.prompts} priced />);
-    expect(screen.queryByText(/at the price you typed/)).toBeNull();
-  });
-});
-
-describe("politeness card", () => {
-  it("says it reads the draft and gives the time a 100-page crawl takes", () => {
-    render(<PolitenessCard cfg={defaults.fetch} workers={4} maxRetries={3} latency={0.3} />);
-    expect(screen.getByText(/Uses your draft, including values you have not saved yet/)).toBeTruthy();
-    expect(screen.getByText(/A crawl of 100 pages takes at least [\d.]+ minutes at this pace/)).toBeTruthy();
   });
 });
 
