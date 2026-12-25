@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- The blueprint form gives the two time limits in seconds, as the crawler reads them, and says how long that is. Before, it called them milliseconds, so a limit meant as 15 minutes lasted ten days. Check the limits of blueprints made with the form.
+- A new blueprint starts with the backend's limits: 500 pages, depth 5 and one hour, and it stops after two minutes without progress. Before, the form filled in 120,000 pages, depth 6000 and ten days.
+- A blueprint with a site profile can be saved from the form. Before, saving failed because the profile's fields have no selector of their own.
+- Saving from the blueprint form keeps the parts it does not show, such as the priority strategy. Before, they were lost.
 - The Data page advises starting the backend only when the backend did not answer. Before, it gave that advice for every error.
 - After a start, the graph opens by itself only for someone still on the Run page. Before, it also took over from a page opened in the meantime.
 - An extra request header can be removed, for one run or for good. Before, the removed header came back, also when a header preset without it was chosen. A `PUT /config` patch or an override with `fetch.extra_headers` now replaces the whole list instead of adding to it.
