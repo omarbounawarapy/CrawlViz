@@ -5,6 +5,7 @@ export const fieldMessages = {
   required: "Required",
   notNumber: "Must be a number",
   notWhole: "Must be a whole number",
+  above: (minimum: number) => `More than ${String(minimum)}`,
   atLeast: (minimum: number) => `At least ${String(minimum)}`,
   atMost: (maximum: number) => `At most ${String(maximum)}`,
   glossaryGap: "the glossary",

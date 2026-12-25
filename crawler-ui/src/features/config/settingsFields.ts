@@ -68,6 +68,8 @@ export interface SettingField {
   widget: string;
   minimum?: number;
   maximum?: number;
+  /** The value must be more than the minimum, not equal to it. */
+  aboveMinimum?: boolean;
   unit?: string;
   effect?: string;
   step?: number;
@@ -141,6 +143,7 @@ function fieldAt(place: Place, raw: SchemaNode, node: SchemaNode, nullable: bool
     widget: widgetFor(raw, node),
     minimum: node.minimum ?? node.exclusiveMinimum,
     maximum: node.maximum,
+    aboveMinimum: node.minimum === undefined && node.exclusiveMinimum !== undefined,
     unit: raw.ui_unit,
     effect: raw.ui_effect,
     step: raw.ui_step,
@@ -259,6 +262,7 @@ export function validateField(field: SettingField, value: unknown): string | nul
   const { minimum, maximum } = field;
   if (Number.isNaN(number)) return copy.notNumber;
   if (field.type === "integer" && !Number.isInteger(number)) return copy.notWhole;
+  if (minimum !== undefined && field.aboveMinimum && number <= minimum) return copy.above(minimum);
   if (minimum !== undefined && number < minimum) return copy.atLeast(minimum);
   if (maximum !== undefined && number > maximum) return copy.atMost(maximum);
   return null;

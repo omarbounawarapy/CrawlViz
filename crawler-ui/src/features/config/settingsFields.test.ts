@@ -126,6 +126,13 @@ describe("validation and search", () => {
     expect(validateField(fieldAt("fetch.min_delay"), "")).toBe("Required");
   });
 
+  it("refuses the minimum itself where the schema wants more than it", () => {
+    const interval = fieldAt("embeddings.flush_interval_seconds");
+    expect(validateField(interval, 0)).toBe("More than 0");
+    expect(validateField(interval, 0.5)).toBeNull();
+    expect(validateField(fieldAt("fetch.min_delay"), 0)).toBeNull();
+  });
+
   it("groups by section and searches names and descriptions", () => {
     const sections = groupBySection(fields).map(([s]) => s);
     expect(sections).toEqual(expect.arrayContaining(["Fetch", "Pipelines", "Retries", "Scoring cascade", "LLM"]));
