@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- A benchmark run says how many result files it has written. Before, it always said 0 unless a results folder was given.
 - Benchmark audit: with only unanswered items shown, answering with a key moves to the next item. Before, the keyboard could lose its place.
 - A benchmark run can only be started with a number of repeats of at least 1. Before, an empty box started it with 0.
 - Benchmark results: changing the relevance threshold no longer shows the figures of the other threshold while the new ones load.
