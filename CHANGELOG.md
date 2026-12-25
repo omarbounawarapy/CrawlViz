@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- Settings page: in the priority strategies' picture a bar is as long as its link's score, also for a link found deep in the site, and on a phone the charts keep a readable size and scroll sideways.
 - Settings page: text boxes and sliders have their full width, a problem with a pipeline's value is written under it, and on a phone a word with an explanation no longer spreads the lines of its sentence.
 - Renaming a request header to a name another header has keeps both. Before, one of the two was lost. Emptying the box of a weight asks for a number instead of setting it to 0.
 - The settings page refuses 0 where a setting must be more than 0, such as the export batch size, and says so. Before, only saving showed the problem.

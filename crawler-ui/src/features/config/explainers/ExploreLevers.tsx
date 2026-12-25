@@ -1,7 +1,4 @@
-import { getTheme } from "../../../theme";
-
-const theme = getTheme();
-const { text } = theme.colors;
+import styles from "./ExploreLevers.module.css";
 
 /**
  * Exploring more of the web is set by four levers in four places. This names them
@@ -30,31 +27,28 @@ const EXPLORE_LEVERS = [
   },
 ];
 
-export default function ExploreLevers({ onOpen }) {
+export interface ExploreLeversProps {
+  /** Opens a section of the settings. */
+  onOpen: (section: string) => void;
+}
+
+export default function ExploreLevers({ onOpen }: ExploreLeversProps) {
   return (
-    <div style={{ margin: "8px 0 16px", maxWidth: "62ch" }}>
-      <p style={{ fontSize: 14, color: text.primary, margin: "0 0 6px" }}>
-        Exploring more is set by four levers, each in its own section:
-      </p>
-      <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
-        {EXPLORE_LEVERS.map((lever) => (
-          <li key={lever.label} style={{ fontSize: 13, color: text.secondary }}>
+    <div className={styles.levers}>
+      <p className={styles.lead}>Exploring more is set by four levers, each in its own section:</p>
+      <ul className={styles.list}>
+        {EXPLORE_LEVERS.map(({ section, label, note }) => (
+          <li key={label}>
             <button
               type="button"
-              onClick={() => onOpen(lever.section)}
-              style={{
-                font: "inherit",
-                color: text.primary,
-                background: "none",
-                border: "none",
-                padding: 0,
-                textDecoration: "underline",
-                cursor: "pointer",
+              className={styles.open}
+              onClick={() => {
+                onOpen(section);
               }}
             >
-              {lever.label}
+              {label}
             </button>{" "}
-            ({lever.section}). {lever.note}
+            ({section}). {note}
           </li>
         ))}
       </ul>

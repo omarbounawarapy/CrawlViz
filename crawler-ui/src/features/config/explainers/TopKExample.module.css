@@ -1,0 +1,6 @@
+.texts {
+  --label-width: min(13rem, 50%);
+
+  padding: 0;
+  list-style: none;
+}

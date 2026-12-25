@@ -1,0 +1,28 @@
+.cost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-inline-size: 62ch;
+  margin-block: var(--space-sm) var(--space-lg);
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.title {
+  font-weight: var(--type-strong-weight);
+}
+
+.crawl {
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  margin-block-start: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+}

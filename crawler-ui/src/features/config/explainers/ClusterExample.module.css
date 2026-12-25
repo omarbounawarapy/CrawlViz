@@ -1,0 +1,31 @@
+.circle {
+  inline-size: 13.75rem;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-control);
+}
+
+/* The inks keep 3:1 on the card; each dot also carries its cluster's letter (WCAG 1.4.1). */
+.dot {
+  fill: var(--color-ink);
+
+  &[data-ink="1"] {
+    fill: var(--color-stage-scored);
+  }
+
+  &[data-ink="2"] {
+    fill: var(--color-control);
+  }
+
+  &[data-ink="3"] {
+    fill: var(--color-ink-2);
+  }
+}
+
+.stray {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}

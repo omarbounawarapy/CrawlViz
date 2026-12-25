@@ -102,7 +102,7 @@ export const weightTotal = (weights: StrategyWeights): number =>
   sum(featureWeights(weights).map(([, weight]) => weight || 0));
 
 /** How much the NLP score and the LLM score each count towards a priority. */
-export const biases = (priority: PrioritySettings): { nlp: number; llm: number } => ({
+export const biases = (priority: Pick<PrioritySettings, "nlp_bias" | "llm_bias">): { nlp: number; llm: number } => ({
   nlp: priority.nlp_bias,
   llm: priority.llm_bias,
 });

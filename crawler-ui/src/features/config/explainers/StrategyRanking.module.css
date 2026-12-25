@@ -1,0 +1,96 @@
+.links {
+  --row-height: 2.75rem;
+
+  position: relative;
+  block-size: calc(var(--rows) * var(--row-height));
+  padding: 0;
+  list-style: none;
+}
+
+/* Opaque and stacked by place, so a row sliding past another hides it rather than printing over it. */
+.link {
+  position: absolute;
+  inset-block-start: calc(var(--place) * var(--row-height));
+  inset-inline: 0;
+  z-index: calc(var(--rows) - var(--place));
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  block-size: var(--row-height);
+  background: var(--color-sheet);
+  transition: inset-block-start var(--motion-glide) var(--motion-ease-out);
+}
+
+.name {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--color-ink);
+  line-height: var(--type-strong-line-height);
+}
+
+.depth {
+  color: var(--color-muted);
+}
+
+.bar {
+  display: flex;
+  flex: 0 0 min(12.5rem, 42%);
+  block-size: 1rem;
+}
+
+.part {
+  flex: 0 0 calc(var(--share) * 100%);
+  border-inline-end: var(--stroke-hairline) solid var(--color-sheet);
+  background: var(--part-fill);
+}
+
+.total {
+  flex: 0 0 2.125rem;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* The bars share one length per unit, so the longest is the largest total on this page. */
+.scale {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}
+
+.ends {
+  display: flex;
+  flex: 0 0 min(12.5rem, 42%);
+  justify-content: space-between;
+  border-block-start: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  padding: 0;
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+  list-style: none;
+}
+
+.entry {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.swatch {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--part-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}

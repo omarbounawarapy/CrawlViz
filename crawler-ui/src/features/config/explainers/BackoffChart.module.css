@@ -1,0 +1,27 @@
+.line {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.rule {
+  stroke: var(--color-row-rule);
+}
+
+.refused {
+  fill: var(--color-ink);
+  fill-opacity: 0.07;
+}
+
+.delay {
+  stroke: var(--color-ink);
+  stroke-dasharray: 4 3;
+}
+
+.handle {
+  cursor: ns-resize;
+  fill: var(--color-ink);
+  stroke: var(--color-sheet);
+  stroke-width: 2;
+  touch-action: none;
+}

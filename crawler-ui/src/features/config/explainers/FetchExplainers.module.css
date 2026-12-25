@@ -1,0 +1,8 @@
+.latency {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  margin-block-start: var(--space-xs);
+  color: var(--color-ink-2);
+}

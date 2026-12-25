@@ -37,6 +37,10 @@ export interface CascadeSettings {
 export interface PrioritySettings {
   nlp_bias: number;
   llm_bias: number;
+  /** What each part of a link's score counts for, for each strategy. */
+  aggressive_weights: Partial<Record<string, number>>;
+  balanced_weights: Partial<Record<string, number>>;
+  exploration_weights: Partial<Record<string, number>>;
 }
 
 export interface CrawlSettings {
