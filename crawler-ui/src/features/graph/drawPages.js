@@ -1,14 +1,11 @@
 import * as d3 from "d3";
-import { getTheme } from "../../theme";
+import { colorVar, typography } from "../../shared/theme";
 import { relevanceOf } from "./foldView";
+import { RELEVANCE, STAGE_FILL, STAGE_STROKE } from "./graphColors";
 import { radiusOf } from "./pageText";
 import { spokenName } from "./spokenName";
 
-const theme = getTheme();
-const REL = theme.colors.relevance;
-
-const fillFor = (d) =>
-  d.isAggregate ? theme.colors.background.primary : theme.colors.state[d.state] || theme.colors.state.CREATED;
+const fillFor = (d) => (d.isAggregate ? colorVar.paper : (STAGE_FILL[d.state] ?? STAGE_FILL.CREATED));
 
 /** Adds the new pages' groups, with their dragging, keys and clicks. */
 function enterPages(plate, nodeSel, { onActivate, onKey }) {
@@ -71,7 +68,7 @@ function appendMarks(nodeEnter, animate) {
     .attr("class", "selection-ring")
     .attr("r", 0)
     .attr("fill", "none")
-    .attr("stroke", theme.colors.text.primary)
+    .attr("stroke", colorVar.ink)
     .attr("stroke-width", 1.5)
     .attr("stroke-dasharray", "3 2")
     .attr("opacity", 0);
@@ -81,9 +78,9 @@ function appendMarks(nodeEnter, animate) {
     .attr("class", "label")
     .attr("text-anchor", "middle")
     .attr("font-size", 12)
-    .attr("font-family", theme.typography.fontMono)
-    .attr("fill", theme.colors.nodeText)
-    .attr("stroke", theme.colors.background.primary)
+    .attr("font-family", typography.label.family)
+    .attr("fill", colorVar.ink2)
+    .attr("stroke", colorVar.paper)
     .attr("stroke-width", 3)
     .attr("paint-order", "stroke")
     .attr("pointer-events", "none")
@@ -92,7 +89,7 @@ function appendMarks(nodeEnter, animate) {
   nodeEnter
     .append("line")
     .attr("class", "leader")
-    .attr("stroke", REL.mark)
+    .attr("stroke", RELEVANCE)
     .attr("stroke-width", 1)
     .attr("pointer-events", "none")
     .style("display", "none");
@@ -103,8 +100,8 @@ function appendMarks(nodeEnter, animate) {
     .attr("text-anchor", "start")
     .attr("font-size", 12)
     .attr("font-weight", 600)
-    .attr("font-family", theme.typography.fontData)
-    .attr("fill", REL.mark)
+    .attr("font-family", typography.data.family)
+    .attr("fill", RELEVANCE)
     .attr("pointer-events", "none")
     .style("display", "none");
 }
@@ -114,7 +111,7 @@ function styleMarks(nodeAll, { relOf, vis, selectedNodeId }) {
   nodeAll
     .select("circle.relevance-ring")
     .attr("r", (d) => radiusOf(d) + 3.5)
-    .attr("stroke", REL.mark)
+    .attr("stroke", RELEVANCE)
     .attr("stroke-width", (d) => {
       const r = relOf(d);
       return r == null ? 0 : 0.75 + r * 3.25;
@@ -129,9 +126,7 @@ function styleMarks(nodeAll, { relOf, vis, selectedNodeId }) {
     .select("circle.body")
     .attr("r", radiusOf)
     .attr("fill", (d) => fillFor(d))
-    .attr("stroke", (d) =>
-      d.isAggregate ? theme.colors.text.secondary : theme.colors.state.label[d.state] || theme.colors.text.secondary,
-    )
+    .attr("stroke", (d) => (d.isAggregate ? colorVar.ink2 : (STAGE_STROKE[d.state] ?? colorVar.ink2)))
     .attr("stroke-width", (d) => (d.state === "EXPANDED" ? 2 : 1))
     .attr("stroke-dasharray", (d) => (d.isAggregate ? "3 2" : null))
     .attr("opacity", vis);
