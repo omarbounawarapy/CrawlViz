@@ -1,41 +1,35 @@
 import { useState } from "react";
-import { fetchAudit } from "./api";
 import { useApiResource } from "../../shared/api";
-import { getTheme } from "../../theme";
 import { TabPanel, Tabs } from "../../shared/ui";
 import Annotator from "./Annotator";
+import { fetchAudit } from "./api";
+import shared from "./Benchmark.module.css";
 import Loading from "./Loading";
+import { auditMessages as copy } from "./messages";
 
-const { text } = getTheme().colors;
+const TABS_ID = "annot";
+const ANNOTATORS = [
+  ["1", copy.annotatorNumber("1")],
+  ["2", copy.annotatorNumber("2")],
+] as const;
+type AnnotatorId = (typeof ANNOTATORS)[number][0];
 
+// Mounted once per annotator, so the items shown are never the ones loaded for the other: the audit is blind.
+function AnnotatorItems({ annotator }: { annotator: AnnotatorId }) {
+  const state = useApiResource(annotator, (signal) => fetchAudit(annotator, signal));
+  return <Loading state={state}>{({ items }) => <Annotator items={items} annotator={annotator} />}</Loading>;
+}
+
+/** The human audit of the judge: each annotator labels the sampled pages blind. */
 export default function AuditTab() {
-  const [annotator, setAnnotator] = useState("1");
+  const [annotator, setAnnotator] = useState<AnnotatorId>("1");
   return (
     <>
-      <p style={{ fontSize: 14, color: text.secondary, maxWidth: "62ch" }}>
-        Label each page without seeing the judge's answer. Keys 0, 1, 2 answer and move to the next item; Tab moves
-        between items; arrow keys change an answer; Backspace clears. Answers are saved as you go, apart from the
-        original audit. Annotator 2 labels the first 50 items only.
-      </p>
-      <Tabs
-        id="annot"
-        label="Annotator"
-        value={annotator}
-        onChange={setAnnotator}
-        options={[
-          ["1", "Annotator 1"],
-          ["2", "Annotator 2"],
-        ]}
-      />
-      <TabPanel tabsId="annot" value={annotator}>
+      <p className={shared.note}>{copy.lead}</p>
+      <Tabs id={TABS_ID} label={copy.annotator} value={annotator} onChange={setAnnotator} options={ANNOTATORS} />
+      <TabPanel tabsId={TABS_ID} value={annotator}>
         <AnnotatorItems key={annotator} annotator={annotator} />
       </TabPanel>
     </>
   );
-}
-
-// Mounted once per annotator, so the items shown are never the ones loaded for the other: the audit is blind.
-function AnnotatorItems({ annotator }) {
-  const state = useApiResource(annotator, (signal) => fetchAudit(annotator, signal));
-  return <Loading state={state}>{(d) => <Annotator data={d} annotator={annotator} />}</Loading>;
 }

@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { putAuditLabel } from "./api";
-import { getTheme } from "../../theme";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Button, Chip, classNames, Status } from "../../shared/ui";
 import { SectionTitle } from "../common";
-import { Button, Chip, Status } from "../../shared/ui";
+import styles from "./Annotator.module.css";
 import AuditScore from "./AuditScore";
 import LabelChoice from "./LabelChoice";
+import { GRADES } from "./labels";
+import { auditMessages as copy } from "./messages";
+import type { AuditItem } from "./replies";
+import useAuditAnswers, { type Answer } from "./useAuditAnswers";
 
-const { text, background } = getTheme().colors;
+const EXCERPT_LENGTH = 420;
+const KEYS_ID = "audit-keys";
 
+/** What each label means for the audited topic, the most relevant first. */
 const RUBRIC = [
   ["2", "The ISI Ariana itself, or a page devoted to its programmes, departments or buildings."],
   [
@@ -15,153 +20,144 @@ const RUBRIC = [
     "A degree-granting higher-education institution in Tunisia, the Tunisian system, its ministry, or a list of institutions. Not the target.",
   ],
   ["0", "Everything else. If the excerpt does not make Tunisia clear, 0."],
-];
+] as const;
 
-export default function Annotator({ data, annotator }) {
-  const [answers, setAnswers] = useState(() =>
-    Object.fromEntries(data.items.filter((i) => i.human_label != null).map((i) => [i.id, i.human_label])),
-  );
-  const [cur, setCur] = useState(0);
-  const [onlyOpen, setOnlyOpen] = useState(false);
-  const [err, setErr] = useState(null);
-  const [rev, setRev] = useState(0);
-  const [said, setSaid] = useState("");
-  const refs = useRef([]);
-  const visible = useMemo(
-    () => data.items.map((it, i) => ({ it, i })).filter(({ it }) => !onlyOpen || answers[it.id] === undefined),
-    [data.items, answers, onlyOpen],
-  );
-  const done = Object.keys(answers).length;
-
-  async function answer(id, value) {
-    setErr(null);
-    const prev = answers[id];
-    setAnswers((a) => {
-      const n = { ...a };
-      if (value === null) delete n[id];
-      else n[id] = value;
-      return n;
-    });
-    setSaid(value === null ? `Item ${id} cleared.` : `Item ${id} labelled ${value}.`);
-    try {
-      await putAuditLabel(id, value, annotator);
-      setRev((r) => r + 1);
-    } catch (e) {
-      setErr(e.message);
-      setAnswers((a) => {
-        const n = { ...a };
-        if (prev === undefined) delete n[id];
-        else n[id] = prev;
-        return n;
-      });
-    }
-  }
-
-  // Focus the answer buttons of item i: its checked radio, or its first.
-  const focusItem = (i) => refs.current[i]?.querySelector('[role="radio"][tabindex="0"]')?.focus();
-
-  // Single-key answers work only while focus is inside the list (WCAG 2.1.4), never in a text box.
-  // Arrow keys belong to the radios (they change the answer); Tab moves between items.
-  function onKey(e, item) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (["0", "1", "2"].includes(e.key)) {
-      e.preventDefault();
-      answer(item.id, Number(e.key));
-      const next = Math.min(data.items.length - 1, data.items.indexOf(item) + 1);
-      setCur(next);
-      requestAnimationFrame(() => focusItem(next));
-    } else if (e.key === "Backspace") {
-      e.preventDefault();
-      answer(item.id, null);
-    }
-  }
-  useEffect(() => {
-    refs.current[cur]?.scrollIntoView?.({ block: "nearest" });
-  }, [cur]);
-
+function Rubric() {
   return (
-    <div>
-      <SectionTitle>Rubric</SectionTitle>
-      <dl style={{ margin: 0 }}>
-        {RUBRIC.map(([k, v]) => (
-          <div key={k} style={{ display: "flex", gap: 6, fontSize: 13, margin: "2px 0" }}>
-            <dt style={{ fontWeight: 700 }}>{k}</dt>
-            <dd style={{ margin: 0 }}>{v}</dd>
+    <>
+      <SectionTitle>{copy.rubric}</SectionTitle>
+      <dl className={styles.rubric}>
+        {RUBRIC.map(([label, meaning]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{meaning}</dd>
           </div>
         ))}
       </dl>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", margin: "16px 0 8px" }}>
-        <span className="num" style={{ fontSize: 13 }}>
-          {done} of {data.items.length} answered
-        </span>
-        <Chip pressed={onlyOpen} onClick={() => setOnlyOpen((o) => !o)}>
-          Unanswered only
+    </>
+  );
+}
+
+interface ItemProps {
+  item: AuditItem;
+  current: boolean;
+  value: Answer;
+  onAnswer: (value: Answer) => void;
+  onFocus: () => void;
+  onKeyDown: (event: KeyboardEvent) => void;
+  ref: (element: HTMLLIElement | null) => void;
+}
+
+function Item({ item, current, value, onAnswer, onFocus, onKeyDown, ref }: ItemProps) {
+  const titleId = `audit-${item.id}`;
+  return (
+    <li
+      ref={ref}
+      aria-current={current ? "true" : undefined}
+      className={classNames(styles.item, value !== null && styles.answered, current && styles.current)}
+    >
+      <span className={styles.number}>{item.id}</span>
+      <div className={styles.page}>
+        <h3 id={titleId}>{item.title}</h3>
+        <p>{item.excerpt.slice(0, EXCERPT_LENGTH)}</p>
+        <LabelChoice labelledBy={titleId} value={value} onPick={onAnswer} onFocus={onFocus} onKeyDown={onKeyDown} />
+      </div>
+    </li>
+  );
+}
+
+export interface AnnotatorProps {
+  items: AuditItem[];
+  annotator: string;
+}
+
+/** The pages to label, with single-key answers, and how the judge compares once some are labelled. */
+export default function Annotator({ items, annotator }: AnnotatorProps) {
+  const { answerOf, done, answer, said, problem, saves } = useAuditAnswers(items, annotator);
+  const [currentId, setCurrentId] = useState(items[0]?.id);
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const elements = useRef(new Map<string, HTMLLIElement>());
+  const isOpen = ({ id }: AuditItem) => answerOf(id) === null;
+  // The current item stays while it is answered, so the keyboard never loses its place.
+  const visible = onlyOpen ? items.filter((item) => isOpen(item) || item.id === currentId) : items;
+
+  useEffect(() => {
+    if (currentId !== undefined) elements.current.get(currentId)?.scrollIntoView({ block: "nearest" });
+  }, [currentId]);
+
+  // Focus goes to the item's checked label, or its first.
+  const goTo = (item: AuditItem | undefined) => {
+    if (!item) return;
+    setCurrentId(item.id);
+    elements.current.get(item.id)?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+  };
+
+  // Single-key answers work only while focus is inside the list (WCAG 2.1.4), never in a text box.
+  // Arrow keys belong to the radios (they change the answer); Tab moves between items.
+  const onKeyDown = (event: KeyboardEvent, item: AuditItem) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const label = GRADES.find((grade) => String(grade) === event.key);
+    if (label === undefined && event.key !== "Backspace") return;
+    event.preventDefault();
+    void answer(item.id, label ?? null);
+    if (label !== undefined) goTo(visible[visible.indexOf(item) + 1]);
+  };
+
+  return (
+    <div>
+      <Rubric />
+      <div className={styles.actions}>
+        <span>{copy.answered(done, items.length)}</span>
+        <Chip
+          pressed={onlyOpen}
+          onClick={() => {
+            setOnlyOpen(!onlyOpen);
+            if (currentId !== undefined && answerOf(currentId) !== null) setCurrentId(undefined);
+          }}
+        >
+          {copy.unansweredOnly}
         </Chip>
         <Button
           variant="quiet"
           onClick={() => {
-            const n = data.items.findIndex((i) => answers[i.id] === undefined);
-            if (n >= 0) {
-              setCur(n);
-              requestAnimationFrame(() => focusItem(n));
-            }
+            goTo(items.find(isOpen));
           }}
         >
-          Next unanswered
+          {copy.nextUnanswered}
         </Button>
-        {err && <Status ok={false}>{err}</Status>}
+        {problem !== null && <Status ok={false}>{problem}</Status>}
       </div>
       <p role="status" className="sr-only">
         {said}
       </p>
-      <p id="audit-keys" className="sr-only">
-        Keys 0, 1 and 2 answer the item in focus and move to the next; Backspace clears.
+      <p id={KEYS_ID} className="sr-only">
+        {copy.keys}
       </p>
-      <ol aria-label="Audit items" aria-describedby="audit-keys" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-        {visible.map(({ it, i }) => {
-          const value = answers[it.id];
-          return (
-            <li
-              key={it.id}
-              ref={(el) => (refs.current[i] = el)}
-              aria-current={i === cur ? "true" : undefined}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "2.5rem minmax(0, 1fr)",
-                gap: "2px 8px",
-                padding: "10px 8px",
-                borderBottom: `1px solid ${background.border}`,
-                background:
-                  i === cur
-                    ? "color-mix(in srgb, var(--color-ink) 7%, transparent)"
-                    : value !== undefined
-                      ? "color-mix(in srgb, var(--color-ink) 2.5%, transparent)"
-                      : "transparent",
-                borderLeft: `3px solid ${i === cur ? text.primary : "transparent"}`,
-              }}
-            >
-              <span className="num" style={{ color: text.muted, fontSize: 13 }}>
-                {it.id}
-              </span>
-              <div style={{ minWidth: 0 }}>
-                <h3 id={`audit-${it.id}`} style={{ fontWeight: 600, fontSize: 14, margin: 0 }}>
-                  {it.title}
-                </h3>
-                <div style={{ fontSize: 13, color: text.secondary, marginTop: 2 }}>{it.excerpt.slice(0, 420)}</div>
-                <LabelChoice
-                  id={it.id}
-                  value={value}
-                  onPick={(v) => answer(it.id, v)}
-                  onFocus={() => setCur(i)}
-                  onKeyDown={(e) => onKey(e, it)}
-                />
-              </div>
-            </li>
-          );
-        })}
+      <ol aria-label={copy.items} aria-describedby={KEYS_ID} className={styles.items}>
+        {visible.map((item) => (
+          <Item
+            key={item.id}
+            ref={(element) => {
+              if (element) elements.current.set(item.id, element);
+              else elements.current.delete(item.id);
+            }}
+            item={item}
+            current={item.id === currentId}
+            value={answerOf(item.id)}
+            onAnswer={(value) => {
+              void answer(item.id, value);
+            }}
+            onFocus={() => {
+              setCurrentId(item.id);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown(event, item);
+            }}
+          />
+        ))}
       </ol>
-      <SectionTitle>Judge against you</SectionTitle>
-      <AuditScore annotator={annotator} refreshKey={rev} />
+      <SectionTitle>{copy.judgeAgainstYou}</SectionTitle>
+      <AuditScore annotator={annotator} saves={saves} />
     </div>
   );
 }

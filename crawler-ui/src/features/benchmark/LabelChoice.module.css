@@ -1,0 +1,29 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-sm);
+}
+
+.choice {
+  min-block-size: var(--size-control);
+  padding-inline: var(--space-md);
+  border: var(--stroke-hairline) solid var(--color-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+}
+
+.choice[aria-checked="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: var(--size-target-touch);
+  }
+}

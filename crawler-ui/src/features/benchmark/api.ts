@@ -18,9 +18,6 @@ import type {
   TokenEstimate,
 } from "./replies";
 
-/** The most pages of a frozen graph the backend is asked for, and so the most the view draws. */
-export const GRAPH_NODE_LIMIT = 300;
-
 const query = (values: Record<string, string | number>) =>
   new URLSearchParams(Object.entries(values).map(([key, value]) => [key, String(value)])).toString();
 
@@ -36,10 +33,12 @@ export const fetchBenchmarkRun = (name: string, signal?: AbortSignal) =>
 export const fetchBenchmarkCurves = (minGrade: number, signal?: AbortSignal) =>
   request<BenchmarkCurves>("GET", `/benchmark/curves?${query({ min_grade: minGrade })}`, { signal });
 
-export const fetchBenchmarkGraph = (name: string, maxDepth: number, signal?: AbortSignal) =>
-  request<FrozenGraph>("GET", `/benchmark/graph?${query({ name, max_depth: maxDepth, limit: GRAPH_NODE_LIMIT })}`, {
-    signal,
-  });
+/** The pages of a frozen graph up to `maxDepth` links from its seed, at most `limit` of them. */
+export const fetchBenchmarkGraph = (
+  name: string,
+  { maxDepth, limit }: { maxDepth: number; limit: number },
+  signal?: AbortSignal,
+) => request<FrozenGraph>("GET", `/benchmark/graph?${query({ name, max_depth: maxDepth, limit })}`, { signal });
 
 export const fetchBenchmarkPage = (graph: string, page: string, signal?: AbortSignal) =>
   request<FrozenPage>("GET", `/benchmark/page?${query({ graph, name: page })}`, { signal });

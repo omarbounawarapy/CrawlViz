@@ -136,3 +136,56 @@ export const visitMessages = {
   listItem: (page: string, grade: string) => `${page}: ${grade}`,
   manifest: "Manifest and settings",
 } as const;
+
+export const graphMessages = {
+  depth: "Depth from the seed",
+  depthHint: (limit: number) => `Relevant pages are kept first; the view holds at most ${formatCount(limit)} pages.`,
+  drawn: (shown: number, total: number, crossLinks: number) =>
+    `${formatCount(shown)} of ${formatCount(total)} pages, drawn as a spanning tree from the seed (${formatCount(crossLinks)} other links not drawn).`,
+  topic: (topic: string) => `Topic: ${topic}.`,
+  scale:
+    `Ring and number show the judge's label on a 0 to 100 scale: ${GRADE_NAMES[1]} prints 50, ${GRADE_NAMES[2]} prints 100, ` +
+    `${GRADE_NAMES[0]} is unmarked. The legend's "how far it got" does not apply here; every page is shown as scored.`,
+  page: (grade: string, depth: number) => `${grade} · depth ${String(depth)}`,
+  links: (count: number, more: boolean) => ` · ${formatCount(count)}${more ? "+" : ""} links`,
+  pageFailed: (reason: string) => `The page text could not be loaded: ${reason}`,
+} as const;
+
+/** The judge against a human, each figure as it is shown. */
+interface AgreementFigures {
+  n: number;
+  sampled: number;
+  agreement: string;
+  kappa: string;
+  low: string;
+  high: string;
+  precision: string;
+  recall: string;
+}
+
+export const auditMessages = {
+  lead:
+    "Label each page without seeing the judge's answer. Keys 0, 1, 2 answer and move to the next item; Tab moves " +
+    "between items; arrow keys change an answer; Backspace clears. Answers are saved as you go, apart from the " +
+    "original audit. Annotator 2 labels the first 50 items only.",
+  annotator: "Annotator",
+  annotatorNumber: (number: string) => `Annotator ${number}`,
+  rubric: "Rubric",
+  answered: (done: number, total: number) => `${formatCount(done)} of ${formatCount(total)} answered`,
+  unansweredOnly: "Unanswered only",
+  nextUnanswered: "Next unanswered",
+  cleared: (id: string) => `Item ${id} cleared.`,
+  labelled: (id: string, label: number) => `Item ${id} labelled ${String(label)}.`,
+  notSaved: (id: string, reason: string) => `The answer to item ${id} was not saved. ${reason}`,
+  keys: "Keys 0, 1 and 2 answer the item in focus and move to the next; Backspace clears.",
+  items: "Audit items",
+  judgeAgainstYou: "Judge against you",
+  noScore: (reason: string) => `No score yet: ${reason}`,
+  agreement: (score: AgreementFigures) =>
+    `${formatCount(score.n)} of ${formatCount(score.sampled)} annotated · binary agreement ${score.agreement} · ` +
+    `kappa ${score.kappa} [${score.low}, ${score.high}] · relevant: precision ${score.precision}, recall ${score.recall}`,
+  betweenAnnotators: (n: number, agreement: string, kappa: string, binaryKappa: string) =>
+    `Annotator 2 against annotator 1 on ${formatCount(n)} items: agreement ${agreement}, kappa ${kappa} (binary ${binaryKappa}).`,
+  confusion: "Judge label in rows, your label in columns",
+  corner: "judge \\ human",
+} as const;

@@ -1,6 +1,8 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import BenchmarkPage from "./BenchmarkPage";
+import { putAuditLabel, startBenchmarkJob } from "./api";
+import type { ProtocolSummary } from "./replies";
 
 const EMPTY_PROTOCOL = {
   hypotheses: [],
@@ -10,10 +12,10 @@ const EMPTY_PROTOCOL = {
   primary_metric: "",
   amendments: [],
 };
-let overviewProtocol = null;
-let auditLabels = {};
+let overviewProtocol: ProtocolSummary | null = null;
+let auditLabels: Record<string, number> = {};
 
-const curve = (mean) => ({
+const curve = (mean: number) => ({
   runs: 2,
   points: Array.from({ length: 10 }, (_, i) => ({ k: i + 1, mean, ci95: 0.1 })),
 });
@@ -46,7 +48,7 @@ vi.mock("./api", () => ({
       audit: null,
       runs: 3,
     }),
-  fetchAudit: (annotator) =>
+  fetchAudit: (annotator: string) =>
     Promise.resolve({
       items: [{ id: "1", title: "Page one", excerpt: "x", human_label: auditLabels[annotator] ?? null }],
       done: 0,
@@ -91,17 +93,17 @@ describe("BenchmarkPage", () => {
   });
 
   it("saves an audit answer without showing the judge label", async () => {
-    const { putAuditLabel } = await import("./api");
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
     expect(await screen.findByText("Page one")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Topical (1)" }));
-    await waitFor(() => expect(putAuditLabel).toHaveBeenCalledWith("1", 1, "1"));
+    await waitFor(() => {
+      expect(putAuditLabel).toHaveBeenCalledWith("1", 1, "1");
+    });
     expect(screen.queryByText(/judge_label/)).toBeNull();
   });
 
   it("answers the focused audit item from the keyboard and clears it with Backspace", async () => {
-    const { putAuditLabel } = await import("./api");
     vi.mocked(putAuditLabel).mockClear();
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
@@ -109,9 +111,13 @@ describe("BenchmarkPage", () => {
     const radio = screen.getByRole("radio", { name: "Not relevant (0)" });
     radio.focus();
     fireEvent.keyDown(radio, { key: "2" });
-    await waitFor(() => expect(putAuditLabel).toHaveBeenLastCalledWith("1", 2, "1"));
+    await waitFor(() => {
+      expect(putAuditLabel).toHaveBeenLastCalledWith("1", 2, "1");
+    });
     fireEvent.keyDown(radio, { key: "Backspace" });
-    await waitFor(() => expect(putAuditLabel).toHaveBeenLastCalledWith("1", null, "1"));
+    await waitFor(() => {
+      expect(putAuditLabel).toHaveBeenLastCalledWith("1", null, "1");
+    });
   });
 
   it("never shows one annotator's answers to the other", async () => {
@@ -126,29 +132,29 @@ describe("BenchmarkPage", () => {
   });
 
   it("starts a run with the repeats typed into the number box", async () => {
-    const { startBenchmarkJob } = await import("./api");
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
-    const repeats = await screen.findByRole("textbox", { name: "Repeats" });
+    const repeats = await screen.findByRole<HTMLInputElement>("textbox", { name: "Repeats" });
     expect(repeats.value).toBe("1");
     fireEvent.change(repeats, { target: { value: "3" } });
     fireEvent.change(repeats, { target: { value: "2.5" } });
     expect(screen.getByText("Enter a whole number, like 12.")).toBeTruthy();
     fireEvent.change(repeats, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Start run" }));
-    await waitFor(() => expect(startBenchmarkJob).toHaveBeenCalledWith("run", expect.objectContaining({ reps: 4 })));
+    await waitFor(() => {
+      expect(startBenchmarkJob).toHaveBeenCalledWith("run", expect.objectContaining({ reps: 4 }));
+    });
   });
 
   it("starts no run without a number of repeats", async () => {
-    const { startBenchmarkJob } = await import("./api");
     vi.mocked(startBenchmarkJob).mockClear();
     render(<BenchmarkPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Runs" }));
-    const repeats = await screen.findByRole("textbox", { name: "Repeats" });
+    const repeats = await screen.findByRole<HTMLInputElement>("textbox", { name: "Repeats" });
     for (const typed of ["", "0"]) {
       fireEvent.change(repeats, { target: { value: typed } });
       expect(screen.getByText("Enter how many times to run it, at least 1.")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Start run" }).disabled).toBe(true);
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start run" }).disabled).toBe(true);
     }
   });
 
