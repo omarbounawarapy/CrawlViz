@@ -1,222 +1,196 @@
+/** Writes page names and scores on the plate, as many as there is room for. */
 import { formatScore } from "../../shared/lib";
 import { SCORE_MIN } from "./graphConstants";
-import { LABEL, edgeCurve, labelCapacity } from "./layout";
+import { isPlaced, type DrawnPage, type PageLayout, type PageMarks, type Point } from "./graphTypes";
+import { LabelRoom, type ScreenBox } from "./labelRoom";
+import { bezierPoint, edgeCurve, LABEL, labelCapacity } from "./layout";
 import { labelText, radiusOf, textWidth } from "./pageText";
 
-// How far outside the viewport, in screen pixels, a page or link still counts.
-const MARGIN = 30;
+/** How far outside the window, in screen pixels, a page or link still counts. */
+const MARGIN_PX = 30;
+/** Where along a link its points are marked, for names to keep off. */
+const LINK_POINTS = [0.2, 0.4, 0.6, 0.8];
+/** Pages that compete for the room, for each name there is room for. */
+const CANDIDATES_PER_LABEL = 1.6;
+/** The relevance ring and some air around a page. */
+const RING_PX = 3.5;
+const MIN_RADIUS_PX = 2.5;
+const LABEL_GAP_PX = 4;
+/** From here on a spoke counts as running sideways. */
+const SIDEWAYS = 0.35;
+/** The leader starts on the ring, up and to the right. */
+const DIAGONAL = 0.71;
 
-/** Buckets screen boxes by cell, so a label is only checked against what lies near it. */
-function createGrid() {
-  const CELL = 64;
-  const grid = new Map();
-  const put = (x, y, w0, h0, item) => {
-    for (let i = Math.floor(x / CELL); i <= Math.floor((x + w0) / CELL); i++) {
-      for (let j = Math.floor(y / CELL); j <= Math.floor((y + h0) / CELL); j++) {
-        const key = i + "," + j;
-        (grid.get(key) ?? grid.set(key, []).get(key)).push(item);
-      }
-    }
-  };
-  const near = (box) => {
-    const out = new Set();
-    for (let i = Math.floor(box.l / CELL); i <= Math.floor(box.r / CELL); i++) {
-      for (let j = Math.floor(box.t / CELL); j <= Math.floor(box.b / CELL); j++)
-        for (const it of grid.get(i + "," + j) ?? []) out.add(it);
-    }
-    return out;
-  };
-
-  return { put, near };
+export interface PlateTransform extends Point {
+  k: number;
 }
 
-function pagesInView(nodes, { x: tx, y: ty, k }, w, h, put) {
-  const pages = [];
-  for (const d of nodes.values()) {
-    if (!Number.isFinite(d.x) || !d.__t) continue;
-    const X = d.x * k + tx,
-      Y = d.y * k + ty;
-    if (X < -MARGIN || X > w + MARGIN || Y < -MARGIN || Y > h + MARGIN) continue;
-    const R = Math.max(2.5, (radiusOf(d) + 3.5) * k);
-    pages.push({ d, X, Y, R });
-    put(X - R - 2, Y - R - 2, 2 * R + 4, 2 * R + 4, { disc: true, id: d.id, X, Y, r: R + 1.5 });
+export interface AnnotationInput extends PageLayout {
+  transform: PlateTransform;
+  /** 1 for a page the selection touches. */
+  dim: (id: string) => number;
+  selectedId: string | null;
+  width: number;
+  height: number;
+  /** The writing on show; it is brought up to date. */
+  shown: Set<SVGElement>;
+}
+
+/** A page in the window, in screen pixels. */
+interface PageOnScreen {
+  page: DrawnPage;
+  marks: PageMarks;
+  at: Point;
+  radius: number;
+}
+
+type Anchor = "start" | "middle" | "end";
+
+/** Where writing goes, from the middle of its page. */
+interface Spot {
+  dx: number;
+  dy: number;
+  anchor: Anchor;
+}
+
+function pagesInView({ nodes, transform: { x, y, k }, width, height }: AnnotationInput): PageOnScreen[] {
+  const pages: PageOnScreen[] = [];
+  for (const page of nodes.values()) {
+    if (!isPlaced(page) || !page.marks) continue;
+    const at = { x: page.x * k + x, y: page.y * k + y };
+    if (!isInWindow(at, width, height)) continue;
+    pages.push({ page, marks: page.marks, at, radius: Math.max(MIN_RADIUS_PX, (radiusOf(page) + RING_PX) * k) });
   }
   return pages;
 }
 
-/** Marks a few points along each link, so labels can prefer spots that cross fewer of them. */
-function markLinks(links, t, center, w, h, put) {
-  const { k } = t;
-  const { x: ccx, y: ccy, aspect: asp } = center;
-  for (const l of links) {
-    if (!l.source || !l.target || !Number.isFinite(l.source.x) || !Number.isFinite(l.target.x)) continue;
-    const c = edgeCurve(l.source, l.target, ccx, ccy, asp);
-    for (const u of [0.2, 0.4, 0.6, 0.8]) {
-      const v = 1 - u;
-      const px = (v * v * v * c[0] + 3 * v * v * u * c[2] + 3 * v * u * u * c[4] + u * u * u * c[6]) * k + t.x;
-      const py = (v * v * v * c[1] + 3 * v * v * u * c[3] + 3 * v * u * u * c[5] + u * u * u * c[7]) * k + t.y;
-      if (px > -MARGIN && px < w + MARGIN && py > -MARGIN && py < h + MARGIN)
-        put(px, py, 0, 0, { pt: true, x: px, y: py, a: l.source.id, b: l.target.id });
+const isInWindow = ({ x, y }: Point, width: number, height: number) =>
+  x >= -MARGIN_PX && x <= width + MARGIN_PX && y >= -MARGIN_PX && y <= height + MARGIN_PX;
+
+function markLinks(room: LabelRoom, { links, center, transform, width, height }: AnnotationInput): void {
+  for (const { source, target } of links) {
+    if (!isPlaced(source) || !isPlaced(target)) continue;
+    const curve = edgeCurve(source, target, center.x, center.y, center.aspect);
+    for (const share of LINK_POINTS) {
+      const [x, y] = bezierPoint(curve, share);
+      const at = { x: x * transform.k + transform.x, y: y * transform.k + transform.y };
+      if (isInWindow(at, width, height)) room.addLinkPoint([source.id, target.id], at);
     }
   }
 }
 
-/** Tests boxes against the pages, the links and the annotations placed so far: -1 is blocked, else links crossed. */
-function createPlacer(near) {
-  const placed = [];
-  const clearance = (box, own) => {
-    const pad = 3;
-    for (const q of placed)
-      if (!(box.r + pad < q.l || box.l - pad > q.r || box.b + pad < q.t || box.t - pad > q.b)) return -1;
-    let edgeHits = 0;
-    for (const it of near(box)) {
-      if (it.disc) {
-        if (it.id === own) continue;
-        const nx = Math.max(box.l, Math.min(it.X, box.r)),
-          ny = Math.max(box.t, Math.min(it.Y, box.b));
-        if (Math.hypot(nx - it.X, ny - it.Y) < it.r) return -1;
-      } else if (it.a !== own && it.b !== own && it.x > box.l && it.x < box.r && it.y > box.t && it.y < box.b)
-        edgeHits += 1;
-    }
-    return edgeHits;
-  };
-  return { clearance, place: (box) => placed.push(box) };
+function boxAt({ x, y }: Point, { dx, dy, anchor }: Spot, textPx: number): ScreenBox {
+  const start = { start: 0, middle: textPx / 2, end: textPx }[anchor];
+  const left = x + dx - start;
+  return { left, right: left + textPx, top: y + dy - LABEL.size, bottom: y + dy + 3 };
 }
 
-const boxOf = (X, Y, dx, dy, anchor, tw) => {
-  const x = X + dx;
-  const l = anchor === "start" ? x : anchor === "end" ? x - tw : x - tw / 2;
-  return { l, r: l + tw, t: Y + dy - LABEL.size, b: Y + dy + 3 };
-};
-
-function showScore(p, txt, dx, dy, k) {
-  const T = p.d.__t;
-  T.score.textContent = txt;
-  T.score.setAttribute("x", dx / k);
-  T.score.setAttribute("y", dy / k);
-  T.score.setAttribute("font-size", LABEL.size / k);
-  T.score.style.display = null;
-  T.leader.setAttribute("x1", (p.R * 0.71) / k);
-  T.leader.setAttribute("y1", -(p.R * 0.71) / k);
-  T.leader.setAttribute("x2", (p.R + 7) / k);
-  T.leader.setAttribute("y2", -(p.R + 7) / k);
-  T.leader.setAttribute("stroke-width", 1 / k);
-  T.leader.style.display = null;
+/** The plate is scaled by `k`, so sizes that are fixed on screen are divided by it. */
+function write(element: SVGTextElement, text: string, { dx, dy, anchor }: Spot, k: number): void {
+  element.textContent = text;
+  element.setAttribute("x", String(dx / k));
+  element.setAttribute("y", String(dy / k));
+  element.setAttribute("text-anchor", anchor);
+  element.setAttribute("font-size", String(LABEL.size / k));
+  element.style.display = "";
 }
 
-function placeScores(top, slots, k, { clearance, place }, keep) {
-  // scores: the strongest ratings in view
-  let nScores = 0;
-  for (const p of top) {
-    if (nScores >= slots) break;
-    const rel = p.d.__rel;
-    if (rel == null || rel < SCORE_MIN) continue;
-    const txt = formatScore("nlp", rel);
-    const tw = textWidth(txt, true);
-    const dx = p.R + 9,
-      dy = -p.R - 4;
-    const box = boxOf(p.X, p.Y, dx, dy, "start", tw);
-    if (clearance(box, p.d.id) < 0) continue;
-    place(box);
-    nScores += 1;
-    showScore(p, txt, dx, dy, k);
-    keep.add(p.d.__t.score);
-    keep.add(p.d.__t.leader);
+function drawLeader(leader: SVGLineElement, radius: number, k: number): void {
+  const from = (radius * DIAGONAL) / k;
+  const to = (radius + 7) / k;
+  const ends = { x1: from, y1: -from, x2: to, y2: -to, "stroke-width": 1 / k };
+  for (const [name, value] of Object.entries(ends)) leader.setAttribute(name, String(value));
+  leader.style.display = "";
+}
+
+/** The strongest ratings in view, as many as `slots`. */
+function placeScores(pages: PageOnScreen[], slots: number, room: LabelRoom, k: number): SVGElement[] {
+  const written: SVGElement[] = [];
+  let left = slots;
+  for (const { page, marks, at, radius } of pages) {
+    if (left <= 0) break;
+    if (page.relevance == null || page.relevance < SCORE_MIN) continue;
+    const text = formatScore("nlp", page.relevance);
+    const spot: Spot = { dx: radius + 9, dy: -radius - 4, anchor: "start" };
+    const box = boxAt(at, spot, textWidth(text, true));
+    if (room.linksUnder(box, page.id) === null) continue;
+    room.take(box);
+    left -= 1;
+    write(marks.score, text, spot, k);
+    drawLeader(marks.leader, radius, k);
+    written.push(marks.score, marks.leader);
   }
+  return written;
 }
 
-/** Where a page's label may go, best first: along its own spoke, then below, above, right and left. */
-function labelSpots(p) {
-  const g = 4;
-  const below = { dx: 0, dy: p.R + g + 11, anchor: "middle" };
-  const above = { dx: 0, dy: -(p.R + g), anchor: "middle" };
-  const right = { dx: p.R + g, dy: 4, anchor: "start" };
-  const left = { dx: -(p.R + g), dy: 4, anchor: "end" };
-  const len = Math.hypot(p.d.tx ?? 0, p.d.ty ?? 0);
-  const ux = len > 1 ? p.d.tx / len : 0,
-    uy = len > 1 ? p.d.ty / len : 1;
-  const sideways = Math.abs(ux) > 0.35;
-  const spoke =
-    p.d.depth === 0 || p.d.isAggregate || len < 1
-      ? below
-      : sideways
-        ? { dx: Math.sign(ux) * (p.R + g), dy: uy * p.R * 0.5 + 4, anchor: ux > 0 ? "start" : "end" }
-        : uy > 0
-          ? below
-          : above;
-  return [spoke, below, above, right, left];
+/** Where a page's name may go, best first: along its own spoke, then below, above, right and left. */
+export function labelSpots(page: DrawnPage, radius: number): Spot[] {
+  const below: Spot = { dx: 0, dy: radius + LABEL_GAP_PX + LABEL.size, anchor: "middle" };
+  const above: Spot = { dx: 0, dy: -(radius + LABEL_GAP_PX), anchor: "middle" };
+  const right: Spot = { dx: radius + LABEL_GAP_PX, dy: 4, anchor: "start" };
+  const left: Spot = { dx: -(radius + LABEL_GAP_PX), dy: 4, anchor: "end" };
+  const { tx = 0, ty = 0 } = page;
+  const length = Math.hypot(tx, ty);
+  const others = [below, above, right, left];
+  if (page.depth === 0 || page.isAggregate || length < 1) return others;
+  const down = ty / length;
+  if (Math.abs(tx / length) <= SIDEWAYS) return down > 0 ? others : [above, below, right, left];
+  const beside = tx > 0 ? right : left;
+  return [{ ...beside, dy: down * radius * 0.5 + 4 }, ...others];
 }
 
-function showLabel(p, txt, spot, k) {
-  const T = p.d.__t;
-  T.label.textContent = txt;
-  T.label.setAttribute("x", spot.dx / k);
-  T.label.setAttribute("y", spot.dy / k);
-  T.label.setAttribute("text-anchor", spot.anchor);
-  T.label.setAttribute("font-size", LABEL.size / k);
-  T.label.setAttribute("stroke-width", 3 / k);
-  T.label.style.display = null;
-}
-
-function placeLabels(top, cap, sel, k, { clearance, place }, keep) {
-  // labels, most important first, up to the room the viewport has
-  let nLabels = 0;
-  for (const p of top) {
-    const isSel = p.d.id === sel;
-    if (nLabels >= cap && !isSel) break;
-    const txt = labelText(p.d);
-    const tw = textWidth(txt, false);
-    let best = null;
-    for (const c of labelSpots(p)) {
-      const box = boxOf(p.X, p.Y, c.dx, c.dy, c.anchor, tw);
-      const e = clearance(box, p.d.id);
-      if (e < 0) continue;
-      if (!best || e < best.e) best = { c, box, e };
-      if (e === 0) break;
+/** The names of the first `count` pages there is room for, and that of the selection. */
+function placeLabels(pages: PageOnScreen[], count: number, room: LabelRoom, input: AnnotationInput): SVGElement[] {
+  const { selectedId, transform } = input;
+  const written: SVGElement[] = [];
+  for (const { page, marks, at, radius } of pages) {
+    if (written.length >= count && page.id !== selectedId) break;
+    const text = labelText(page);
+    const textPx = textWidth(text, false);
+    let best: { spot: Spot; box: ScreenBox; links: number } | null = null;
+    for (const spot of labelSpots(page, radius)) {
+      const box = boxAt(at, spot, textPx);
+      const links = room.linksUnder(box, page.id);
+      if (links === null || (best && links >= best.links)) continue;
+      best = { spot, box, links };
+      if (links === 0) break;
     }
     if (!best) continue;
-    place(best.box);
-    nLabels += 1;
-    showLabel(p, txt, best.c, k);
-    keep.add(p.d.__t.label);
+    room.take(best.box);
+    write(marks.label, text, best.spot, transform.k);
+    marks.label.setAttribute("stroke-width", String(3 / transform.k));
+    written.push(marks.label);
   }
+  return written;
 }
 
 /**
- * Placed in one pass, in screen space, once the plate is at rest. The viewport can carry only so
- * many labels (labelCapacity), so the most important pages in view compete for that room. Each
- * annotation tries a few positions around its page and takes the first that is clear of other
- * annotations and of every page; among clear ones it prefers the one crossing the fewest edges.
- * Nothing clear, no annotation: that is the whole rule. Scores go first (they carry the red
- * encoding), the selection is always labelled.
+ * Placed in one pass, in screen space, once the plate is at rest. The window can carry only so many
+ * names (labelCapacity), so the most important pages in view compete for that room. Each piece of
+ * writing tries a few places around its page and takes the first that is clear of other writing and
+ * of every page; among clear ones it prefers the one crossing the fewest links. Nothing clear, no
+ * writing: that is the whole rule. Scores go first (they carry the red encoding), and the selection
+ * comes before every other page.
  */
-export function placeAnnotations({
-  nodes,
-  links,
-  transform: t,
-  center,
-  dim,
-  selectedId: sel,
-  width: w,
-  height: h,
-  shown,
-}) {
-  const { k } = t;
-  const cap = labelCapacity(w, h);
-  const { put, near } = createGrid();
-  const pages = pagesInView(nodes, t, w, h, put);
-  markLinks(links, t, center, w, h, put);
-  const pool = pages.filter((p) => p.d.__vis === 1 && dim(p.d.id) === 1);
-  const rank = (p) => (p.d.id === sel ? Infinity : p.d.imp);
-  pool.sort((a, b) => rank(b) - rank(a));
-  const top = pool.slice(0, Math.ceil(cap * 1.6));
+export function placeAnnotations(input: AnnotationInput): void {
+  const { transform, dim, selectedId, width, height, shown } = input;
+  const capacity = labelCapacity(width, height);
+  const room = new LabelRoom();
+  const pages = pagesInView(input);
+  for (const { page, at, radius } of pages) room.addPage(page.id, at, radius + 1.5);
+  markLinks(room, input);
 
-  const keep = new Set();
-  const placer = createPlacer(near);
-  placeScores(top, Math.ceil(cap / 2), k, placer, keep);
-  placeLabels(top, cap, sel, k, placer, keep);
+  const rank = ({ page }: PageOnScreen) => (page.id === selectedId ? Infinity : (page.importance ?? 0));
+  const competing = pages
+    .filter(({ page }) => page.strength === 1 && dim(page.id) === 1)
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, Math.ceil(capacity * CANDIDATES_PER_LABEL));
+  const written = new Set([
+    ...placeScores(competing, Math.ceil(capacity / 2), room, transform.k),
+    ...placeLabels(competing, capacity, room, input),
+  ]);
 
-  for (const e of shown) if (!keep.has(e)) e.style.display = "none";
+  for (const element of shown) if (!written.has(element)) element.style.display = "none";
   shown.clear();
-  for (const e of keep) shown.add(e);
+  for (const element of written) shown.add(element);
 }
