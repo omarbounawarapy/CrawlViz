@@ -133,3 +133,21 @@ export const editorMessages = {
   pipeline: "Pipeline",
   cellName: (stage: string, title: string) => `${stage} ${title.toLowerCase()}`,
 } as const;
+
+export const pageMessages = {
+  title: "Configuration",
+  lead: "Every setting the crawler reads. Changes save to the backend and apply from the next crawl. Settings marked live can also change a crawl in progress.",
+  loadFailed: (reason: string) => `The settings could not be loaded. ${reason}`,
+  retry: "Try again",
+  loading: "Loading configuration…",
+  olderServer: (gaps: string[]) =>
+    `The API server is older than this page and is missing ${gaps.join(", ")}. Restart it (make dev-backend) and reload; until then some controls and explanations are missing.`,
+  running:
+    "A crawl is running. Settings marked live can be applied to it now with Apply live; the rest apply from the next crawl.",
+  undo: "Undo",
+  resetAll: "Reset every setting to defaults",
+  confirmResetAll: "Confirm: reset every setting",
+  queueOrder: "Queue order when a blueprint picks no strategy: ",
+  queueOrderPlace: ". It is chosen with the cards on the Priority page. ",
+  openPriority: "Open Priority",
+} as const;

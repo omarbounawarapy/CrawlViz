@@ -43,6 +43,13 @@ export interface PrioritySettings {
   exploration_weights: Partial<Record<string, number>>;
 }
 
+export interface NlpSettings {
+  target_top_k: number;
+  cluster_eps: number;
+  cluster_min_samples: number;
+  link_context_length: number;
+}
+
 export interface PromptSettings {
   scoring_system: string;
   scoring_rules: string;
@@ -53,9 +60,12 @@ export interface PromptSettings {
 export interface CrawlSettings {
   fetch: FetchSettings;
   pipelines: Record<string, PipelineSettings>;
-  scoring_cascade: CascadeSettings;
+  scoring_cascade: CascadeSettings & { default_priority_strategy: string };
   priority: PrioritySettings;
-  nlp: { link_context_length: number };
+  nlp: NlpSettings;
+  retries: { max_request_retries: number };
+  export: { batch_size: number };
+  providers: { endpoints: Record<string, string> };
   llm: { max_calls_per_crawl: number | null };
   prompts: PromptSettings;
 }

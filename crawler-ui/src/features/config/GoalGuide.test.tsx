@@ -34,7 +34,7 @@ const draft = { fetch: { min_delay: 1, jitter_max: 0.2 }, scoring_cascade: { hig
 
 describe("GoalGuide", () => {
   it("previews the settings a goal would change against the draft", async () => {
-    render(<GoalGuide draft={draft} onChange={() => {}} />);
+    render(<GoalGuide draft={draft} fields={[]} onChange={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: /Show the 2 settings it changes/ }));
     expect(screen.getByText(/Min delay/)).toBeTruthy();
     expect(screen.getByText(/Jitter max/)).toBeTruthy();
@@ -42,8 +42,9 @@ describe("GoalGuide", () => {
 
   it("applies the goal to the draft without saving", async () => {
     const onChange = vi.fn();
-    render(<GoalGuide draft={draft} onChange={onChange} />);
+    render(<GoalGuide draft={draft} fields={[]} onChange={onChange} />);
     const cards = await screen.findAllByRole("button", { name: "Apply to draft" });
+    if (!cards[0]) throw new Error("no goal");
     fireEvent.click(cards[0]);
     expect(onChange).toHaveBeenCalledWith("fetch.min_delay", 2);
     expect(onChange).toHaveBeenCalledWith("fetch.jitter_max", 0.5);
@@ -52,13 +53,15 @@ describe("GoalGuide", () => {
 
   it("says so when the draft already matches a goal", async () => {
     const matching = { fetch: { min_delay: 2, jitter_max: 0.5 }, scoring_cascade: { high_score_llm_fraction: 0.1 } };
-    render(<GoalGuide draft={matching} onChange={() => {}} />);
-    await waitFor(() => expect(screen.getAllByText("Your draft already matches this.")).toHaveLength(2));
+    render(<GoalGuide draft={matching} fields={[]} onChange={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getAllByText("Your draft already matches this.")).toHaveLength(2);
+    });
   });
 
   it("says why the starting points did not load and loads them on Try again", async () => {
-    api.fetchPresets.mockRejectedValueOnce(new Error("Cannot reach the backend."));
-    render(<GoalGuide draft={draft} onChange={() => {}} />);
+    vi.mocked(api.fetchPresets).mockRejectedValueOnce(new Error("Cannot reach the backend."));
+    render(<GoalGuide draft={draft} fields={[]} onChange={vi.fn()} />);
     expect((await screen.findByRole("alert")).textContent).toMatch(/Cannot reach the backend/);
     expect(screen.queryByText("No starting points are available.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -66,10 +69,12 @@ describe("GoalGuide", () => {
   });
 
   it("explains the glossary words in a goal's description", async () => {
-    act(() => primeGlossary({ requests: "Page fetches the crawler makes." }));
+    act(() => {
+      primeGlossary({ requests: "Page fetches the crawler makes." });
+    });
     render(
       <GlossaryScope>
-        <GoalGuide draft={draft} onChange={() => {}} />
+        <GoalGuide draft={draft} fields={[]} onChange={vi.fn()} />
       </GlossaryScope>,
     );
     expect(await screen.findByRole("button", { name: "requests" })).toBeTruthy();

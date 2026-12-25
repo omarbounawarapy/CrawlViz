@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { changesMarkdown, presetChanges } from "./presetModel";
+import { settingField } from "./fixtures/settingField";
 import defaults from "./fixtures/defaults.json";
 
 const cfg = (patch: Partial<typeof defaults> = {}) => structuredClone({ ...defaults, ...patch });
@@ -33,5 +34,53 @@ describe("presetChanges", () => {
       { fetch: { extra_headers: { "X-Team": "blue" } } },
     );
     expect(change).toMatchObject({ path: "fetch.extra_headers", fromText: "X-Team: blue", toText: "none" });
+  });
+});
+
+const fraction = settingField({
+  path: "scoring_cascade.high_score_llm_fraction",
+  section: "Scoring cascade",
+  widget: "slider",
+  minimum: 0,
+  maximum: 1,
+});
+
+describe("preset and goal diffs", () => {
+  it("shows a 0-1 fraction as a percentage, as the control draws it", () => {
+    const [change] = presetChanges(
+      { scoring_cascade: { high_score_llm_fraction: 0.1 } },
+      { scoring_cascade: { high_score_llm_fraction: 0.3 } },
+      [fraction],
+    );
+    expect(change?.fromText).toBe("30 %");
+    expect(change?.toText).toBe("10 %");
+  });
+
+  it("shows the NLP and LLM biases as the one share slider they are", () => {
+    const current = { priority: { nlp_bias: 60, llm_bias: 40 } };
+    const changes = presetChanges({ priority: { nlp_bias: 85, llm_bias: 15 } }, current);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]?.fromText).toBe("NLP 60 % · LLM 40 %");
+    expect(changes[0]?.toText).toBe("NLP 85 % · LLM 15 %");
+  });
+
+  it("drops the share change when the ratio is unchanged", () => {
+    const current = { priority: { nlp_bias: 60, llm_bias: 40 } };
+    expect(presetChanges({ priority: { nlp_bias: 6, llm_bias: 4 } }, current)).toEqual([]);
+  });
+
+  it("names pipeline stages as the Pipelines table does", () => {
+    const [change] = presetChanges({ pipelines: { fetch: { workers: 2 } } }, { pipelines: { fetch: { workers: 4 } } });
+    expect(change?.label).toBe("Pipelines › Fetch › Workers");
+  });
+
+  it("writes the same percentages into the Markdown export", () => {
+    const md = changesMarkdown(
+      { scoring_cascade: { high_score_llm_fraction: 0.1 } },
+      { scoring_cascade: { high_score_llm_fraction: 0.3 } },
+      "Exported",
+      [fraction],
+    );
+    expect(md).toContain("default 30 %, changed to 10 %");
   });
 });

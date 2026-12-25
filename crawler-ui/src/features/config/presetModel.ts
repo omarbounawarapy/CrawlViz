@@ -43,7 +43,7 @@ export function shown(value: unknown): string {
 
 // A 0-1 slider with no unit is a fraction: people read it as a percentage, as the control draws it.
 const isFraction = ({ widget, minimum, maximum, unit }: SettingField) =>
-  widget === "slider" && minimum === 0 && maximum === 1 && unit === "";
+  widget === "slider" && minimum === 0 && maximum === 1 && !unit;
 
 /** A value as the page shows it: fractions as percentages, everything else as `shown` does. */
 const valueText = (value: unknown, field: SettingField | undefined) =>
