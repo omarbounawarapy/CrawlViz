@@ -205,15 +205,11 @@ def _filtering(inputs: StageInputs, built: Built) -> CrawlStage:
 
 def _priority(inputs: StageInputs, built: Built) -> CrawlStage:
     settings = inputs.config.pipelines.prioritize
-    priority = inputs.config.priority
-    strategy = inputs.priority_strategy
     return PrioritizeStage(
         inputs.broker,
-        nlp_bias=priority.nlp_bias,
-        llm_bias=priority.llm_bias,
-        strategy_name=strategy,
+        inputs.config.priority,
+        strategy_name=inputs.priority_strategy,
         max_queue_size=_queue_size(settings.max_queue_size),
-        strategy_weights=getattr(priority, f"{strategy}_weights", None),
         max_concurrency=settings.workers,
     )
 

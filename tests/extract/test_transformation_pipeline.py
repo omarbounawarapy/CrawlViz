@@ -17,7 +17,7 @@ def test_wikimd_transforms_are_applied():
     ]
     assert lowered, "wikiMD.json should declare a lowercase transform"
 
-    pipeline = TransformStage(event_broker=None, extraction_blueprint=extraction)
+    pipeline = TransformStage(event_broker=None, extraction_blueprint=extraction, max_concurrency=1)
     item = {name: "  MiXeD Case  " for name in lowered}
     [(out, h)] = pipeline._transform_items([(item, "h")])
 
@@ -28,7 +28,7 @@ def test_wikimd_transforms_are_applied():
 
 
 def _pipeline() -> TransformStage:
-    return TransformStage(event_broker=None, extraction_blueprint={})
+    return TransformStage(event_broker=None, extraction_blueprint={}, max_concurrency=1)
 
 
 def test_regex_skips_input_over_the_limit_and_logs(caplog):

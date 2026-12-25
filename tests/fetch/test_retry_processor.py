@@ -32,7 +32,9 @@ class FakeRequests:
 
 def make(**settings):
     broker, reqs = FakeBroker(), FakeRequests()
-    rp = RetryStage(broker, RetryConfig(base_delay=0.01, **settings), requests_pipeline=reqs)
+    rp = RetryStage(
+        broker, RetryConfig(base_delay=0.01, **settings), max_concurrency=1, requests_pipeline=reqs
+    )
     return rp, broker, reqs
 
 

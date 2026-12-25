@@ -47,6 +47,16 @@ class _TypicalRounding(random.Random):
         return 0.5
 
 
+# The rest of the scoring stage's settings, which these cases leave alone.
+FIXED_CUTS = dict(
+    percentile_bucketing=False,
+    low_percentile=20.0,
+    high_percentile=75.0,
+    percentile_min_links=10,
+    max_llm_links=None,
+    llm_batch_size=None,
+    max_concurrency=1,
+)
 CASCADE_BASE = dict(
     low_threshold=0.2,
     high_threshold=0.75,
@@ -83,7 +93,7 @@ def cascade_cases() -> list[dict]:
     cases = []
     for extra in variants:
         cfg = {**CASCADE_BASE, **extra}
-        p = ScoreStage(None, None, None, budget_rng=_TypicalRounding(), **cfg)
+        p = ScoreStage(None, None, None, budget_rng=_TypicalRounding(), **{**FIXED_CUTS, **cfg})
         links = [_L(s) for s in scores]
         sampled, skipped, dropped = p.bucket_links(links)
         cases.append(

@@ -4,6 +4,7 @@ import numpy as np
 
 from crawlviz.nlp.feature_extractor import FeatureExtractor
 from crawlviz.scoring import ScoreStage
+from tests.stage_settings import FIXED_CUTS
 
 
 class L:
@@ -21,7 +22,7 @@ def pipeline(**kw):
         high_score_llm_fraction=0.3,
         low_score_sample_fraction=0.0,
         high_score_random_fraction=0.0,
-        **kw,
+        **{**FIXED_CUTS, **kw},
     )
 
 

@@ -25,6 +25,7 @@ from crawlviz.benchmark.lockstep import (
 )
 from crawlviz.benchmark.run_health import HealthMonitor, RunHealth, assess
 from crawlviz.config import NLP_HIGH_PERCENTILE, NLP_LOW_PERCENTILE, PERCENTILE_MIN_LINKS
+from crawlviz.config.runtime_config import PipelinesConfig
 from crawlviz.crawl import EventBroker
 from crawlviz.events import (
     Annotator,
@@ -36,7 +37,13 @@ from crawlviz.events import (
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
-from crawlviz.priority import PrioritizeStage, StrategyFn
+from crawlviz.nlp import NlpConfig
+from crawlviz.priority import (
+    DEFAULT_PRIORITY_STRATEGY,
+    PrioritizeStage,
+    PriorityConfig,
+    StrategyFn,
+)
 from crawlviz.shared import Domain, Node
 from crawlviz.storage import Storage, StorageSink
 
@@ -50,6 +57,9 @@ ABOVE_EVERY_SCORE = 2.0
 
 # Recorded pages come from memory: no host to spare and no robots.txt to ask for.
 FROZEN_SITE_FETCH = FetchConfig(min_delay=0, respect_robots=False)
+
+# The stages between fetching and scoring have as many workers as in a crawl.
+WORKERS = PipelinesConfig()
 
 POLL_SECONDS = 0.02
 STARTUP_SECONDS = 0.05  # lets the stages subscribe their workers before the seed page
@@ -206,6 +216,7 @@ class FrozenRun:
             self._ranking.scorer,
             broker,
             percentile_min_links=PERCENTILE_MIN_LINKS,
+            max_concurrency=1,
             rng=random.Random(f"{settings.seed}:scoring"),
             budget_rng=random.Random(f"{settings.seed}:scoring_budget"),
             **asdict(self._ranking.buckets),
@@ -213,15 +224,26 @@ class FrozenRun:
         self._retry = RetryStage(
             broker,
             RetryConfig(base_delay=settings.retry_base_delay),
+            max_concurrency=WORKERS.retry.workers,
             requests_pipeline=self._requests,
         )
-        self._priority = PrioritizeStage(broker)
+        self._priority = PrioritizeStage(
+            broker,
+            PriorityConfig(),
+            strategy_name=DEFAULT_PRIORITY_STRATEGY,
+            max_concurrency=WORKERS.prioritize.workers,
+        )
         self._priority.strategy = self._ranking.strategy  # not registered: the registry is global
         self._between = [
-            ExtractStage(broker, settings.extraction),
-            FilterStage(broker, self._storage),
-            TransformStage(broker, settings.extraction),
-            StorageSink(self._storage, broker),
+            ExtractStage(
+                broker,
+                settings.extraction,
+                max_concurrency=WORKERS.extract.workers,
+                link_context_length=NlpConfig().link_context_length,
+            ),
+            FilterStage(broker, self._storage, max_concurrency=WORKERS.filter.workers),
+            TransformStage(broker, settings.extraction, max_concurrency=WORKERS.transform.workers),
+            StorageSink(self._storage, broker, max_concurrency=WORKERS.storage.workers),
         ]
         if settings.lockstep:
             gated.quiet = self._quiet

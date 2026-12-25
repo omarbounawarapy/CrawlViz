@@ -117,7 +117,12 @@ async def test_a_page_the_retry_stage_requeues_is_fetched_within_the_budget() ->
     broker = EventBroker()
     fetcher = ScriptedFetcher(failing={"http://a.test/p0"})
     stage = _stage(fetcher, SMALL_BUDGET, broker=broker)
-    retry = RetryStage(broker, RetryConfig(base_delay=RETRY_DELAY_SECONDS), requests_pipeline=stage)
+    retry = RetryStage(
+        broker,
+        RetryConfig(base_delay=RETRY_DELAY_SECONDS),
+        max_concurrency=1,
+        requests_pipeline=stage,
+    )
     broker.subscribe(stage, stage.event_types)
     broker.subscribe(retry, retry.event_types)
     tasks = [

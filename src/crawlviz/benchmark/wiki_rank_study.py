@@ -24,7 +24,7 @@ from crawlviz.benchmark.wiki_questions import RankingQuestion, load_questions
 from crawlviz.crawl import EventBroker
 from crawlviz.events import LlmSender
 from crawlviz.nlp import NLPService
-from crawlviz.priority import PrioritizeStage
+from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, PrioritizeStage, PriorityConfig
 from crawlviz.scoring import ScoringService
 from crawlviz.shared import Domain, Link, Node
 
@@ -59,7 +59,12 @@ class Methods:
 
     def __init__(self, topic: str, llm: LlmSender, nlp: NLPService) -> None:
         self.nlp = nlp
-        self.priorities = PrioritizeStage(EventBroker())
+        self.priorities = PrioritizeStage(
+            EventBroker(),
+            PriorityConfig(),
+            strategy_name=DEFAULT_PRIORITY_STRATEGY,
+            max_concurrency=1,  # never started: only its arithmetic is used
+        )
         self.scorers = {
             "llm_topic": ScoringService(llm, topic, "TOPICAL", PROVIDER, MODEL),
             "llm_path": ScoringService(llm, topic, "PATHFINDING", PROVIDER, MODEL),

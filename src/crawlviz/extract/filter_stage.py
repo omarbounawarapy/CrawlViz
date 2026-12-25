@@ -39,7 +39,8 @@ class FilterStage(BasePipeline):
         self,
         event_broker: EventEmitter,
         storage: SeenBefore,
-        max_concurrency: int = 10,
+        *,
+        max_concurrency: int,
         max_queue_size: int = 0,
     ):
         super().__init__(max_concurrency=max_concurrency)

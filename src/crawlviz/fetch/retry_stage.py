@@ -47,8 +47,8 @@ class RetryStage(BasePipeline):
         settings: RetryConfig,
         *,
         requests_pipeline: FetchStage | None = None,
+        max_concurrency: int,
         max_queue_size: int = 0,
-        max_concurrency: int = 1,
         fetch_status: FetchStatus | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)

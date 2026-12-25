@@ -88,9 +88,8 @@ def load_page(url: str):
         return [], None
     parent = type("Parent", (), {})()
     parent.content = page
-    le.MAX_CONTEXT_LEN = CONTEXT_LEN
     seen, links = set(), []
-    for link in le.LinkExtractor.extract_links(page, _Node(domain)):
+    for link in le.LinkExtractor.extract_links(page, _Node(domain), CONTEXT_LEN):
         if link.url not in seen:
             seen.add(link.url)
             links.append(link)
