@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { UnreachableError } from "../../shared/api";
+import { failureText } from "../../shared/api";
 import { stopCrawl } from "./api";
 import { runMessages as copy } from "./messages";
 
@@ -12,10 +12,7 @@ export interface Outcome {
   text: string;
 }
 
-export function failureOf(reason: unknown): Outcome {
-  const text = reason instanceof Error ? reason.message : String(reason);
-  return { ok: false, text: reason instanceof UnreachableError ? copy.unreachable(text) : text };
-}
+export const failureOf = (reason: unknown): Outcome => ({ ok: false, text: failureText(reason) });
 
 export interface StartStopOptions {
   /** What the crawl is called when the page says that it started. */
