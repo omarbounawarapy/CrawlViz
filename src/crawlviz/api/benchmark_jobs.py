@@ -101,8 +101,9 @@ RUN_FLAGS: FlagSpecs = {
 }
 ANALYZE_FLAGS: FlagSpecs = {"k": int, "test_k": int, "ndcg": bool, "no_dedupe": bool}
 LABEL_FLAGS: FlagSpecs = {"graph": _graph_arg, "merge": bool}
+RUN_MODULE = "crawlviz.benchmark"
 JOBS: dict[str, tuple[str, FlagSpecs]] = {
-    "run": ("crawlviz.benchmark", RUN_FLAGS),
+    "run": (RUN_MODULE, RUN_FLAGS),
     "analyze": ("crawlviz.benchmark.analyze", ANALYZE_FLAGS),
     "label": ("crawlviz.benchmark.label_graph", LABEL_FLAGS),
 }
@@ -192,9 +193,10 @@ class _Job:
 
 
 def _result_dirs(cmd: list[str]) -> list[Path]:
+    """Where a job's command writes result files; only a run writes any."""
     if "--results-dir" in cmd:
         return [ROOT / cmd[cmd.index("--results-dir") + 1]]
-    return [RESULTS_DIR] if cmd[2] == "benchmark" else []
+    return [RESULTS_DIR] if RUN_MODULE in cmd else []
 
 
 class _CurrentJob:
