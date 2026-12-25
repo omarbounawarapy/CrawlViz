@@ -1,5 +1,6 @@
 import { MISSING, formatCount } from "../../shared/lib";
 import { Explain } from "../../shared/ui";
+import { extractedFields } from "../blueprints";
 import { Row, SectionTitle } from "../common";
 import { providerRow, type RunMode } from "../run-mode";
 import styles from "./BlueprintPreview.module.css";
@@ -48,7 +49,7 @@ export function BlueprintPreview({ blueprint, mode, estimate }: BlueprintPreview
       )}
       {depth !== null && <Row label={copy.maxDepth}>{copy.links(depth)}</Row>}
       <Row label={copy.seedDomains}>{formatCount(Object.keys(domains).length)}</Row>
-      <Row label={copy.fields}>{formatCount(Object.keys(extraction?.fields ?? {}).length)}</Row>
+      <Row label={copy.fields}>{formatCount(extractedFields(extraction).length)}</Row>
     </section>
   );
 }
