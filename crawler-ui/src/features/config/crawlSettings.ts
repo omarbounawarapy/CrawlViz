@@ -43,6 +43,13 @@ export interface PrioritySettings {
   exploration_weights: Partial<Record<string, number>>;
 }
 
+export interface PromptSettings {
+  scoring_system: string;
+  scoring_rules: string;
+  /** The wording of each scoring focus. */
+  strategy_contexts: Record<string, string>;
+}
+
 export interface CrawlSettings {
   fetch: FetchSettings;
   pipelines: Record<string, PipelineSettings>;
@@ -50,7 +57,7 @@ export interface CrawlSettings {
   priority: PrioritySettings;
   nlp: { link_context_length: number };
   llm: { max_calls_per_crawl: number | null };
-  prompts: { scoring_system: string; scoring_rules: string };
+  prompts: PromptSettings;
 }
 
 /** Whole settings as the backend serves them, which checks them against the schema. */

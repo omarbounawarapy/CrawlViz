@@ -3,14 +3,15 @@
  * counts the funnel draws (`cascadeModel.ts`); tokens are a rough estimate from the prompt
  * wording and the text of each candidate link. Both are labelled as estimates where shown.
  */
-import type { CrawlSettings } from "./crawlSettings";
+import type { CrawlSettings, PromptSettings } from "./crawlSettings";
 import { cascadeCounts, type CascadeRules } from "./explainers/cascadeModel";
 import { estimateTokens } from "./promptModel";
 
 // URL, anchor text and separators of one candidate, beyond its context text.
 const LINK_CHARS = 80;
 
-export interface CostInputs extends Pick<CrawlSettings, "nlp" | "llm" | "prompts"> {
+export interface CostInputs extends Pick<CrawlSettings, "nlp" | "llm"> {
+  prompts: Pick<PromptSettings, "scoring_system" | "scoring_rules">;
   cascade: CascadeRules;
   /** The NLP scores of one page's links. */
   scores: number[];

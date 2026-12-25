@@ -4,7 +4,7 @@ import { getTheme } from "../../theme";
 import { Page } from "../common";
 import { Button, ConfirmButton } from "../../shared/ui";
 import { fetchCrawlStatus } from "../crawl-session";
-import PresetsPanel from "./PresetsPanel";
+import PresetsPanel from "./panels/PresetsPanel";
 import SuggestionsStrip from "./SuggestionsStrip";
 import { suggest } from "./suggestions";
 import { SECTION_GROUPS } from "./intentGroups";
@@ -13,7 +13,7 @@ import { SectionIndex, SectionPicker } from "./SectionNav";
 import SettingsEditor from "./editor/SettingsEditor";
 import SettingsToolbar from "./SettingsToolbar";
 import { fieldExtras, sectionExtras } from "./sectionExtras";
-import KeysPanel from "./KeysPanel";
+import KeysPanel from "./panels/KeysPanel";
 import { useRoute } from "../../hooks/useRoute";
 import { buildSections, groupBySection, matches, sectionSlug } from "./settingsFields";
 import GlossaryScope from "./GlossaryScope";
@@ -41,7 +41,7 @@ const KEYS = { name: "API keys", slug: "api-keys" };
 
 function ConfigPageContent() {
   const settings = useSettingsDraft();
-  const { schema, fields, gaps, saved, defaults, draft, errors, status, dirty, change } = settings;
+  const { schema, fields, gaps, saved, defaults, draft, errors, status, change } = settings;
   const [dismissed, setDismissed] = useState([]);
   const [filter, setFilter] = useState({ query: "", showAdvanced: false });
   const { query, showAdvanced } = filter;
@@ -165,7 +165,7 @@ function ConfigPageContent() {
             />
           )}
           {!query && current.slug === PRESETS.slug && (
-            <PresetsPanel dirty={dirty} fields={fields} saved={saved} draft={draft} onMerge={settings.merge} />
+            <PresetsPanel fields={fields} saved={saved} draft={draft} onMerge={settings.merge} />
           )}
           {!query && current.slug === KEYS.slug && <KeysPanel />}
           {!query && current.slug === PRESETS.slug && (
