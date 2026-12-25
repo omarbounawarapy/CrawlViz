@@ -100,12 +100,21 @@ def same_links_points(run: Json) -> list[Point]:
 
 
 def load_points(out_dir: Path) -> tuple[list[Point], list[str]]:
-    """The choices of every valid run, and the names of the runs left out as invalid."""
+    """The choices of every valid run, and the names of the runs left out as invalid.
+
+    Raises:
+        ValueError: If a run is there twice, with two budgets: it would count double.
+    """
     points: list[Point] = []
     invalid = []
+    read: set[tuple[str, ...]] = set()
     for folder, points_of in (("runs", own_crawl_points), ("same-links", same_links_points)):
         for file in sorted((out_dir / folder).glob("*.json")):
             run = json.loads(file.read_text("utf-8"))
+            key = (folder, run["task"]["name"], *file.name.split("__")[1:-1])
+            if key in read:
+                raise ValueError(f"{file} repeats a run made with another budget; keep one")
+            read.add(key)
             if run["valid"]:
                 points += points_of(run)
             else:

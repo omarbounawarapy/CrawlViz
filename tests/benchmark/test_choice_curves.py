@@ -135,15 +135,15 @@ def test_invalid_runs_are_named_and_left_out(tmp_path: Path) -> None:
         ],
     }
     for folder, name, content in (
-        ("runs", "one", run | {"space": "bootstrapped"}),
-        ("runs", "two", run | {"space": "cold"}),
-        ("runs", "bad", run | {"space": "cold", "valid": False}),
-        ("same-links", "one", same),
+        ("runs", "a-d3__cascade_path__5", run | {"space": "bootstrapped"}),
+        ("runs", "a-d3__cascade_path__cold__5", run | {"space": "cold"}),
+        ("runs", "a-d3__no_llm__cold__5", run | {"space": "cold", "valid": False}),
+        ("same-links", "a-d3__bfs__5", same),
     ):
         (tmp_path / folder).mkdir(exist_ok=True)
         (tmp_path / folder / f"{name}.json").write_text(json.dumps(content))
     points, invalid = load_points(tmp_path)
-    assert invalid == ["runs/bad.json"]
+    assert invalid == ["runs/a-d3__no_llm__cold__5.json"]
     assert {point.view for point in points} == {
         OWN_CRAWL,
         "bfs drives, rescored",
@@ -151,3 +151,8 @@ def test_invalid_runs_are_named_and_left_out(tmp_path: Path) -> None:
     }
     text = report(points, "best_first", "pages")
     assert "own crawl | 3 steps away | cascade_path | best_first | met from 0 pages" in text
+
+    again = tmp_path / "runs" / "a-d3__cascade_path__9.json"
+    again.write_text(json.dumps(run | {"space": "bootstrapped"}))
+    with pytest.raises(ValueError, match="repeats a run"):
+        load_points(tmp_path)
