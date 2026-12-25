@@ -55,10 +55,17 @@ const domainChecks = ([key, domain]: [string, DomainEntry], index: number): Chec
 
 function sourceChecks({ seeds = [], domains = {} }: BlueprintFile): Check[] {
   const entries = Object.entries(domains);
+  const sites = entries.map(([, domain]) => domain.base_url);
   return [
     ...seeds.flatMap((seed, index): Check[] => [
       isBlank(seed.url) && [`bp-seed-${String(index)}-url`, copy.seedUrl(index + 1)],
       isBlank(seed.domain) && [`bp-seed-${String(index)}-domain`, copy.seedDomain(index + 1)],
+      // The crawler looks the domain up by its base URL, letter for letter.
+      !isBlank(seed.domain) &&
+        !sites.includes(seed.domain) && [
+          `bp-seed-${String(index)}-domain`,
+          copy.seedDomainUnknown(index + 1, seed.domain ?? ""),
+        ],
     ]),
     seeds.length === 0 && ["bp-seeds", copy.noSeeds],
     entries.length === 0 && ["bp-domains", copy.noDomains],

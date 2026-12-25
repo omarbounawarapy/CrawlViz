@@ -108,6 +108,11 @@ describe("the form before it is saved", () => {
     expect(idsWith({ ...title, name: "title " })).toEqual(["bp-field-1-name"]);
   });
 
+  it("refuses a starting page whose domain is not listed, which the crawl could not start from", () => {
+    const seeds = [{ url: "https://example.org/a", domain: "example" }];
+    expect(validateForm({ ...form, seeds }).map(({ id }) => id)).toEqual(["bp-seed-0-domain"]);
+  });
+
   it("asks for the setting of a transform", () => {
     const [title = BLANK_FIELD] = form.manualFields;
     const manualFields = [{ ...title, transforms: [{ type: "truncate", paramValue: "" }] }];

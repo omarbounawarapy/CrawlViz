@@ -205,19 +205,6 @@ g[role="button"]:focus-visible circle:first-of-type {
   }
 }
 
-@media (width <= 900px) {
-  .bp-root {
-    flex-direction: column;
-  }
-
-  .bp-sidebar {
-    width: auto !important;
-    max-height: 168px;
-    border-right: none !important;
-    border-bottom: 1px solid var(--color-rule);
-  }
-}
-
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
