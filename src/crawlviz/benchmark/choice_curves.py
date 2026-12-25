@@ -246,6 +246,12 @@ def _row(block: Block) -> str:
     )
 
 
+def _meeting(met: int | None, axis: str) -> str:
+    if met is None:
+        return "bootstrapped still ahead at the end"
+    return f"met from {met} {axis}" if met else "bootstrapped not ahead"
+
+
 def report(points: Sequence[Point], measure: str, axis: str) -> str:
     """One table per view, distance level and arm; level 0 is all levels together."""
     groups: dict[tuple[str, int, str], list[Point]] = defaultdict(list)
@@ -264,8 +270,7 @@ def report(points: Sequence[Point], measure: str, axis: str) -> str:
         distance = "all levels" if level == ALL_LEVELS else f"{level} steps away"
         lines += [
             "",
-            f"{view} | {distance} | {arm} | {measure} | "
-            + ("not met" if met is None else f"met from {met} {axis}"),
+            f"{view} | {distance} | {arm} | {measure} | " + _meeting(met, axis),
             f"{axis:>8} topics tasks bootstrapped   cold chance   diff "
             f"{'95% of topics':<16} space sizes",
             *map(_row, blocks),

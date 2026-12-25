@@ -150,7 +150,7 @@ def test_invalid_runs_are_named_and_left_out(tmp_path: Path) -> None:
         "bfs drives, as queued",
     }
     text = report(points, "best_first", "pages")
-    assert "own crawl | 3 steps away | cascade_path | best_first | met from 0 pages" in text
+    assert "own crawl | 3 steps away | cascade_path | best_first | bootstrapped not ahead" in text
 
     again = tmp_path / "runs" / "a-d3__cascade_path__9.json"
     again.write_text(json.dumps(run | {"space": "bootstrapped"}))
