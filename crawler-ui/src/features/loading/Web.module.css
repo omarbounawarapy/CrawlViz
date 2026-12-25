@@ -1,0 +1,85 @@
+.web {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Each line has a length of 1, so one dash covers it and is drawn from its start. */
+.thread,
+.spoke {
+  fill: none;
+  stroke: var(--color-scrollbar);
+  stroke-width: 1.2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.8s var(--motion-ease-out) forwards;
+}
+
+.spoke {
+  stroke: var(--color-ink-2);
+}
+
+.knot {
+  fill: var(--color-paper);
+  stroke: var(--color-ink-2);
+  stroke-width: 1.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: appear 0.5s var(--motion-ease-out) forwards;
+}
+
+/* The one relevant link, found when loading ends. */
+.found {
+  fill: none;
+  stroke: var(--color-vermilion);
+  stroke-width: 3;
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.3s,
+    transform 0.5s var(--motion-ease-out);
+
+  &[data-shown] {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread,
+  .spoke {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .knot {
+    opacity: 1;
+    animation: none;
+  }
+
+  .found {
+    transition: none;
+  }
+}

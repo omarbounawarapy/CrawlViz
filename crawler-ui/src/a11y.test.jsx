@@ -306,7 +306,7 @@ describe("whole pages pass axe", () => {
         <main>
           <button type="button">Behind</button>
         </main>
-        <SpiderLoader progress={0.2} done={false} onSkip={() => {}} />
+        <SpiderLoader progress={0.2} isDone={false} onExit={() => {}} onSkip={() => {}} />
       </>,
     );
     expect(document.activeElement.textContent).toBe("Skip");

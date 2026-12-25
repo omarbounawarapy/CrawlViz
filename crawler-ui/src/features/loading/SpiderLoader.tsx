@@ -1,183 +1,96 @@
 import { useEffect, useRef, useState } from "react";
-import { svgNumber } from "../../shared/lib";
+import { Button } from "../../shared/ui";
+import { loadingMessages as copy } from "./messages";
 import Spider from "./Spider";
-import "./loading.css";
+import styles from "./SpiderLoader.module.css";
+import { useCoveredPage } from "./useCoveredPage";
+import { useSkip } from "./useSkip";
+import Web from "./Web";
 
-const TIPS = [
-  "This screen only loads the app. No crawl is running.",
-  "A local embedding pass runs first. It costs milliseconds.",
-  "Only mid-confidence links reach the language model.",
-  "Every decision is logged, so the crawl can be replayed.",
-  "Red rings mark the links the crawler judged most promising.",
-];
+const SPIDER_PX = 132;
+const TIP_MS = 1500;
+/** How long the finished screen stays, and how long it then takes to lift. */
+const HOLD_MS = 450;
+const LEAVE_MS = 700;
 
-const SPOKES = 12;
-const RINGS = 7;
-const R = 300;
-const C = 320;
-
-// Web geometry: radial spokes plus sagging ring threads, all in one viewBox.
-function buildWeb() {
-  const spokes = [];
-  for (let i = 0; i < SPOKES; i++) {
-    const a = (i / SPOKES) * Math.PI * 2 - Math.PI / 2;
-    spokes.push({ x: C + Math.cos(a) * R, y: C + Math.sin(a) * R, a });
-  }
-  const rings = [];
-  for (let r = 1; r <= RINGS; r++) {
-    const rad = (r / RINGS) ** 1.15 * R;
-    let d = "";
-    for (let i = 0; i <= SPOKES; i++) {
-      const a = (i / SPOKES) * Math.PI * 2 - Math.PI / 2;
-      const x = C + Math.cos(a) * rad;
-      const y = C + Math.sin(a) * rad;
-      if (i === 0) d += `M${svgNumber(x)} ${svgNumber(y)}`;
-      else {
-        const pa = ((i - 0.5) / SPOKES) * Math.PI * 2 - Math.PI / 2;
-        const sag = rad * 0.965;
-        d += ` Q${svgNumber(C + Math.cos(pa) * sag)} ${svgNumber(C + Math.sin(pa) * sag)} ${svgNumber(x)} ${svgNumber(y)}`;
-      }
-    }
-    rings.push(d);
-  }
-  // A few dew nodes where threads cross; one is the relevance mark.
-  const nodes = [];
-  for (let r = 2; r <= RINGS; r += 2) {
-    for (let i = r % 4 === 0 ? 1 : 0; i < SPOKES; i += 3) {
-      const a = (i / SPOKES) * Math.PI * 2 - Math.PI / 2;
-      const rad = (r / RINGS) ** 1.15 * R;
-      nodes.push({ x: C + Math.cos(a) * rad, y: C + Math.sin(a) * rad, r });
-    }
-  }
-  return { spokes, rings, nodes };
+/** The place in the list of tips, which moves on by itself. */
+function useTip(): number {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setIndex((current) => (current + 1) % copy.tips.length);
+    }, TIP_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return index;
 }
 
-/**
- * Page-wide loading screen. `progress` is 0..1. When `done` becomes true the
- * overlay completes the bar, holds a beat, then lifts away and calls onExit.
- */
-const web = buildWeb();
-
-export default function SpiderLoader({ progress, done, onExit, onSkip, title = "CrawlViz" }) {
-  const [tip, setTip] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  const skipRef = useRef(null);
-  const rootRef = useRef(null);
-
-  // The overlay covers the page, so the page under it leaves the tab order and the
-  // accessibility tree while it shows (WCAG 2.4.3), and focus starts on Skip.
+/** Once `isDone`, holds the finished screen a beat, lifts it and calls `onExit`; says whether it is lifting. */
+function useLeaving(isDone: boolean, onExit: () => void): boolean {
+  const [isLeaving, setIsLeaving] = useState(false);
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const self = rootRef.current;
-    const hidden = Array.from(self?.parentElement?.children ?? []).filter((el) => el !== self && !el.inert);
-    hidden.forEach((el) => {
-      el.inert = true;
-    });
-    const before = document.activeElement;
-    skipRef.current?.focus({ preventScroll: true });
+    if (!isDone) return undefined;
+    const lift = setTimeout(() => {
+      setIsLeaving(true);
+    }, HOLD_MS);
+    const exit = setTimeout(onExit, HOLD_MS + LEAVE_MS);
     return () => {
-      document.body.style.overflow = prev;
-      hidden.forEach((el) => {
-        el.inert = false;
-      });
-      if (before && before !== document.body && document.contains(before)) before.focus?.({ preventScroll: true });
+      clearTimeout(lift);
+      clearTimeout(exit);
     };
-  }, []);
+  }, [isDone, onExit]);
+  return isLeaving;
+}
 
-  // Escape skips. Enter and Space reach Skip as an ordinary button press, so they never
-  // activate a control hidden under the overlay.
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") onSkip?.();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onSkip]);
+export interface SpiderLoaderProps {
+  /** 0 to 1. */
+  progress: number;
+  isDone: boolean;
+  /** The screen has gone. */
+  onExit: () => void;
+  onSkip: () => void;
+}
 
-  // A click anywhere on the overlay skips too. It is a pointer shortcut for the Skip button and
-  // Escape, which are the keyboard paths, so the overlay is not made a control; the Skip button
-  // handles its own press.
-  useEffect(() => {
-    const root = rootRef.current;
-    const onClick = (e) => {
-      if (!e.target.closest("button")) onSkip?.();
-    };
-    root?.addEventListener("click", onClick);
-    return () => root?.removeEventListener("click", onClick);
-  }, [onSkip]);
-
-  useEffect(() => {
-    const t = setInterval(() => setTip((n) => (n + 1) % TIPS.length), 1500);
-    return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    if (!done) return undefined;
-    const a = setTimeout(() => setLeaving(true), 450);
-    const b = setTimeout(() => onExit?.(), 450 + 700);
-    return () => {
-      clearTimeout(a);
-      clearTimeout(b);
-    };
-  }, [done, onExit]);
-
-  const pct = Math.round(Math.min(1, Math.max(0, done ? 1 : progress)) * 100);
+/** The start screen: it covers the page until the app is ready or the reader skips it. */
+export default function SpiderLoader({ progress, isDone, onExit, onSkip }: SpiderLoaderProps) {
+  const overlay = useRef<HTMLDivElement>(null);
+  const skip = useRef<HTMLButtonElement>(null);
+  const tip = useTip();
+  const isLeaving = useLeaving(isDone, onExit);
+  useCoveredPage(overlay, skip);
+  useSkip(overlay, onSkip);
+  const share = isDone ? 1 : Math.min(1, Math.max(0, progress));
 
   return (
     <div
-      ref={rootRef}
-      className={`sl${leaving ? " sl-leaving" : ""}${pct >= 100 ? " sl-caught" : ""}`}
+      ref={overlay}
+      className={styles.loader}
+      data-leaving={isLeaving || undefined}
       role="status"
-      aria-live="polite"
-      aria-label="Loading CrawlViz"
+      aria-label={copy.label}
     >
-      <svg className="sl-web" viewBox="0 0 640 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <g className="sl-rings" fill="none">
-          {web.rings.map((d, i) => (
-            <path key={i} d={d} pathLength="1" style={{ animationDelay: `${0.5 + i * 0.1}s` }} />
-          ))}
-        </g>
-        <g className="sl-spokes">
-          {web.spokes.map((s, i) => (
-            <line
-              key={i}
-              x1={C}
-              y1={C}
-              x2={s.x}
-              y2={s.y}
-              pathLength="1"
-              style={{ animationDelay: `${0.1 + i * 0.04}s` }}
-            />
-          ))}
-        </g>
-        <g className="sl-nodes">
-          {web.nodes.map((n, i) => (
-            <circle key={i} cx={n.x} cy={n.y} r={3 + (n.r % 3)} style={{ animationDelay: `${1 + i * 0.04}s` }} />
-          ))}
-        </g>
-        <circle className="sl-target" cx={web.nodes[5]?.x ?? C} cy={web.nodes[5]?.y ?? C} r="12" />
-      </svg>
-
-      <div className="sl-center">
-        <div className="sl-thread" />
-        <div className="sl-spider">
-          <Spider size={132} />
+      <Web isFound={isDone} />
+      <div className={styles.centre}>
+        <div className={styles.thread} />
+        <div className={styles.spider}>
+          <Spider size={SPIDER_PX} isWalking />
         </div>
       </div>
-
-      <div className="sl-hud">
-        <div className="sl-title">{title}</div>
-        <div className="sl-bar" aria-hidden="true">
-          <div className="sl-fill" style={{ transform: `scaleX(${pct / 100})` }} />
+      <div className={styles.panel}>
+        <div className={styles.title}>{copy.title}</div>
+        <div className={styles.bar} aria-hidden="true">
+          <div className={styles.fill} style={{ transform: `scaleX(${String(share)})` }} />
         </div>
-        <div className="sl-row">
-          <span className="sl-tip" key={tip} aria-hidden={pct < 100}>
-            {pct >= 100 ? "Ready." : TIPS[tip]}
+        <div className={styles.foot}>
+          {/* The tips pass by too fast to be read out; that the app is ready is said. */}
+          <span key={tip} className={styles.tip} aria-hidden={!isDone}>
+            {isDone ? copy.ready : copy.tips[tip]}
           </span>
-          <button ref={skipRef} type="button" className="sl-skip" onClick={() => onSkip?.()}>
-            Skip
-          </button>
+          <Button ref={skip} onClick={onSkip}>
+            {copy.skip}
+          </Button>
         </div>
       </div>
     </div>
