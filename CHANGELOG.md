@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- An extra request header can be removed, for one run or for good. Before, the removed header came back, also when a header preset without it was chosen. A `PUT /config` patch or an override with `fetch.extra_headers` now replaces the whole list instead of adding to it.
+- The weights and provider addresses no longer offer a Remove button that had no effect after a save. A weight of 0 leaves its feature out.
 - The annotation panel names a page's parent by its address instead of its internal id.
 - On a touch screen the first tap on a dotted hint opens its explanation. Before, the same tap closed it again.
 - The measurements panel lists how many pages each pipeline stage completed once instead of twice.
