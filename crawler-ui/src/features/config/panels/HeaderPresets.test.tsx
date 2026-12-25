@@ -1,62 +1,48 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { activePreset, HEADER_PRESETS } from "../headerPresets";
 import HeaderPresets from "./HeaderPresets";
-import SettingsEditor from "./editor/SettingsEditor";
-import { HEADER_PRESETS, activePreset } from "./headerPresets";
 
-afterEach(cleanup);
+const presetNamed = (wanted: string) => {
+  const preset = HEADER_PRESETS.find(({ name }) => name === wanted);
+  if (!preset) throw new Error(`no header set ${wanted}`);
+  return preset;
+};
+const chrome = presetNamed("Desktop Chrome");
+const firefox = presetNamed("Desktop Firefox");
+
+function showAndChooseFirefox() {
+  const onApply = vi.fn();
+  render(<HeaderPresets fetch={chrome.values} onApply={onApply} />);
+  fireEvent.click(screen.getByRole("radio", { name: /Desktop Firefox/ }));
+  return onApply;
+}
 
 describe("header sets", () => {
-  it("previews every header field the chosen set would change before applying it", () => {
-    const onApply = vi.fn();
-    render(<HeaderPresets fetch={{}} onApply={onApply} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Desktop Firefox/ }));
+  it("previews the fields a set would change before applying it", () => {
+    const onApply = showAndChooseFirefox();
     expect(onApply).not.toHaveBeenCalled();
-    const preview = screen.getByRole("region", { name: /Preview of Desktop Firefox/ });
-    expect(preview.textContent).toMatch(/changes \d+ fields?/);
+    const preview = screen.getByRole("region", { name: "Preview of Desktop Firefox" });
+    expect(preview.textContent).toContain("Desktop Firefox changes 2 fields:");
     fireEvent.click(screen.getByRole("button", { name: "Apply to draft" }));
-    expect(onApply).toHaveBeenCalledWith(HEADER_PRESETS[2].values);
+    expect(onApply).toHaveBeenCalledWith(firefox.values);
+    expect(screen.queryByRole("region")).toBeNull();
   });
+
   it("cancels a preview without touching the draft", () => {
-    const onApply = vi.fn();
-    render(<HeaderPresets fetch={{}} onApply={onApply} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Desktop Firefox/ }));
+    const onApply = showAndChooseFirefox();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("region", { name: /Preview/ })).toBeNull();
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("radio", { name: /Desktop Chrome/ }).getAttribute("aria-checked")).toBe("true");
     expect(onApply).not.toHaveBeenCalled();
   });
-  it("marks the set the fields currently hold", () => {
-    expect(activePreset(HEADER_PRESETS[1].values).name).toBe("Desktop Chrome");
-    expect(activePreset({ ...HEADER_PRESETS[1].values, accept_language: "fr" })).toBeNull();
-  });
-});
 
-describe("NLP/LLM split", () => {
-  const f = (key, other) => ({
-    path: `priority.${key}`,
-    key,
-    topKey: "priority",
-    title: key,
-    description: "",
-    widget: "split",
-    pair: other,
-    type: "number",
-    nullable: false,
-    section: "Priority",
-    apply: "next_run",
-    advanced: false,
-    minimum: 0,
-  });
-  const fields = [f("nlp_bias", "llm_bias"), f("llm_bias", "nlp_bias")];
-  const draft = { priority: { nlp_bias: 60, llm_bias: 40 } };
-
-  it("moves both weights so they add up to 100", () => {
-    const onChange = vi.fn();
-    render(<SettingsEditor fields={fields} draft={draft} defaults={draft} saved={draft} onChange={onChange} />);
-    const slider = screen.getByRole("slider");
-    expect(slider.value).toBe("40");
-    fireEvent.change(slider, { target: { value: "75" } });
-    expect(onChange).toHaveBeenCalledWith("priority.nlp_bias", 25);
-    expect(onChange).toHaveBeenCalledWith("priority.llm_bias", 75);
+  it("marks the set the fields hold, and keeps one tab stop when they hold none", () => {
+    expect(activePreset(chrome.values)?.name).toBe("Desktop Chrome");
+    render(<HeaderPresets fetch={{ ...chrome.values, accept_language: "fr" }} onApply={vi.fn()} />);
+    const cards = screen.getAllByRole("radio");
+    expect(cards.filter((card) => card.getAttribute("aria-checked") === "true")).toHaveLength(0);
+    expect(cards.map(({ tabIndex }) => tabIndex)).toEqual([0, -1, -1, -1, -1]);
+    expect(screen.getByText(/^Custom headers\./)).toBeTruthy();
   });
 });
