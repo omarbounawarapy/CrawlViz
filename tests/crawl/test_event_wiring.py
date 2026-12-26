@@ -17,6 +17,9 @@ EventBroker registry -- so a future edit that reintroduces this class of gap
 (or a new one like it) fails a test instead of waiting for another audit.
 """
 
+from pathlib import Path
+from typing import Any
+
 import pytest
 
 from crawlviz.config import RuntimePaths
@@ -58,26 +61,34 @@ class Fake:
     """Stand-in for nlp_service / scoring_service -- none of
     these get their methods called during pipeline construction or
     subscription wiring, only stored as attributes, so an inert object is
-    sufficient for this test's purposes."""
+    sufficient for this test's purposes. Any: it takes the place of several types."""
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         return Fake()
 
-    def __call__(self, *a, **k):
+    def __call__(self, *a: object, **k: object) -> Any:
         return Fake()
+
+
+def build_pipelines(crawler: Crawler) -> dict[str, Any]:
+    """The crawler's stages by key, around services that do nothing.
+
+    Any: each test reads the settings of the stage it is about."""
+    service: Any = Fake()
+    return dict(crawler._build_pipelines(FAKE_BLUEPRINT, service, service, service))
 
 
 @pytest.fixture
-def wired_crawler(tmp_path):
+def wired_crawler(tmp_path: Path) -> Crawler:
     crawler = Crawler("wikiMD.json", paths=RuntimePaths.under(tmp_path))
     crawler._load_blueprint_config(FAKE_BLUEPRINT)
-    pipelines = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
+    pipelines = build_pipelines(crawler)
     crawler._build_ui_layer()
     crawler._wire_subscriptions(pipelines, SpaceUpdater(Fake(), BufferManager()))
     return crawler
 
 
-def consumers_of(crawler, event_type):
+def consumers_of(crawler: Crawler, event_type: type) -> list[str]:
     registry = crawler.event_broker.registry.registry
     return [type(c).__name__ for c in registry.get(event_type, [])]
 
@@ -85,7 +96,7 @@ def consumers_of(crawler, event_type):
 class TestCascadeSubscriptionGap:
     """Guards the fix for the HighScoreLinksEvent bug described above."""
 
-    def test_priority_pipeline_receives_high_score_links(self, wired_crawler):
+    def test_priority_pipeline_receives_high_score_links(self, wired_crawler: Crawler) -> None:
         consumers = consumers_of(wired_crawler, HighScoreLinksEvent)
         assert "PrioritizeStage" in consumers, (
             "PrioritizeStage is not subscribed to HighScoreLinksEvent -- "
@@ -93,7 +104,9 @@ class TestCascadeSubscriptionGap:
             "silently dropped instead of fast-tracked into the frontier."
         )
 
-    def test_telemetry_bridge_receives_both_cascade_decision_events(self, wired_crawler):
+    def test_telemetry_bridge_receives_both_cascade_decision_events(
+        self, wired_crawler: Crawler
+    ) -> None:
         for event_type in (HighScoreLinksEvent, LowScoreLinksEvent):
             consumers = consumers_of(wired_crawler, event_type)
             assert "TelemetryBridge" in consumers, (
@@ -111,14 +124,18 @@ class TestFailureEventsAreNoLongerSilent:
     @pytest.mark.parametrize(
         "event_type", [FilteringPipelineErrorEvent, ProcessingExtractionFailedEvent]
     )
-    def test_failure_reaches_debug_log_and_ui(self, wired_crawler, event_type):
+    def test_failure_reaches_debug_log_and_ui(
+        self, wired_crawler: Crawler, event_type: type
+    ) -> None:
         consumers = consumers_of(wired_crawler, event_type)
         assert "DebugLogSink" in consumers
         assert "TelemetryBridge" in consumers
 
 
 class TestTelemetryBridgeCoverage:
-    def test_subscribed_to_substantially_more_than_the_v1_translator(self, wired_crawler):
+    def test_subscribed_to_substantially_more_than_the_v1_translator(
+        self, wired_crawler: Crawler
+    ) -> None:
         registry = wired_crawler.event_broker.registry.registry
         subscribed = [
             event_type
@@ -129,7 +146,7 @@ class TestTelemetryBridgeCoverage:
         assert len(subscribed) >= 30
 
 
-def subscribed_to(crawler, consumer):
+def subscribed_to(crawler: Crawler, consumer: EventConsumer) -> set[type]:
     registry = crawler.event_broker.registry.registry
     return {event_type for event_type, consumers in registry.items() if consumer in consumers}
 
@@ -137,7 +154,9 @@ def subscribed_to(crawler, consumer):
 class TestConsumersNameTheirEvents:
     """Each consumer's ``event_types`` is the one list of what it receives."""
 
-    def test_every_consumer_is_subscribed_to_exactly_its_event_types(self, wired_crawler):
+    def test_every_consumer_is_subscribed_to_exactly_its_event_types(
+        self, wired_crawler: Crawler
+    ) -> None:
         consumers = wired_crawler.event_broker.registry.all_consumers()
         assert len(consumers) == 15  # 13 stages, the space updater, the telemetry bridge
         for consumer in consumers:
@@ -145,7 +164,7 @@ class TestConsumersNameTheirEvents:
             assert isinstance(consumer, EventConsumer), name
             assert subscribed_to(wired_crawler, consumer) == set(consumer.event_types), name
 
-    def test_consumers_hear_an_event_in_subscription_order(self, wired_crawler):
+    def test_consumers_hear_an_event_in_subscription_order(self, wired_crawler: Crawler) -> None:
         # The stage registry order, then the space updater, then the UI bridge.
         assert consumers_of(wired_crawler, StopCrawlEvent) == [
             "CrawlLogSink",
@@ -169,7 +188,7 @@ class TestConsumersNameTheirEvents:
             "TelemetryBridge",
         ]
 
-    def test_handler_tables_are_the_source(self):
+    def test_handler_tables_are_the_source(self) -> None:
         updater = SpaceUpdater(Fake(), BufferManager())
         assert updater.event_types == tuple(updater.handlers)
         bridge = TelemetryBridge(CrawlStateSnapshot(), Fake())
@@ -180,7 +199,7 @@ class TestConsumersNameTheirEvents:
 
 
 class TestRuntimeConfigIsTheSource:
-    def test_overrides_reach_the_pipelines(self, tmp_path):
+    def test_overrides_reach_the_pipelines(self, tmp_path: Path) -> None:
         from crawlviz.config.runtime_config import RuntimeConfig
 
         cfg = RuntimeConfig.model_validate(
@@ -191,25 +210,25 @@ class TestRuntimeConfigIsTheSource:
         )
         crawler = Crawler("wikiMD.json", config=cfg, paths=RuntimePaths.under(tmp_path))
         crawler._load_blueprint_config(FAKE_BLUEPRINT)
-        p = crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
+        p = build_pipelines(crawler)
         assert (p["scoring"].low_threshold, p["scoring"].high_threshold) == (0.1, 0.9)
 
 
 class TestFilesystemRootsAreInjectable:
-    def test_construction_needs_no_keys_and_writes_only_under_tmp(self, tmp_path):
+    def test_construction_needs_no_keys_and_writes_only_under_tmp(self, tmp_path: Path) -> None:
         paths = RuntimePaths.under(tmp_path)
         assert not paths.keys_file.exists()
         crawler = Crawler("wikiMD.json", paths=paths)
         crawler._load_blueprint_config(FAKE_BLUEPRINT)
-        crawler._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
+        build_pipelines(crawler)
         assert (tmp_path / "logs").is_dir()
         assert (tmp_path / "debug").is_dir()
         assert (tmp_path / "export").is_dir()
 
 
 class TestSeededDeterminism:
-    def test_same_seed_same_bucketing_and_jitter(self, tmp_path):
-        def build(seed):
+    def test_same_seed_same_bucketing_and_jitter(self, tmp_path: Path) -> None:
+        def build(seed: int) -> dict[str, Any]:
             c = Crawler(
                 "wikiMD.json",
                 paths=RuntimePaths.under(tmp_path),
@@ -218,13 +237,13 @@ class TestSeededDeterminism:
                 scoring_concurrency=1,
             )
             c._load_blueprint_config(FAKE_BLUEPRINT)
-            return c._build_pipelines(FAKE_BLUEPRINT, Fake(), Fake(), Fake())
+            return build_pipelines(c)
 
         class L:
-            def __init__(self, s):
+            def __init__(self, s: float) -> None:
                 self._nlp_score = s
 
-        def run(p):
+        def run(p: dict[str, Any]) -> tuple[list[float], list[float]]:
             links = [L(i / 100) for i in range(100)]
             sampled, skip, dropped = p["scoring"].bucket_links(links)
             return (
