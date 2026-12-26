@@ -167,7 +167,6 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "tests.benchmark.test_benchmark",
     "tests.crawl.test_event_wiring",
     "tests.config.test_settings_wiring",
     "tools.gen_explainer_fixtures",

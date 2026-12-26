@@ -1,5 +1,14 @@
 """The frozen-graph benchmark runs policies through the real pipelines."""
 
+from collections.abc import Awaitable
+from crawlviz.shared import Link, Node
+from crawlviz.llm import LlmContext
+from crawlviz.fetch import RetryStage
+from crawlviz.config.runtime_config import RuntimeConfig
+from crawlviz.benchmark.llm_cache import CachedLlm
+from crawlviz.benchmark import FrozenGraph, RunResult
+from typing import Any, cast
+from pathlib import Path
 import pytest
 
 from crawlviz.benchmark import POLICIES, run_policy, synthetic_graph
@@ -9,7 +18,7 @@ from crawlviz.offline import ScriptedLlm
 
 
 @pytest.mark.slow
-async def test_every_policy_fills_the_budget_on_a_connected_graph():
+async def test_every_policy_fills_the_budget_on_a_connected_graph() -> None:
     graph = synthetic_graph(n_pages=200, seed=1)
     for name in POLICIES:
         result = await run_policy(graph, name, 40)
@@ -19,7 +28,7 @@ async def test_every_policy_fills_the_budget_on_a_connected_graph():
 
 @pytest.mark.slow
 @pytest.mark.method_guard
-async def test_same_seed_gives_the_same_visit_order():
+async def test_same_seed_gives_the_same_visit_order() -> None:
     graph = synthetic_graph(n_pages=200, seed=2)
     first = await run_policy(graph, "random", 40, seed=5)
     second = await run_policy(graph, "random", 40, seed=5)
@@ -27,7 +36,7 @@ async def test_same_seed_gives_the_same_visit_order():
 
 
 @pytest.mark.slow
-async def test_oracle_beats_bfs_and_lexical_beats_random():
+async def test_oracle_beats_bfs_and_lexical_beats_random() -> None:
     # Summed over several graphs: one graph's gap can be inside the noise.
     found = dict.fromkeys(POLICIES, 0)
     for seed in range(4):
@@ -43,7 +52,7 @@ async def test_oracle_beats_bfs_and_lexical_beats_random():
 
 @pytest.mark.slow
 @pytest.mark.method_guard
-async def test_visit_order_does_not_depend_on_scoring_latency():
+async def test_visit_order_does_not_depend_on_scoring_latency() -> None:
     # Lockstep: a page is fetched only after the previous page's scoring has landed.
     import asyncio
 
@@ -52,7 +61,7 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
     class Slow(policies.AnchorLexical):
         delay = 0.0
 
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             await asyncio.sleep(Slow.delay)
             return await super().score_links(links, parent)
 
@@ -68,19 +77,22 @@ async def test_visit_order_does_not_depend_on_scoring_latency():
     assert orders[0] == orders[1]
 
 
-async def test_space_growth_is_committed_by_count_not_by_clock():
+async def test_space_growth_is_committed_by_count_not_by_clock() -> None:
     import asyncio
 
     from crawlviz.benchmark.lockstep import CountedFlush
 
     class Nlp:
-        async def update_space(self, results):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
+            return links
+
+        async def update_space(self, results: list[Link]) -> None:
             pass
 
     class Updater:
         flushes = 0
 
-        async def force_flush(self):
+        async def force_flush(self) -> None:
             Updater.flushes += 1
 
     nlp = CountedFlush(Nlp(), Updater(), every=3)
@@ -92,11 +104,11 @@ async def test_space_growth_is_committed_by_count_not_by_clock():
     assert seen == [0, 0, 1, 1, 1, 2, 2]
 
 
-async def test_a_run_whose_scoring_fails_is_invalid():
+async def test_a_run_whose_scoring_fails_is_invalid() -> None:
     from crawlviz.benchmark import policies, runner
 
     class Broken(policies.Bfs):
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             raise RuntimeError("llm unavailable")
 
     policies.POLICIES["broken"] = Broken
@@ -109,14 +121,14 @@ async def test_a_run_whose_scoring_fails_is_invalid():
     assert any("pages" in p or "gave up" in p for p in result.health.problems)
 
 
-async def test_a_healthy_run_is_valid():
+async def test_a_healthy_run_is_valid() -> None:
     from crawlviz.benchmark import run_policy
 
     result = await run_policy(synthetic_graph(n_pages=100, seed=1), "bfs", 20)
     assert result.health.valid, result.health.problems
 
 
-def test_handled_empty_answers_are_reported_but_do_not_invalidate():
+def test_handled_empty_answers_are_reported_but_do_not_invalidate() -> None:
     from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
@@ -125,16 +137,16 @@ def test_handled_empty_answers_are_reported_but_do_not_invalidate():
 
     monitor = HealthMonitor()
     monitor.empties_seen, monitor.failures_seen = 2, 1
-    health = assess(10, list(range(10)), monitor, Retry())
+    health = assess(10, list(range(10)), monitor, cast(RetryStage, Retry()))
     assert health.valid and health.empty_results == 2 and health.scoring_failures == 1
 
     Retry._scoring_retry_counts = {"n1": 4}  # gave up: required work never completed
-    assert not assess(10, list(range(10)), monitor, Retry()).valid
+    assert not assess(10, list(range(10)), monitor, cast(RetryStage, Retry())).valid
 
 
 @pytest.mark.slow
 @pytest.mark.method_guard
-async def test_visit_order_survives_irregular_scoring_latency():
+async def test_visit_order_survives_irregular_scoring_latency() -> None:
     import asyncio
     import random
 
@@ -144,7 +156,7 @@ async def test_visit_order_survives_irregular_scoring_latency():
         rng = random.Random(0)
         max_delay = 0.0
 
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             await asyncio.sleep(Jittery.rng.random() * Jittery.max_delay)
             return await super().score_links(links, parent)
 
@@ -160,34 +172,34 @@ async def test_visit_order_survives_irregular_scoring_latency():
     assert orders[0] == orders[1] == orders[2]
 
 
-def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not():
+def test_an_exhausted_frontier_is_a_valid_early_finish_but_a_stall_is_not() -> None:
     from crawlviz.benchmark.run_health import HealthMonitor, assess
 
     class Retry:
         max_scoring_retries = 3
-        _scoring_retry_counts = {}
+        _scoring_retry_counts: dict[str, int] = {}
 
-    early = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=True)
+    early = assess(
+        100, list(range(40)), HealthMonitor(), cast(RetryStage, Retry()), frontier_empty=True
+    )
     assert (
         early.valid and early.status == "completed_early" and early.reason == "frontier_exhausted"
     )
-    stalled = assess(100, list(range(40)), HealthMonitor(), Retry(), frontier_empty=False)
+    stalled = assess(
+        100, list(range(40)), HealthMonitor(), cast(RetryStage, Retry()), frontier_empty=False
+    )
     assert not stalled.valid and stalled.status == "failed"
 
 
-def test_found_counts_neighbourhood_and_direct_targets_separately():
-    from crawlviz.benchmark import RunResult
-
+def test_found_counts_neighbourhood_and_direct_targets_separately() -> None:
     result = RunResult("x", list("abcde"), [0, 1, 2, 0, 2])
     assert (result.found(5), result.found_direct(5)) == (3, 2)
     assert (result.found(3), result.found_direct(3)) == (2, 1)
     assert result.harvest(4) == 0.5
 
 
-async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
-    from crawlviz.benchmark import FrozenGraph
-
-    def page(label, *targets):
+async def test_oracle_ranks_direct_targets_before_the_neighbourhood() -> None:
+    def page(label: int, *targets: str) -> dict[str, Any]:
         return {
             "label": label,
             "title": "t",
@@ -205,7 +217,7 @@ async def test_oracle_ranks_direct_targets_before_the_neighbourhood():
 
 
 @pytest.mark.slow
-async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
+async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path: Path) -> None:
     from crawlviz.benchmark.results import ResultSink, RunRecord, load_records
 
     graph = synthetic_graph(n_pages=120, seed=3)
@@ -231,7 +243,7 @@ async def test_every_run_leaves_a_result_file_and_a_sequence_entry(tmp_path):
 
 
 @pytest.mark.slow
-async def test_a_page_still_being_answered_does_not_count_as_a_stall():
+async def test_a_page_still_being_answered_does_not_count_as_a_stall() -> None:
     """A page with a thousand links takes many LLM calls, one after the other."""
     import asyncio
 
@@ -242,7 +254,7 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
     answers = {"given": 0}
 
     class ManyCalls(AnchorLexical):
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             if not answers["given"]:  # together longer than the 0.5s idle limit
                 for _ in range(4):
                     await asyncio.sleep(0.25)
@@ -260,7 +272,7 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall():
 
 
 @pytest.mark.slow
-async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
+async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall() -> None:
     import asyncio
 
     from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, LlmActivity, RunSettings
@@ -270,7 +282,7 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
     state = {"waiting": False, "slept": False}
 
     class RateLimited(AnchorLexical):
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             if not state["slept"]:  # one back-off longer than the 0.5s idle limit
                 state["slept"] = state["waiting"] = True
                 await asyncio.sleep(0.9)
@@ -279,7 +291,7 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
 
     graph = synthetic_graph(n_pages=100, seed=1)
 
-    def run(**llm):
+    def run(**llm: Any) -> Awaitable[RunResult]:
         state.update(waiting=False, slept=False)
         ranking = LinkRanking(NoLlm(), RateLimited(graph, 0), rank_by_nlp_score)
         return FrozenRun(graph, RunSettings("x", 15), ranking, LlmActivity(**llm)).run()
@@ -293,7 +305,9 @@ async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall():
 
 @pytest.mark.slow
 @pytest.mark.method_guard
-async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monkeypatch):
+async def test_a_replay_makes_exactly_the_calls_the_live_run_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Live run with a jittery fake LLM, then a replay-only run on the same
     # cache: same pages, same calls, nothing unrecorded. The last page's
     # scoring used to race the stop, so the replay asked for one extra answer.
@@ -303,12 +317,11 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     from pathlib import Path
 
     import crawlviz.config.runtime_config as rc
-    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.benchmark.runner import run_cascade
 
     real = rc.default_runtime_config
 
-    def hashing_config():
+    def hashing_config() -> RuntimeConfig:
         cfg = real()
         cfg.embeddings.backend = "hashing"
         cfg.scoring_cascade.low_threshold, cfg.scoring_cascade.high_threshold = -1.0, 0.9
@@ -321,7 +334,7 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
 
         rng = random.Random(7)
 
-        async def send(self, context):
+        async def send(self, context: LlmContext) -> dict[str, Any]:
             await asyncio.sleep(self.rng.random() * 0.03)
             return await super().send(context)
 
@@ -330,7 +343,7 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     bp = json.loads(Path("templates/isi.json").read_text())
     expansion = {**bp["expansion"], "llm_type": "groq", "llm_model": "m"}
 
-    async def run(replay_only):
+    async def run(replay_only: bool) -> tuple[RunResult, CachedLlm]:
         llm = CachedLlm(FakeLlm(), tmp_path / "c.jsonl", scope="rep0", replay_only=replay_only)
         result = await run_cascade(
             graph,
@@ -353,12 +366,12 @@ async def test_a_replay_makes_exactly_the_calls_the_live_run_made(tmp_path, monk
     assert replay_llm.hits == live_llm.misses
 
 
-def _hashing_config(monkeypatch):
+def _hashing_config(monkeypatch: pytest.MonkeyPatch) -> None:
     import crawlviz.config.runtime_config as rc
 
     real = rc.default_runtime_config
 
-    def patched():
+    def patched() -> RuntimeConfig:
         cfg = real()
         cfg.embeddings.backend = "hashing"
         cfg.scoring_cascade.low_threshold, cfg.scoring_cascade.high_threshold = 0.0, 1.0
@@ -370,10 +383,10 @@ def _hashing_config(monkeypatch):
 class _RecordingLlm:
     """Answers expansion and scoring prompts; remembers how many links each scoring call carried."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.batches: list[int] = []
 
-    async def send(self, ctx):
+    async def send(self, ctx: LlmContext) -> dict[str, Any]:
         urls = candidate_urls(ctx.get_prompt())
         if urls is None:
             return {"target": "t", "descriptions": ["diabetes insulin glucose", "pancreas care"]}
@@ -385,7 +398,7 @@ class _RecordingLlm:
         }
 
 
-def _fan_out_graph(links: int = 130):
+def _fan_out_graph(links: int = 130) -> FrozenGraph:
     leaves = {
         f"L{i}": {"label": 0, "title": f"L{i}", "text": "t", "links": []} for i in range(links)
     }
@@ -395,16 +408,13 @@ def _fan_out_graph(links: int = 130):
         "text": "t",
         "links": [{"to": f"L{i}", "anchor": f"leaf {i}"} for i in range(links)],
     }
-    from crawlviz.benchmark import FrozenGraph
-
     return FrozenGraph(seed="S", pages={"S": seed, **leaves}, topic="diabetes insulin")
 
 
-async def _arm(tmp_path, arm, llm, **kw):
+async def _arm(tmp_path: Path, arm: str, llm: Any, **kw: Any) -> tuple[RunResult, CachedLlm]:
     import json
     from pathlib import Path
 
-    from crawlviz.benchmark.llm_cache import CachedLlm
     from crawlviz.benchmark.runner import run_cascade
 
     bp = json.loads(Path("templates/isi.json").read_text())
@@ -432,7 +442,9 @@ async def _arm(tmp_path, arm, llm, **kw):
 
 @pytest.mark.slow
 @pytest.mark.method_guard
-async def test_llm_all_sends_every_link_in_calls_of_the_cascades_size(tmp_path, monkeypatch):
+async def test_llm_all_sends_every_link_in_calls_of_the_cascades_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from crawlviz.config import MAX_LLM_LINKS_PER_NODE
 
     _hashing_config(monkeypatch)
@@ -462,9 +474,8 @@ async def test_llm_all_sends_every_link_in_calls_of_the_cascades_size(tmp_path, 
 @pytest.mark.slow
 @pytest.mark.method_guard
 async def test_no_llm_makes_no_scoring_call_and_reuses_the_recorded_expansion(
-    tmp_path, monkeypatch
-):
-    from crawlviz.benchmark.llm_cache import CachedLlm
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
 
     _hashing_config(monkeypatch)
     recorder = _RecordingLlm()
@@ -478,7 +489,9 @@ async def test_no_llm_makes_no_scoring_call_and_reuses_the_recorded_expansion(
     assert empty.replay_misses  # an unrecorded expansion is visible, not silently an empty topic
 
 
-async def test_bad_arm_or_thresholds_are_rejected(tmp_path, monkeypatch):
+async def test_bad_arm_or_thresholds_are_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _hashing_config(monkeypatch)
     with pytest.raises(ValueError, match="unknown arm"):
         await _arm(tmp_path, "nope", _RecordingLlm())
@@ -488,7 +501,9 @@ async def test_bad_arm_or_thresholds_are_rejected(tmp_path, monkeypatch):
         await _arm(tmp_path, "llm_all", _RecordingLlm(), low=0.1)
 
 
-async def test_percentile_overrides_are_validated_and_exclusive(tmp_path, monkeypatch):
+async def test_percentile_overrides_are_validated_and_exclusive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _hashing_config(monkeypatch)
     with pytest.raises(ValueError, match="below high_pct"):
         await _arm(tmp_path, "cascade", _RecordingLlm(), low_pct=80, high_pct=20)
@@ -498,7 +513,7 @@ async def test_percentile_overrides_are_validated_and_exclusive(tmp_path, monkey
     assert result.health.valid
 
 
-async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet():
+async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet() -> None:
     import asyncio
     from types import SimpleNamespace
 
@@ -515,10 +530,10 @@ async def test_quiet_queue_chooses_among_all_arrivals_once_the_crawler_is_quiet(
     assert (await asyncio.wait_for(waiter, 2)).name == "best"
 
 
-async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost():
-    from crawlviz.benchmark import FrozenGraph, graph as graph_module
+async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost() -> None:
+    from crawlviz.benchmark import graph as graph_module
 
-    def build():
+    def build() -> FrozenGraph:
         return FrozenGraph(
             seed="A",
             pages={
@@ -550,7 +565,7 @@ async def test_absent_page_hits_are_counted_and_the_mode_decides_the_cost():
     assert paid.labels[paid.visited.index("GONE")] == 0
 
 
-async def test_every_result_carries_a_manifest(tmp_path):
+async def test_every_result_carries_a_manifest(tmp_path: Path) -> None:
     import json
 
     from crawlviz.benchmark import synthetic_graph
@@ -596,11 +611,9 @@ async def test_every_result_carries_a_manifest(tmp_path):
 
 
 @pytest.mark.slow  # child process imports the whole crawler: 2 s warm, over 15 s cold
-def test_cli_refuses_an_ungraded_graph_before_running_anything(tmp_path):
+def test_cli_refuses_an_ungraded_graph_before_running_anything(tmp_path: Path) -> None:
     import subprocess
     import sys
-
-    from crawlviz.benchmark import FrozenGraph
 
     path = tmp_path / "g.json"
     FrozenGraph(seed="a", pages={"a": {"relevant": True, "links": []}}).save(path)
@@ -614,7 +627,7 @@ def test_cli_refuses_an_ungraded_graph_before_running_anything(tmp_path):
 
 
 @pytest.mark.parametrize("topic", ["", "   ", "--- / ()", "\n"])
-def test_a_topic_without_a_word_is_refused(topic):
+def test_a_topic_without_a_word_is_refused(topic: str) -> None:
     from crawlviz.benchmark.runner import require_topic
 
     with pytest.raises(ValueError, match="has no word in it"):
@@ -622,19 +635,19 @@ def test_a_topic_without_a_word_is_refused(topic):
 
 
 @pytest.mark.parametrize("topic", ["diabetes", "ISI (tunisia / ariana)", "école", "x"])
-def test_a_topic_with_a_word_is_accepted(topic):
+def test_a_topic_with_a_word_is_accepted(topic: str) -> None:
     from crawlviz.benchmark.runner import require_topic
 
     require_topic(topic)
 
 
-def test_an_empty_topic_runs_only_when_the_caller_allows_it():
+def test_an_empty_topic_runs_only_when_the_caller_allows_it() -> None:
     from crawlviz.benchmark.runner import require_topic
 
     require_topic("", allow_empty=True)
 
 
-async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_path):
+async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_path: Path) -> None:
     from crawlviz.benchmark.runner import run_cascade
 
     graph = synthetic_graph(n_pages=10, seed=1)
@@ -644,7 +657,7 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
             graph,
             5,
             0,
-            None,  # never reached: the refusal comes first
+            ScriptedLlm(),  # never asked: the refusal comes first
             {},
             {},
             "balanced",
@@ -655,14 +668,16 @@ async def test_the_cascade_refuses_a_graph_without_a_topic_before_any_call(tmp_p
 
 
 @pytest.mark.parametrize("asked", [None, HashingEmbeddingEngine()])
-async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkeypatch, asked):
+async def test_a_cascade_run_embeds_with_the_engine_it_is_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, asked: HashingEmbeddingEngine | None
+) -> None:
     """A site in another language needs its own model; without one the settings decide."""
     from crawlviz.benchmark import runner
 
     class StartedError(Exception):
         pass
 
-    def service(**settings):
+    def service(**settings: Any) -> None:
         raise StartedError(settings["engine"])
 
     monkeypatch.setattr(runner, "NLPService", service)
@@ -673,23 +688,25 @@ async def test_a_cascade_run_embeds_with_the_engine_it_is_given(tmp_path, monkey
 
 
 @pytest.mark.slow
-async def test_a_run_can_let_the_llm_decide_alone_and_ask_it_something_else(tmp_path, monkeypatch):
+async def test_a_run_can_let_the_llm_decide_alone_and_ask_it_something_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from crawlviz.benchmark.frontier_choices import FrontierLog
     from crawlviz.offline.scripted_llm import ScriptedLlm
 
     _hashing_config(monkeypatch)
-    prompts = []
+    prompts: list[str] = []
 
     class Listening(ScriptedLlm):
-        async def send(self, context):
+        async def send(self, context: LlmContext) -> dict[str, Any]:
             prompts.append(context.get_prompt())
             return await super().send(context)
 
-    async def priorities(name, **settings):
-        records = []
+    async def priorities(name: str, **settings: Any) -> list[dict[str, Any]]:
+        records: list[dict[str, Any]] = []
 
         class Log(FrontierLog):
-            async def _note(self, event):
+            async def _note(self, event: Any) -> None:
                 records.extend(event.records)
 
         await _arm(tmp_path / name, "llm_all", Listening(), extra_components=[Log()], **settings)
