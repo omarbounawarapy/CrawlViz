@@ -66,6 +66,10 @@ def test_the_llm_alone_crawls_the_same_from_either_space(graph: WikiGraph, tmp_p
     assert bootstrapped["visited"] == cold["visited"]
     assert [run["growth"][0]["space_size"] for run in (bootstrapped, cold)] == [3, 1]
     assert [entry["text"] for entry in cold["space_entries"][:1]] == [TASK.topic]
+    # The space keeps no text for its start descriptions, so the run has to.
+    unnamed = [entry for entry in bootstrapped["space_entries"] if "text" not in entry]
+    assert len(bootstrapped["start_descriptions"]) == len(unnamed) == 2
+    assert cold["start_descriptions"] == []
     for run in (bootstrapped, cold):
         assert len(run["space_entries"]) >= run["growth"][-1]["space_size"]
     assert runs["voyage__bfs__5.json"]["space_entries"] == []

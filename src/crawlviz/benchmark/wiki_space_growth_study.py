@@ -40,8 +40,37 @@ OWN = "own"
 OTHER_TOPIC = "other topic"
 CHANCE = "chance"
 
-Entry = dict[str, Any]  # Any: the metadata an entry of a space carries
 Json = dict[str, Any]  # Any: one JSON object
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One entry of a space: what was embedded, and what the space kept about it.
+
+    The two differ for the descriptions a space starts with: it keeps no text for them, so their
+    words do not count as the topic's vocabulary. A copy has to leave them out as well.
+    """
+
+    text: str
+    metadata: Json
+
+
+def recorded_entries(run: Json) -> list[Entry]:
+    """The space of a run, in the order it was added.
+
+    Raises:
+        ValueError: If the run does not hold the text of every entry.
+    """
+    kept: list[Json] = run["space_entries"]
+    descriptions: list[str] = run.get("start_descriptions", [])
+    without_text = sum("text" not in metadata for metadata in kept)
+    if without_text != len(descriptions):
+        raise ValueError(
+            f"{without_text} entries of the space have no text, "
+            f"but the run holds {len(descriptions)} start descriptions"
+        )
+    unnamed = iter(descriptions)
+    return [Entry(some["text"] if "text" in some else next(unnamed), some) for some in kept]
 
 
 @dataclass(frozen=True)
@@ -58,7 +87,7 @@ class GrownSpace:
     @classmethod
     def of(cls, name: str, run: Json) -> "GrownSpace":
         first = run["growth"][0]["space_size"]
-        entries = run["space_entries"]
+        entries = recorded_entries(run)
         return cls(
             name,
             run["task"]["topic"],
@@ -113,9 +142,9 @@ class SpaceCopy:
         self._target = engine.encode(topic)
         self._scorer = LinkFeatureScorer(engine, NlpConfig())
         self._space = VectorSpace(engine.dim)
-        vectors = engine.encode([entry["text"] for entry in entries])
+        vectors = engine.encode([entry.text for entry in entries])
         self._space.add_batch(
-            [(str(i), vector, entries[i]) for i, vector in enumerate(vectors)],
+            [(str(i), vector, entries[i].metadata) for i, vector in enumerate(vectors)],
         )
 
     async def scores(self, asked: Embedded) -> np.ndarray:

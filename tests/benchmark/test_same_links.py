@@ -19,7 +19,7 @@ from crawlviz.benchmark.same_links import (
     SeenPage,
     replay,
 )
-from crawlviz.benchmark.space_start import BOOTSTRAPPED, COLD, SPACES, starting
+from crawlviz.benchmark.space_start import BOOTSTRAPPED, COLD, SPACES, SpaceStart
 from crawlviz.llm import LlmOutputError
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.offline.scripted_llm import ScriptedLlm
@@ -48,7 +48,7 @@ def _graph() -> FrozenGraph:
 async def _ranker(arm: str, space: str, answers: PageAnswers | None, folder: Path) -> Ranker:
     ranking = await cascade_ranking(
         _graph().topic,
-        starting(space, ScriptedLlm()),
+        SpaceStart(ScriptedLlm(), space),
         EXPANSION,
         STRATEGY,
         MODEL,
