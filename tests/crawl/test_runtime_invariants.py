@@ -7,11 +7,13 @@ No API keys, embedding model, network, items.db, logs/ or export/ are
 involved, so these run anywhere in a few seconds.
 """
 
+from crawlviz.events import CrawlStage, RelevanceScorer
+from collections.abc import Callable
+from typing import Any
 import asyncio
 import json
 import logging
 import random
-import types
 
 import pytest
 
@@ -66,12 +68,12 @@ class SyntheticSite:
     Pages listed in `dead` always fail, like a permanent 404.
     """
 
-    def __init__(self, graph: dict[str, list[str]], dead: frozenset[str] = frozenset()):
+    def __init__(self, graph: dict[str, list[str]], dead: frozenset[str] = frozenset()) -> None:
         self.graph = graph
         self.dead = dead
         self.fetched: list[str] = []
 
-    async def emit_request(self, params: dict) -> str:
+    async def emit_request(self, params: dict[str, Any]) -> str:
         page = params["url"].rsplit("/", 1)[1]
         if page in self.dead:
             raise RuntimeError("404 Not Found")
@@ -86,25 +88,25 @@ class SyntheticSite:
 class FixedRelevance:
     """Stands in for NLPService: every link gets the same NLP score."""
 
-    def __init__(self, score: float):
+    def __init__(self, score: float) -> None:
         self.score = score
         self.calls = 0
 
-    async def score_links(self, links, parent):
+    async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
         self.calls += 1
         for link in links:
             link._nlp_score = self.score
             link.nlp_vector = {"target_similarity": self.score}
         return links
 
-    async def update_space(self, links) -> None:
+    async def update_space(self, links: list[Link]) -> None:
         pass
 
 
 class FixedLlm:
     """Stands in for ScoringService: every sampled link gets the same LLM score."""
 
-    async def score_links(self, node, links):
+    async def score_links(self, node: Node, links: list[Link]) -> list[Link]:
         for link in links:
             link.score = 50
         return links
@@ -113,13 +115,15 @@ class FixedLlm:
 class Recorder:
     """Broker subscriber that keeps every event it receives."""
 
-    def __init__(self):
-        self.events: list = []
+    event_types: tuple[type, ...] = ()  # each test names the events it wants
 
-    async def put(self, event) -> None:
+    def __init__(self) -> None:
+        self.events: list[Any] = []
+
+    async def put(self, event: Any) -> None:
         self.events.append(event)
 
-    def of(self, event_type) -> list:
+    def of(self, event_type: type) -> list[Any]:
         return [e for e in self.events if isinstance(e, event_type)]
 
 
@@ -128,7 +132,9 @@ class Recorder:
 # =========================================================
 
 
-def make_scoring(broker, nlp, llm, rng=None) -> ScoreStage:
+def make_scoring(
+    broker: EventBroker, nlp: RelevanceScorer, llm: FixedLlm, rng: random.Random | None = None
+) -> ScoreStage:
     """ScoreStage built with the same arguments core.Crawler passes."""
     return ScoreStage(
         llm,
@@ -156,7 +162,9 @@ def seed_node(storage: Storage, domain: Domain, page: str, priority: float = 0.0
     return node
 
 
-async def stop_all(tasks: list[asyncio.Task], timeout: float = 2.0) -> set[asyncio.Task]:
+async def stop_all(
+    tasks: list[asyncio.Task[None]], timeout: float = 2.0
+) -> set[asyncio.Task[None]]:
     """Wait up to `timeout` for `tasks`, cancel any still running, and
     return the ones that had to be cancelled (empty set = clean shutdown).
     """
@@ -167,7 +175,7 @@ async def stop_all(tasks: list[asyncio.Task], timeout: float = 2.0) -> set[async
     return pending
 
 
-async def wait_until(predicate, timeout: float) -> bool:
+async def wait_until(predicate: Callable[[], bool], timeout: float) -> bool:
     deadline = asyncio.get_running_loop().time() + timeout
     while asyncio.get_running_loop().time() < deadline:
         if predicate():
@@ -181,7 +189,9 @@ class Crawl:
     without the LLM/embedding services, exporter, loggers or UI layer.
     """
 
-    def __init__(self, site: SyntheticSite, nlp, llm, seed=None):
+    def __init__(
+        self, site: SyntheticSite, nlp: RelevanceScorer, llm: FixedLlm, seed: int | None = None
+    ) -> None:
         self.broker = EventBroker()
         self.storage = Storage()
         self.domain = Domain("synthetic", BASE_URL, ".//a")
@@ -201,7 +211,7 @@ class Crawl:
         self.retry = RetryStage(
             b, RetryConfig(base_delay=0.01), max_concurrency=1, requests_pipeline=self.requests
         )
-        self.pipelines = [
+        self.pipelines: list[CrawlStage] = [
             self.requests,
             ExtractStage(b, EXTRACTION, max_concurrency=1, link_context_length=100),
             FilterStage(b, s, max_concurrency=10),
@@ -223,7 +233,7 @@ class Crawl:
                 PriorityCalculatedEvent,
             ],
         )
-        self.tasks: list[asyncio.Task] = []
+        self.tasks: list[asyncio.Task[None]] = []
 
     async def start(self) -> None:
         self.tasks = [asyncio.create_task(self.broker.start())] + [
@@ -240,7 +250,7 @@ class Crawl:
         done = (LinksScoredEvent, NoLinksToScoreEvent, EmptyScoreResultsEvent)
         return {e.node.get_id() for e in self.recorder.events if isinstance(e, done)}
 
-    async def stop(self) -> set[asyncio.Task]:
+    async def stop(self) -> set[asyncio.Task[None]]:
         await self.broker.emit(StopCrawlEvent("NO_PROGRESS", len(self.storage.nodes), 0, 0.0))
         return await stop_all(self.tasks)
 
@@ -250,7 +260,7 @@ class Crawl:
 # =========================================================
 
 
-async def test_higher_priority_node_is_fetched_first():
+async def test_higher_priority_node_is_fetched_first() -> None:
     site = SyntheticSite({})
     requests = FetchStage(
         EventBroker(), site, FetchConfig(min_delay=0, respect_robots=False), max_concurrency=1
@@ -276,7 +286,7 @@ async def test_higher_priority_node_is_fetched_first():
 # =========================================================
 
 
-async def test_dead_link_does_not_stop_other_nodes_being_scored():
+async def test_dead_link_does_not_stop_other_nodes_being_scored() -> None:
     site = SyntheticSite({"good": ["x", "y"]}, dead=frozenset({"dead"}))
     crawl = Crawl(site, FixedRelevance(0.5), FixedLlm())
     await crawl.start()
@@ -299,7 +309,7 @@ async def test_dead_link_does_not_stop_other_nodes_being_scored():
 # =========================================================
 
 
-async def _score_one_ready_node(nlp_score: float, run_for: float):
+async def _score_one_ready_node(nlp_score: float, run_for: float) -> tuple[int, int, list[str]]:
     """Score one already-fetched node whose 3 links all get `nlp_score`.
 
     With fewer than PERCENTILE_MIN_LINKS links the absolute thresholds
@@ -339,21 +349,21 @@ async def _score_one_ready_node(nlp_score: float, run_for: float):
     return nlp.calls, len(recorder.of(ScoreRescheduledEvent)), children
 
 
-async def test_node_with_all_low_links_is_not_rescored_indefinitely():
+async def test_node_with_all_low_links_is_not_rescored_indefinitely() -> None:
     nlp_calls, reschedules, _ = await _score_one_ready_node(nlp_score=0.10, run_for=0.5)
 
     assert reschedules <= 3
     assert nlp_calls <= 4
 
 
-async def test_rescoring_does_not_create_duplicate_children():
+async def test_rescoring_does_not_create_duplicate_children() -> None:
     _, _, children = await _score_one_ready_node(nlp_score=0.90, run_for=0.5)
 
     assert children
     assert len(children) == len(set(children))
 
 
-async def test_empty_llm_sample_raises_no_errors(caplog):
+async def test_empty_llm_sample_raises_no_errors(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.ERROR, logger="crawlviz.crawl.event_broker"):
         await _score_one_ready_node(nlp_score=0.10, run_for=0.2)
 
@@ -366,7 +376,7 @@ async def test_empty_llm_sample_raises_no_errors(caplog):
 # =========================================================
 
 
-async def test_scoring_finishes_after_stop_with_a_node_in_flight():
+async def test_scoring_finishes_after_stop_with_a_node_in_flight() -> None:
     broker, storage = EventBroker(), Storage()
     scoring = make_scoring(broker, FixedRelevance(0.5), FixedLlm())
     broker.subscribe(scoring, [NodeAddedEvent])
@@ -384,7 +394,7 @@ async def test_scoring_finishes_after_stop_with_a_node_in_flight():
     assert not still_running, f"{len(still_running)} task(s) still running after stop"
 
 
-async def test_gateway_stops_when_the_crawl_stops():
+async def test_gateway_stops_when_the_crawl_stops() -> None:
     from crawlviz.telemetry import (
         CrawlStateSnapshot,
         TelemetryBridge,
@@ -417,7 +427,7 @@ async def test_gateway_stops_when_the_crawl_stops():
     assert gateway_done
 
 
-async def test_time_limit_fires_without_further_events():
+async def test_time_limit_fires_without_further_events() -> None:
     broker = EventBroker()
     stopping = StopController(
         broker, StopConditions(max_nodes=100, max_duration=0.2, no_progress_timeout=60)
@@ -433,9 +443,9 @@ async def test_time_limit_fires_without_further_events():
     assert fired
 
 
-async def test_link_back_to_the_seed_creates_no_child():
+async def test_link_back_to_the_seed_creates_no_child() -> None:
     class _Broker:
-        async def emit(self, event):
+        async def emit(self, event: Any) -> None:
             pass
 
     storage = Storage()
@@ -444,9 +454,11 @@ async def test_link_back_to_the_seed_creates_no_child():
     pipeline = StorageSink(storage, _Broker(), max_concurrency=1)
 
     await pipeline._on_priority_calculated(
-        types.SimpleNamespace(
+        PriorityCalculatedEvent(
+            correlation_id="1",
             parent=seed,
             links=[{"link": Link(f"{BASE_URL}/page", "page", ""), "score": 0, "priority": 0.5}],
+            output_count=1,
         )
     )
 
@@ -460,9 +472,10 @@ async def test_link_back_to_the_seed_creates_no_child():
 CHAIN = {"a": ["b"], "b": ["c"], "c": ["d"], "d": ["e"], "e": []}
 
 
-async def _run_stopping_crawl(max_nodes: int, max_depth: int):
+async def _run_stopping_crawl(max_nodes: int, max_depth: int) -> tuple[Crawl, StopController]:
     crawl = Crawl(SyntheticSite(CHAIN), FixedRelevance(0.5), FixedLlm())
     storage_pipeline = crawl.pipelines[4]
+    assert isinstance(storage_pipeline, StorageSink)
     storage_pipeline.max_depth = max_depth
     stopping = StopController(
         crawl.broker,
@@ -481,21 +494,21 @@ async def _run_stopping_crawl(max_nodes: int, max_depth: int):
     return crawl, stopping
 
 
-async def test_max_nodes_counts_fetched_pages():
+async def test_max_nodes_counts_fetched_pages() -> None:
     crawl, stopping = await _run_stopping_crawl(max_nodes=3, max_depth=10)
 
     assert crawl.site.fetched == ["a", "b", "c"]
     assert stopping.node_count == 3
 
 
-async def test_max_depth_stops_admission_not_the_crawl():
+async def test_max_depth_stops_admission_not_the_crawl() -> None:
     crawl, stopping = await _run_stopping_crawl(max_nodes=100, max_depth=2)
 
     assert crawl.site.fetched == ["a", "b", "c"]  # depth 0, 1, 2; "d" never admitted
     assert not stopping.stopped or stopping.node_count == 3
 
 
-async def test_decision_events_keep_values_after_rescore():
+async def test_decision_events_keep_values_after_rescore() -> None:
     """A decision event records the values at decision time, not the live link's."""
     broker = EventBroker()
     link = Link("http://x/a", "a", "ctx")
@@ -514,14 +527,14 @@ async def test_decision_events_keep_values_after_rescore():
     assert 0 < event.seq < other.seq
 
 
-async def test_scoring_runs_under_a_trace_bound_to_the_node():
+async def test_scoring_runs_under_a_trace_bound_to_the_node() -> None:
     """Trace events emitted while scoring a node carry a non-empty trace_id."""
     from crawlviz.shared import get_trace
 
     seen = []
 
     class TraceProbe(FixedRelevance):
-        async def score_links(self, links, parent):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
             seen.append(get_trace())
             return await super().score_links(links, parent)
 
@@ -566,7 +579,7 @@ async def _run_seeded(seed: int) -> tuple[list[str], str]:
 
 
 @pytest.mark.slow
-async def test_same_seed_gives_identical_visits_and_decision_records():
+async def test_same_seed_gives_identical_visits_and_decision_records() -> None:
     (visits, decisions), (visits_again, decisions_again) = (
         await _run_seeded(3),
         await _run_seeded(3),

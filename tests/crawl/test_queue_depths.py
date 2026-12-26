@@ -2,24 +2,27 @@
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any, cast
 
 from crawlviz.crawl import Crawler
 
 
-def _stage(maxsize=0, items=0):
-    queue = asyncio.Queue(maxsize=maxsize)
+def _stage(maxsize: int = 0, items: int = 0) -> SimpleNamespace:
+    queue: asyncio.Queue[int] = asyncio.Queue(maxsize=maxsize)
     for i in range(items):
         queue.put_nowait(i)
     return SimpleNamespace(queue=queue)
 
 
-def test_queue_depths_name_each_stage_by_its_setting():
-    fake = SimpleNamespace(
-        _pipelines={
-            "requests": _stage(maxsize=10, items=3),
-            "debug": _stage(items=2),
-            "logging": _stage(items=5),  # not a settings stage, so not reported
-        }
+def _crawler(**stages: SimpleNamespace) -> Crawler:
+    return cast(Crawler, SimpleNamespace(_pipelines=stages))
+
+
+def test_queue_depths_name_each_stage_by_its_setting() -> None:
+    fake = _crawler(
+        requests=_stage(maxsize=10, items=3),
+        debug=_stage(items=2),
+        logging=_stage(items=5),  # not a settings stage, so not reported
     )
     depths = Crawler.queue_depths(fake)
     assert depths["fetch"] == {"size": 3, "max": 10}
@@ -27,15 +30,15 @@ def test_queue_depths_name_each_stage_by_its_setting():
     assert "logging" not in depths
 
 
-def test_queue_depths_is_empty_before_a_crawl_has_pipelines():
-    assert Crawler.queue_depths(SimpleNamespace(_pipelines={})) == {}
+def test_queue_depths_is_empty_before_a_crawl_has_pipelines() -> None:
+    assert Crawler.queue_depths(_crawler()) == {}
 
 
-def test_status_reports_queues_only_while_running(crawl_controller):
+def test_status_reports_queues_only_while_running(crawl_controller: Any) -> None:
     from crawlviz.api import run as run_routes
 
     class Running:
-        def queue_depths(self):
+        def queue_depths(self) -> dict[str, Any]:
             return {"fetch": {"size": 1, "max": None}}
 
     crawl_controller.crawl = Running()
