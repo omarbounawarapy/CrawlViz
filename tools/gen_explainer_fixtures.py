@@ -15,6 +15,8 @@ import math
 import random
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
+from unittest import mock
 
 import aiohttp
 import numpy as np
@@ -23,11 +25,11 @@ from multidict import CIMultiDict, CIMultiDictProxy
 from sklearn.cluster import DBSCAN
 from yarl import URL
 
-import crawlviz.fetch.fetch_stage as rp
 from crawlviz.extract.link_context import TextWithLinks
 from crawlviz.fetch import FetchConfig, FetchStage, host_pacer
 from crawlviz.priority import strategy as strat
 from crawlviz.scoring import ScoreStage
+from crawlviz.shared import Domain, Link, Node
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPLAINERS = ROOT / "crawler-ui/src/features/config/explainers"
@@ -35,20 +37,21 @@ SAMPLE = json.loads((EXPLAINERS / "sampleData.json").read_text())
 OUT = EXPLAINERS / "fixtures/python_cases.json"
 
 
-class _L:
-    def __init__(self, score):
-        self._nlp_score = score
+def _link_scored(score: float) -> Link:
+    link = Link(url="/a", anchor="", context="")
+    link._nlp_score = score
+    return link
 
 
 class _TypicalRounding(random.Random):
     """Rounds a budget to the nearest whole number, which is what the calculator shows."""
 
-    def random(self):
+    def random(self) -> float:
         return 0.5
 
 
 # The rest of the scoring stage's settings, which these cases leave alone.
-FIXED_CUTS = dict(
+FIXED_CUTS: dict[str, Any] = dict(
     percentile_bucketing=False,
     low_percentile=20.0,
     high_percentile=75.0,
@@ -57,7 +60,7 @@ FIXED_CUTS = dict(
     llm_batch_size=None,
     max_concurrency=1,
 )
-CASCADE_BASE = dict(
+CASCADE_BASE: dict[str, Any] = dict(
     low_threshold=0.2,
     high_threshold=0.75,
     high_score_llm_fraction=0.3,
@@ -66,9 +69,9 @@ CASCADE_BASE = dict(
 )
 
 
-def cascade_cases() -> list[dict]:
+def cascade_cases() -> list[dict[str, Any]]:
     scores = SAMPLE["cascadeScores"]
-    variants = [
+    variants: list[dict[str, Any]] = [
         {},
         {"high_score_llm_fraction": 1.0, "low_score_sample_fraction": 0.0},
         {"high_score_llm_fraction": 0.0, "low_score_sample_fraction": 1.0},
@@ -93,8 +96,11 @@ def cascade_cases() -> list[dict]:
     cases = []
     for extra in variants:
         cfg = {**CASCADE_BASE, **extra}
-        p = ScoreStage(None, None, None, budget_rng=_TypicalRounding(), **{**FIXED_CUTS, **cfg})
-        links = [_L(s) for s in scores]
+        unused: Any = None  # sorting links into groups asks neither scorer and tells nobody
+        p = ScoreStage(
+            unused, unused, unused, budget_rng=_TypicalRounding(), **{**FIXED_CUTS, **cfg}
+        )
+        links = [_link_scored(s) for s in scores]
         sampled, skipped, dropped = p.bucket_links(links)
         cases.append(
             {
@@ -110,7 +116,7 @@ def cascade_cases() -> list[dict]:
     return cases
 
 
-def strategy_cases() -> list[dict]:
+def strategy_cases() -> list[dict[str, Any]]:
     cases = []
     overrides = [None, {"target_similarity": 0.9, "depth_penalty": 0.2, "novelty_injection": 0.0}]
     for name in ("aggressive", "balanced", "exploration"):
@@ -135,16 +141,16 @@ def strategy_cases() -> list[dict]:
 
 
 class _Broker:
-    async def emit(self, event):
+    async def emit(self, event: object) -> None:
         pass
 
 
 class _Scripted:
-    def __init__(self, outcomes, log):
+    def __init__(self, outcomes: list[str], log: list[tuple[str, float]]) -> None:
         self.outcomes = list(outcomes)
         self.log = log
 
-    async def emit_request(self, params):
+    async def emit_request(self, params: dict[str, Any]) -> str:
         kind = self.outcomes.pop(0)
         self.log.append(("request", 0.0))
         if kind == "429":
@@ -159,36 +165,36 @@ class _Scripted:
             raise RuntimeError("500")
         return "<html></html>"
 
-    async def close(self):
+    async def close(self) -> None:
         pass
 
 
-async def _backoff_run(cfg: dict, outcomes: list[str]) -> list[float]:
+async def _backoff_run(cfg: dict[str, Any], outcomes: list[str]) -> list[float]:
     """Seconds waited before each request, driving the real worker loop."""
     log: list[tuple[str, float]] = []
     real_sleep = asyncio.sleep
-    real_time = host_pacer.time
     # The host pacer reads the clock to hand out request slots, so a sleep that
     # returns at once must still move that clock on, or slots pile up as if no
     # time had passed between requests.
     clock = SimpleNamespace(now=0.0)
 
-    async def fake_sleep(seconds, *a):
+    async def fake_sleep(seconds: float, *a: object) -> None:
         log.append(("sleep", seconds))
         clock.now += seconds
         await real_sleep(0)
 
-    rp.asyncio.sleep = fake_sleep
-    host_pacer.time = SimpleNamespace(monotonic=lambda: clock.now)
-    try:
+    site = _Scripted(outcomes, log)
+    fake_clock = SimpleNamespace(monotonic=lambda: clock.now)
+    with (
+        mock.patch.object(asyncio, "sleep", fake_sleep),
+        mock.patch.object(host_pacer, "time", fake_clock),
+    ):
         pipe = FetchStage(
             _Broker(),
-            _Scripted(outcomes, log),
+            site,
             FetchConfig(**cfg, jitter_max=0.0, respect_robots=False),
             max_concurrency=1,
         )
-        from crawlviz.shared import Domain, Node
-
         domain = Domain("d", "https://example.test", ".//a")
         for i in range(len(outcomes)):
             await pipe.queue.put(
@@ -196,7 +202,7 @@ async def _backoff_run(cfg: dict, outcomes: list[str]) -> list[float]:
             )
         task = asyncio.create_task(pipe.start())
         for _ in range(10_000):
-            if not pipe.network_client.outcomes or task.done():
+            if not site.outcomes or task.done():
                 break
             await real_sleep(0)
         if task.done():
@@ -204,9 +210,6 @@ async def _backoff_run(cfg: dict, outcomes: list[str]) -> list[float]:
         await real_sleep(0.01)
         await pipe.stop()
         await task
-    finally:
-        rp.asyncio.sleep = real_sleep
-        host_pacer.time = real_time
     # The wait before each request: the sleep logged just ahead of it, else none.
     delays, pending = [], 0.0
     for kind, seconds in log:
@@ -218,7 +221,7 @@ async def _backoff_run(cfg: dict, outcomes: list[str]) -> list[float]:
     return delays
 
 
-def backoff_cases() -> list[dict]:
+def backoff_cases() -> list[dict[str, Any]]:
     base = dict(
         min_delay=1.0,
         backoff_start=1.0,
@@ -231,7 +234,7 @@ def backoff_cases() -> list[dict]:
         ("ok",) * 4 + ("429",) * 5 + ("ok",) * 6,
         ("429", "ok", "429", "fail", "fail", "ok", "429", "429", "429", "429", "429", "ok"),
     ]
-    variants = [
+    variants: list[dict[str, Any]] = [
         {},
         {"backoff_growth": 3.0, "backoff_max": 20.0, "min_delay": 0.5},
         {"backoff_success_decay": 0.0, "backoff_start": 2.5},
@@ -249,7 +252,7 @@ def backoff_cases() -> list[dict]:
     return cases
 
 
-def cluster_cases() -> list[dict]:
+def cluster_cases() -> list[dict[str, Any]]:
     angles = SAMPLE["cluster"]["angles"]
     mat = np.array([[math.cos(math.radians(a)), math.sin(math.radians(a))] for a in angles])
     cases = []
@@ -260,7 +263,7 @@ def cluster_cases() -> list[dict]:
     return cases
 
 
-def context_cases() -> list[dict]:
+def context_cases() -> list[dict[str, Any]]:
     text, anchor = SAMPLE["context"]["text"], SAMPLE["context"]["anchor"]
     around, start = TextWithLinks(html.fromstring(f"<p>{text}</p>")), text.index(anchor)
     return [
@@ -269,7 +272,7 @@ def context_cases() -> list[dict]:
     ]
 
 
-def build() -> dict:
+def build() -> dict[str, Any]:
     return {
         "cascade": cascade_cases(),
         "strategy": strategy_cases(),

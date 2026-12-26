@@ -14,6 +14,8 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 
@@ -22,6 +24,7 @@ from crawlviz.config import RuntimePaths
 from crawlviz.llm import KeyManager, LlmHandler
 from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.scoring import ScoringContext, ScoringService
+from crawlviz.shared import Link, NetworkClient
 
 DATA = Path(__file__).parent / "eval_data"
 LABELS = DATA / "labels.json"
@@ -39,25 +42,25 @@ LABEL_MODEL = ("groq", "openai/gpt-oss-120b")
 CONTEXT_LEN = 100
 
 
-def _template():
+def _template() -> tuple[dict[str, Any], dict[str, str]]:
     t = json.loads(TEMPLATE.read_text())
     return t, next(iter(t["domains"].values()))
 
 
 class _Node:
-    def __init__(self, domain):
+    def __init__(self, domain: dict[str, str]) -> None:
         self.d = domain
 
-    def get_link_selector(self):
+    def get_link_selector(self) -> str:
         return self.d["link_selector"]
 
-    def get_domain_base_url(self):
+    def get_domain_base_url(self) -> str:
         return self.d["base_url"]
 
-    def get_url(self):
+    def get_url(self) -> str:
         return "eval"
 
-    def get_full_url(self):
+    def get_full_url(self) -> str:
         return self.d["base_url"]
 
 
@@ -79,15 +82,14 @@ def _fetch(url: str) -> str:
     return cache.read_text()
 
 
-def load_page(url: str):
+def load_page(url: str) -> tuple[list[Link], Any]:
     """Fetch `url`; return (links, parent) with unique links and a parent stub
     whose `.content` is the page HTML, as on a crawled node."""
     _, domain = _template()
     page = _fetch(url)
     if not page:
         return [], None
-    parent = type("Parent", (), {})()
-    parent.content = page
+    parent = SimpleNamespace(content=page)
     seen, links = set(), []
     for link in le.LinkExtractor.extract_links(page, _Node(domain), CONTEXT_LEN):
         if link.url not in seen:
@@ -96,7 +98,7 @@ def load_page(url: str):
     return links, parent
 
 
-def _label_prompt(topic: str, prefix: str, batch) -> str:
+def _label_prompt(topic: str, prefix: str, batch: list[Link]) -> str:
     cands = [{"url": link.url.removeprefix(prefix), "anchor": link.anchor} for link in batch]
     return (
         f'Rate each web page link for relevance to the topic "{topic}" from 0 (unrelated, '
@@ -106,10 +108,11 @@ def _label_prompt(topic: str, prefix: str, batch) -> str:
     )
 
 
-async def label():
+async def label() -> None:
     topic = _template()[0]["target_topic"]
     labels = json.loads(LABELS.read_text()) if LABELS.exists() else {}
-    handler = LlmHandler(KeyManager(keys_file=RuntimePaths().keys_file))
+    client = NetworkClient()
+    handler = LlmHandler(KeyManager(keys_file=RuntimePaths().keys_file), client=client)
     for url in PAGES:
         links, _ = load_page(url)
         if not links:
@@ -122,16 +125,16 @@ async def label():
             ctx = ScoringContext(*LABEL_MODEL, _label_prompt(topic, prefix, batch))
             res = ScoringService._restore_urls(await handler.send(ctx), prefix)
             for link in batch:
-                entry = res.get(link.url)
+                entry = res.get(link.url) if isinstance(res, dict) else None
                 if entry is not None:
                     labels[link.url] = int(entry.get("score", 0))
             LABELS.write_text(json.dumps(labels, indent=1))
             print(f"{url.rsplit('/', 1)[1]}: labelled {len(labels)} so far", flush=True)
             await asyncio.sleep(25)  # Groq free tier: 8000 tokens/minute
-    await handler.client.close()
+    await client.close()
 
 
-async def feature_rows(store_dir: str = ".space_store"):
+async def feature_rows(store_dir: str = ".space_store") -> list[dict[str, Any]]:
     """Score every eval-page link with the current NLP code; returns rows of
     {url, score, <signal>: value, ...} (first page wins for repeated URLs)."""
     tmpl, _ = _template()
@@ -158,13 +161,13 @@ async def feature_rows(store_dir: str = ".space_store"):
     return rows
 
 
-def auc(y, x) -> float:
+def auc(y: Any, x: Any) -> float:
     from sklearn.metrics import roc_auc_score
 
     return float(roc_auc_score(y, x))
 
 
-async def report(store_dir: str = ".space_store"):
+async def report(store_dir: str = ".space_store") -> None:
     from sklearn.linear_model import LogisticRegression
 
     labels = json.loads(LABELS.read_text())

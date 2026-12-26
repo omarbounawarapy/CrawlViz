@@ -31,7 +31,7 @@ The pieces, if you want to run one alone:
 ```bash
 make lint                            # ruff, import-linter, ESLint, Stylelint, html-validate, Prettier
 make typecheck                       # mypy --strict and tsc
-make check-baselines                 # the mypy legacy list and ruff baseline did not grow
+make check-baselines                 # no module is exempt from mypy, and the ruff baseline did not grow
 make test-fast                       # backend tests without the slow ones and the pins
 make test-slow                       # the slow backend tests
 make test-pins                       # behaviour pins (tests/pins/README.md)
@@ -46,7 +46,7 @@ Do not run `make format` on files you did not change. The repo is not formatted 
 
 ## Code conventions
 
-- Backend: Python 3.12, type-hinted, checked by `ruff` and `mypy --strict` (`[tool.ruff]` and `[tool.mypy]` in `pyproject.toml`). Modules on the mypy legacy list and files in the ruff per-file baseline may only get cleaner: remove an entry when its file is clean, never add one.
+- Backend: Python 3.12, type-hinted, checked by `ruff` and `mypy --strict` (`[tool.ruff]` and `[tool.mypy]` in `pyproject.toml`). Every module, tests and tools included, passes strict mypy; do not exempt one. Files in the ruff per-file baseline may only get cleaner: remove an entry when its file is clean, never add one.
 - Frontend: new code is TypeScript under `strict` and `noUncheckedIndexedAccess` (`crawler-ui/tsconfig.json`); older `.js`/`.jsx` files move over as they are touched. Shared components are in `crawler-ui/src/shared/ui/`, styled with CSS Modules and design tokens. See `crawler-ui/README.md` for the folder layout.
 - New backend pipelines follow the `BasePipeline` pattern (`src/crawlviz/events/base_pipeline.py`, imported with `from crawlviz.events import BasePipeline`) and communicate only through the `EventBroker`. Read [`docs/03-deep-dive-event-pipeline.md`](docs/03-deep-dive-event-pipeline.md) before adding a pipeline or event type.
 

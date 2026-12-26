@@ -46,7 +46,7 @@ format:
 	uv run ruff format .
 	cd crawler-ui && npm run format
 
-# Strict mypy (modules still on the legacy list in pyproject.toml are skipped) and tsc.
+# Strict mypy (source, tests and tools) and tsc.
 typecheck: typecheck-backend typecheck-frontend
 
 typecheck-backend:
@@ -55,7 +55,7 @@ typecheck-backend:
 typecheck-frontend:
 	cd crawler-ui && npm run typecheck
 
-# The mypy legacy list and ruff baseline may only shrink (tools/check_baselines.py).
+# No module may be exempt from mypy, and the ruff baseline may only shrink (tools/check_baselines.py).
 check-baselines:
 	uv run python tools/check_baselines.py
 
