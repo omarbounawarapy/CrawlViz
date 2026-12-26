@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
-from crawlviz.benchmark.ranking import RankingQuality, ranking_quality
+from crawlviz.benchmark.ranking import RankingQuality, chance_quality, ranking_quality
 from crawlviz.benchmark.wiki_graph import UNREACHABLE
 from crawlviz.events import PriorityCalculatedEvent
 
@@ -57,6 +57,7 @@ class FrontierChoice:
     steps_left: int  # true steps left from the page that was fetched
     best_waiting: int  # and from the best page that was waiting
     quality: RankingQuality
+    chance: RankingQuality  # of a blind pick among the same links
 
 
 def frontier_choices(
@@ -81,9 +82,10 @@ def frontier_choices(
             raise ValueError(f"{page} was fetched but no visited page offered it")
         left = np.array([steps[name] for name in waiting])
         quality = ranking_quality(np.array(list(waiting.values())), left)
-        if quality is not None:
-            reachable = left[left >= 0]
-            choices.append(FrontierChoice(fetch, steps[page], int(reachable.min()), quality))
+        chance = chance_quality(left)
+        if quality is not None and chance is not None:
+            best = int(left[left >= 0].min())
+            choices.append(FrontierChoice(fetch, steps[page], best, quality, chance))
         del waiting[page]
     return choices
 

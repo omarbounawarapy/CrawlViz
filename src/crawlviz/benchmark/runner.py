@@ -8,8 +8,8 @@ runs the embeddings, the topic expansion and the LLM scoring as a crawl would.
 """
 
 import re
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +36,7 @@ from crawlviz.config import (
 )
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.events import Annotator, LlmSender, RelevanceScorer
+from crawlviz.llm import CallBudget
 from crawlviz.nlp import BaseEmbeddingEngine, BufferManager, NLPService, SpaceUpdater
 from crawlviz.priority import StrategyFn, get_strategy
 from crawlviz.scoring import ScoringService
@@ -44,6 +45,8 @@ from crawlviz.shared import Link, Node
 MAX_PERCENTILE = 100
 
 ARMS = ("cascade", "llm_all", "no_llm")
+# Scored pages between two commits of the space's growth.
+FLUSH_EVERY = 8
 
 # The cascade runs with the production retry stage's own backoff
 # (RetryStage default: 2s, doubling, 3 scoring retries). Rate limits are
@@ -185,7 +188,7 @@ async def _start_embeddings(
     store_dir: str | Path,
     engine: BaseEmbeddingEngine | None,
     flush_every: int,
-) -> RelevanceScorer:
+) -> tuple[RelevanceScorer, NLPService]:
     embeddings = config.embeddings
     buffer_manager = BufferManager(max_size=embeddings.buffer_max_size)
     nlp = NLPService(
@@ -210,7 +213,57 @@ async def _start_embeddings(
         flush_interval=embeddings.flush_interval_seconds,
         flush_threshold=embeddings.flush_threshold,
     )
-    return CountedFlush(nlp, updater, flush_every)
+    return CountedFlush(nlp, updater, flush_every), nlp
+
+
+@dataclass(frozen=True)
+class CascadeRanking:
+    """How an arm of the cascade ranks links, and the service that holds its semantic space."""
+
+    links: LinkRanking
+    nlp: NLPService
+
+    def asking(self, annotator: Annotator) -> "CascadeRanking":
+        """The same ranking with another source of LLM scores."""
+        return replace(self, links=replace(self.links, annotator=annotator))
+
+
+async def cascade_ranking(
+    topic: str,
+    llm: LlmSender,
+    expansion: dict[str, Any],  # Any: blueprint JSON
+    scoring_strategy: str,
+    model: tuple[str, str],
+    store_dir: str | Path,
+    flush_every: int = FLUSH_EVERY,
+    arm: str = "cascade",
+    thresholds: tuple[float | None, float | None] = (None, None),
+    percentiles: tuple[float | None, float | None] = (None, None),
+    engine: BaseEmbeddingEngine | None = None,
+    llm_weight: float | None = None,
+    scoring_task: str | None = None,
+) -> CascadeRanking:
+    """What ``run_cascade`` ranks links with, its space built. The arguments are the same;
+    ``thresholds`` and ``percentiles`` are its low and high ones."""
+    if arm not in ARMS:
+        raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
+    if arm != "cascade" and any(cut is not None for cut in (*thresholds, *percentiles)):
+        raise ValueError("low/high and low_pct/high_pct only apply to the cascade arm")
+    config = runtime_config.default_runtime_config()
+    buckets = _arm_buckets(arm, _cascade_buckets(config, thresholds, percentiles))
+    scorer, nlp = await _start_embeddings(
+        config, topic, llm, expansion, store_dir, engine, flush_every
+    )
+    annotator: Annotator = NoLlm()
+    if arm != "no_llm":
+        service = ScoringService(llm, topic, scoring_strategy, *model)
+        if scoring_task is not None:
+            service.prompt_builder.task = scoring_task
+        annotator = service
+    strategy = get_strategy(config.scoring_cascade.default_priority_strategy)
+    if llm_weight is not None:
+        strategy = _with_llm_weight(strategy, llm_weight)
+    return CascadeRanking(LinkRanking(annotator, scorer, strategy, buckets), nlp)
 
 
 async def run_cascade(
@@ -223,7 +276,7 @@ async def run_cascade(
     scoring_strategy: str,
     model: tuple[str, str],
     store_dir: str | Path,
-    flush_every: int = 8,
+    flush_every: int = FLUSH_EVERY,
     lockstep: bool = True,
     arm: str = "cascade",
     low: float | None = None,
@@ -235,6 +288,8 @@ async def run_cascade(
     engine: BaseEmbeddingEngine | None = None,
     llm_weight: float | None = None,
     scoring_task: str | None = None,
+    on_space: Callable[[NLPService], None] | None = None,
+    call_budget: CallBudget | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -272,32 +327,35 @@ async def run_cascade(
     the LLM scored; the embeddings have the rest. With 1 the LLM decides alone.
     ``scoring_task`` replaces what the scoring prompt asks for (``PromptBuilder.task``).
 
+    ``on_space`` is given the service that holds the space before the first page, for a study
+    that notes how the space grows. It must only read.
+    ``call_budget`` limits the calls that score links, as in a crawl; the topic expansion is
+    not counted.
+
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
     lockstep pin, which runs the untopical synthetic graph to check wiring,
     passes it explicitly; then the default becomes False.
     """
     require_topic(graph.topic, allow_empty=allow_empty_topic)
-    if arm not in ARMS:
-        raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
-    if arm != "cascade" and any(cut is not None for cut in (low, high, low_pct, high_pct)):
-        raise ValueError("low/high and low_pct/high_pct only apply to the cascade arm")
-    config = runtime_config.default_runtime_config()
-    buckets = _arm_buckets(arm, _cascade_buckets(config, (low, high), (low_pct, high_pct)))
-
     gate = BudgetGate(llm, budget)
-    scorer = await _start_embeddings(
-        config, graph.topic, gate, expansion, store_dir, engine, flush_every
+    ranking = await cascade_ranking(
+        graph.topic,
+        gate,
+        expansion,
+        scoring_strategy,
+        model,
+        store_dir,
+        flush_every,
+        arm,
+        (low, high),
+        (low_pct, high_pct),
+        engine,
+        llm_weight,
+        scoring_task,
     )
-    annotator: Annotator = NoLlm()
-    if arm != "no_llm":
-        service = ScoringService(gate, graph.topic, scoring_strategy, *model)
-        if scoring_task is not None:
-            service.prompt_builder.task = scoring_task
-        annotator = service
-    strategy = get_strategy(config.scoring_cascade.default_priority_strategy)
-    if llm_weight is not None:
-        strategy = _with_llm_weight(strategy, llm_weight)
+    if on_space is not None:
+        on_space(ranking.nlp)
     settings = RunSettings(
         arm,
         budget,
@@ -313,5 +371,5 @@ async def run_cascade(
         answers=lambda: getattr(llm, "hits", 0) + getattr(llm, "misses", 0),
         budget_gate=gate,
     )
-    ranking = LinkRanking(annotator, scorer, strategy, buckets)
-    return await FrozenRun(graph, settings, ranking, activity).run()
+    links = replace(ranking.links, call_budget=call_budget)
+    return await FrozenRun(graph, settings, links, activity).run()

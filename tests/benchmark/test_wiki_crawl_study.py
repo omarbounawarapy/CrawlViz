@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -15,32 +14,12 @@ from crawlviz.benchmark.wiki_crawl_study import (
     run_study,
     summary_line,
 )
-from crawlviz.benchmark.wiki_dump import build_part, join_parts
 from crawlviz.benchmark.wiki_graph import WikiGraph
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.offline.scripted_llm import ScriptedLlm
-from tests.benchmark.test_wiki_dump import write_dump
 
-PAGES = [
-    ("Départ", 0, "Le [[Pont]] mène loin, le [[Mur]] non, et la [[France]] est grande."),
-    ("Pont", 0, "Un pont vers le [[But]] et la [[France]]."),
-    ("Mur", 0, "Un mur en [[France]], fait de [[Brique à/b]]."),
-    ("Brique à/b", 0, "Une brique. Voir [[France]]."),
-    ("France", 0, "Un pays. Voir le [[But]]."),
-    ("But", 0, "Le but du voyage."),
-]
 MODELS = Models(ScriptedLlm(), HashingEmbeddingEngine())
 TASK = CrawlTask("voyage", "le but du voyage", "Départ", ["But"])
-
-
-@pytest.fixture
-def graph(tmp_path: Path) -> Iterator[WikiGraph]:
-    write_dump(tmp_path / "a.xml.bz2", PAGES)
-    build_part(tmp_path / "a.xml.bz2", tmp_path / "part00.sqlite")
-    join_parts([tmp_path / "part00.sqlite"], tmp_path)
-    graph = WikiGraph(tmp_path)
-    yield graph
-    graph.close()
 
 
 @pytest.mark.slow
@@ -68,6 +47,45 @@ def test_each_arm_is_run_once_and_its_choices_are_recorded(
     written = [file.stat().st_mtime_ns for file in files]
     asyncio.run(run_study(graph, [TASK], plan, MODELS))
     assert [file.stat().st_mtime_ns for file in files] == written
+
+
+@pytest.mark.slow
+def test_the_llm_alone_crawls_the_same_from_either_space(graph: WikiGraph, tmp_path: Path) -> None:
+    plan = Plan(tmp_path, budget=5, arms=("bfs", "llm_only_path"), spaces=("bootstrapped", "cold"))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
+    runs = {file.name: json.loads(file.read_text("utf-8")) for file in plan.runs(TASK)}
+    # Breadth first has no space, so it is run once.
+    assert sorted(runs) == [
+        "voyage__bfs__5.json",
+        "voyage__llm_only_path__5.json",
+        "voyage__llm_only_path__cold__5.json",
+    ]
+    bootstrapped = runs["voyage__llm_only_path__5.json"]
+    cold = runs["voyage__llm_only_path__cold__5.json"]
+    assert bootstrapped["choices"] == cold["choices"] != []
+    assert bootstrapped["visited"] == cold["visited"]
+    assert [run["growth"][0]["space_size"] for run in (bootstrapped, cold)] == [3, 1]
+    assert [entry["text"] for entry in cold["space_entries"][:1]] == [TASK.topic]
+    for run in (bootstrapped, cold):
+        assert len(run["space_entries"]) >= run["growth"][-1]["space_size"]
+    assert runs["voyage__bfs__5.json"]["space_entries"] == []
+
+
+@pytest.mark.slow
+def test_the_llm_is_switched_off_once_the_space_has_learned_enough(
+    graph: WikiGraph, tmp_path: Path
+) -> None:
+    plan = Plan(tmp_path, budget=5, arms=("no_llm", "llm_only_path"), switch_off=(0, 1_000))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
+    runs = {run["arm"]: run for run in (json.loads(file.read_text()) for file in plan.runs(TASK))}
+    # Without the LLM there is nothing to switch off.
+    assert sorted(runs) == ["llm_only_path", "llm_only_path@0", "llm_only_path@1000", "no_llm"]
+    never, at_once, too_late = (
+        runs[arm] for arm in ("llm_only_path", "llm_only_path@0", "llm_only_path@1000")
+    )
+    assert at_once["llm_answers"] == 1  # the topic expansion
+    assert too_late["visited"] == never["visited"]
+    assert too_late["llm_answers"] == never["llm_answers"] > 1
 
 
 def test_closing_hubs_makes_the_way_longer_or_leaves_none(graph: WikiGraph) -> None:
