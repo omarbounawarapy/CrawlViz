@@ -23,7 +23,7 @@ from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.llm_cache import CachedLlm
 from crawlviz.benchmark.runner import cascade_ranking
 from crawlviz.benchmark.same_links import PageAnswers, PageLog, Ranker, replay
-from crawlviz.benchmark.space_start import SPACES, GrowthLog, starting
+from crawlviz.benchmark.space_start import SPACES, GrowthLog, SpaceStart
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.wiki_crawl_study import (
     ARMS,
@@ -81,7 +81,7 @@ async def _rankers(
         for space in plan.spaces:
             ranking = await cascade_ranking(
                 topic,
-                starting(space, models.llm),
+                SpaceStart(models.llm, space),
                 EXPANSION,
                 SCORING_STRATEGY,
                 (PROVIDER, MODEL),

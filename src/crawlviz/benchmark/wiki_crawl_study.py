@@ -36,8 +36,8 @@ from crawlviz.benchmark.space_start import (
     BOOTSTRAPPED,
     SPACES,
     GrowthLog,
+    SpaceStart,
     WatchedSite,
-    starting,
 )
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.switch_off import SwitchOff
@@ -269,7 +269,8 @@ async def run_study(
         for file, variant in todo.items():
             llm = CachedLlm(models.llm, answers_file(plan.out_dir))
             log, growth = FrontierLog(), GrowthLog(partial(tokens_used, llm))
-            asked = Models(starting(variant.space, llm), models.engine)
+            start = SpaceStart(llm, variant.space)
+            asked = Models(start, models.engine)
             result = await crawl(prepared, variant, budget, asked, Observers(growth, [log]))
             run = record(task, prepared, budget, result, log)
             run |= {
@@ -277,6 +278,7 @@ async def run_study(
                 "space": variant.space,
                 "growth": [asdict(point) for point in growth.points],
                 "space_entries": growth.entries,
+                "start_descriptions": start.descriptions,
                 "llm_answers": llm.hits + llm.misses,
                 "input_tokens": llm.input_tokens,
                 "output_tokens": llm.output_tokens,
