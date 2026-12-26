@@ -7,6 +7,7 @@ an empty queue once a crawl ends.
 """
 
 import asyncio
+from typing import Any
 
 import pytest
 
@@ -16,12 +17,12 @@ from crawlviz.events import SHUTDOWN, BasePipeline
 class EchoPipeline(BasePipeline):
     """Minimal concrete BasePipeline: records everything it processes."""
 
-    def __init__(self, max_concurrency: int = 1):
+    def __init__(self, max_concurrency: int = 1) -> None:
         super().__init__(max_concurrency=max_concurrency)
-        self.queue: asyncio.Queue = asyncio.Queue()
-        self.processed: list = []
+        self.queue: asyncio.Queue[Any] = asyncio.Queue()
+        self.processed: list[Any] = []
 
-    async def _process(self, item, worker_id: int) -> None:
+    async def _process(self, item: Any, worker_id: int) -> None:
         self.processed.append((item, worker_id))
 
 
@@ -30,19 +31,19 @@ class RaisingPipeline(BasePipeline):
     worker loop survives a bad item instead of dying silently.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(max_concurrency=1)
-        self.queue: asyncio.Queue = asyncio.Queue()
-        self.processed: list = []
+        self.queue: asyncio.Queue[Any] = asyncio.Queue()
+        self.processed: list[Any] = []
 
-    async def _process(self, item, worker_id: int) -> None:
+    async def _process(self, item: Any, worker_id: int) -> None:
         if item == "boom":
             raise ValueError("simulated failure")
         self.processed.append(item)
 
 
 @pytest.mark.asyncio
-async def test_put_enqueues_and_worker_processes_it():
+async def test_put_enqueues_and_worker_processes_it() -> None:
     p = EchoPipeline()
     task = asyncio.create_task(p.start())
     await p.put("hello")
@@ -53,7 +54,7 @@ async def test_put_enqueues_and_worker_processes_it():
 
 
 @pytest.mark.asyncio
-async def test_stop_wakes_a_worker_blocked_on_empty_queue():
+async def test_stop_wakes_a_worker_blocked_on_empty_queue() -> None:
     """The actual regression this class exists to prevent: a worker
     sitting on `await self.queue.get()` with nothing coming must still
     be woken by stop(), not hang forever.
@@ -67,7 +68,7 @@ async def test_stop_wakes_a_worker_blocked_on_empty_queue():
 
 
 @pytest.mark.asyncio
-async def test_stop_wakes_every_worker_at_higher_concurrency():
+async def test_stop_wakes_every_worker_at_higher_concurrency() -> None:
     p = EchoPipeline(max_concurrency=5)
     task = asyncio.create_task(p.start())
     await asyncio.sleep(0.02)
@@ -76,7 +77,7 @@ async def test_stop_wakes_every_worker_at_higher_concurrency():
 
 
 @pytest.mark.asyncio
-async def test_worker_exception_does_not_kill_the_loop():
+async def test_worker_exception_does_not_kill_the_loop() -> None:
     p = RaisingPipeline()
     task = asyncio.create_task(p.start())
     await p.put("boom")
@@ -88,7 +89,7 @@ async def test_worker_exception_does_not_kill_the_loop():
 
 
 @pytest.mark.asyncio
-async def test_process_not_implemented_by_default():
+async def test_process_not_implemented_by_default() -> None:
     p = BasePipeline(max_concurrency=1)
     p.queue = asyncio.Queue()
     with pytest.raises(NotImplementedError):
@@ -96,7 +97,7 @@ async def test_process_not_implemented_by_default():
 
 
 @pytest.mark.asyncio
-async def test_max_concurrency_actually_bounds_worker_count():
+async def test_max_concurrency_actually_bounds_worker_count() -> None:
     p = EchoPipeline(max_concurrency=3)
     task = asyncio.create_task(p.start())
     await asyncio.sleep(0.01)
@@ -106,7 +107,7 @@ async def test_max_concurrency_actually_bounds_worker_count():
 
 
 @pytest.mark.asyncio
-async def test_shutdown_sentinel_is_never_passed_to_process():
+async def test_shutdown_sentinel_is_never_passed_to_process() -> None:
     """SHUTDOWN must be intercepted by the worker loop itself -- a
     subclass's _process() should never see it.
     """
