@@ -1,1405 +1,541 @@
 {
- "cascade": [
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.25
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 27,
-    "trusted": 6,
-    "dropped": 7
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 1.0,
-    "low_score_sample_fraction": 0.0,
-    "high_score_random_fraction": 0.25
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 32,
-    "trusted": 0,
-    "dropped": 8
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.0,
-    "low_score_sample_fraction": 1.0,
-    "high_score_random_fraction": 0.25
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 31,
-    "trusted": 9,
-    "dropped": 0
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.5,
-    "high_threshold": 0.51,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.25
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 8,
-    "trusted": 12,
-    "dropped": 20
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.25,
-    "percentile_bucketing": true,
-    "low_percentile": 20,
-    "high_percentile": 75
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 26,
-    "trusted": 7,
-    "dropped": 7
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.25,
-    "percentile_bucketing": true,
-    "low_percentile": 33.3,
-    "high_percentile": 66.6,
-    "percentile_min_links": 60
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 34,
-    "trusted": 6,
-    "dropped": 0
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.25,
-    "max_llm_links": 12
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 12,
-    "trusted": 21,
-    "dropped": 7
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.7,
-    "low_score_sample_fraction": 0.1,
-    "high_score_random_fraction": 0.5,
-    "max_llm_links": 5
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 5,
-    "trusted": 28,
-    "dropped": 7
-   }
-  },
-  {
-   "config": {
-    "low_threshold": 0.2,
-    "high_threshold": 0.75,
-    "high_score_llm_fraction": 0.3,
-    "low_score_sample_fraction": 0.3,
-    "high_score_random_fraction": 0.25,
-    "percentile_bucketing": true,
-    "low_percentile": 10,
-    "high_percentile": 90,
-    "max_llm_links": 15
-   },
-   "scores": [
-    0.04,
-    0.07,
-    0.09,
-    0.11,
-    0.13,
-    0.15,
-    0.17,
-    0.19,
-    0.22,
-    0.24,
-    0.26,
-    0.28,
-    0.3,
-    0.32,
-    0.34,
-    0.36,
-    0.38,
-    0.4,
-    0.42,
-    0.44,
-    0.46,
-    0.48,
-    0.5,
-    0.52,
-    0.55,
-    0.58,
-    0.61,
-    0.64,
-    0.67,
-    0.7,
-    0.73,
-    0.76,
-    0.79,
-    0.82,
-    0.85,
-    0.88,
-    0.91,
-    0.93,
-    0.95,
-    0.97
-   ],
-   "expected": {
-    "toLlm": 15,
-    "trusted": 22,
-    "dropped": 3
-   }
-  }
- ],
- "strategy": [
-  {
-   "strategy": "aggressive",
-   "weights": null,
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    39.986772,
-    64.371921,
-    21.917989,
-    44.873272,
-    30.91133,
-    50.25974,
-    22.261905,
-    46.278802
-   ]
-  },
-  {
-   "strategy": "aggressive",
-   "weights": null,
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    45.039683,
-    58.435961,
-    30.357143,
-    45.218894,
-    40.024631,
-    44.372294,
-    27.843915,
-    44.873272
-   ]
-  },
-  {
-   "strategy": "aggressive",
-   "weights": null,
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    32.407407,
-    73.275862,
-    9.259259,
-    44.354839,
-    17.241379,
-    59.090909,
-    13.888889,
-    48.387097
-   ]
-  },
-  {
-   "strategy": "aggressive",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    42.666667,
-    62.0,
-    12.333333,
-    32.5,
-    18.571429,
-    44.0,
-    16.0,
-    36.75
-   ]
-  },
-  {
-   "strategy": "aggressive",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    51.666667,
-    62.857143,
-    15.0,
-    31.25,
-    21.428571,
-    44.444444,
-    18.333333,
-    36.25
-   ]
-  },
-  {
-   "strategy": "aggressive",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    29.166667,
-    60.714286,
-    8.333333,
-    34.375,
-    14.285714,
-    43.333333,
-    12.5,
-    37.5
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": null,
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    38.095238,
-    63.636364,
-    24.761905,
-    48.521739,
-    34.363636,
-    51.5,
-    24.190476,
-    48.695652
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": null,
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    41.269841,
-    54.545455,
-    34.920635,
-    48.985507,
-    45.151515,
-    42.5,
-    30.793651,
-    46.376812
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": null,
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    33.333333,
-    77.272727,
-    9.52381,
-    47.826087,
-    18.181818,
-    65.0,
-    14.285714,
-    52.173913
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    42.666667,
-    62.0,
-    12.333333,
-    32.5,
-    18.571429,
-    44.0,
-    16.0,
-    36.75
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    51.666667,
-    62.857143,
-    15.0,
-    31.25,
-    21.428571,
-    44.444444,
-    18.333333,
-    36.25
-   ]
-  },
-  {
-   "strategy": "balanced",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    29.166667,
-    60.714286,
-    8.333333,
-    34.375,
-    14.285714,
-    43.333333,
-    12.5,
-    37.5
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": null,
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    28.543689,
-    51.194969,
-    36.828479,
-    56.727829,
-    50.628931,
-    41.10119,
-    29.838188,
-    50.856269
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": null,
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    24.919094,
-    31.865828,
-    54.908306,
-    60.907238,
-    71.802935,
-    22.073413,
-    40.021575,
-    48.063201
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": null,
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    33.980583,
-    80.188679,
-    9.708738,
-    50.458716,
-    18.867925,
-    69.642857,
-    14.563107,
-    55.045872
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 60,
-   "llmBias": 40,
-   "scores": [
-    42.666667,
-    62.0,
-    12.333333,
-    32.5,
-    18.571429,
-    44.0,
-    16.0,
-    36.75
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 100,
-   "llmBias": 0,
-   "scores": [
-    51.666667,
-    62.857143,
-    15.0,
-    31.25,
-    21.428571,
-    44.444444,
-    18.333333,
-    36.25
-   ]
-  },
-  {
-   "strategy": "exploration",
-   "weights": {
-    "target_similarity": 0.9,
-    "depth_penalty": 0.2,
-    "novelty_injection": 0.0
-   },
-   "nlpBias": 0,
-   "llmBias": 100,
-   "scores": [
-    29.166667,
-    60.714286,
-    8.333333,
-    34.375,
-    14.285714,
-    43.333333,
-    12.5,
-    37.5
-   ]
-  }
- ],
- "backoff": [
-  {
-   "config": {
-    "min_delay": 1.0,
-    "backoff_start": 1.0,
-    "backoff_max": 10.0,
-    "backoff_growth": 2.0,
-    "backoff_success_decay": 0.5,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    2.0,
-    3.0,
-    5.0,
-    9.0,
-    11.0,
-    6.0,
-    3.5,
-    2.25,
-    1.62,
-    1.31
-   ]
-  },
-  {
-   "config": {
-    "min_delay": 1.0,
-    "backoff_start": 1.0,
-    "backoff_max": 10.0,
-    "backoff_growth": 2.0,
-    "backoff_success_decay": 0.5,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "429",
-    "ok",
-    "429",
-    "fail",
-    "fail",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    2.0,
-    1.5,
-    2.0,
-    1.5,
-    1.25,
-    1.12,
-    1.25,
-    1.5,
-    2.0,
-    3.0,
-    5.0
-   ]
-  },
-  {
-   "config": {
-    "min_delay": 0.5,
-    "backoff_start": 1.0,
-    "backoff_max": 20.0,
-    "backoff_growth": 3.0,
-    "backoff_success_decay": 0.5,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    0.5,
-    0.5,
-    0.5,
-    0.5,
-    1.5,
-    3.5,
-    9.5,
-    20.5,
-    20.5,
-    10.5,
-    5.5,
-    3.0,
-    1.75,
-    1.12
-   ]
-  },
-  {
-   "config": {
-    "min_delay": 0.5,
-    "backoff_start": 1.0,
-    "backoff_max": 20.0,
-    "backoff_growth": 3.0,
-    "backoff_success_decay": 0.5,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "429",
-    "ok",
-    "429",
-    "fail",
-    "fail",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    1.5,
-    1.0,
-    2.0,
-    1.25,
-    0.88,
-    0.69,
-    1.06,
-    2.19,
-    5.56,
-    15.69,
-    20.5
-   ]
-  },
-  {
-   "config": {
-    "min_delay": 1.0,
-    "backoff_start": 2.5,
-    "backoff_max": 10.0,
-    "backoff_growth": 2.0,
-    "backoff_success_decay": 0.0,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    3.5,
-    6.0,
-    11.0,
-    11.0,
-    11.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "config": {
-    "min_delay": 1.0,
-    "backoff_start": 2.5,
-    "backoff_max": 10.0,
-    "backoff_growth": 2.0,
-    "backoff_success_decay": 0.0,
-    "backoff_failure_decay": 0.5
-   },
-   "outcomes": [
-    "429",
-    "ok",
-    "429",
-    "fail",
-    "fail",
-    "ok",
-    "429",
-    "429",
-    "429",
-    "429",
-    "429",
-    "ok"
-   ],
-   "delays": [
-    0.0,
-    3.5,
-    1.0,
-    3.5,
-    2.25,
-    1.62,
-    1.0,
-    3.5,
-    6.0,
-    11.0,
-    11.0,
-    11.0
-   ]
-  }
- ],
- "cluster": [
-  {
-   "eps": 0.002,
-   "minSamples": 1,
-   "labels": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11
-   ]
-  },
-  {
-   "eps": 0.002,
-   "minSamples": 2,
-   "labels": [
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1
-   ]
-  },
-  {
-   "eps": 0.002,
-   "minSamples": 3,
-   "labels": [
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1
-   ]
-  },
-  {
-   "eps": 0.01,
-   "minSamples": 1,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    2,
-    2,
-    3,
-    4
-   ]
-  },
-  {
-   "eps": 0.01,
-   "minSamples": 2,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    2,
-    2,
-    -1,
-    -1
-   ]
-  },
-  {
-   "eps": 0.01,
-   "minSamples": 3,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    -1,
-    -1,
-    -1,
-    -1
-   ]
-  },
-  {
-   "eps": 0.05,
-   "minSamples": 1,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    2,
-    2,
-    3,
-    3
-   ]
-  },
-  {
-   "eps": 0.05,
-   "minSamples": 2,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    2,
-    2,
-    3,
-    3
-   ]
-  },
-  {
-   "eps": 0.05,
-   "minSamples": 3,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    -1,
-    -1,
-    -1,
-    -1
-   ]
-  },
-  {
-   "eps": 0.3,
-   "minSamples": 1,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1
-   ]
-  },
-  {
-   "eps": 0.3,
-   "minSamples": 2,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1
-   ]
-  },
-  {
-   "eps": 0.3,
-   "minSamples": 3,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1
-   ]
-  },
-  {
-   "eps": 0.8,
-   "minSamples": 1,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "eps": 0.8,
-   "minSamples": 2,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "eps": 0.8,
-   "minSamples": 3,
-   "labels": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ]
-  }
- ],
- "context": [
-  {
-   "limit": 10,
-   "context": "Banana bre"
-  },
-  {
-   "limit": 12,
-   "context": "Banana bread"
-  },
-  {
-   "limit": 13,
-   "context": "Banana bread"
-  },
-  {
-   "limit": 20,
-   "context": "our Banana bread"
-  },
-  {
-   "limit": 40,
-   "context": "so try our Banana bread recipe for a"
-  },
-  {
-   "limit": 60,
-   "context": "for baking, so try our Banana bread recipe for a moist"
-  },
-  {
-   "limit": 100,
-   "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
-  },
-  {
-   "limit": 140,
-   "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
-  },
-  {
-   "limit": 400,
-   "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
-  }
- ]
+  "cascade": [
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.25
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 27,
+        "trusted": 6,
+        "dropped": 7
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 1.0,
+        "low_score_sample_fraction": 0.0,
+        "high_score_random_fraction": 0.25
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 32,
+        "trusted": 0,
+        "dropped": 8
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.0,
+        "low_score_sample_fraction": 1.0,
+        "high_score_random_fraction": 0.25
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 31,
+        "trusted": 9,
+        "dropped": 0
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.5,
+        "high_threshold": 0.51,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.25
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 8,
+        "trusted": 12,
+        "dropped": 20
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.25,
+        "percentile_bucketing": true,
+        "low_percentile": 20,
+        "high_percentile": 75
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 26,
+        "trusted": 7,
+        "dropped": 7
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.25,
+        "percentile_bucketing": true,
+        "low_percentile": 33.3,
+        "high_percentile": 66.6,
+        "percentile_min_links": 60
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 34,
+        "trusted": 6,
+        "dropped": 0
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.25,
+        "max_llm_links": 12
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 12,
+        "trusted": 21,
+        "dropped": 7
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.7,
+        "low_score_sample_fraction": 0.1,
+        "high_score_random_fraction": 0.5,
+        "max_llm_links": 5
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 5,
+        "trusted": 28,
+        "dropped": 7
+      }
+    },
+    {
+      "config": {
+        "low_threshold": 0.2,
+        "high_threshold": 0.75,
+        "high_score_llm_fraction": 0.3,
+        "low_score_sample_fraction": 0.3,
+        "high_score_random_fraction": 0.25,
+        "percentile_bucketing": true,
+        "low_percentile": 10,
+        "high_percentile": 90,
+        "max_llm_links": 15
+      },
+      "scores": [
+        0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42,
+        0.44, 0.46, 0.48, 0.5, 0.52, 0.55, 0.58, 0.61, 0.64, 0.67, 0.7, 0.73, 0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.93,
+        0.95, 0.97
+      ],
+      "expected": {
+        "toLlm": 15,
+        "trusted": 22,
+        "dropped": 3
+      }
+    }
+  ],
+  "strategy": [
+    {
+      "strategy": "aggressive",
+      "weights": null,
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [39.986772, 64.371921, 21.917989, 44.873272, 30.91133, 50.25974, 22.261905, 46.278802]
+    },
+    {
+      "strategy": "aggressive",
+      "weights": null,
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [45.039683, 58.435961, 30.357143, 45.218894, 40.024631, 44.372294, 27.843915, 44.873272]
+    },
+    {
+      "strategy": "aggressive",
+      "weights": null,
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [32.407407, 73.275862, 9.259259, 44.354839, 17.241379, 59.090909, 13.888889, 48.387097]
+    },
+    {
+      "strategy": "aggressive",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
+    },
+    {
+      "strategy": "aggressive",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
+    },
+    {
+      "strategy": "aggressive",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
+    },
+    {
+      "strategy": "balanced",
+      "weights": null,
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [38.095238, 63.636364, 24.761905, 48.521739, 34.363636, 51.5, 24.190476, 48.695652]
+    },
+    {
+      "strategy": "balanced",
+      "weights": null,
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [41.269841, 54.545455, 34.920635, 48.985507, 45.151515, 42.5, 30.793651, 46.376812]
+    },
+    {
+      "strategy": "balanced",
+      "weights": null,
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [33.333333, 77.272727, 9.52381, 47.826087, 18.181818, 65.0, 14.285714, 52.173913]
+    },
+    {
+      "strategy": "balanced",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
+    },
+    {
+      "strategy": "balanced",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
+    },
+    {
+      "strategy": "balanced",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [28.543689, 51.194969, 36.828479, 56.727829, 50.628931, 41.10119, 29.838188, 50.856269]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [24.919094, 31.865828, 54.908306, 60.907238, 71.802935, 22.073413, 40.021575, 48.063201]
+    },
+    {
+      "strategy": "exploration",
+      "weights": null,
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [33.980583, 80.188679, 9.708738, 50.458716, 18.867925, 69.642857, 14.563107, 55.045872]
+    },
+    {
+      "strategy": "exploration",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 60,
+      "llmBias": 40,
+      "scores": [42.666667, 62.0, 12.333333, 32.5, 18.571429, 44.0, 16.0, 36.75]
+    },
+    {
+      "strategy": "exploration",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 100,
+      "llmBias": 0,
+      "scores": [51.666667, 62.857143, 15.0, 31.25, 21.428571, 44.444444, 18.333333, 36.25]
+    },
+    {
+      "strategy": "exploration",
+      "weights": {
+        "target_similarity": 0.9,
+        "depth_penalty": 0.2,
+        "novelty_injection": 0.0
+      },
+      "nlpBias": 0,
+      "llmBias": 100,
+      "scores": [29.166667, 60.714286, 8.333333, 34.375, 14.285714, 43.333333, 12.5, 37.5]
+    }
+  ],
+  "backoff": [
+    {
+      "config": {
+        "min_delay": 1.0,
+        "backoff_start": 1.0,
+        "backoff_max": 10.0,
+        "backoff_growth": 2.0,
+        "backoff_success_decay": 0.5,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["ok", "ok", "ok", "ok", "429", "429", "429", "429", "429", "ok", "ok", "ok", "ok", "ok", "ok"],
+      "delays": [0.0, 1.0, 1.0, 1.0, 1.0, 2.0, 3.0, 5.0, 9.0, 11.0, 6.0, 3.5, 2.25, 1.62, 1.31]
+    },
+    {
+      "config": {
+        "min_delay": 1.0,
+        "backoff_start": 1.0,
+        "backoff_max": 10.0,
+        "backoff_growth": 2.0,
+        "backoff_success_decay": 0.5,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["429", "ok", "429", "fail", "fail", "ok", "429", "429", "429", "429", "429", "ok"],
+      "delays": [0.0, 2.0, 1.5, 2.0, 1.5, 1.25, 1.12, 1.25, 1.5, 2.0, 3.0, 5.0]
+    },
+    {
+      "config": {
+        "min_delay": 0.5,
+        "backoff_start": 1.0,
+        "backoff_max": 20.0,
+        "backoff_growth": 3.0,
+        "backoff_success_decay": 0.5,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["ok", "ok", "ok", "ok", "429", "429", "429", "429", "429", "ok", "ok", "ok", "ok", "ok", "ok"],
+      "delays": [0.0, 0.5, 0.5, 0.5, 0.5, 1.5, 3.5, 9.5, 20.5, 20.5, 10.5, 5.5, 3.0, 1.75, 1.12]
+    },
+    {
+      "config": {
+        "min_delay": 0.5,
+        "backoff_start": 1.0,
+        "backoff_max": 20.0,
+        "backoff_growth": 3.0,
+        "backoff_success_decay": 0.5,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["429", "ok", "429", "fail", "fail", "ok", "429", "429", "429", "429", "429", "ok"],
+      "delays": [0.0, 1.5, 1.0, 2.0, 1.25, 0.88, 0.69, 1.06, 2.19, 5.56, 15.69, 20.5]
+    },
+    {
+      "config": {
+        "min_delay": 1.0,
+        "backoff_start": 2.5,
+        "backoff_max": 10.0,
+        "backoff_growth": 2.0,
+        "backoff_success_decay": 0.0,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["ok", "ok", "ok", "ok", "429", "429", "429", "429", "429", "ok", "ok", "ok", "ok", "ok", "ok"],
+      "delays": [0.0, 1.0, 1.0, 1.0, 1.0, 3.5, 6.0, 11.0, 11.0, 11.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    {
+      "config": {
+        "min_delay": 1.0,
+        "backoff_start": 2.5,
+        "backoff_max": 10.0,
+        "backoff_growth": 2.0,
+        "backoff_success_decay": 0.0,
+        "backoff_failure_decay": 0.5
+      },
+      "outcomes": ["429", "ok", "429", "fail", "fail", "ok", "429", "429", "429", "429", "429", "ok"],
+      "delays": [0.0, 3.5, 1.0, 3.5, 2.25, 1.62, 1.0, 3.5, 6.0, 11.0, 11.0, 11.0]
+    }
+  ],
+  "cluster": [
+    {
+      "eps": 0.002,
+      "minSamples": 1,
+      "labels": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    {
+      "eps": 0.002,
+      "minSamples": 2,
+      "labels": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+    },
+    {
+      "eps": 0.002,
+      "minSamples": 3,
+      "labels": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+    },
+    {
+      "eps": 0.01,
+      "minSamples": 1,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4]
+    },
+    {
+      "eps": 0.01,
+      "minSamples": 2,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, -1, -1]
+    },
+    {
+      "eps": 0.01,
+      "minSamples": 3,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, -1, -1, -1, -1]
+    },
+    {
+      "eps": 0.05,
+      "minSamples": 1,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3]
+    },
+    {
+      "eps": 0.05,
+      "minSamples": 2,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3]
+    },
+    {
+      "eps": 0.05,
+      "minSamples": 3,
+      "labels": [0, 0, 0, 0, 0, 1, 1, 1, -1, -1, -1, -1]
+    },
+    {
+      "eps": 0.3,
+      "minSamples": 1,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+    },
+    {
+      "eps": 0.3,
+      "minSamples": 2,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+    },
+    {
+      "eps": 0.3,
+      "minSamples": 3,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+    },
+    {
+      "eps": 0.8,
+      "minSamples": 1,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "eps": 0.8,
+      "minSamples": 2,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "eps": 0.8,
+      "minSamples": 3,
+      "labels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    }
+  ],
+  "context": [
+    {
+      "limit": 10,
+      "context": "Banana bre"
+    },
+    {
+      "limit": 12,
+      "context": "Banana bread"
+    },
+    {
+      "limit": 13,
+      "context": "Banana bread"
+    },
+    {
+      "limit": 20,
+      "context": "our Banana bread"
+    },
+    {
+      "limit": 40,
+      "context": "so try our Banana bread recipe for a"
+    },
+    {
+      "limit": 60,
+      "context": "for baking, so try our Banana bread recipe for a moist"
+    },
+    {
+      "limit": 100,
+      "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
+    },
+    {
+      "limit": 140,
+      "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
+    },
+    {
+      "limit": 400,
+      "context": "Ripe spotted ones are best for baking, so try our Banana bread recipe for a moist loaf."
+    }
+  ]
 }
