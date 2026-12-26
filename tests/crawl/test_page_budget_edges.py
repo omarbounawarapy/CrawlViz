@@ -8,7 +8,7 @@ import pytest
 
 from crawlviz.crawl import EventBroker
 from crawlviz.events import StopCrawlEvent
-from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
 from crawlviz.shared import Domain, Node
 from tests.synthetic_crawl import FETCH_WORKERS, CrawlOptions, build_synthetic_crawl
 
@@ -68,11 +68,9 @@ def _stage(
 ) -> FetchStage:
     return FetchStage(
         broker or EventBroker(),
+        fetcher,
+        FetchConfig(min_delay=0, jitter_max=0, respect_robots=respect_robots),
         max_concurrency=1,
-        fetcher=fetcher,
-        min_delay=0,
-        jitter_max=0,
-        respect_robots=respect_robots,
         page_budget=page_budget,
     )
 
@@ -119,7 +117,12 @@ async def test_a_page_the_retry_stage_requeues_is_fetched_within_the_budget() ->
     broker = EventBroker()
     fetcher = ScriptedFetcher(failing={"http://a.test/p0"})
     stage = _stage(fetcher, SMALL_BUDGET, broker=broker)
-    retry = RetryStage(broker, requests_pipeline=stage, retry_base_delay=RETRY_DELAY_SECONDS)
+    retry = RetryStage(
+        broker,
+        RetryConfig(base_delay=RETRY_DELAY_SECONDS),
+        max_concurrency=1,
+        requests_pipeline=stage,
+    )
     broker.subscribe(stage, stage.event_types)
     broker.subscribe(retry, retry.event_types)
     tasks = [

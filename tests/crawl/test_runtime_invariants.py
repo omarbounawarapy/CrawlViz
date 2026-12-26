@@ -45,11 +45,11 @@ from crawlviz.events import (
 from crawlviz.shared import Domain, Link, Node
 from crawlviz.storage import Storage
 from crawlviz.extract import FilterStage, ExtractStage, TransformStage
-from crawlviz.priority import PrioritizeStage
+from crawlviz.priority import PrioritizeStage, PriorityConfig
 from crawlviz.crawl import StopConditions, StopController
 from crawlviz.storage import StorageSink
 from crawlviz.scoring import ScoreStage
-from crawlviz.fetch import FetchStage, RetryStage
+from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
 
 BASE_URL = "https://synthetic.test"
 EXTRACTION = {"mode": "document", "fields": {}}
@@ -144,6 +144,8 @@ def make_scoring(broker, nlp, llm, rng=None) -> ScoreStage:
         high_percentile=NLP_HIGH_PERCENTILE,
         percentile_min_links=PERCENTILE_MIN_LINKS,
         max_llm_links=MAX_LLM_LINKS_PER_NODE,
+        llm_batch_size=None,
+        max_concurrency=1,
         rng=rng,
     )
 
@@ -190,21 +192,23 @@ class Crawl:
         b, s = self.broker, self.storage
         self.requests = FetchStage(
             b,
+            site,
+            FetchConfig(min_delay=0, respect_robots=False),
             max_concurrency=1,
-            fetcher=site,
-            min_delay=0,
             rng=random.Random(f"{seed}:requests"),
         )
         self.scoring = make_scoring(b, nlp, llm, rng=random.Random(f"{seed}:scoring"))
-        self.retry = RetryStage(b, requests_pipeline=self.requests, retry_base_delay=0.01)
+        self.retry = RetryStage(
+            b, RetryConfig(base_delay=0.01), max_concurrency=1, requests_pipeline=self.requests
+        )
         self.pipelines = [
             self.requests,
-            ExtractStage(b, EXTRACTION),
-            FilterStage(b, s),
-            TransformStage(b, EXTRACTION),
-            StorageSink(s, b),
+            ExtractStage(b, EXTRACTION, max_concurrency=1, link_context_length=100),
+            FilterStage(b, s, max_concurrency=10),
+            TransformStage(b, EXTRACTION, max_concurrency=3),
+            StorageSink(s, b, max_concurrency=1),
             self.scoring,
-            PrioritizeStage(b),
+            PrioritizeStage(b, PriorityConfig(), strategy_name="balanced", max_concurrency=10),
             self.retry,
         ]
         for pipeline in self.pipelines:
@@ -248,7 +252,9 @@ class Crawl:
 
 async def test_higher_priority_node_is_fetched_first():
     site = SyntheticSite({})
-    requests = FetchStage(EventBroker(), max_concurrency=1, fetcher=site, min_delay=0)
+    requests = FetchStage(
+        EventBroker(), site, FetchConfig(min_delay=0, respect_robots=False), max_concurrency=1
+    )
     domain = Domain("synthetic", BASE_URL, ".//a")
 
     for node_id, (page, priority) in enumerate([("mid", 20.0), ("best", 40.0), ("worst", 0.5)]):
@@ -306,9 +312,9 @@ async def _score_one_ready_node(nlp_score: float, run_for: float):
     scoring = make_scoring(broker, nlp, FixedLlm())
     pipelines = [
         scoring,
-        RetryStage(broker),
-        PrioritizeStage(broker),
-        StorageSink(storage, broker),
+        RetryStage(broker, RetryConfig(), max_concurrency=1),
+        PrioritizeStage(broker, PriorityConfig(), strategy_name="balanced", max_concurrency=10),
+        StorageSink(storage, broker, max_concurrency=1),
     ]
     recorder = Recorder()
     broker.subscribe(scoring, [NodeAddedEvent, ScoreRescheduledEvent])
@@ -435,7 +441,7 @@ async def test_link_back_to_the_seed_creates_no_child():
     storage = Storage()
     domain = Domain("synthetic", BASE_URL, ".//a")
     seed = seed_node(storage, domain, "page")
-    pipeline = StorageSink(storage, _Broker())
+    pipeline = StorageSink(storage, _Broker(), max_concurrency=1)
 
     await pipeline._on_priority_calculated(
         types.SimpleNamespace(

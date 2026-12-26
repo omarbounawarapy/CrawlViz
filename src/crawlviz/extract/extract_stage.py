@@ -25,9 +25,10 @@ class ExtractStage(BasePipeline):
         self,
         event_broker: EventEmitter,
         extraction_blueprint: dict[str, Any],
-        max_concurrency: int = 1,
+        *,
+        max_concurrency: int,
+        link_context_length: int,
         max_queue_size: int = 0,
-        link_context_length: int | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker

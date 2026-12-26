@@ -6,6 +6,7 @@ import pytest
 
 from crawlviz.llm import CallBudget
 from crawlviz.scoring import ScoreStage
+from tests.stage_settings import FIXED_CUTS
 
 
 class L:
@@ -24,8 +25,8 @@ def pipeline(budget, batch=None):
         high_score_llm_fraction=0.3,
         low_score_sample_fraction=0.0,
         high_score_random_fraction=0.0,
-        llm_batch_size=batch,
         call_budget=budget,
+        **{**FIXED_CUTS, "llm_batch_size": batch},
     )
 
 

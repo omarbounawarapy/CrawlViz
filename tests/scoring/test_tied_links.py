@@ -31,6 +31,8 @@ def split(tied_scores: tuple[float, float]) -> list[list[str]]:
         low_percentile=40,
         high_percentile=60,
         max_llm_links=2,
+        llm_batch_size=None,
+        max_concurrency=1,
         rng=random.Random(0),
         budget_rng=random.Random(1),
     )

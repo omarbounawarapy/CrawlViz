@@ -24,10 +24,11 @@ class DebugLogSink(BasePipeline):
     def __init__(
         self,
         crawl_id: str,
-        enabled: bool = True,
+        *,
+        enabled: bool,
+        max_concurrency: int,
+        debug_root: str | Path,
         max_queue_size: int = 0,
-        max_concurrency: int = 2,
-        debug_root: str | Path = "debug",
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.enabled = enabled

@@ -11,7 +11,7 @@ PAGE = f"{SITE}/catalogue/books/index.html"
 
 def links_of(page: str, url: str = PAGE) -> list[Link]:
     node = Node(0, url=url, domain=Domain("site", SITE, "//a[@href]"))
-    return LinkExtractor.extract_links(page, node)
+    return LinkExtractor.extract_links(page, node, 100)
 
 
 def link_urls(page: str, url: str = PAGE) -> list[str]:

@@ -9,6 +9,7 @@ import pytest
 from crawlviz.crawl import EventBroker
 from crawlviz.fetch import FetchStage
 from crawlviz.shared import Domain, Node
+from tests.stage_settings import NO_WAIT
 from tests.synthetic_crawl import build_synthetic_crawl
 
 CRAWL_TIMEOUT_SECONDS = 60.0
@@ -57,10 +58,9 @@ def _node(node_id: int) -> Node:
 def _stage(fetcher: FlakyFetcher, workers: int, page_budget: int | None) -> FetchStage:
     return FetchStage(
         EventBroker(),
+        fetcher,
+        NO_WAIT,
         max_concurrency=workers,
-        fetcher=fetcher,
-        min_delay=0,
-        jitter_max=0,
         page_budget=page_budget,
     )
 

@@ -10,6 +10,7 @@ from crawlviz.events import (
     PriorityCalculationStartedEvent,
     PriorityInputSnapshotEvent,
 )
+from crawlviz.priority.settings import PriorityConfig
 from crawlviz.priority.strategy import StrategyFn, get_strategy
 from crawlviz.shared import EventEmitter, Link, Node, describe_error
 
@@ -28,27 +29,28 @@ class PrioritizeStage(BasePipeline):
     def __init__(
         self,
         event_broker: EventEmitter,
-        nlp_bias: float = 60,
-        llm_bias: float = 40,
-        strategy_name: str = "balanced",
+        settings: PriorityConfig,
+        *,
+        strategy_name: str,
+        max_concurrency: int,
         max_queue_size: int = 0,
-        max_concurrency: int = 10,
-        strategy_weights: dict[str, float] | None = None,
     ):
         super().__init__(max_concurrency=max_concurrency)
         self.event_broker = event_broker
-        self.nlp_bias = nlp_bias
-        self.llm_bias = llm_bias
+        self.nlp_bias = settings.nlp_bias
+        self.llm_bias = settings.llm_bias
         # Normalized so an LLM-scored link and a trusted (NLP-only) link are
         # ranked on the same 0-1 scale. See docs/06-algorithms.md "Priority Scale".
-        total = nlp_bias + llm_bias
+        total = self.nlp_bias + self.llm_bias
         if total <= 0:
             raise ValueError("nlp_bias + llm_bias must be positive")
-        self._nlp_weight = nlp_bias / total
-        self._llm_weight = llm_bias / total
+        self._nlp_weight = self.nlp_bias / total
+        self._llm_weight = self.llm_bias / total
         # Strategy resolution fails fast at init, not at crawl time.
         self.strategy_name = strategy_name
-        self.strategy: StrategyFn = get_strategy(strategy_name, strategy_weights)
+        # A strategy registered at runtime has no weights in the settings.
+        weights: dict[str, float] | None = getattr(settings, f"{strategy_name}_weights", None)
+        self.strategy: StrategyFn = get_strategy(strategy_name, weights)
 
         self.queue = asyncio.Queue(maxsize=max_queue_size)
 

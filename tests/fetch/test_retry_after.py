@@ -12,6 +12,7 @@ from yarl import URL
 from crawlviz.events import RequestFailedEvent
 from crawlviz.fetch import (
     MAX_RETRY_AFTER_SECONDS,
+    FetchConfig,
     FetchStage,
     is_rate_limited,
     retry_after_seconds,
@@ -105,10 +106,9 @@ async def fail_one_fetch(
     broker = RecordingBroker()
     pipeline = FetchStage(
         broker,
+        RefusingFetcher(error),
+        FetchConfig(min_delay=NO_DELAY, jitter_max=NO_DELAY, respect_robots=False),
         max_concurrency=1,
-        fetcher=RefusingFetcher(error),
-        min_delay=NO_DELAY,
-        jitter_max=NO_DELAY,
     )
     domain = Domain("test", f"http://{HOST}", ".//a")
     await pipeline.queue.put(Node(0, url=f"http://{HOST}/p0", domain=domain))

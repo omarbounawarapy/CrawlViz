@@ -21,7 +21,7 @@ def test_the_real_extractor_reads_the_page() -> None:
         "A", "La [[Relativité générale#Histoire|théorie]] d'[[Albert Einstein]]."
     )
     node = Node(0, url="https://w.test/wiki/A", domain=Domain("w", "https://w.test", "//a[@href]"))
-    links = LinkExtractor.extract_links(article.html, node)
+    links = LinkExtractor.extract_links(article.html, node, 100)
     assert [link.anchor for link in links] == ["théorie", "Albert Einstein"]
     assert links[1].url == "https://w.test/wiki/Albert_Einstein"
     assert "théorie" in links[0].context
