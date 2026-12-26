@@ -49,6 +49,18 @@ const isFraction = ({ widget, minimum, maximum, unit }: SettingField) =>
 const valueText = (value: unknown, field: SettingField | undefined) =>
   field && isFraction(field) && typeof value === "number" ? copy.percent(Math.round(value * 100)) : shown(value);
 
+/**
+ * Extra headers by name only: a value can be a password or a key, and the changes are exported
+ * and shown away from the field. A header whose value differs from the one in `before` says so.
+ */
+const headersText = (headers: unknown, before: unknown) =>
+  Object.entries(isValues(headers) ? headers : {})
+    .map(([name, value]) => {
+      const old = isValues(before) ? before[name] : undefined;
+      return old === undefined || sameValue(old, value) ? copy.hiddenHeader(name) : copy.changedHeader(name);
+    })
+    .join(", ") || copy.none;
+
 /** The parts of a path as the page names them: a pipeline's key reads as its stage name. */
 const partNames = (path: string) =>
   path.split(".").map((part, index, all) => {
@@ -65,8 +77,8 @@ function changeOf(path: string, from: unknown, to: unknown, field: SettingField 
     name: names.slice(1).join(SEPARATOR) || label,
     from,
     to,
-    fromText: valueText(from, field),
-    toText: valueText(to, field),
+    fromText: isFreeMap(path) ? headersText(from, null) : valueText(from, field),
+    toText: isFreeMap(path) ? headersText(to, from) : valueText(to, field),
   };
 }
 

@@ -28,12 +28,23 @@ describe("changesMarkdown", () => {
 });
 
 describe("presetChanges", () => {
+  it("names the extra headers but never their values, which can hold a password or a key", () => {
+    const saved = { fetch: { extra_headers: { "X-Api-Key": "old-secret", "X-Team": "blue" } } };
+    const draft = { fetch: { extra_headers: { "X-Api-Key": "new-secret", "X-Team": "blue", "X-New": "third" } } };
+    const [change] = presetChanges(draft, saved);
+    expect(change).toMatchObject({
+      fromText: "X-Api-Key (value hidden), X-Team (value hidden)",
+      toText: "X-Api-Key (new value, hidden), X-Team (value hidden), X-New (value hidden)",
+    });
+    expect(changesMarkdown(draft, saved, "Exported 2026-12-26")).not.toMatch(/secret|blue|third/);
+  });
+
   it("shows a header that was taken out", () => {
     const [change] = presetChanges(
       { fetch: { extra_headers: {} } },
       { fetch: { extra_headers: { "X-Team": "blue" } } },
     );
-    expect(change).toMatchObject({ path: "fetch.extra_headers", fromText: "X-Team: blue", toText: "none" });
+    expect(change).toMatchObject({ path: "fetch.extra_headers", fromText: "X-Team (value hidden)", toText: "none" });
   });
 });
 

@@ -24,6 +24,8 @@ export const draftMessages = {
 export const changeMessages = {
   noLimit: "no limit",
   none: "none",
+  hiddenHeader: (name: string) => `${name} (value hidden)`,
+  changedHeader: (name: string) => `${name} (new value, hidden)`,
   on: "on",
   off: "off",
   percent: (share: number) => `${String(share)} %`,
