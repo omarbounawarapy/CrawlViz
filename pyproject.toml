@@ -123,7 +123,6 @@ max-complexity = 10
 "tests/config/test_schema_content.py" = ["PLC0415"]
 "tests/config/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
 "tests/shared/test_url_identity.py" = ["PLC0415"]
-"tools/gen_explainer_fixtures.py" = ["PLC0415"]
 "tools/nlp_eval.py" = ["B905", "E501", "N806", "PLC0415", "RUF100"]
 "src/crawlviz/shared/trace_emitter.py" = ["SIM102"]
 "src/crawlviz/shared/llm_trace_events.py" = ["N801"]
@@ -162,18 +161,6 @@ files = [
 [[tool.mypy.overrides]]
 module = ["aiofiles.*", "lxml.*", "scipy.*", "sklearn.*"]
 ignore_missing_imports = true
-
-# Legacy modules that do not pass strict yet. Remove a line when its module is clean;
-# never add one. A listed module hides ALL its type errors, including new ones.
-[[tool.mypy.overrides]]
-module = [
-    "tests.benchmark.test_benchmark",
-    "tests.crawl.test_event_wiring",
-    "tests.config.test_settings_wiring",
-    "tools.gen_explainer_fixtures",
-    "tools.nlp_eval",
-]
-ignore_errors = true
 
 # Backend layers import downwards only, highest first; packages on one line are
 # independent of each other. The graph counts imports inside functions and under

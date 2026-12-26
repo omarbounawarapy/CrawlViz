@@ -41,7 +41,7 @@ file through `crawler-ui/eslint.config.js`, and no finding is listed as a baseli
 | Check | State |
 |---|---|
 | ruff, `ruff format` | clean; remaining per-file ignores are in `pyproject.toml` |
-| mypy strict | clean; the legacy module list in `pyproject.toml` may only shrink |
+| mypy strict | clean for source, tests and tools; no module is exempt |
 | ESLint, Stylelint, html-validate, Prettier, tsc | clean |
 | pip-audit, npm audit (high) | clean; `npm audit` still lists 2 moderate advisories |
 

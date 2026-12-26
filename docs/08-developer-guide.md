@@ -259,10 +259,10 @@ make check            # before a merge: both sides, what CI runs
 make test-fast        # backend tests without the slow ones and the pins
 make test-slow        # the slow backend tests
 make test-pins        # the behaviour pins
-make check-baselines  # the mypy legacy list and ruff baseline did not grow
+make check-baselines  # no module is exempt from mypy, and the ruff baseline did not grow
 ```
 
-`pyproject.toml` targets `py312` and uses `ruff` at 100-char line length, with the rule sets E, W, F, I, UP, B, SIM, N, RUF, C90 (complexity 10) and PL. mypy runs in strict mode. Violations that existed when a rule was switched on are listed in `[tool.ruff.lint.per-file-ignores]` and in the legacy module list under `[[tool.mypy.overrides]]`. Those lists may only shrink, and a listed file hides new violations of the same kind, so clean a file and remove its entry when you touch it.
+`pyproject.toml` targets `py312` and uses `ruff` at 100-char line length, with the rule sets E, W, F, I, UP, B, SIM, N, RUF, C90 (complexity 10) and PL. mypy runs in strict mode on the source, the tests and the tools, with no module exempt. Ruff violations that existed when a rule was switched on are listed in `[tool.ruff.lint.per-file-ignores]`. That list may only shrink, and a listed file hides new violations of the same kind, so clean a file and remove its entry when you touch it.
 
 pytest reads `pytest.ini`: it imports from the repo root (no `PYTHONPATH`), rejects unregistered markers (`slow`, `pins`, `e2e`, `method_guard`) and fails a test after 300 seconds. `make quick` and `make check-changed` skip tests marked `slow`; `make check-changed` runs the pins and method guards when a method file changed, and `make quick` only says that they are due. Both find the tests by following imports (`tools/import_graph.py`): a name taken from a package counts as an import of the module that defines it, not of everything the package exports. The 36 pins took 43 seconds on a quiet machine, and several minutes when other jobs shared it.
 
