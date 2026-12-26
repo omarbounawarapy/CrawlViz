@@ -21,7 +21,9 @@ def _store(
     blueprint = {"extraction": {"fields": {name: {"export_type": "text"} for name in item}}}
 
     async def run() -> None:
-        sink = ExportSink("c1", blueprint_id, blueprint, EventBroker(), db_path=str(db))
+        sink = ExportSink(
+            "c1", blueprint_id, blueprint, EventBroker(), db_path=str(db), batch_size=50
+        )
         node = Node(1, url="/a", domain=Domain("site", base_url, "a"))
         assert node.link is not None
         node.link.score = score

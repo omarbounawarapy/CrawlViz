@@ -71,7 +71,7 @@ def _export(db, crawl_id, title):
 
 async def _aexport(db, crawl_id, title):
     bp = {"extraction": {"fields": {"title": {"export_type": "text"}}}}
-    pipe = ExportSink(crawl_id, "bp", bp, EventBroker(), db_path=db)
+    pipe = ExportSink(crawl_id, "bp", bp, EventBroker(), db_path=db, batch_size=50)
     pipe._init_db()
     node = types.SimpleNamespace(get_full_url=lambda: "https://example.com/a")
     pipe._ensure_table("t", bp["extraction"])
