@@ -96,7 +96,6 @@ max-complexity = 10
 "src/crawlviz/nlp/space_updater.py" = ["SIM105", "UP041"]
 "src/crawlviz/nlp/vector_space.py" = ["B905", "I001", "PLR2004"]
 "src/crawlviz/storage/export_sink.py" = ["PLR0911", "PLR0913", "PLW2901", "SIM105"]
-"src/crawlviz/priority/prioritize_stage.py" = ["PLR0913"]
 "src/crawlviz/extract/extract_stage.py" = ["I001"]
 "src/crawlviz/fetch/fetch_stage.py" = ["PLR0913"]
 "src/crawlviz/fetch/retry_stage.py" = ["PLR0913"]
