@@ -43,6 +43,11 @@ CORS_ORIGIN_REGEX: str | None = (
     or None
 )
 
+# The interface the API and the live-graph WebSocket listen on, when it is not this machine's own
+# loopback. A container needs 0.0.0.0, and then publishes both ports on 127.0.0.1 only: whoever
+# reaches the API can read its session token.
+LISTEN_HOST: str | None = os.environ.get("CRAWLVIZ_LISTEN_HOST") or None
+
 # Host names the API answers to. A request whose Host header names anything else is refused,
 # which stops DNS rebinding (a page on evil.example resolving to 127.0.0.1 and reading the API
 # as its own origin). CRAWLVIZ_ALLOWED_HOSTS adds comma-separated names, without ports, for a
