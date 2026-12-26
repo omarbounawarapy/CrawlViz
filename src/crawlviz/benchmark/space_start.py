@@ -60,6 +60,13 @@ class GrowthLog:
     def points(self) -> list[Growth]:
         return list(self._at.values())
 
+    @property
+    def entries(self) -> list[dict[str, Any]]:  # Any: JSON, as the space keeps it
+        """What the space holds now, in the order it was added. It only ever grows, so its first
+        ``space_size`` entries are the space of that moment."""
+        space = None if self._nlp is None else self._nlp.get_space()
+        return [] if space is None else [entry.metadata for entry in space.entries]
+
     def watch(self, nlp: NLPService) -> None:
         self._nlp = nlp
 

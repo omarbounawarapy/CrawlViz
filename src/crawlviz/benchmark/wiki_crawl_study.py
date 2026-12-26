@@ -244,6 +244,7 @@ async def run_study(
                 "arm": arm,
                 "space": space,
                 "growth": [asdict(point) for point in growth.points],
+                "space_entries": growth.entries,
                 "llm_answers": llm.hits + llm.misses,
                 "input_tokens": llm.input_tokens,
                 "output_tokens": llm.output_tokens,

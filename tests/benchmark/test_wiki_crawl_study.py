@@ -65,6 +65,10 @@ def test_the_llm_alone_crawls_the_same_from_either_space(graph: WikiGraph, tmp_p
     assert bootstrapped["choices"] == cold["choices"] != []
     assert bootstrapped["visited"] == cold["visited"]
     assert [run["growth"][0]["space_size"] for run in (bootstrapped, cold)] == [3, 1]
+    assert [entry["text"] for entry in cold["space_entries"][:1]] == [TASK.topic]
+    for run in (bootstrapped, cold):
+        assert len(run["space_entries"]) >= run["growth"][-1]["space_size"]
+    assert runs["voyage__bfs__5.json"]["space_entries"] == []
 
 
 def test_closing_hubs_makes_the_way_longer_or_leaves_none(graph: WikiGraph) -> None:
