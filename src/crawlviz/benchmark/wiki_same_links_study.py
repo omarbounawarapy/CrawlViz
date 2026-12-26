@@ -34,6 +34,7 @@ from crawlviz.benchmark.wiki_crawl_study import (
     Models,
     Observers,
     Prepared,
+    Variant,
     answers_file,
     crawl,
     load_tasks,
@@ -109,7 +110,7 @@ async def _run(
     models = Models(llm, models.engine)
     log = PageLog()
     observers = Observers(GrowthLog(partial(tokens_used, llm)), [log])
-    result = await crawl(prepared, driver, plan.budget, models, observers)
+    result = await crawl(prepared, Variant(driver), plan.budget, models, observers)
     with tempfile.TemporaryDirectory() as spaces:
         rankers, answers = await _rankers(prepared.site.topic, plan, models, Path(spaces))
         chances = await replay(result.visited, log.pages, rankers, answers, steps_left)

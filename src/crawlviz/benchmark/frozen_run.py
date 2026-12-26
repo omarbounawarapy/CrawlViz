@@ -37,6 +37,7 @@ from crawlviz.events import (
 )
 from crawlviz.extract import ExtractStage, FilterStage, TransformStage
 from crawlviz.fetch import FetchConfig, FetchStage, RetryConfig, RetryStage
+from crawlviz.llm import CallBudget
 from crawlviz.nlp import NlpConfig
 from crawlviz.priority import (
     DEFAULT_PRIORITY_STRATEGY,
@@ -166,6 +167,7 @@ class LinkRanking:
     scorer: RelevanceScorer
     strategy: StrategyFn
     buckets: Buckets = Buckets()
+    call_budget: CallBudget | None = None  # None asks the LLM without a limit
 
 
 @dataclass(frozen=True)
@@ -227,6 +229,7 @@ class FrozenRun:
             self._ranking.scorer,
             broker,
             **scoring_settings(self._ranking.buckets, settings.seed),
+            call_budget=self._ranking.call_budget,
         )
         self._retry = RetryStage(
             broker,

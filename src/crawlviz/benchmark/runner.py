@@ -36,6 +36,7 @@ from crawlviz.config import (
 )
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.events import Annotator, LlmSender, RelevanceScorer
+from crawlviz.llm import CallBudget
 from crawlviz.nlp import BaseEmbeddingEngine, BufferManager, NLPService, SpaceUpdater
 from crawlviz.priority import StrategyFn, get_strategy
 from crawlviz.scoring import ScoringService
@@ -288,6 +289,7 @@ async def run_cascade(
     llm_weight: float | None = None,
     scoring_task: str | None = None,
     on_space: Callable[[NLPService], None] | None = None,
+    call_budget: CallBudget | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -327,6 +329,8 @@ async def run_cascade(
 
     ``on_space`` is given the service that holds the space before the first page, for a study
     that notes how the space grows. It must only read.
+    ``call_budget`` limits the calls that score links, as in a crawl; the topic expansion is
+    not counted.
 
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
@@ -367,4 +371,5 @@ async def run_cascade(
         answers=lambda: getattr(llm, "hits", 0) + getattr(llm, "misses", 0),
         budget_gate=gate,
     )
-    return await FrozenRun(graph, settings, ranking.links, activity).run()
+    links = replace(ranking.links, call_budget=call_budget)
+    return await FrozenRun(graph, settings, links, activity).run()

@@ -71,6 +71,23 @@ def test_the_llm_alone_crawls_the_same_from_either_space(graph: WikiGraph, tmp_p
     assert runs["voyage__bfs__5.json"]["space_entries"] == []
 
 
+@pytest.mark.slow
+def test_the_llm_is_switched_off_once_the_space_has_learned_enough(
+    graph: WikiGraph, tmp_path: Path
+) -> None:
+    plan = Plan(tmp_path, budget=5, arms=("no_llm", "llm_only_path"), switch_off=(0, 1_000))
+    asyncio.run(run_study(graph, [TASK], plan, MODELS))
+    runs = {run["arm"]: run for run in (json.loads(file.read_text()) for file in plan.runs(TASK))}
+    # Without the LLM there is nothing to switch off.
+    assert sorted(runs) == ["llm_only_path", "llm_only_path@0", "llm_only_path@1000", "no_llm"]
+    never, at_once, too_late = (
+        runs[arm] for arm in ("llm_only_path", "llm_only_path@0", "llm_only_path@1000")
+    )
+    assert at_once["llm_answers"] == 1  # the topic expansion
+    assert too_late["visited"] == never["visited"]
+    assert too_late["llm_answers"] == never["llm_answers"] > 1
+
+
 def test_closing_hubs_makes_the_way_longer_or_leaves_none(graph: WikiGraph) -> None:
     def steps(start: str, most_in_links: int | None) -> int:
         task = CrawlTask("t", "le but", start, ["But"], most_in_links)

@@ -3,7 +3,9 @@
     python -m crawlviz.benchmark.wiki_crawl_study GRAPH_DIR TASKS OUT_DIR --embeddings FILE
 
 ``--spaces bootstrapped cold`` runs each arm twice: with the semantic space the crawler starts
-with, and with one that holds only the topic (``space_start``).
+with, and with one that holds only the topic (``space_start``). ``--switch-off 0 40`` runs the arms
+that ask the LLM about links again, without it once their space has learned that many entries
+(``switch_off``); such an arm is called ``cascade_path@40``.
 
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
@@ -17,7 +19,7 @@ import asyncio
 import json
 import logging
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 from functools import cache, partial
 from pathlib import Path
@@ -38,6 +40,7 @@ from crawlviz.benchmark.space_start import (
     starting,
 )
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
+from crawlviz.benchmark.switch_off import SwitchOff
 from crawlviz.benchmark.wiki_graph import UNREACHABLE, WikiGraph
 from crawlviz.benchmark.wiki_rank_study import (
     EMBEDDING_MODEL,
@@ -48,7 +51,7 @@ from crawlviz.benchmark.wiki_rank_study import (
 )
 from crawlviz.benchmark.wiki_site import WikiSite
 from crawlviz.events import LlmSender
-from crawlviz.nlp import BaseEmbeddingEngine
+from crawlviz.nlp import BaseEmbeddingEngine, NLPService
 from crawlviz.nlp.embedding_engine import SentenceTransformerEngine
 
 logger = logging.getLogger(__name__)
@@ -66,6 +69,7 @@ CASCADE_ARMS: dict[str, dict[str, Any]] = {  # Any: keyword arguments
     "llm_only_path": {"arm": "llm_all", "scoring_task": PATH_TASK, "llm_weight": 1.0},
 }
 ARMS = (BREADTH_FIRST, *CASCADE_ARMS)
+ARMS_WITHOUT_LLM = frozenset({BREADTH_FIRST, "no_llm"})
 SCORING_STRATEGY = "PATHFINDING"
 HARVEST_AT = (100, 200, 500)
 EXTRACTION = {
@@ -132,6 +136,20 @@ class Models:
 
 
 @dataclass(frozen=True)
+class Variant:
+    """One way to crawl a task."""
+
+    arm: str
+    space: str = BOOTSTRAPPED
+    learned: int | None = None  # entries after which the LLM is switched off; None for never
+
+    @property
+    def name(self) -> str:
+        """The arm as the results call it: a switched-off arm is another arm."""
+        return self.arm if self.learned is None else f"{self.arm}@{self.learned}"
+
+
+@dataclass(frozen=True)
 class Observers:
     """What listens to a run without changing it."""
 
@@ -140,11 +158,18 @@ class Observers:
 
 
 async def crawl(
-    prepared: Prepared, arm: str, budget: int, models: Models, observers: Observers
+    prepared: Prepared, variant: Variant, budget: int, models: Models, observers: Observers
 ) -> RunResult:
     site = WatchedSite(prepared.site, observers.growth)
-    if arm == BREADTH_FIRST:
-        return await run_policy(site, arm, budget, extra_components=observers.components)
+    if variant.arm == BREADTH_FIRST:
+        return await run_policy(site, variant.arm, budget, extra_components=observers.components)
+    switch = None if variant.learned is None else SwitchOff(variant.learned)
+
+    def watch(nlp: NLPService) -> None:
+        observers.growth.watch(nlp)
+        if switch is not None:
+            switch.watch(nlp)
+
     with tempfile.TemporaryDirectory() as spaces:
         return await run_cascade(
             site,
@@ -156,11 +181,12 @@ async def crawl(
             SCORING_STRATEGY,
             (PROVIDER, MODEL),
             spaces,
-            **CASCADE_ARMS[arm],
+            **CASCADE_ARMS[variant.arm],
             extra_components=observers.components,
             allow_empty_topic=False,
             engine=models.engine,
-            on_space=observers.growth.watch,
+            on_space=watch,
+            call_budget=switch,
         )
 
 
@@ -201,17 +227,23 @@ class Plan:
     budget: int = 500
     arms: Sequence[str] = ARMS
     spaces: Sequence[str] = (BOOTSTRAPPED,)
+    switch_off: Sequence[int] = ()  # beside the runs that never switch the LLM off
 
-    def runs(self, task: CrawlTask) -> dict[Path, tuple[str, str]]:
-        """The arm and the space of each run of a task, by the file it is written to."""
-        runs = {}
+    def variants(self) -> Iterator[Variant]:
         for arm in self.arms:
-            for space in self.spaces:
-                # Breadth first has no space, so it has one run whatever the spaces are.
-                bootstrapped = arm == BREADTH_FIRST or space == BOOTSTRAPPED
-                name = arm if bootstrapped else f"{arm}__{space}"
-                file = self.out_dir / "runs" / f"{task.name}__{name}__{self.budget}.json"
-                runs[file] = (arm, BOOTSTRAPPED if bootstrapped else space)
+            # Breadth first has no space, so it has one run whatever the spaces are.
+            for space in (BOOTSTRAPPED,) if arm == BREADTH_FIRST else self.spaces:
+                yield Variant(arm, space)
+                if arm not in ARMS_WITHOUT_LLM:
+                    yield from (Variant(arm, space, learned) for learned in self.switch_off)
+
+    def runs(self, task: CrawlTask) -> dict[Path, Variant]:
+        """Each run of a task, by the file it is written to."""
+        runs = {}
+        for variant in self.variants():
+            start = "" if variant.space == BOOTSTRAPPED else f"__{variant.space}"
+            file = f"{task.name}__{variant.name}{start}__{self.budget}.json"
+            runs[self.out_dir / "runs" / file] = variant
         return runs
 
 
@@ -234,15 +266,15 @@ async def run_study(
         if not todo:
             continue
         prepared = await asyncio.to_thread(prepare, graph, task)
-        for file, (arm, space) in todo.items():
+        for file, variant in todo.items():
             llm = CachedLlm(models.llm, answers_file(plan.out_dir))
             log, growth = FrontierLog(), GrowthLog(partial(tokens_used, llm))
-            asked = Models(starting(space, llm), models.engine)
-            result = await crawl(prepared, arm, budget, asked, Observers(growth, [log]))
+            asked = Models(starting(variant.space, llm), models.engine)
+            result = await crawl(prepared, variant, budget, asked, Observers(growth, [log]))
             run = record(task, prepared, budget, result, log)
             run |= {
-                "arm": arm,
-                "space": space,
+                "arm": variant.name,
+                "space": variant.space,
                 "growth": [asdict(point) for point in growth.points],
                 "space_entries": growth.entries,
                 "llm_answers": llm.hits + llm.misses,
@@ -263,7 +295,7 @@ def summary_line(run: dict[str, Any]) -> str:  # Any: one run's JSON object
     reached = [steps for steps in run["visited_steps"] if steps != UNREACHABLE]
     harvest = " ".join(f"@{k} {share:.3f}" for k, share in run["harvest"].items())
     return (
-        f"{run['task']['name']:<32} {run['arm']:<8} {run['space']:<12} "
+        f"{run['task']['name']:<32} {run['arm']:<16} {run['space']:<12} "
         f"{len(run['visited']):>4} pages, "
         f"from {run['start_steps']} to {min(reached)} steps | harvest {harvest} | "
         f"best first {means['best_first']:.2f} focus {means['focus']:.2f} "
@@ -284,12 +316,13 @@ def main() -> None:
     parser.add_argument("--budget", type=int, default=Plan.budget)
     parser.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     parser.add_argument("--spaces", nargs="+", choices=SPACES, default=Plan.spaces)
+    parser.add_argument("--switch-off", nargs="+", type=int, default=(), metavar="LEARNED")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
     graph = WikiGraph(args.graph)
-    plan = Plan(args.out_dir, args.budget, args.arms, args.spaces)
+    plan = Plan(args.out_dir, args.budget, args.arms, args.spaces, args.switch_off)
     embeddings = StoredEmbeddings(
         SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings
     )
