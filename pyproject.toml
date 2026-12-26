@@ -168,11 +168,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = [
     "tests.benchmark.test_benchmark",
-    "tests.nlp.test_dead_knobs",
-    "tests.nlp.test_document_text",
     "tests.crawl.test_event_wiring",
-    "tests.nlp.test_nlp_service",
-    "tests.nlp.test_nlp_signals",
     "tests.priority.test_priority_strategy",
     "tests.scoring.test_results_mapper",
     "tests.config.test_settings_wiring",
