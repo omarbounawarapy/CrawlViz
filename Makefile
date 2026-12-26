@@ -1,6 +1,6 @@
 .PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend format clean \
 	lint lint-backend lint-frontend typecheck typecheck-backend typecheck-frontend \
-	check-baselines test test-backend test-frontend test-fast test-slow test-pins \
+	run check-baselines test test-backend test-frontend test-fast test-slow test-pins \
 	quick check-changed check-backend check-frontend check
 
 install:
@@ -30,6 +30,11 @@ dev-backend:
 
 dev-frontend:
 	cd crawler-ui && npm run dev
+
+# Builds the UI for the API's own address and serves both from one process (:8000).
+run:
+	cd crawler-ui && VITE_API_BASE_URL= npm run build
+	uv run crawlviz-api
 
 lint: lint-backend lint-frontend
 

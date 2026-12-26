@@ -14,12 +14,18 @@ from pathlib import Path
 # =========================================================================
 # The repository root: src/crawlviz/config/config.py is three folders below it.
 BASE_DIR: Path = Path(__file__).resolve().parents[3]
+# Everything CrawlViz writes: records, logs, saved spaces, settings, keys and blueprints.
+# CRAWLVIZ_DATA_DIR moves it out of the repository, for example onto a container's volume.
+DATA_DIR: Path = Path(os.environ.get("CRAWLVIZ_DATA_DIR") or BASE_DIR).resolve()
 EXPORT_DIR_NAME = "export"
 ITEMS_DB_NAME = "items.db"
-EXPORT_PATH: Path = BASE_DIR / EXPORT_DIR_NAME
-ITEMS_DB_PATH: Path = BASE_DIR / ITEMS_DB_NAME
-TEMPLATES_DIR: Path = BASE_DIR / "templates"
+TEMPLATES_DIR_NAME = "templates"
+EXPORT_PATH: Path = DATA_DIR / EXPORT_DIR_NAME
+ITEMS_DB_PATH: Path = DATA_DIR / ITEMS_DB_NAME
+TEMPLATES_DIR: Path = DATA_DIR / TEMPLATES_DIR_NAME
+BUNDLED_TEMPLATES_DIR: Path = BASE_DIR / TEMPLATES_DIR_NAME
 PROMPTS_DIR: Path = BASE_DIR / "prompts"
+UI_BUILD_DIR: Path = BASE_DIR / "crawler-ui" / "dist"
 
 # =========================================================================
 # API SERVER
@@ -36,6 +42,11 @@ CORS_ORIGIN_REGEX: str | None = (
     os.environ.get("CRAWLVIZ_CORS_ORIGIN_REGEX", r"https?://(localhost|127\.0\.0\.1)(:\d+)?")
     or None
 )
+
+# The interface the API and the live-graph WebSocket listen on, when it is not this machine's own
+# loopback. A container needs 0.0.0.0, and then publishes both ports on 127.0.0.1 only: whoever
+# reaches the API can read its session token.
+LISTEN_HOST: str | None = os.environ.get("CRAWLVIZ_LISTEN_HOST") or None
 
 # Host names the API answers to. A request whose Host header names anything else is refused,
 # which stops DNS rebinding (a page on evil.example resolving to 127.0.0.1 and reading the API

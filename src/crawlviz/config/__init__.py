@@ -29,17 +29,20 @@ from .config import (
     CORS_ORIGINS,
     EXPORT_PATH,
     ITEMS_DB_PATH,
+    LISTEN_HOST,
     PROMPTS_DIR,
     SPACE_STORE_DIR,
     TEMPLATES_DIR,
+    UI_BUILD_DIR,
 )
-from .paths import RuntimePaths, default_runtime_paths
+from .paths import RuntimePaths, default_runtime_paths, prepare_templates_dir
 
 __all__ = [
     "ALLOWED_HOSTS",
     "CORS_ORIGIN_REGEX",
     "RuntimePaths",
     "default_runtime_paths",
+    "prepare_templates_dir",
     "BASE_DIR",
     "BUFFER_MAX_SIZE",
     "CORS_ORIGINS",
@@ -53,6 +56,7 @@ __all__ = [
     "HIGH_SCORE_LLM_FRACTION",
     "HIGH_SCORE_RANDOM_FRACTION",
     "ITEMS_DB_PATH",
+    "LISTEN_HOST",
     "LOW_SCORE_SAMPLE_FRACTION",
     "LLM_DEFAULT_ENDPOINTS",
     "MAX_LLM_LINKS_PER_NODE",
@@ -68,5 +72,6 @@ __all__ = [
     "RESPECT_ROBOTS",
     "SPACE_STORE_DIR",
     "TEMPLATES_DIR",
+    "UI_BUILD_DIR",
     "USER_AGENT",
 ]
