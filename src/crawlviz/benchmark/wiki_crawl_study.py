@@ -5,7 +5,9 @@
 ``--spaces bootstrapped cold`` runs each arm twice: with the semantic space the crawler starts
 with, and with one that holds only the topic (``space_start``). ``--switch-off 0 40`` runs the arms
 that ask the LLM about links again, without it once their space has learned that many entries
-(``switch_off``); such an arm is called ``cascade_path@40``.
+(``switch_off``); such an arm is called ``cascade_path@40``. ``--low-samples 0 0.05`` runs the
+cascade arms with other shares of low links kept at random, and ``--seeds 0 1 2`` runs each of
+these with other draws; they are called ``cascade_path~0.05#1``.
 
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
@@ -31,6 +33,7 @@ from crawlviz.benchmark.claude_tunnel import ClaudeTunnel
 from crawlviz.benchmark.frontier_choices import FrontierLog, frontier_choices, lost_best_links
 from crawlviz.benchmark.frozen_run import ExtraComponent, RunResult
 from crawlviz.benchmark.llm_cache import CachedLlm
+from crawlviz.benchmark.random_picks import PicksLog, opened_by_picks
 from crawlviz.benchmark.runner import run_cascade, run_policy
 from crawlviz.benchmark.space_start import (
     BOOTSTRAPPED,
@@ -142,10 +145,14 @@ class Variant:
     arm: str
     space: str = BOOTSTRAPPED
     learned: int | None = None  # entries after which the LLM is switched off; None for never
+    low_sample: float | None = None  # share of low links kept at random; None for the default
+    seed: int = 0  # of the random draws
 
     @property
     def name(self) -> str:
         """The arm as the results call it: a switched-off arm is another arm."""
+        if self.low_sample is not None:
+            return f"{self.arm}~{self.low_sample:g}#{self.seed}"
         return self.arm if self.learned is None else f"{self.arm}@{self.learned}"
 
 
@@ -174,7 +181,7 @@ async def crawl(
         return await run_cascade(
             site,
             budget,
-            0,
+            variant.seed,
             models.llm,
             EXTRACTION,
             EXPANSION,
@@ -187,6 +194,7 @@ async def crawl(
             engine=models.engine,
             on_space=watch,
             call_budget=switch,
+            low_sample=variant.low_sample,
         )
 
 
@@ -228,6 +236,8 @@ class Plan:
     arms: Sequence[str] = ARMS
     spaces: Sequence[str] = (BOOTSTRAPPED,)
     switch_off: Sequence[int] = ()  # beside the runs that never switch the LLM off
+    low_samples: Sequence[float] = ()  # beside the runs with the cascade's own share
+    seeds: Sequence[int] = (0,)  # for each of ``low_samples``
 
     def variants(self) -> Iterator[Variant]:
         for arm in self.arms:
@@ -236,6 +246,12 @@ class Plan:
                 yield Variant(arm, space)
                 if arm not in ARMS_WITHOUT_LLM:
                     yield from (Variant(arm, space, learned) for learned in self.switch_off)
+                if CASCADE_ARMS.get(arm, {}).get("arm") == "cascade":
+                    yield from (
+                        Variant(arm, space, low_sample=share, seed=seed)
+                        for share in self.low_samples
+                        for seed in self.seeds
+                    )
 
     def runs(self, task: CrawlTask) -> dict[Path, Variant]:
         """Each run of a task, by the file it is written to."""
@@ -268,14 +284,19 @@ async def run_study(
         prepared = await asyncio.to_thread(prepare, graph, task)
         for file, variant in todo.items():
             llm = CachedLlm(models.llm, answers_file(plan.out_dir))
+            picks = PicksLog()
             log, growth = FrontierLog(), GrowthLog(partial(tokens_used, llm))
             start = SpaceStart(llm, variant.space)
             asked = Models(start, models.engine)
-            result = await crawl(prepared, variant, budget, asked, Observers(growth, [log]))
+            result = await crawl(prepared, variant, budget, asked, Observers(growth, [log, picks]))
             run = record(task, prepared, budget, result, log)
             run |= {
                 "arm": variant.name,
                 "space": variant.space,
+                "low_sample": variant.low_sample,
+                "seed": variant.seed,
+                "random_picks": [asdict(pick) for pick in picks.picks],
+                "opened_by_picks": opened_by_picks(result.visited, log.links, picks.picks),
                 "growth": [asdict(point) for point in growth.points],
                 "space_entries": growth.entries,
                 "start_descriptions": start.descriptions,
@@ -319,12 +340,22 @@ def main() -> None:
     parser.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     parser.add_argument("--spaces", nargs="+", choices=SPACES, default=Plan.spaces)
     parser.add_argument("--switch-off", nargs="+", type=int, default=(), metavar="LEARNED")
+    parser.add_argument("--low-samples", nargs="+", type=float, default=(), metavar="SHARE")
+    parser.add_argument("--seeds", nargs="+", type=int, default=Plan.seeds)
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     tunnel = ClaudeTunnel(calls_file=args.out_dir / "llm_calls.jsonl")
     graph = WikiGraph(args.graph)
-    plan = Plan(args.out_dir, args.budget, args.arms, args.spaces, args.switch_off)
+    plan = Plan(
+        args.out_dir,
+        args.budget,
+        args.arms,
+        args.spaces,
+        args.switch_off,
+        args.low_samples,
+        args.seeds,
+    )
     embeddings = StoredEmbeddings(
         SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings
     )

@@ -499,6 +499,10 @@ async def test_bad_arm_or_thresholds_are_rejected(
         await _arm(tmp_path, "cascade", _RecordingLlm(), low=0.8, high=0.3)
     with pytest.raises(ValueError, match="only apply"):
         await _arm(tmp_path, "llm_all", _RecordingLlm(), low=0.1)
+    with pytest.raises(ValueError, match="low_sample"):
+        await _arm(tmp_path, "llm_all", _RecordingLlm(), low_sample=0.1)
+    with pytest.raises(ValueError, match="low_sample"):
+        await _arm(tmp_path, "cascade", _RecordingLlm(), low_sample=1.1)
 
 
 async def test_percentile_overrides_are_validated_and_exclusive(
