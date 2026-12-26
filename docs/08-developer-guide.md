@@ -61,7 +61,7 @@ make dev-backend   # uvicorn crawlviz.app:app --reload --reload-dir src --port 8
 make dev-frontend  # cd crawler-ui && npm run dev
 ```
 
-To use CrawlViz without working on it, `make run` builds the UI and serves it from the API, so there is one process and one address: `http://localhost:8000`. Build again (run it again) after a change to the UI.
+To use CrawlViz without working on it, `make run` builds the UI and serves it from the API, so there is one process and one address: `http://localhost:8000`. After a change to the UI, stop it and run it again: the API serves the files it found when it started, so a build made meanwhile shows an empty page.
 
 ## Running a crawl
 
