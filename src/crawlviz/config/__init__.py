@@ -34,13 +34,14 @@ from .config import (
     TEMPLATES_DIR,
     UI_BUILD_DIR,
 )
-from .paths import RuntimePaths, default_runtime_paths
+from .paths import RuntimePaths, default_runtime_paths, prepare_templates_dir
 
 __all__ = [
     "ALLOWED_HOSTS",
     "CORS_ORIGIN_REGEX",
     "RuntimePaths",
     "default_runtime_paths",
+    "prepare_templates_dir",
     "BASE_DIR",
     "BUFFER_MAX_SIZE",
     "CORS_ORIGINS",

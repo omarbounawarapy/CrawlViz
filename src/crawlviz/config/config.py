@@ -14,11 +14,16 @@ from pathlib import Path
 # =========================================================================
 # The repository root: src/crawlviz/config/config.py is three folders below it.
 BASE_DIR: Path = Path(__file__).resolve().parents[3]
+# Everything CrawlViz writes: records, logs, saved spaces, settings, keys and blueprints.
+# CRAWLVIZ_DATA_DIR moves it out of the repository, for example onto a container's volume.
+DATA_DIR: Path = Path(os.environ.get("CRAWLVIZ_DATA_DIR") or BASE_DIR).resolve()
 EXPORT_DIR_NAME = "export"
 ITEMS_DB_NAME = "items.db"
-EXPORT_PATH: Path = BASE_DIR / EXPORT_DIR_NAME
-ITEMS_DB_PATH: Path = BASE_DIR / ITEMS_DB_NAME
-TEMPLATES_DIR: Path = BASE_DIR / "templates"
+TEMPLATES_DIR_NAME = "templates"
+EXPORT_PATH: Path = DATA_DIR / EXPORT_DIR_NAME
+ITEMS_DB_PATH: Path = DATA_DIR / ITEMS_DB_NAME
+TEMPLATES_DIR: Path = DATA_DIR / TEMPLATES_DIR_NAME
+BUNDLED_TEMPLATES_DIR: Path = BASE_DIR / TEMPLATES_DIR_NAME
 PROMPTS_DIR: Path = BASE_DIR / "prompts"
 UI_BUILD_DIR: Path = BASE_DIR / "crawler-ui" / "dist"
 
