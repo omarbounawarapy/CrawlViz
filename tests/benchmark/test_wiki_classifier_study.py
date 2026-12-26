@@ -16,9 +16,11 @@ from crawlviz.benchmark.wiki_classifier_study import (
     GROWN_SPACE,
     METHODS,
     OTHER_CLASSIFIER,
+    WITHIN_ANSWER,
     Answer,
     Judged,
     LinkClassifier,
+    centred,
     features,
     load_answers,
     read_by,
@@ -68,7 +70,9 @@ def _judged(name: str) -> Judged:
 
 def test_only_answers_given_by_then_are_read() -> None:
     answers = [Answer(0, [_judged("a")]), Answer(12, [_judged("b")]), Answer(30, [_judged("c")])]
-    read = {size: [one.link.url for one in read_by(answers, size)] for size in (0, 10, 12, 20)}
+    read = {
+        size: [one.judged[0].link.url for one in read_by(answers, size)] for size in (0, 10, 12, 20)
+    }
     assert read == {0: [], 10: ["a", "b"], 12: ["a", "b"], 20: ["a", "b", "c"]}
 
 
@@ -79,8 +83,24 @@ def test_a_missing_text_is_a_zero_vector() -> None:
 
 def test_the_classifier_ranks_as_it_was_taught() -> None:
     inputs = np.array([[1.0, 0.0], [0.0, 1.0]] * 5)
-    scores = LinkClassifier(inputs, [90.0, 5.0] * 5).scores(np.eye(2))
+    scores = LinkClassifier(inputs, np.array([90.0, 5.0] * 5)).scores(np.eye(2))
     assert scores[0] > scores[1]
+
+
+def test_only_differences_inside_an_answer_are_left() -> None:
+    assert centred(np.array([1.0, 3.0, 50.0, 70.0, 9.0]), [2, 2, 1]).tolist() == [-1, 1, -10, 10, 0]
+
+
+def test_a_page_with_high_scores_does_not_teach_what_its_links_share() -> None:
+    """The second feature marks the page all scores are high on; the first the better link."""
+    inputs = np.array([[1.0, 0.0], [0.0, 0.0], [1.0, 1.0], [0.0, 1.0]] * 3)
+    scores = np.array([20.0, 0.0, 100.0, 80.0] * 3)
+    lengths = [2] * 6
+    page_only, link_only = np.array([[0.0, 1.0]]), np.array([[1.0, 0.0]])
+    plain = LinkClassifier(inputs, scores)
+    within = LinkClassifier(centred(inputs, lengths), centred(scores, lengths))
+    assert plain.scores(page_only) > plain.scores(link_only)
+    assert within.scores(link_only) > within.scores(page_only)
 
 
 def _study(folder: Path) -> list[dict[str, Any]]:
@@ -101,6 +121,7 @@ def test_a_classifier_of_the_other_topic_prefers_the_wrong_links(tmp_path: Path)
         for name in (*METHODS, CHANCE)
     }
     assert best_first[CLASSIFIER] == [1.0, 1.0]
+    assert best_first[WITHIN_ANSWER] == [1.0, 1.0]
     assert best_first[OTHER_CLASSIFIER] == [0.0, 0.0]
     assert best_first[CHANCE] == [0.5, 0.5]
     assert len((tmp_path / "out.jsonl").read_text("utf-8").splitlines()) == len(records)

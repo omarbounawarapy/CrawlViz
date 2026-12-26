@@ -8,9 +8,10 @@ regression from a link's embeddings to the LLM's score, high and low scores alik
 it has read the answers the space had learned from by then; the last one is read whole, which
 favours the classifier a little.
 
-Four methods rank each question: the grown space, the classifier, the space the crawl started
-with together with the classifier (mean of their ranks), and a classifier trained on the crawl of
-another topic, which shows how much comes from the topic. Runs need ``answers``: the LLM's
+Five methods rank each question: the grown space, the classifier, one that learned only how the
+links of one answer differ from each other, the space the crawl started with together with the
+classifier (mean of their ranks), and a classifier trained on the crawl of another topic, which
+shows how much comes from the topic. Runs need ``answers``: the LLM's
 scores, and for each answer how many entries the space had learned after it.
 """
 
@@ -49,9 +50,10 @@ from crawlviz.shared import Link
 
 GROWN_SPACE = "grown space"
 CLASSIFIER = "classifier"
+WITHIN_ANSWER = "classifier within answers"
 START_AND_CLASSIFIER = "start space + classifier"
 OTHER_CLASSIFIER = "classifier, other topic"
-METHODS = (GROWN_SPACE, CLASSIFIER, START_AND_CLASSIFIER, OTHER_CLASSIFIER)
+METHODS = (GROWN_SPACE, CLASSIFIER, WITHIN_ANSWER, START_AND_CLASSIFIER, OTHER_CLASSIFIER)
 CHANCE = "chance"
 # How strongly the weights are held back; the training links choose, leaving one out at a time.
 PENALTIES = np.logspace(-2, 3, 11)
@@ -90,13 +92,13 @@ def load_answers(runs_dir: Path, run: str) -> list[Answer]:
     ]
 
 
-def read_by(answers: Sequence[Answer], size: int) -> list[Judged]:
-    """The links judged by the time the space had learned ``size`` entries."""
-    read: list[Judged] = []
+def read_by(answers: Sequence[Answer], size: int) -> list[Answer]:
+    """The answers given by the time the space had learned ``size`` entries."""
+    read: list[Answer] = []
     if size == 0:
         return read
     for answer in answers:
-        read += answer.judged
+        read.append(answer)
         if answer.learned >= size:
             break
     return read
@@ -116,7 +118,7 @@ def features(links: Iterable[Link], vectors: Mapping[str, np.ndarray], dim: int)
 class LinkClassifier:
     """Predicts the LLM's score of a link from its embeddings."""
 
-    def __init__(self, inputs: np.ndarray, scores: Sequence[float]) -> None:
+    def __init__(self, inputs: np.ndarray, scores: np.ndarray) -> None:
         self._model = RidgeCV(alphas=PENALTIES).fit(inputs, scores)
 
     def scores(self, inputs: np.ndarray) -> np.ndarray:
@@ -124,26 +126,46 @@ class LinkClassifier:
         return predicted
 
 
-async def train(
-    answers: Sequence[Answer], engine: BaseEmbeddingEngine
-) -> dict[int, tuple[int, LinkClassifier]]:
-    """A classifier for each size the space reached, with the number of links it learned from."""
+def centred(values: np.ndarray, lengths: Iterable[int]) -> np.ndarray:
+    """``values`` less the mean of their group; the groups follow each other, ``lengths`` long."""
+    ends = np.cumsum(list(lengths))[:-1]
+    return np.concatenate([group - group.mean(axis=0) for group in np.split(values, ends)])
+
+
+@dataclass(frozen=True)
+class Trained:
+    """What one crawl taught by the time its space had a given size."""
+
+    links_read: int
+    plain: LinkClassifier
+    within_answers: LinkClassifier
+
+
+async def train(answers: Sequence[Answer], engine: BaseEmbeddingEngine) -> dict[int, Trained]:
+    """The classifiers for each size the space reached."""
     reached = answers[-1].learned if answers else 0
     judged = [one for answer in answers for one in answer.judged]
     vectors = await LinkFeatureScorer(engine, NlpConfig()).embed_links(one.link for one in judged)
     trained = {}
     for size in SIZES:
-        read = read_by(answers, size) if size <= reached else []
+        read = [some for some in read_by(answers, size) if some.judged] if size <= reached else []
         if read:
-            inputs = features((one.link for one in read), vectors, engine.dim)
-            trained[size] = len(read), LinkClassifier(inputs, [one.score for one in read])
+            links = [one for answer in read for one in answer.judged]
+            inputs = features((one.link for one in links), vectors, engine.dim)
+            scores = np.array([one.score for one in links])
+            lengths = [len(answer.judged) for answer in read]
+            trained[size] = Trained(
+                len(links),
+                LinkClassifier(inputs, scores),
+                LinkClassifier(centred(inputs, lengths), centred(scores, lengths)),
+            )
     return trained
 
 
 async def ask(
     space: GrownSpace,
-    own: Mapping[int, tuple[int, LinkClassifier]],
-    other: Mapping[int, tuple[int, LinkClassifier]],
+    own: Mapping[int, Trained],
+    other: Mapping[int, Trained],
     questions: Sequence[Embedded],
     engine: BaseEmbeddingEngine,
 ) -> list[Json]:
@@ -153,18 +175,19 @@ async def ask(
     start = SpaceCopy(engine, space.topic, space.start)
     start_scores = [await start.scores(asked) for asked in mine]
     records = []
-    for size, (links_read, classifier) in own.items():
+    for size, trained in own.items():
         grown = SpaceCopy(engine, space.topic, space.start + space.grown[:size])
         for asked, asked_inputs, at_start in zip(mine, inputs, start_scores, strict=True):
-            predicted = classifier.scores(asked_inputs)
+            predicted = trained.plain.scores(asked_inputs)
             scores = {
                 GROWN_SPACE: await grown.scores(asked),
                 CLASSIFIER: predicted,
+                WITHIN_ANSWER: trained.within_answers.scores(asked_inputs),
                 START_AND_CLASSIFIER: percentile_ranks(at_start) + percentile_ranks(predicted),
             }
             if size in other:
-                scores[OTHER_CLASSIFIER] = other[size][1].scores(asked_inputs)
-            records += _records(space, size, links_read, asked, scores)
+                scores[OTHER_CLASSIFIER] = other[size].plain.scores(asked_inputs)
+            records += _records(space, size, trained.links_read, asked, scores)
     return records
 
 
