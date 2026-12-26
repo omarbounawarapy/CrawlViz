@@ -61,6 +61,8 @@ make dev-backend   # uvicorn crawlviz.app:app --reload --reload-dir src --port 8
 make dev-frontend  # cd crawler-ui && npm run dev
 ```
 
+To use CrawlViz without working on it, `make run` builds the UI and serves it from the API, so there is one process and one address: `http://localhost:8000`. Build again (run it again) after a change to the UI.
+
 ## Running a crawl
 
 1. Select or create a blueprint via the UI's configuration screen, or drop a JSON file into `templates/` directly (see `templates/wikiMD.json` for a complete worked example matching the project report's case study, or `templates/isi.json` for a second reference).
@@ -185,7 +187,7 @@ cd crawler-ui && npm test
 | `CRAWLVIZ_CORS_ORIGIN_REGEX` | backend env | any `localhost` or `127.0.0.1` port, so Vite's fallback ports work. Set to an empty string for a deployment that should allow only `CRAWLVIZ_CORS_ORIGINS` |
 | `CRAWLVIZ_DATA_DIR` | backend env | the repository. The folder for records, logs, saved spaces, settings, keys and blueprints; a new one starts with the bundled blueprints |
 | `CRAWLVIZ_LISTEN_HOST` | backend env | loopback only. The interface the API and the live feed listen on; meant for a container |
-| `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000` |
+| `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000`. Empty in a build the API serves (`make run`): the UI then calls the address it was loaded from |
 | `VITE_WS_URL` | `crawler-ui/.env.local` | none: the UI asks the backend for the live feed address, so a changed port is followed. Set it when the browser reaches the feed through another address |
 | `TRACE_MODE` / `TRACE_SAMPLE_RATE` | backend env | `full` / `0.1`, see `src/crawlviz/shared/trace_emitter.py` |
 
