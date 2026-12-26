@@ -167,14 +167,10 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "crawlviz.llm.key_manager",
     "tests.benchmark.test_benchmark",
-    "tests.llm.test_call_budget",
     "tests.nlp.test_dead_knobs",
     "tests.nlp.test_document_text",
     "tests.crawl.test_event_wiring",
-    "tests.benchmark.test_llm_cache_order",
-    "tests.llm.test_llm_providers",
     "tests.nlp.test_nlp_service",
     "tests.nlp.test_nlp_signals",
     "tests.priority.test_priority_strategy",
