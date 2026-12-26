@@ -6,7 +6,7 @@ from crawlviz.scoring import ScoringService
 from crawlviz.shared import NetworkClient, TracedNetworkClient
 
 
-def test_real_implementations_satisfy_the_contracts():
+def test_real_implementations_satisfy_the_contracts() -> None:
     assert issubclass(NLPService, RelevanceScorer)
     assert issubclass(ScoringService, Annotator)
     assert issubclass(NetworkClient, Fetcher)

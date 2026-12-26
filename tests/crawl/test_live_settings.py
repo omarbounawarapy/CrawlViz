@@ -1,3 +1,5 @@
+from crawlviz.crawl import CrawlController
+from typing import Any
 from types import SimpleNamespace
 
 import pytest
@@ -15,18 +17,18 @@ def api_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {get_session_token()}"}
 
 
-def test_every_live_field_has_a_binding():
+def test_every_live_field_has_a_binding() -> None:
     assert set(live_fields()) == set(LIVE_BINDINGS)
 
 
-def _pipes():
+def _pipes() -> dict[str, Any]:
     return {
         "requests": SimpleNamespace(min_delay=1, jitter_max=0.2, max_backoff=10),
         "retry": SimpleNamespace(max_request_retries=3, max_scoring_retries=3),
     }
 
 
-def test_apply_sets_pipeline_attributes():
+def test_apply_sets_pipeline_attributes() -> None:
     pipes = _pipes()
     cfg = apply_live(
         default_runtime_config(),
@@ -39,7 +41,7 @@ def test_apply_sets_pipeline_attributes():
     assert cfg.fetch.min_delay == 0.25
 
 
-def test_rejects_non_live_and_invalid_without_side_effects():
+def test_rejects_non_live_and_invalid_without_side_effects() -> None:
     pipes = _pipes()
     with pytest.raises(LiveSettingsError):
         apply_live(default_runtime_config(), pipes, {"fetch": {"user_agent": "x", "min_delay": 5}})
@@ -48,7 +50,7 @@ def test_rejects_non_live_and_invalid_without_side_effects():
     assert pipes["requests"].min_delay == 1
 
 
-def test_patch_live_route_without_crawl_is_409(crawl_controller):
+def test_patch_live_route_without_crawl_is_409(crawl_controller: CrawlController) -> None:
     from fastapi.testclient import TestClient
     from crawlviz.app import app
 
@@ -57,36 +59,37 @@ def test_patch_live_route_without_crawl_is_409(crawl_controller):
     assert r.status_code == 409
 
 
-def test_patch_live_route_applies_to_running_crawler(crawl_controller):
+def test_patch_live_route_applies_to_running_crawler(crawl_controller: CrawlController) -> None:
     from fastapi.testclient import TestClient
     from crawlviz.crawl import Crawler
     from crawlviz.app import app
 
     crawler = Crawler("x.json")
-    crawler._pipelines = _pipes()
+    pipes = _pipes()
+    crawler._pipelines = pipes
     crawl_controller.crawl = crawler
     c = TestClient(app, base_url=LOCAL_API_URL, headers=api_headers())
     r = c.patch("/config/live", json={"values": {"fetch": {"min_delay": 0.5}}})
-    assert r.status_code == 200 and crawler._pipelines["requests"].min_delay == 0.5
+    assert r.status_code == 200 and pipes["requests"].min_delay == 0.5
     r = c.patch("/config/live", json={"values": {"fetch": {"user_agent": "x"}}})
     assert r.status_code == 422
 
 
-def test_resize_grows_and_shrinks_a_running_pipeline():
+def test_resize_grows_and_shrinks_a_running_pipeline() -> None:
     import asyncio
     from crawlviz.events import BasePipeline
 
     class P(BasePipeline):
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__(max_concurrency=2)
-            self.queue = asyncio.Queue()
-            self.seen = set()
+            self.queue: asyncio.Queue[int] = asyncio.Queue()
+            self.seen: set[int] = set()
 
-        async def _process(self, item, worker_id):
+        async def _process(self, item: int, worker_id: int) -> None:
             self.seen.add(worker_id)
             await asyncio.sleep(0.05)
 
-    async def run():
+    async def run() -> tuple[int, int, int]:
         p = P()
         task = asyncio.create_task(p.start())
         await asyncio.sleep(0.01)
@@ -107,14 +110,14 @@ def test_resize_grows_and_shrinks_a_running_pipeline():
     assert (grown, shrunk) == (5, 1) and seen == 5
 
 
-def test_worker_fields_are_live_via_resize():
+def test_worker_fields_are_live_via_resize() -> None:
     pipes = {"requests": SimpleNamespace(resized=None)}
     pipes["requests"].resize = lambda n: setattr(pipes["requests"], "resized", n)
     cfg = apply_live(default_runtime_config(), pipes, {"pipelines": {"fetch": {"workers": 7}}})
     assert pipes["requests"].resized == 7 and cfg.pipelines.fetch.workers == 7
 
 
-def test_every_stage_with_settings_has_a_live_worker_binding():
+def test_every_stage_with_settings_has_a_live_worker_binding() -> None:
     from crawlviz.crawl.stages import STAGES
 
     for spec in STAGES:
@@ -122,7 +125,7 @@ def test_every_stage_with_settings_has_a_live_worker_binding():
             assert LIVE_BINDINGS[f"pipelines.{spec.setting}.workers"] == (spec.key, "@resize")
 
 
-def test_a_binding_whose_stage_is_not_running_refuses_the_whole_patch():
+def test_a_binding_whose_stage_is_not_running_refuses_the_whole_patch() -> None:
     pipes = _pipes()
     with pytest.raises(LiveSettingsError, match="score"):
         apply_live(

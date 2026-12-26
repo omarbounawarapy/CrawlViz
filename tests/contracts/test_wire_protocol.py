@@ -56,11 +56,11 @@ MODELLED_UNIONS: dict[str, object] = {
 }
 
 
-def _emitted():
+def _emitted() -> set[str]:
     return {t for path in EMITTERS for t in _EMITTED.findall(path.read_text())}
 
 
-def _documented():
+def _documented() -> set[str]:
     return set(_DOCUMENTED.findall(CONTRACT.read_text()))
 
 
@@ -92,17 +92,17 @@ def _literal_values(annotation: object) -> set[str]:
     return set()
 
 
-def test_every_emitted_message_type_is_documented():
+def test_every_emitted_message_type_is_documented() -> None:
     missing = _emitted() - _documented()
     assert not missing, f"emitted but missing from docs/crawl_messages.ts: {sorted(missing)}"
 
 
-def test_documented_types_are_all_emitted():
+def test_documented_types_are_all_emitted() -> None:
     stale = _documented() - _emitted() - DECLARED_AHEAD_OF_EMITTER
     assert not stale, f"documented but never emitted: {sorted(stale)}"
 
 
-def test_types_declared_ahead_are_documented_and_not_yet_emitted():
+def test_types_declared_ahead_are_documented_and_not_yet_emitted() -> None:
     assert _documented() >= DECLARED_AHEAD_OF_EMITTER
     now_emitted = DECLARED_AHEAD_OF_EMITTER & _emitted()
     assert not now_emitted, (
@@ -111,14 +111,14 @@ def test_types_declared_ahead_are_documented_and_not_yet_emitted():
 
 
 @pytest.mark.parametrize("ts_name", sorted(MODELLED_INTERFACES))
-def test_interface_fields_match_the_pydantic_model(ts_name):
+def test_interface_fields_match_the_pydantic_model(ts_name: str) -> None:
     model = MODELLED_INTERFACES[ts_name]
 
     assert set(_interfaces()[ts_name]) == set(model.model_fields)
 
 
 @pytest.mark.parametrize("ts_name", sorted(MODELLED_INTERFACES))
-def test_interface_literals_match_the_pydantic_model(ts_name):
+def test_interface_literals_match_the_pydantic_model(ts_name: str) -> None:
     ts_fields = _interfaces()[ts_name]
     aliases = _type_aliases()
     for field_name, info in MODELLED_INTERFACES[ts_name].model_fields.items():
@@ -130,7 +130,7 @@ def test_interface_literals_match_the_pydantic_model(ts_name):
 
 
 @pytest.mark.parametrize("ts_name", sorted(MODELLED_UNIONS))
-def test_string_unions_match_the_pydantic_literals(ts_name):
+def test_string_unions_match_the_pydantic_literals(ts_name: str) -> None:
     aliases = _type_aliases()
 
     assert set(_STRING_LITERAL.findall(aliases[ts_name])) == _literal_values(
@@ -138,7 +138,7 @@ def test_string_unions_match_the_pydantic_literals(ts_name):
     )
 
 
-def test_the_subsystem_status_union_lists_every_entry_model():
+def test_the_subsystem_status_union_lists_every_entry_model() -> None:
     aliases = _type_aliases()
     members = set(re.findall(r"\|\s*(\w+)", aliases["SubsystemStatus"]))
     entry_models = get_args(get_args(contracts.SubsystemStatus)[0])

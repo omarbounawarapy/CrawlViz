@@ -116,9 +116,9 @@ max-complexity = 10
 "tests/crawl/test_live_settings.py" = ["I001", "PLC0415"]
 "tests/llm/test_llm_providers.py" = ["I001"]
 "tests/api/test_preset_text.py" = ["PLC0415"]
-"tests/priority/test_priority_strategy.py" = ["E501", "PLC0415"]
+"tests/priority/test_priority_strategy.py" = ["E501"]
 "tests/crawl/test_queue_depths.py" = ["PLC0415"]
-"tests/scoring/test_results_mapper.py" = ["I001", "PLC0415"]
+"tests/scoring/test_results_mapper.py" = ["I001"]
 "tests/crawl/test_runtime_invariants.py" = ["I001", "PLC0415"]
 "tests/config/test_schema_content.py" = ["PLC0415"]
 "tests/config/test_settings_wiring.py" = ["B017", "I001", "PLC0415", "RUF012", "RUF015", "RUF059"]
@@ -167,44 +167,9 @@ ignore_missing_imports = true
 # never add one. A listed module hides ALL its type errors, including new ones.
 [[tool.mypy.overrides]]
 module = [
-    "crawlviz.llm.key_manager",
-    "tests.events.test_base_pipeline",
     "tests.benchmark.test_benchmark",
-    "tests.api.test_benchmark_routes",
-    "tests.api.test_blueprint_load_validation",
-    "tests.config.test_blueprint_schema",
-    "tests.config.test_blueprint_translator",
-    "tests.llm.test_call_budget",
-    "tests.events.test_contracts",
-    "tests.nlp.test_dead_knobs",
-    "tests.nlp.test_document_text",
-    "tests.runs.test_event_recorder",
     "tests.crawl.test_event_wiring",
-    "tests.tools.test_explainer_fixtures",
-    "tests.shared.test_frontier_queue",
-    "tests.extract.test_item_extractor",
-    "tests.crawl.test_live_settings",
-    "tests.benchmark.test_llm_cache_order",
-    "tests.llm.test_llm_providers",
-    "tests.events.test_logging_pipeline",
-    "tests.nlp.test_nlp_service",
-    "tests.nlp.test_nlp_signals",
-    "tests.api.test_preset_text",
-    "tests.priority.test_priority_strategy",
-    "tests.crawl.test_queue_depths",
-    "tests.fetch.test_rate_limit_detection",
-    "tests.scoring.test_results_mapper",
-    "tests.fetch.test_retry_processor",
-    "tests.fetch.test_robots",
-    "tests.crawl.test_run_isolation",
-    "tests.api.test_run_status",
-    "tests.crawl.test_runtime_invariants",
-    "tests.config.test_schema_content",
     "tests.config.test_settings_wiring",
-    "tests.extract.test_transformation_pipeline",
-    "tests.telemetry.test_ui_gateway",
-    "tests.shared.test_url_identity",
-    "tests.contracts.test_wire_protocol",
     "tools.gen_explainer_fixtures",
     "tools.nlp_eval",
 ]

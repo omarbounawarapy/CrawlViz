@@ -1,70 +1,70 @@
 """RetryStage: scoring failures are rescheduled, and fetch retries are delayed."""
 
 import asyncio
+from typing import Any, cast
 
 from crawlviz.events import RequestFailedEvent, ScoreRescheduledEvent, ScoringFailedEvent
-from crawlviz.fetch import RetryConfig, RetryStage
+from crawlviz.fetch import FetchStage, RetryConfig, RetryStage
+from crawlviz.shared import Domain, Node
+
+SITE = Domain("x", "http://x.test", "//a")
 
 
-class FakeNode:
-    def __init__(self, node_id=1):
-        self.id = node_id
-
-    def get_id(self):
-        return self.id
-
-    def decrease_priority(self, n):
-        pass
+def a_node() -> Node:
+    return Node(1, url="http://x.test/a", domain=SITE)
 
 
 class FakeBroker:
-    def __init__(self):
-        self.emitted = []
+    def __init__(self) -> None:
+        self.emitted: list[Any] = []
 
-    async def emit(self, event):
+    async def emit(self, event: object) -> None:
         self.emitted.append(event)
 
 
 class FakeRequests:
-    def __init__(self):
-        self.queue = asyncio.Queue()
+    def __init__(self) -> None:
+        self.queue: asyncio.Queue[Node] = asyncio.Queue()
 
 
-def make(**settings):
+def make(**settings: Any) -> tuple[RetryStage, FakeBroker, FakeRequests]:
     broker, reqs = FakeBroker(), FakeRequests()
     rp = RetryStage(
-        broker, RetryConfig(base_delay=0.01, **settings), max_concurrency=1, requests_pipeline=reqs
+        broker,
+        RetryConfig(base_delay=0.01, **settings),
+        max_concurrency=1,
+        requests_pipeline=cast(FetchStage, reqs),
     )
     return rp, broker, reqs
 
 
-def scoring_failed(node):
+def scoring_failed(node: Node) -> ScoringFailedEvent:
     return ScoringFailedEvent(
-        correlation_id="1", node=node, stage="S", error_type="E", error_message="m"
+        correlation_id="1", node=node, stage="SCORING_SERVICE", error_type="E", error_message="m"
     )
 
 
-async def test_scoring_failure_is_rescheduled():
+async def test_scoring_failure_is_rescheduled() -> None:
     rp, broker, _ = make()
-    node = FakeNode()
+    node = a_node()
     await rp._process(scoring_failed(node), 0)
     await asyncio.gather(*rp._pending)
     assert [type(e) for e in broker.emitted] == [ScoreRescheduledEvent]
     assert broker.emitted[0].node is node
 
 
-async def test_scoring_failure_gives_up_after_max_retries():
+async def test_scoring_failure_gives_up_after_max_retries() -> None:
     rp, broker, _ = make(max_scoring_retries=2)
-    node = FakeNode()
+    node = a_node()
     for _ in range(4):
         await rp._process(scoring_failed(node), 0)
     await asyncio.gather(*rp._pending)
     assert len(broker.emitted) == 2
 
 
-async def test_request_retry_is_delayed_not_immediate():
+async def test_request_retry_is_delayed_not_immediate() -> None:
     rp, _, reqs = make()
-    node = FakeNode()
+    node = a_node()
     await rp._process(
         RequestFailedEvent(correlation_id="1", node=node, error_type="E", error_message="502"),
         0,
@@ -74,16 +74,16 @@ async def test_request_retry_is_delayed_not_immediate():
     assert reqs.queue.get_nowait() is node
 
 
-class FailableNode(FakeNode):
-    def __init__(self):
-        super().__init__()
+class FailableNode(Node):
+    def __init__(self) -> None:
+        super().__init__(1, url="http://x.test/a", domain=SITE)
         self.failed = False
 
-    def fail(self):
+    def fail(self) -> None:
         self.failed = True
 
 
-async def test_request_the_fetch_policy_refused_is_not_retried():
+async def test_request_the_fetch_policy_refused_is_not_retried() -> None:
     refusals = ("BlockedAddressError", "ResponseTooLargeError", "UnsupportedContentTypeError")
     for error_type in refusals:
         rp, _, reqs = make()

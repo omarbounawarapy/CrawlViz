@@ -4,6 +4,8 @@ Uses real HTML strings through the real lxml-backed apply_selector, since
 that's the actual behavior contract (mocking it would just test the mock).
 """
 
+from typing import Any
+
 import pytest
 
 from crawlviz.extract import (
@@ -35,7 +37,7 @@ CONTAINER_HTML = """
 
 
 class TestItemExtractorModeDispatch:
-    def test_document_mode_dispatches_to_document_strategy(self):
+    def test_document_mode_dispatches_to_document_strategy(self) -> None:
         blueprint = {
             "mode": "document",
             "fields": {"title": {"selector": "//h1/text()", "type": "scalar"}},
@@ -44,12 +46,12 @@ class TestItemExtractorModeDispatch:
         assert len(items) == 1
         assert items[0]["title"] == "Page Title"
 
-    def test_defaults_to_document_mode_when_unspecified(self):
+    def test_defaults_to_document_mode_when_unspecified(self) -> None:
         blueprint = {"fields": {"title": {"selector": "//h1/text()", "type": "scalar"}}}
         items = ItemExtractor(blueprint).extract_items(DOCUMENT_HTML, node=None)
         assert len(items) == 1
 
-    def test_container_mode_dispatches_to_container_strategy(self):
+    def test_container_mode_dispatches_to_container_strategy(self) -> None:
         blueprint = {
             "mode": "container",
             "container": "//div[@class='item']",
@@ -58,14 +60,14 @@ class TestItemExtractorModeDispatch:
         items = ItemExtractor(blueprint).extract_items(CONTAINER_HTML, node=None)
         assert len(items) == 3
 
-    def test_unknown_mode_raises(self):
+    def test_unknown_mode_raises(self) -> None:
         blueprint = {"mode": "not_a_real_mode", "fields": {}}
         with pytest.raises(ValueError, match="Unknown extraction mode"):
             ItemExtractor(blueprint).extract_items(DOCUMENT_HTML, node=None)
 
 
 class TestDocumentStrategy:
-    def test_extracts_scalar_and_list_fields(self):
+    def test_extracts_scalar_and_list_fields(self) -> None:
         blueprint = {
             "fields": {
                 "title": {"selector": "//h1/text()", "type": "scalar"},
@@ -75,11 +77,16 @@ class TestDocumentStrategy:
         items = DocumentStrategy.run(DOCUMENT_HTML, blueprint)
         assert items == [{"title": "Page Title", "tags": ["python", "testing"]}]
 
-    def test_a_page_is_parsed_once_however_many_fields_it_has(self, monkeypatch):
-        parsed = []
-        monkeypatch.setattr(
-            item_extractor, "parse_html", lambda page: parsed.append(page) or parse_html(page)
-        )
+    def test_a_page_is_parsed_once_however_many_fields_it_has(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        parsed: list[str] = []
+
+        def counted(page: str) -> Any:  # Any: lxml has no types
+            parsed.append(page)
+            return parse_html(page)
+
+        monkeypatch.setattr(item_extractor, "parse_html", counted)
         fields = {name: {"selector": "//h1", "type": "scalar"} for name in ("a", "b", "c")}
 
         items = DocumentStrategy.run("<h1>Title</h1>", {"fields": fields})
@@ -87,17 +94,17 @@ class TestDocumentStrategy:
         assert items == [{"a": "Title", "b": "Title", "c": "Title"}]
         assert len(parsed) == 1
 
-    def test_a_blueprint_without_selectors_needs_no_page(self):
+    def test_a_blueprint_without_selectors_needs_no_page(self) -> None:
         assert DocumentStrategy.run("", {"fields": {"a": {"type": "list"}}}) == [{"a": []}]
 
-    def test_always_returns_exactly_one_item(self):
-        blueprint = {"fields": {}}
+    def test_always_returns_exactly_one_item(self) -> None:
+        blueprint: dict[str, Any] = {"fields": {}}
         items = DocumentStrategy.run(DOCUMENT_HTML, blueprint)
         assert len(items) == 1
 
 
 class TestContainerStrategy:
-    def test_extracts_one_item_per_container(self):
+    def test_extracts_one_item_per_container(self) -> None:
         blueprint = {
             "container": "//div[@class='item']",
             "fields": {
@@ -112,16 +119,16 @@ class TestContainerStrategy:
             {"name": "Widget C", "price": "$15"},
         ]
 
-    def test_missing_container_selector_raises(self):
-        blueprint = {"fields": {}}
+    def test_missing_container_selector_raises(self) -> None:
+        blueprint: dict[str, Any] = {"fields": {}}
         with pytest.raises(ValueError, match="Container mode requires"):
             ContainerStrategy.run(CONTAINER_HTML, blueprint)
 
-    def test_no_matching_containers_returns_empty_list(self):
+    def test_no_matching_containers_returns_empty_list(self) -> None:
         blueprint = {"container": "//div[@class='nonexistent']", "fields": {}}
         assert ContainerStrategy.run(CONTAINER_HTML, blueprint) == []
 
-    def test_field_selector_is_relative_to_each_container(self):
+    def test_field_selector_is_relative_to_each_container(self) -> None:
         # Sanity check that fields don't leak across containers -- each
         # container's field selector should only see its own subtree.
         blueprint = {
@@ -134,31 +141,31 @@ class TestContainerStrategy:
 
 
 class TestFieldExtractor:
-    def test_no_selector_returns_none_for_scalar(self):
+    def test_no_selector_returns_none_for_scalar(self) -> None:
         assert FieldExtractor.extract(DOCUMENT_HTML, {"type": "scalar"}) is None
 
-    def test_no_selector_returns_empty_list_for_list_type(self):
+    def test_no_selector_returns_empty_list_for_list_type(self) -> None:
         assert FieldExtractor.extract(DOCUMENT_HTML, {"type": "list"}) == []
 
-    def test_extracts_scalar(self):
+    def test_extracts_scalar(self) -> None:
         result = FieldExtractor.extract(
             DOCUMENT_HTML, {"selector": "//h1/text()", "type": "scalar"}
         )
         assert result == "Page Title"
 
-    def test_extracts_list(self):
+    def test_extracts_list(self) -> None:
         result = FieldExtractor.extract(
             DOCUMENT_HTML, {"selector": "//a[@class='tag']/text()", "type": "list"}
         )
         assert result == ["python", "testing"]
 
-    def test_selector_matching_nothing_returns_none_for_scalar(self):
+    def test_selector_matching_nothing_returns_none_for_scalar(self) -> None:
         result = FieldExtractor.extract(
             DOCUMENT_HTML, {"selector": "//nonexistent/text()", "type": "scalar"}
         )
         assert result is None
 
-    def test_selector_matching_nothing_returns_empty_list(self):
+    def test_selector_matching_nothing_returns_empty_list(self) -> None:
         result = FieldExtractor.extract(
             DOCUMENT_HTML, {"selector": "//nonexistent/text()", "type": "list"}
         )
@@ -166,19 +173,19 @@ class TestFieldExtractor:
 
 
 class TestFieldNormalizer:
-    def test_empty_values_scalar(self):
+    def test_empty_values_scalar(self) -> None:
         assert FieldNormalizer.normalize([], "scalar") is None
 
-    def test_empty_values_list(self):
+    def test_empty_values_list(self) -> None:
         assert FieldNormalizer.normalize([], "list") == []
 
-    def test_scalar_takes_first_value(self):
+    def test_scalar_takes_first_value(self) -> None:
         assert FieldNormalizer.normalize(["a", "b", "c"], "scalar") == "a"
 
-    def test_list_keeps_all_values(self):
+    def test_list_keeps_all_values(self) -> None:
         assert FieldNormalizer.normalize(["a", "b", "c"], "list") == ["a", "b", "c"]
 
-    def test_unknown_type_raises(self):
+    def test_unknown_type_raises(self) -> None:
         with pytest.raises(ValueError, match="Unknown field type"):
             FieldNormalizer.normalize(["a"], "not_a_real_type")
 
