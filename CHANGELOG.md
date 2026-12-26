@@ -5,8 +5,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
-- `make run` serves the UI and the API from one process at `http://localhost:8000`. `CRAWLVIZ_DATA_DIR` moves everything CrawlViz writes into one folder.
 - While a crawl runs, the buttons in the header keep their width on a window narrower than 1480 pixels; their words ran into the edges.
+- `make run` serves the UI and the API from one process at `http://localhost:8000`, and a `Dockerfile` packs both with the embedding model. `CRAWLVIZ_DATA_DIR` moves everything CrawlViz writes into one folder.
 - Settings: the list of changes and the exported text name the extra request headers but no longer show their values, which can hold a password or a key.
 - Blueprints and Config: unsaved edits stay when you open another page, and the browser asks before the tab is closed; they were lost without a word.
 - Graph: while pages keep coming in, the graph follows them and shows names and scores; it stood still, without names, until the crawl paused.

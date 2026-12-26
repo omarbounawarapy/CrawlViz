@@ -63,6 +63,19 @@ make dev-frontend  # cd crawler-ui && npm run dev
 
 To use CrawlViz without working on it, `make run` builds the UI and serves it from the API, so there is one process and one address: `http://localhost:8000`. After a change to the UI, stop it and run it again: the API serves the files it found when it started, so a build made meanwhile shows an empty page.
 
+### In a container
+
+```bash
+docker build -t crawlviz .
+docker run --rm --name crawlviz -p 127.0.0.1:8000:8000 -p 127.0.0.1:8765:8765 -v crawlviz-data:/data crawlviz
+```
+
+Open `http://localhost:8000`. Add `-e CRAWLVIZ_OFFLINE=1` to try the offline demo without keys or network. Records, logs, settings, keys and blueprints are kept in the `crawlviz-data` volume. `podman` takes the same commands.
+
+- Keep the `127.0.0.1:` in front of both ports. Whoever can reach the API can read its session token, start crawls and use your keys.
+- Port 8765 has to be the same on both sides, and the same as the live-graph port in the settings: the UI connects to that number.
+- The embedding model is in the image. A model on your own machine (Ollama, for example) is not at `localhost` from inside the container.
+
 ## Running a crawl
 
 1. Select or create a blueprint via the UI's configuration screen, or drop a JSON file into `templates/` directly (see `templates/wikiMD.json` for a complete worked example matching the project report's case study, or `templates/isi.json` for a second reference).
