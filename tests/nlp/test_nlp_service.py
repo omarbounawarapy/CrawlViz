@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine, create_embedding_engine
 from crawlviz.shared import Link
 
@@ -36,6 +36,8 @@ def make(tmp_path: Path, engine: HashingEmbeddingEngine | None = None, **kw: Any
             "num_descriptions": 4,
             "style": "balanced",
         },
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=str(tmp_path / "space"),
         engine=engine or HashingEmbeddingEngine(),
         **kw,

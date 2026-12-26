@@ -25,6 +25,7 @@ from crawlviz.shared import EventEmitter, Link, document_text, get_trace
 from .composite_weights import default_composite_weights
 from .embedding_engine import BaseEmbeddingEngine
 from .feature_extractor import FeatureExtractor
+from .settings import NlpConfig
 from .vector_space import VectorSpace
 
 logger = logging.getLogger(__name__)
@@ -66,17 +67,6 @@ def _floored_similarity(a: np.ndarray, b: np.ndarray) -> float:
     if not a.any() or not b.any():
         return 0.0
     return float(max(0.0, 1.0 - cosine(a, b)))
-
-
-@dataclass(frozen=True)
-class FeatureSettings:
-    """The NLP settings link features depend on (RuntimeConfig.nlp)."""
-
-    target_top_k: int = 2
-    # Feature name to weight in the composite score; None means the defaults.
-    composite_weights: dict[str, float] | None = None
-    cluster_eps: float = 0.3
-    cluster_min_samples: int = 2
 
 
 @dataclass(frozen=True)
@@ -124,7 +114,7 @@ class LinkFeatureScorer:
     def __init__(
         self,
         engine: BaseEmbeddingEngine,
-        settings: FeatureSettings,
+        settings: NlpConfig,
         tracer: EventEmitter | None = None,
     ) -> None:
         self.engine = engine

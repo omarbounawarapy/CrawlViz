@@ -46,7 +46,7 @@ class ExportSink:
         event_broker: EventEmitter,
         *,
         db_path: str | Path,
-        batch_size: int = 50,
+        batch_size: int,
         status_reporter: StatusReporter | None = None,
     ) -> None:
         self._status = status_reporter or NullStatusReporter()

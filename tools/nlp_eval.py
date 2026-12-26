@@ -20,7 +20,7 @@ import numpy as np
 import crawlviz.extract.links_extractor as le
 from crawlviz.config import RuntimePaths
 from crawlviz.llm import KeyManager, LlmHandler
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.scoring import ScoringContext, ScoringService
 
 DATA = Path(__file__).parent / "eval_data"
@@ -140,6 +140,8 @@ async def feature_rows(store_dir: str = ".space_store"):
         tmpl["target_topic"],
         LlmHandler(KeyManager(keys_file=RuntimePaths().keys_file)),
         tmpl["expansion"],
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=store_dir,
     )
     await svc.start()
