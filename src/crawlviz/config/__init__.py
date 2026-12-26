@@ -32,6 +32,7 @@ from .config import (
     PROMPTS_DIR,
     SPACE_STORE_DIR,
     TEMPLATES_DIR,
+    UI_BUILD_DIR,
 )
 from .paths import RuntimePaths, default_runtime_paths
 
@@ -68,5 +69,6 @@ __all__ = [
     "RESPECT_ROBOTS",
     "SPACE_STORE_DIR",
     "TEMPLATES_DIR",
+    "UI_BUILD_DIR",
     "USER_AGENT",
 ]

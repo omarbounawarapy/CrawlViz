@@ -20,6 +20,7 @@ EXPORT_PATH: Path = BASE_DIR / EXPORT_DIR_NAME
 ITEMS_DB_PATH: Path = BASE_DIR / ITEMS_DB_NAME
 TEMPLATES_DIR: Path = BASE_DIR / "templates"
 PROMPTS_DIR: Path = BASE_DIR / "prompts"
+UI_BUILD_DIR: Path = BASE_DIR / "crawler-ui" / "dist"
 
 # =========================================================================
 # API SERVER
