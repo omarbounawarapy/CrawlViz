@@ -43,7 +43,7 @@ class FeatureExtractor:
     already be embedded.
     """
 
-    def __init__(self, target_top_k: int = 2):
+    def __init__(self, target_top_k: int):
         self.target_top_k = target_top_k
 
     # =========================================================

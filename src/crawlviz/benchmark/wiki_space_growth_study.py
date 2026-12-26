@@ -29,7 +29,7 @@ from crawlviz.benchmark.space_start import SPACES
 from crawlviz.benchmark.stored_embeddings import StoredEmbeddings
 from crawlviz.benchmark.wiki_questions import RankingQuestion, load_questions
 from crawlviz.benchmark.wiki_rank_study import EMBEDDING_MODEL
-from crawlviz.nlp import BaseEmbeddingEngine, FeatureSettings, LinkFeatureScorer, VectorSpace
+from crawlviz.nlp import BaseEmbeddingEngine, LinkFeatureScorer, NlpConfig, VectorSpace
 from crawlviz.nlp.embedding_engine import SentenceTransformerEngine
 from crawlviz.shared import Domain, Link, Node
 
@@ -111,7 +111,7 @@ class SpaceCopy:
     def __init__(self, engine: BaseEmbeddingEngine, topic: str, entries: Sequence[Entry]) -> None:
         self._topic = topic
         self._target = engine.encode(topic)
-        self._scorer = LinkFeatureScorer(engine, FeatureSettings())
+        self._scorer = LinkFeatureScorer(engine, NlpConfig())
         self._space = VectorSpace(engine.dim)
         vectors = engine.encode([entry["text"] for entry in entries])
         self._space.add_batch(
@@ -132,7 +132,7 @@ class SpaceCopy:
 async def embed(
     engine: BaseEmbeddingEngine, questions: Iterable[RankingQuestion]
 ) -> list[Embedded]:
-    scorer = LinkFeatureScorer(engine, FeatureSettings())
+    scorer = LinkFeatureScorer(engine, NlpConfig())
     embedded = []
     for question in questions:
         asked = Embedded(question, np.array([option.steps for option in question.options]), {})

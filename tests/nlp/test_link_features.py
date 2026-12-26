@@ -6,18 +6,18 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from crawlviz.nlp import FeatureSettings, LinkFeatureScorer, VectorSpace
+from crawlviz.nlp import LinkFeatureScorer, NlpConfig, VectorSpace
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 
 TOPIC = "insulin resistance and diabetes"
 
 
-def scorer(weights: dict[str, float] | None = None) -> LinkFeatureScorer:
-    return LinkFeatureScorer(HashingEmbeddingEngine(), FeatureSettings(composite_weights=weights))
+def scorer(settings: NlpConfig | None = None) -> LinkFeatureScorer:
+    return LinkFeatureScorer(HashingEmbeddingEngine(), settings or NlpConfig())
 
 
 def test_composite_score_is_the_weighted_sum_clamped_to_one() -> None:
-    features = scorer({"a": 1.0, "b": 0.5})
+    features = scorer(NlpConfig(composite_weights={"a": 1.0, "b": 0.5}))
     assert asyncio.run(features.composite_score({"a": 0.2, "b": 0.4})) == 0.4
     assert asyncio.run(features.composite_score({"a": 2.0})) == 1.0
     assert asyncio.run(features.composite_score({"a": -1.0})) == 0.0

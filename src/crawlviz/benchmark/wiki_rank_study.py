@@ -23,7 +23,7 @@ from crawlviz.benchmark.ranking import percentile_ranks, ranking_quality
 from crawlviz.benchmark.wiki_questions import RankingQuestion, load_questions
 from crawlviz.crawl import EventBroker
 from crawlviz.events import LlmSender
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.priority import DEFAULT_PRIORITY_STRATEGY, PrioritizeStage, PriorityConfig
 from crawlviz.scoring import ScoringService
 from crawlviz.shared import Domain, Link, Node
@@ -100,7 +100,13 @@ class Methods:
 async def _methods(topic: str, out_dir: Path, llm: LlmSender, embedding_model: str) -> Methods:
     spaces = str(out_dir / "spaces")
     nlp = NLPService(
-        topic, topic, llm, EXPANSION, model_name=embedding_model, store_base_dir=spaces
+        topic,
+        topic,
+        llm,
+        EXPANSION,
+        embeddings=EmbeddingConfig(model_name=embedding_model),
+        settings=NlpConfig(),
+        store_base_dir=spaces,
     )
     await nlp.start()
     return Methods(topic, llm, nlp)
