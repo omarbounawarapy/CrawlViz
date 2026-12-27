@@ -411,7 +411,9 @@ def _fan_out_graph(links: int = 130) -> FrozenGraph:
     return FrozenGraph(seed="S", pages={"S": seed, **leaves}, topic="diabetes insulin")
 
 
-async def _arm(tmp_path: Path, arm: str, llm: Any, **kw: Any) -> tuple[RunResult, CachedLlm]:
+async def _arm(
+    tmp_path: Path, arm: str, llm: Any, links: int = 130, **kw: Any
+) -> tuple[RunResult, CachedLlm]:
     import json
     from pathlib import Path
 
@@ -425,7 +427,7 @@ async def _arm(tmp_path: Path, arm: str, llm: Any, **kw: Any) -> tuple[RunResult
         else CachedLlm(llm, tmp_path / f"{arm}.jsonl", scope="rep0")
     )
     result = await run_cascade(
-        _fan_out_graph(),
+        _fan_out_graph(links),
         4,
         0,
         cached,
@@ -503,6 +505,23 @@ async def test_bad_arm_or_thresholds_are_rejected(
         await _arm(tmp_path, "llm_all", _RecordingLlm(), low_sample=0.1)
     with pytest.raises(ValueError, match="low_sample"):
         await _arm(tmp_path, "cascade", _RecordingLlm(), low_sample=1.1)
+    with pytest.raises(ValueError, match="high_checked"):
+        await _arm(tmp_path, "no_llm", _RecordingLlm(), high_checked=1)
+
+
+async def test_the_llm_scores_the_share_of_high_links_it_is_told_to(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _hashing_config(monkeypatch)
+    asked = {}
+    for share in (0, 1):
+        llm = _RecordingLlm()
+        cached = CachedLlm(llm, tmp_path / f"share{share}.jsonl", scope="rep0")
+        result, _ = await _arm(tmp_path, "cascade", cached, links=40, high_checked=share)
+        assert result.health.valid
+        asked[share] = llm.batches[0]
+    # Many links share the lowest score, so this page has no low links to drop.
+    assert 0 < asked[0] < asked[1] == 40
 
 
 async def test_percentile_overrides_are_validated_and_exclusive(

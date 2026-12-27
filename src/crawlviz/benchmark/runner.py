@@ -243,6 +243,7 @@ async def cascade_ranking(
     llm_weight: float | None = None,
     scoring_task: str | None = None,
     low_sample: float | None = None,
+    high_checked: float | None = None,
 ) -> CascadeRanking:
     """What ``run_cascade`` ranks links with, its space built. The arguments are the same;
     ``thresholds`` and ``percentiles`` are its low and high ones."""
@@ -250,12 +251,15 @@ async def cascade_ranking(
         raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
     if arm != "cascade" and any(cut is not None for cut in (*thresholds, *percentiles)):
         raise ValueError("low/high and low_pct/high_pct only apply to the cascade arm")
-    if low_sample is not None and (arm != "cascade" or not 0 <= low_sample <= 1):
-        raise ValueError(f"low_sample ({low_sample}) is a share, 0 to 1, of the cascade arm only")
+    for name, share in (("low_sample", low_sample), ("high_checked", high_checked)):
+        if share is not None and (arm != "cascade" or not 0 <= share <= 1):
+            raise ValueError(f"{name} ({share}) is a share, 0 to 1, of the cascade arm only")
     config = runtime_config.default_runtime_config()
     buckets = _arm_buckets(arm, _cascade_buckets(config, thresholds, percentiles))
     if low_sample is not None:
         buckets = replace(buckets, low_score_sample_fraction=low_sample)
+    if high_checked is not None:
+        buckets = replace(buckets, high_score_llm_fraction=high_checked)
     scorer, nlp = await _start_embeddings(
         config, topic, llm, expansion, store_dir, engine, flush_every
     )
@@ -296,6 +300,7 @@ async def run_cascade(
     on_space: Callable[[NLPService], None] | None = None,
     call_budget: CallBudget | None = None,
     low_sample: float | None = None,
+    high_checked: float | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -340,6 +345,8 @@ async def run_cascade(
 
     ``low_sample`` (0 to 1) replaces the share of the lowest-ranked links the cascade keeps at
     random instead of dropping them.
+    ``high_checked`` (0 to 1) replaces the share of the highest-ranked links the LLM scores too,
+    instead of trusting them on the embeddings alone. The cap on links per page stays.
 
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
@@ -363,6 +370,7 @@ async def run_cascade(
         llm_weight,
         scoring_task,
         low_sample,
+        high_checked,
     )
     if on_space is not None:
         on_space(ranking.nlp)
