@@ -7,7 +7,8 @@ with, and with one that holds only the topic (``space_start``). ``--switch-off 0
 that ask the LLM about links again, without it once their space has learned that many entries
 (``switch_off``); such an arm is called ``cascade_path@40``. ``--low-samples 0 0.05`` runs the
 cascade arms with other shares of low links kept at random, and ``--seeds 0 1 2`` runs each of
-these with other draws; they are called ``cascade_path~0.05#1``.
+these with other draws; they are called ``cascade_path~0.05#1``. ``--high-checked 1`` runs the
+cascade arms with another share of the high links scored by the LLM; ``cascade_path+1``.
 
 ``TASKS`` is a JSON list of ``CrawlTask``. Each run writes one file to ``OUT_DIR/runs``: the
 pages in the order they were fetched, their true steps left, the quality of each choice among
@@ -147,12 +148,15 @@ class Variant:
     learned: int | None = None  # entries after which the LLM is switched off; None for never
     low_sample: float | None = None  # share of low links kept at random; None for the default
     seed: int = 0  # of the random draws
+    high_checked: float | None = None  # share of high links the LLM scores; None for the default
 
     @property
     def name(self) -> str:
         """The arm as the results call it: a switched-off arm is another arm."""
         if self.low_sample is not None:
             return f"{self.arm}~{self.low_sample:g}#{self.seed}"
+        if self.high_checked is not None:
+            return f"{self.arm}+{self.high_checked:g}"
         return self.arm if self.learned is None else f"{self.arm}@{self.learned}"
 
 
@@ -195,6 +199,7 @@ async def crawl(
             on_space=watch,
             call_budget=switch,
             low_sample=variant.low_sample,
+            high_checked=variant.high_checked,
         )
 
 
@@ -238,6 +243,7 @@ class Plan:
     switch_off: Sequence[int] = ()  # beside the runs that never switch the LLM off
     low_samples: Sequence[float] = ()  # beside the runs with the cascade's own share
     seeds: Sequence[int] = (0,)  # for each of ``low_samples``
+    high_checked: Sequence[float] = ()  # beside the runs with the cascade's own share
 
     def variants(self) -> Iterator[Variant]:
         for arm in self.arms:
@@ -251,6 +257,9 @@ class Plan:
                         Variant(arm, space, low_sample=share, seed=seed)
                         for share in self.low_samples
                         for seed in self.seeds
+                    )
+                    yield from (
+                        Variant(arm, space, high_checked=share) for share in self.high_checked
                     )
 
     def runs(self, task: CrawlTask) -> dict[Path, Variant]:
@@ -295,6 +304,7 @@ async def run_study(
                 "space": variant.space,
                 "low_sample": variant.low_sample,
                 "seed": variant.seed,
+                "high_checked": variant.high_checked,
                 "random_picks": [asdict(pick) for pick in picks.picks],
                 "opened_by_picks": opened_by_picks(result.visited, log.links, picks.picks),
                 "growth": [asdict(point) for point in growth.points],
@@ -342,6 +352,7 @@ def main() -> None:
     parser.add_argument("--switch-off", nargs="+", type=int, default=(), metavar="LEARNED")
     parser.add_argument("--low-samples", nargs="+", type=float, default=(), metavar="SHARE")
     parser.add_argument("--seeds", nargs="+", type=int, default=Plan.seeds)
+    parser.add_argument("--high-checked", nargs="+", type=float, default=(), metavar="SHARE")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -355,6 +366,7 @@ def main() -> None:
         args.switch_off,
         args.low_samples,
         args.seeds,
+        args.high_checked,
     )
     embeddings = StoredEmbeddings(
         SentenceTransformerEngine(EMBEDDING_MODEL), EMBEDDING_MODEL, args.embeddings

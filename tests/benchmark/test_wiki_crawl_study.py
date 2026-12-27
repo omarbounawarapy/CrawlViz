@@ -116,6 +116,12 @@ def test_a_run_says_what_it_drew_and_owes_to_its_draws(graph: WikiGraph, tmp_pat
     assert drawn["random_picks"] == drawn["opened_by_picks"] == []
 
 
+def test_other_shares_of_checked_links_are_other_runs_of_the_cascade_only(tmp_path: Path) -> None:
+    plan = Plan(tmp_path, budget=5, arms=("bfs", "llm_all", "cascade_path"), high_checked=(0.5, 1))
+    names = [variant.name for variant in plan.variants()]
+    assert names == ["bfs", "llm_all", "cascade_path", "cascade_path+0.5", "cascade_path+1"]
+
+
 def test_closing_hubs_makes_the_way_longer_or_leaves_none(graph: WikiGraph) -> None:
     def steps(start: str, most_in_links: int | None) -> int:
         task = CrawlTask("t", "le but", start, ["But"], most_in_links)
