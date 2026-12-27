@@ -443,21 +443,23 @@ async def test_time_limit_fires_without_further_events() -> None:
     assert fired
 
 
-async def test_link_back_to_the_seed_creates_no_child() -> None:
+@pytest.mark.parametrize("base_url", [BASE_URL, BASE_URL.replace("://", "://WWW.")])
+async def test_link_back_to_the_seed_creates_no_child(base_url: str) -> None:
     class _Broker:
         async def emit(self, event: Any) -> None:
             pass
 
     storage = Storage()
-    domain = Domain("synthetic", BASE_URL, ".//a")
-    seed = seed_node(storage, domain, "page")
+    domain = Domain("synthetic", base_url, ".//a")
+    seed = Node(storage.next_id(), url="/page", domain=domain)
+    storage.add_node(seed)
     pipeline = StorageSink(storage, _Broker(), max_concurrency=1)
 
     await pipeline._on_priority_calculated(
         PriorityCalculatedEvent(
             correlation_id="1",
             parent=seed,
-            links=[{"link": Link(f"{BASE_URL}/page", "page", ""), "score": 0, "priority": 0.5}],
+            links=[{"link": Link(f"{base_url}/page", "page", ""), "score": 0, "priority": 0.5}],
             output_count=1,
         )
     )

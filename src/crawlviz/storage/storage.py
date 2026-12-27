@@ -3,6 +3,11 @@ from typing import Any
 from crawlviz.shared import Domain, Node, build_url, normalize_url
 
 
+def page_address(base_url: str, link: str) -> str:
+    """The one address a page is known by, however the site or the link is written."""
+    return normalize_url(build_url(base_url, link))
+
+
 class Storage:
     """In-memory store for one crawl's graph: nodes, domains, and the
     hashes/links already seen.
@@ -32,7 +37,7 @@ class Storage:
 
     def add_node(self, node: Node) -> None:
         self.nodes.append(node)
-        self.found_links.add(node.get_full_url())
+        self.found_links.add(page_address(node.get_domain_base_url(), node.get_url()))
         self.link_to_id[node.get_link()] = node.get_id()
 
     def add_item(self, item: Any, item_hash: str, parent: Node) -> None:
@@ -45,14 +50,14 @@ class Storage:
     def add_links(self, links: list[Any], base_url: str) -> None:
         # Keyed by absolute URL, so '/wiki/X' and 'https://host/wiki/X' are one page.
         for link in links:
-            self.found_links.add(build_url(base_url, link.url))
+            self.found_links.add(page_address(base_url, link.url))
 
     def next_id(self) -> int:
         self.current_id += 1
         return self.current_id - 1
 
     def link_seen(self, link: str, base_url: str) -> bool:
-        return normalize_url(build_url(base_url, link)) in self.found_links
+        return page_address(base_url, link) in self.found_links
 
     def item_seen(self, item_hash: str) -> bool:
         return item_hash in self.items

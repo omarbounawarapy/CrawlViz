@@ -21,6 +21,17 @@ def test_link_stores_normalized_url() -> None:
     assert Link("/wiki/X#Y", "", "").url == "/wiki/X"
 
 
+@pytest.mark.parametrize("base", ["https://A.org", "https://a.org:443", "https://a.org."])
+def test_storage_knows_a_page_again_however_the_site_address_is_written(base: str) -> None:
+    from crawlviz.storage import Storage
+
+    storage = Storage()
+    storage.add_links([Link("/wiki/Tunis", "", "")], base)
+
+    assert storage.link_seen("/wiki/Tunis", base)
+    assert storage.link_seen("https://a.org/wiki/Tunis", base)
+
+
 def test_storage_treats_relative_and_absolute_links_as_one_page() -> None:
     from crawlviz.storage import Storage
 
