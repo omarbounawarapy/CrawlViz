@@ -1,8 +1,8 @@
 """How a studied crawl's semantic space starts, and how it grows from there.
 
 A crawl bootstraps its space: the LLM describes the topic, and the descriptions join the topic
-itself. ``ColdStart`` leaves that call out, so the space starts with the topic alone. It is a
-setting of the studies; the crawler always bootstraps. ``GrowthLog`` notes, page by page, how
+itself. A cold ``SpaceStart`` leaves that call out, so the space starts with the topic alone. It
+is a setting of the studies; the crawler always bootstraps. ``GrowthLog`` notes, page by page, how
 large the space is and how many tokens the run has used.
 """
 
@@ -19,26 +19,29 @@ COLD = "cold"
 SPACES = (BOOTSTRAPPED, COLD)
 
 
-class ColdStart:
-    """LLM wrapper that answers the topic expansion with nothing, without asking."""
+class SpaceStart:
+    """LLM wrapper that decides how the space starts, and notes the descriptions it starts with.
 
-    def __init__(self, llm: LlmSender) -> None:
+    A cold space gets no descriptions and the LLM is not asked. The space itself keeps no text for
+    a description, so a study that rebuilds it needs these notes.
+    """
+
+    def __init__(self, llm: LlmSender, space: str) -> None:
+        if space not in SPACES:
+            raise ValueError(f"unknown space {space!r}; expected one of {SPACES}")
         self.inner = llm
+        self.descriptions: list[str] = []
+        self._cold = space == COLD
 
     def __getattr__(self, name: str) -> Any:  # Any: whatever the wrapped sender counts
         return getattr(self.inner, name)
 
     async def send(self, context: Any) -> dict[str, Any]:  # Any: LlmSender's own contract
-        if isinstance(context, ExpansionContext):
-            return {"descriptions": []}
-        return await self.inner.send(context)
-
-
-def starting(space: str, llm: LlmSender) -> LlmSender:
-    """The LLM as a run with this space sees it."""
-    if space not in SPACES:
-        raise ValueError(f"unknown space {space!r}; expected one of {SPACES}")
-    return ColdStart(llm) if space == COLD else llm
+        if not isinstance(context, ExpansionContext):
+            return await self.inner.send(context)
+        answer = {"descriptions": []} if self._cold else await self.inner.send(context)
+        self.descriptions = list(answer.get("descriptions", []))
+        return answer
 
 
 @dataclass(frozen=True)

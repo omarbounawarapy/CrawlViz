@@ -14,6 +14,7 @@ machine can read it, as it could read the files the API itself can.
 import hmac
 import os
 import secrets
+from collections.abc import Collection
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -69,10 +70,14 @@ def get_session() -> SessionReply:
 
 
 class SessionTokenMiddleware:
-    """ASGI middleware: every HTTP request but the exempt paths needs the session token."""
+    """ASGI middleware: every HTTP request but the exempt paths needs the session token.
 
-    def __init__(self, app: ASGIApp) -> None:
+    ``open_paths`` are further exempt paths: the files of the built UI.
+    """
+
+    def __init__(self, app: ASGIApp, open_paths: Collection[str] = ()) -> None:
         self._app = app
+        self._exempt_paths = TOKEN_EXEMPT_PATHS | frozenset(open_paths)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # A CORS preflight carries no credentials by design and is answered by the CORS
@@ -80,7 +85,7 @@ class SessionTokenMiddleware:
         exempt = (
             scope["type"] != "http"
             or scope["method"] == "OPTIONS"
-            or scope["path"] in TOKEN_EXEMPT_PATHS
+            or scope["path"] in self._exempt_paths
         )
         if exempt or authorization_matches(Headers(scope=scope).get("authorization")):
             await self._app(scope, receive, send)

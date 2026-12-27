@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from crawlviz.benchmark.graph import BASE_URL
 from crawlviz.benchmark.space_start import COLD
 from crawlviz.benchmark.wiki_questions import LinkOption, RankingQuestion
@@ -53,7 +55,7 @@ def _space(topic: str, learned: list[str]) -> GrownSpace:
 def test_a_space_is_cut_back_to_each_size_it_reached() -> None:
     space, stranger = _space("whales", ["a", "b", "c"]), _space("bridges", ["x"])
     texts = {
-        (source, size): [entry["text"] for entry in entries]
+        (source, size): [entry.text for entry in entries]
         for source, size, entries in copies(space, stranger, sizes=(0, 1, 2, 4))
     }
     assert texts == {
@@ -63,6 +65,20 @@ def test_a_space_is_cut_back_to_each_size_it_reached() -> None:
         (OTHER_TOPIC, 0): ["whales"],
         (OTHER_TOPIC, 1): ["whales", "x"],
     }
+
+
+def test_a_start_description_is_embedded_but_adds_no_words_to_the_topic() -> None:
+    """A crawl's space keeps no text for the descriptions it starts with."""
+    seeds: list[dict[str, Any]] = [{"type": "seed"}, {"type": "seed"}]
+    run = _run("whales", ["a"], space_entries=[*seeds, *_entries("whales", "a")])
+    described = run | {"start_descriptions": ["harpoon", "ship"], "growth": [{"space_size": 3}]}
+
+    space = GrownSpace.of("whales", described)
+
+    assert [entry.text for entry in space.start] == ["harpoon", "ship", "whales"]
+    assert [entry.metadata for entry in space.start] == [*seeds, *_entries("whales")]
+    with pytest.raises(ValueError, match="2 entries of the space have no text"):
+        GrownSpace.of("whales", run)
 
 
 def test_the_stranger_is_another_topic_that_started_the_same_way() -> None:

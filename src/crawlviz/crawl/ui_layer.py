@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
+from crawlviz.config import CORS_ORIGIN_REGEX, CORS_ORIGINS, LISTEN_HOST
 from crawlviz.config.runtime_config import RuntimeConfig
 from crawlviz.contracts import dump_run_manifest
 from crawlviz.runs import EventRecorder, RecordingGateway, redact_manifest
@@ -17,13 +17,14 @@ from crawlviz.telemetry import (
     allowed_origins_for,
 )
 
-# The host the live-graph WebSocket gateway binds; the UI connects to `crawl_stream_url`.
-GATEWAY_HOST = "localhost"
+LOCAL_HOST = "localhost"
+# What the live-graph WebSocket gateway binds. The browser is on this machine either way.
+GATEWAY_HOST = LISTEN_HOST or LOCAL_HOST
 
 
 def crawl_stream_url(port: int) -> str:
     """The WebSocket URL the UI opens to follow a crawl whose gateway listens on `port`."""
-    return f"ws://{GATEWAY_HOST}:{port}"
+    return f"ws://{LOCAL_HOST}:{port}"
 
 
 logger = logging.getLogger(__name__)
