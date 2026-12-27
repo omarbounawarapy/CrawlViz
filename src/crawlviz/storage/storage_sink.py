@@ -15,8 +15,8 @@ from crawlviz.events import (
     StorageOperationFailedEvent,
     TransformationCompletedEvent,
 )
-from crawlviz.shared import EventEmitter, Node, build_url, describe_error
-from crawlviz.storage.storage import Storage
+from crawlviz.shared import EventEmitter, Node, describe_error
+from crawlviz.storage.storage import Storage, page_address
 
 
 class StorageSink(BasePipeline):
@@ -84,7 +84,9 @@ class StorageSink(BasePipeline):
 
         if not self._seeded_admitted:
             # Nodes that exist before the first admission (the seed) count too.
-            self._admitted_urls.update(n.get_full_url() for n in self.storage.nodes)
+            self._admitted_urls.update(
+                page_address(n.get_domain_base_url(), n.get_url()) for n in self.storage.nodes
+            )
             self._seeded_admitted = True
 
         if self.max_depth is not None and parent.get_depth() + 1 > self.max_depth:
@@ -95,7 +97,7 @@ class StorageSink(BasePipeline):
             llm_score = entry["score"]
             priority = entry["priority"]
 
-            url = build_url(parent.get_domain_base_url(), link.url)
+            url = page_address(parent.get_domain_base_url(), link.url)
             if url in self._admitted_urls:
                 continue
             self._admitted_urls.add(url)
