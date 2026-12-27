@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import ParseResult, quote, urldefrag, urljoin, urlparse, urlunparse
 
 from lxml import etree, html
+from yarl import URL
 
 # An XHTML page may open with <?xml ... encoding="..."?>. lxml refuses such a declaration in
 # text that is already decoded, so it is dropped before parsing.
@@ -99,13 +100,29 @@ _DEFAULT_PORTS = {"http": ":80", "https": ":443"}
 _DOT_SEGMENT = re.compile(r"/\.\.?(?:/|$)")
 
 
+def _normalize_host(host: str) -> str:
+    """The host and port with one spelling per server: no final dot, and an international name
+    in the ASCII form it is fetched under. A name that has no such form is kept."""
+    if host.startswith("["):  # an IPv6 address
+        return host
+    name, colon, port = host.partition(":")
+    name = name.removesuffix(".") or name
+    if not name.isascii():
+        try:
+            name = URL.build(scheme="http", host=name).raw_host or name
+        except ValueError:
+            return host
+    return name + colon + port
+
+
 def _normalize_web_address(parts: ParseResult) -> ParseResult:
-    """The spellings RFC 3986 (6.2) calls equal, for an http(s) URL with a host: the host in any
-    case, the default port, no path for ``/``, and ``.`` and ``..`` in the path."""
+    """One spelling per page for an http(s) URL with a host: those RFC 3986 (6.2) calls equal
+    (the host in any case, the default port, no path for ``/``, ``.`` and ``..`` in the path)
+    and those of ``_normalize_host``."""
     if parts.scheme not in _DEFAULT_PORTS or not parts.netloc:
         return parts
     user, at, host = parts.netloc.rpartition("@")
-    host = host.lower().removesuffix(_DEFAULT_PORTS[parts.scheme])
+    host = _normalize_host(host.lower().removesuffix(_DEFAULT_PORTS[parts.scheme]))
     path = parts.path or "/"
     # A path that opens with // would be read as a host by urljoin.
     if _DOT_SEGMENT.search(path) and not path.startswith("//"):

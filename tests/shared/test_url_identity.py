@@ -51,8 +51,26 @@ def test_one_page_written_two_ways_is_one_page(written: str, page: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("written", "page"),
+    [
+        ("https://example.com./a", "https://example.com/a"),
+        ("https://example.com.:443/a", "https://example.com/a"),
+        ("https://example.com.:8443/a", "https://example.com:8443/a"),
+        ("https://münchen.de/a", "https://xn--mnchen-3ya.de/a"),
+        ("https://MÜNCHEN.de.:8443/a", "https://xn--mnchen-3ya.de:8443/a"),
+        ("https://user@straße.de/a", "https://user@xn--strae-oqa.de/a"),
+    ],
+)
+def test_one_host_written_two_ways_is_one_host(written: str, page: str) -> None:
+    """A final dot and the letters of an international name lead to the same server."""
+    assert normalize_url(written) == page == normalize_url(page)
+
+
+@pytest.mark.parametrize(
     "url",
     [
+        "https://é..com/a",  # not a valid host, left for the fetch to refuse
+        "https://./a",
         "http://example.com:443/a",  # a port that is not the default of its scheme
         "https://example.com:8443/a",
         "https://User:Pass@example.com/a",
