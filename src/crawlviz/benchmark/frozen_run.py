@@ -312,10 +312,12 @@ class FrozenRun:
             await asyncio.sleep(STARTUP_SECONDS)
             await self._add_seed_page()
             rate_limit_seconds = await self._wait_for_the_end()
+            # Asked before stopping, which cancels open calls and so clears pending work.
+            frontier_empty = self._frontier_empty()
             await self._stop(tasks)
         finally:
             root.removeHandler(self._monitor.errors)
-        return self._result(time.monotonic() - started, rate_limit_seconds)
+        return self._result(time.monotonic() - started, rate_limit_seconds, frontier_empty)
 
     async def _add_seed_page(self) -> None:
         node = Node(
@@ -358,14 +360,16 @@ class FrozenRun:
             task.cancel()
         await asyncio.gather(*pending, return_exceptions=True)
 
-    def _result(self, wall_seconds: float, rate_limit_seconds: float) -> RunResult:
+    def _result(
+        self, wall_seconds: float, rate_limit_seconds: float, frontier_empty: bool
+    ) -> RunResult:
         budget, fetched = self._settings.budget, self._fetcher.fetched
         visited = fetched[:budget]
         return RunResult(
             self._settings.label,
             visited,
             [self._graph.label(page) for page in visited],
-            assess(budget, fetched, self._monitor, self._retry, self._frontier_empty()),
+            assess(budget, fetched, self._monitor, self._retry, frontier_empty),
             wall_seconds=wall_seconds,
             rate_limit_seconds=rate_limit_seconds,
             absent_page_hits=self._fetcher.absent_hits,
