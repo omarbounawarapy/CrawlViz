@@ -15,6 +15,7 @@
  *   `{error: {code, message, params, field}}`.
  */
 
+/** Empty in a build the backend serves itself: then every call goes to the page's own address. */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
 export const API_STATUS_EVENT = "crawlviz:api-status";
@@ -64,7 +65,7 @@ export class ApiError extends Error {
 /** No reply at all: the backend is down, still starting, or on another address. */
 export class UnreachableError extends Error {
   constructor() {
-    super(`Cannot reach the backend at ${API_BASE_URL}.`);
+    super(`Cannot reach the backend at ${API_BASE_URL || window.location.origin}.`);
     this.name = "UnreachableError";
   }
 }

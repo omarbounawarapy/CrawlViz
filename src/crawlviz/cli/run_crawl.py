@@ -8,6 +8,7 @@ from typing import Any
 
 from crawlviz.api.crawl_launcher import CrawlRequest, launch_crawl, prepare_crawl
 from crawlviz.cli.exit_codes import ExitCode
+from crawlviz.config import prepare_templates_dir
 from crawlviz.config.template_names import TEMPLATE_SUFFIX
 from crawlviz.crawl import CrawlController
 
@@ -61,6 +62,7 @@ def run_crawl(blueprint: str, overrides: Overrides, seed: int | None) -> ExitCod
     Raises:
         CrawlvizError: If the crawl cannot start.
     """
+    prepare_templates_dir()
     file = blueprint if blueprint.endswith(TEMPLATE_SUFFIX) else blueprint + TEMPLATE_SUFFIX
     return asyncio.run(_crawl(CrawlRequest(file, overrides or None, seed)))
 

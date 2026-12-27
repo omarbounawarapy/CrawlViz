@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.shared import Link
 
@@ -40,6 +40,8 @@ async def _service(tmp_path: Path, engine: CountingEngine) -> NLPService:
         Descriptions(),
         {"llm_type": "groq", "llm_model": "m", "style": "rich", "num_descriptions": 1},
         engine=engine,
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=str(tmp_path),
     )
     await service.start()

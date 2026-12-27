@@ -1,15 +1,16 @@
 import asyncio
 import json
+from pathlib import Path
 
 from crawlviz.events import StopCrawlEvent
 from crawlviz.telemetry import CrawlLogSink
 
 
-def test_lines_are_json_in_event_order(tmp_path):
+def test_lines_are_json_in_event_order(tmp_path: Path) -> None:
     lp = CrawlLogSink("t-2026", log_root=str(tmp_path))
     assert lp.max_concurrency == 1
 
-    async def go():
+    async def go() -> None:
         await lp.log_writer.create_log_file()
         for n in (1, 2):
             e = StopCrawlEvent.__new__(StopCrawlEvent)

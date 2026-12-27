@@ -14,6 +14,7 @@ from crawlviz.events import ScoringFailedEvent
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Node
 from crawlviz.shared.redaction import MAX_BOUNDED_TEXT_CHARS, TEXT_CUT_MARK
+from tests.stage_settings import FIXED_CUTS
 
 FAKE_KEY = "FAKEKEY-0123456789"
 
@@ -61,6 +62,7 @@ def _pipeline(broker: _Broker, nlp: _FailingNlp) -> ScoreStage:
         high_score_llm_fraction=1.0,
         low_score_sample_fraction=0.0,
         high_score_random_fraction=0.0,
+        **FIXED_CUTS,
     )
 
 

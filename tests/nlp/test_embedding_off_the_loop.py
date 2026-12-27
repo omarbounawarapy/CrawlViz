@@ -7,7 +7,7 @@ from typing import Any, cast
 
 import numpy as np
 
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine, SentenceTransformerEngine
 from crawlviz.offline import ScriptedLlm
 from crawlviz.shared import Domain, Link, Node
@@ -60,6 +60,8 @@ async def test_the_crawl_goes_on_while_a_page_is_embedded(tmp_path: Path) -> Non
         llm_handler=ScriptedLlm(),
         expansion_config={"llm_type": "groq", "llm_model": "m"},
         engine=engine,
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=str(tmp_path),
     )
     await nlp.start()

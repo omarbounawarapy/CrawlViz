@@ -1,10 +1,8 @@
-import { getTheme } from "../../theme";
 import { pageName } from "../../shared/lib";
+import { typography } from "../../shared/theme";
 import { NODE_STATE_ORDER } from "../crawl-session";
 import type { GraphNode } from "./graphTypes";
 import { LABEL } from "./layout";
-
-const theme = getTheme();
 
 // Page geometry, in container units at zoom 1.
 export function radiusOf(d: GraphNode): number {
@@ -42,7 +40,7 @@ export function textWidth(str: string, bold: boolean): number {
   if (w == null) {
     const ctx = measurer();
     if (ctx) {
-      const [weight, family] = bold ? ["600", theme.typography.fontData] : ["400", theme.typography.fontMono];
+      const [weight, family] = bold ? ["600", typography.data.family] : ["400", typography.label.family];
       ctx.font = `${weight} ${String(LABEL.size)}px ${family}`;
       w = ctx.measureText(str).width;
     } else w = 0;

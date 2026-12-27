@@ -1,0 +1,29 @@
+.table {
+  inline-size: 100%;
+  margin-block: var(--space-sm) var(--space-lg);
+  border-collapse: collapse;
+  color: var(--color-ink);
+
+  & caption {
+    padding-block-end: var(--space-sm);
+    color: var(--color-ink-2);
+    text-align: start;
+  }
+
+  & :is(th, td) {
+    padding: var(--space-sm) var(--space-md);
+    border-block-end: var(--stroke-hairline) solid var(--color-rule);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  & thead th {
+    color: var(--color-muted);
+    font-size: var(--type-label-size);
+  }
+}
+
+.url {
+  min-inline-size: 12rem;
+  overflow-wrap: anywhere;
+}

@@ -69,7 +69,7 @@ class KeyManager:
             free_at_of = [max(last_used[key] + self.cooldown, now) for key in keys]
             turn = self.indexes[provider_name]
             in_turn = [*range(turn, len(keys)), *range(turn)]
-            position = min(in_turn, key=lambda each: free_at_of[each])
+            position: int = min(in_turn, key=lambda each: free_at_of[each])
             chosen, free_at = keys[position], free_at_of[position]
             last_used[chosen] = free_at  # taken from then on, so the next call plans around it
             self.indexes[provider_name] = (position + 1) % len(keys)

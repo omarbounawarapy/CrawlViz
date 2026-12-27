@@ -1,0 +1,29 @@
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-block: var(--space-md);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.title {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.preview {
+  padding: var(--space-md);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-2);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-sm);
+}
+
+.current {
+  color: var(--color-muted);
+}

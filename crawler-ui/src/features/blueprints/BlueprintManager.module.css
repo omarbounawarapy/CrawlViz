@@ -1,0 +1,25 @@
+.failure {
+  max-inline-size: 60ch;
+  margin-block-end: 1.25rem;
+}
+
+.failure p {
+  margin-block-end: var(--space-md);
+  color: var(--color-plum-error);
+  font-size: 0.875rem;
+}
+
+.choose {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.editor {
+  padding-block-end: 3rem;
+}
+
+.moves {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 1.75rem;
+}

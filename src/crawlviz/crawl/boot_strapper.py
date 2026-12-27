@@ -72,7 +72,7 @@ class BootStrapper:
         for name, params in domains.items():
             domain = Domain(
                 name=name,
-                # The domain's dict key doubles as its base URL.
+                # Seed pages name their domain by this URL, not by its key.
                 base_url=params.get("base_url"),
                 link_selector=params.get("link_selector"),
             )

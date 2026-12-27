@@ -1,0 +1,58 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-inline-size: 42.5rem;
+  margin-block: var(--space-sm) var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-sheet);
+}
+
+.title {
+  display: block;
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+  font-weight: var(--type-strong-weight);
+}
+
+.example {
+  display: block;
+  color: var(--color-muted);
+}
+
+.summary {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.note {
+  color: var(--color-ink-2);
+}
+
+/* On a phone a drawing keeps the size its text is read at, and scrolls sideways. */
+.picture {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 35rem;
+}
+
+/* Text in the drawings; its sizes are in the drawing's own units. */
+.text {
+  fill: var(--color-ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet {
+  fill: var(--color-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.strong {
+  fill: var(--color-ink);
+  font-size: 13px;
+  font-weight: var(--type-strong-weight);
+}

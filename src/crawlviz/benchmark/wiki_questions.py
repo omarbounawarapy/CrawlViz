@@ -16,6 +16,7 @@ from crawlviz.benchmark.graph import BASE_URL
 from crawlviz.benchmark.wiki_dump import NO_ARTICLE
 from crawlviz.benchmark.wiki_site import WikiSite
 from crawlviz.extract import LinkExtractor
+from crawlviz.nlp import NlpConfig
 from crawlviz.shared import Domain, Link, Node, document_text
 
 # A page with more links than this asks about a random draw of them: one LLM call's worth.
@@ -51,7 +52,7 @@ def ask_about(
     node = Node(0, url=url, domain=Domain("frozen", BASE_URL, ".//a"))
     html = site.page(article)
     first_mentions: dict[str, Link] = {}
-    for link in LinkExtractor.extract_links(html, node):
+    for link in LinkExtractor.extract_links(html, node, NlpConfig().link_context_length):
         first_mentions.setdefault(link.url, link)
     links = list(first_mentions.values())
     if len(links) > MOST_LINKS:

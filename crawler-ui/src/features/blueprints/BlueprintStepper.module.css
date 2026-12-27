@@ -1,0 +1,51 @@
+.steps {
+  margin-block: 0.875rem var(--space-xs);
+  overflow-x: auto;
+}
+
+.steps ol {
+  display: flex;
+  gap: var(--space-xs);
+  min-inline-size: min-content;
+  padding: 0;
+  list-style: none;
+}
+
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 2.5rem;
+  padding: 0 var(--space-md);
+  border: none;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.steps [aria-current] {
+  border-block-end-color: var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.steps svg {
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  fill: var(--color-plum-error);
+}
+
+.number {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .steps button {
+    min-block-size: 2.75rem;
+  }
+}

@@ -20,7 +20,7 @@ from crawlviz.fetch.fetch_status import FetchStatus
 from crawlviz.fetch.host_pacer import HostPacer, host_of
 from crawlviz.fetch.http_failure import BACKOFF_STATUSES, retry_after_seconds, status_of
 from crawlviz.fetch.robots import RobotsPolicy, RobotsRefusedError
-from crawlviz.fetch.settings import DEFAULT_USER_AGENT
+from crawlviz.fetch.settings import FetchConfig
 from crawlviz.shared import BackgroundTasks, EventEmitter, FrontierQueue, bind_node, describe_error
 
 # Content types the extraction can parse; anything else is refused unread.
@@ -50,23 +50,11 @@ class FetchStage:
         self,
         event_broker: EventEmitter,
         fetcher: Fetcher,
-        max_concurrency: int = 4,
+        settings: FetchConfig,
+        *,
+        max_concurrency: int,
         max_queue_size: int = 0,
-        min_delay: float = 1,
-        user_agent: str = DEFAULT_USER_AGENT,
-        respect_robots: bool = False,
         rng: random.Random | None = None,
-        jitter_max: float = 0.2,
-        robots_ttl: float = 0.0,
-        backoff_start: float = 1.0,
-        max_backoff: float = 10.0,
-        backoff_growth: float = 2.0,
-        backoff_success_decay: float = 0.5,
-        backoff_failure_decay: float = 0.5,
-        extra_headers: dict[str, str] | None = None,
-        accept: str = "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        accept_encoding: str = "gzip, deflate",
-        accept_language: str = "",
         page_budget: int | None = None,
         status_reporter: StatusReporter | None = None,
     ):
@@ -81,17 +69,23 @@ class FetchStage:
         self.workers: list[asyncio.Task[None]] = []
 
         self.headers = {
-            "User-Agent": user_agent,
-            "Accept-Encoding": accept_encoding,
-            "Accept": accept,
+            "User-Agent": settings.user_agent,
+            "Accept-Encoding": settings.accept_encoding,
+            "Accept": settings.accept,
         }
-        if accept_language:
-            self.headers["Accept-Language"] = accept_language
-        self.headers.update(extra_headers or {})
+        if settings.accept_language:
+            self.headers["Accept-Language"] = settings.accept_language
+        self.headers.update(settings.extra_headers)
 
         self.robots = (
-            RobotsPolicy(self.network_client, user_agent, self.headers, robots_ttl, status_reporter)
-            if respect_robots
+            RobotsPolicy(
+                self.network_client,
+                settings.user_agent,
+                self.headers,
+                settings.robots_ttl_seconds,
+                status_reporter,
+            )
+            if settings.respect_robots
             else None
         )
 
@@ -110,15 +104,15 @@ class FetchStage:
         self._nodes_in_process = 0
         self._page_settled = asyncio.Condition()
 
-        self.min_delay = min_delay  # minimum seconds between requests to one host
+        self.min_delay = settings.min_delay  # minimum seconds between requests to one host
         self.pacer = HostPacer()
         self.backoff_delay = 0.0  # dynamic (grows on 429)
-        self.max_backoff = max_backoff
-        self.jitter_max = jitter_max
-        self.backoff_start = backoff_start
-        self.backoff_growth = backoff_growth
-        self.backoff_success_decay = backoff_success_decay
-        self.backoff_failure_decay = backoff_failure_decay
+        self.max_backoff = settings.backoff_max
+        self.jitter_max = settings.jitter_max
+        self.backoff_start = settings.backoff_start
+        self.backoff_growth = settings.backoff_growth
+        self.backoff_success_decay = settings.backoff_success_decay
+        self.backoff_failure_decay = settings.backoff_failure_decay
 
     # =========================================================
     # START

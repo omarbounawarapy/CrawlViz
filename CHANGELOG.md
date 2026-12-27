@@ -5,6 +5,37 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Recent changes
+- While a crawl runs, the buttons in the header keep their width on a window narrower than 1480 pixels; their words ran into the edges.
+- `make run` serves the UI and the API from one process at `http://localhost:8000`, and a `Dockerfile` packs both with the embedding model. `CRAWLVIZ_DATA_DIR` moves everything CrawlViz writes into one folder.
+- Settings: the list of changes and the exported text name the extra request headers but no longer show their values, which can hold a password or a key.
+- Blueprints and Config: unsaved edits stay when you open another page, and the browser asks before the tab is closed; they were lost without a word.
+- Graph: while pages keep coming in, the graph follows them and shows names and scores; it stood still, without names, until the crawl paused.
+- Landing page: its section links stay on narrow screens, the workspace picture follows the theme, and the text says what the crawler sends to the LLM and why the reference run ended.
+- Settings page: pressing Enter adds an API key or saves a preset, and a chosen file that holds no settings is refused with the reason.
+- Settings page: in the priority strategies' picture a bar is as long as its link's score, also for a link found deep in the site, and on a phone the charts keep a readable size and scroll sideways.
+- Settings page: text boxes and sliders have their full width, a problem with a pipeline's value is written under it, and on a phone a word with an explanation no longer spreads the lines of its sentence.
+- Renaming a request header to a name another header has keeps both. Before, one of the two was lost. Emptying the box of a weight asks for a number instead of setting it to 0.
+- The settings page refuses 0 where a setting must be more than 0, such as the export batch size, and says so. Before, only saving showed the problem.
+- A benchmark run says how many result files it has written. Before, it always said 0 unless a results folder was given.
+- Benchmark audit: with only unanswered items shown, answering with a key moves to the next item. Before, the keyboard could lose its place.
+- A benchmark run can only be started with a number of repeats of at least 1. Before, an empty box started it with 0.
+- Benchmark results: changing the relevance threshold no longer shows the figures of the other threshold while the new ones load.
+- A blueprint whose seed page names a domain that is not the base URL of a listed domain is refused with a message naming both. Before, the crawl stopped at the start with a bare `KeyError`.
+- Text and controls have the size the design gives them: 13 px body text and 44 px touch targets. Before, most were drawn at 81% of it. They now also follow the text size set in the browser.
+- The blueprint form checks that each starting page's domain is the base URL of a listed domain. Before, its hint asked for the domain's key, and such a crawl failed at the start.
+- On a phone, the blueprint form's steps scroll to the one that is open.
+- The blueprint form asks for a number when a limit's box is empty. Before, it saved a limit of 0.
+- The blueprint form says when a field or domain has no name, or shares one. Before, that field or domain was lost on saving.
+- JSON that is not a blueprint is refused with the reason, and pressing Create twice creates one blueprint.
+- The Run page counts the extraction fields of a blueprint with a site profile. Before, it said 0.
+- The blueprint form gives the two time limits in seconds, as the crawler reads them, and says how long that is. Before, it called them milliseconds, so a limit meant as 15 minutes lasted ten days. Check the limits of blueprints made with the form.
+- A new blueprint starts with the backend's limits: 500 pages, depth 5 and one hour, and it stops after two minutes without progress. Before, the form filled in 120,000 pages, depth 6000 and ten days.
+- A blueprint with a site profile can be saved from the form. Before, saving failed because the profile's fields have no selector of their own.
+- Saving from the blueprint form keeps the parts it does not show, such as the priority strategy. Before, they were lost.
+- The Data page advises starting the backend only when the backend did not answer. Before, it gave that advice for every error.
+- After a start, the graph opens by itself only for someone still on the Run page. Before, it also took over from a page opened in the meantime.
+- An extra request header can be removed, for one run or for good. Before, the removed header came back, also when a header preset without it was chosen. A `PUT /config` patch or an override with `fetch.extra_headers` now replaces the whole list instead of adding to it.
+- The weights and provider addresses no longer offer a Remove button that had no effect after a save. A weight of 0 leaves its feature out.
 - The annotation panel names a page's parent by its address instead of its internal id.
 - On a touch screen the first tap on a dotted hint opens its explanation. Before, the same tap closed it again.
 - The measurements panel lists how many pages each pipeline stage completed once instead of twice.

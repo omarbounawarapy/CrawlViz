@@ -82,6 +82,11 @@ def ranking_quality(scores: np.ndarray, steps: np.ndarray) -> RankingQuality | N
     )
 
 
+def chance_quality(steps: np.ndarray) -> RankingQuality | None:
+    """What a blind pick among these links gets: ``ranking_quality`` with every score equal."""
+    return ranking_quality(np.zeros(len(steps)), steps)
+
+
 def percentile_ranks(scores: np.ndarray) -> np.ndarray:
     """Scores as ranks from 0 (lowest) to 1 (highest), ties sharing their middle rank.
 

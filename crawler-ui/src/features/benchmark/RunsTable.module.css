@@ -1,0 +1,34 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-sm);
+}
+
+.row {
+  cursor: pointer;
+}
+
+.chosen {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--color-ink);
+}
+
+.arm {
+  min-block-size: var(--size-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.problems {
+  display: block;
+  max-inline-size: 36ch;
+  margin-inline-start: auto;
+  color: var(--color-muted);
+}

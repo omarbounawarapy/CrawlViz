@@ -4,8 +4,10 @@ import argparse
 
 import uvicorn
 
-# uvicorn's own defaults: the API listens on the loopback interface only.
-DEFAULT_HOST = "127.0.0.1"
+from crawlviz.config import LISTEN_HOST
+
+# Unless CRAWLVIZ_LISTEN_HOST says otherwise, the API listens on the loopback interface only.
+DEFAULT_HOST = LISTEN_HOST or "127.0.0.1"
 DEFAULT_PORT = 8000
 
 

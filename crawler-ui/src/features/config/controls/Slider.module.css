@@ -1,0 +1,12 @@
+.slider {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  max-inline-size: 100%;
+}
+
+.track {
+  inline-size: 9.375rem;
+  max-inline-size: 100%;
+}

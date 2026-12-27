@@ -1,0 +1,14 @@
+.plate {
+  position: relative;
+  block-size: 32.5rem;
+  border: var(--stroke-hairline) solid var(--color-rule);
+}
+
+.text {
+  max-inline-size: 66ch;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

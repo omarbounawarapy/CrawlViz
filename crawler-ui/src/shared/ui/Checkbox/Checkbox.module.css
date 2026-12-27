@@ -1,0 +1,39 @@
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  cursor: pointer;
+  font-size: var(--type-nav-size);
+
+  &:has(:disabled) {
+    cursor: not-allowed;
+  }
+}
+
+.box {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: inherit;
+}
+
+/* With no words to press, the box itself is the target. */
+.alone {
+  inline-size: var(--size-target-min);
+  block-size: var(--size-target-min);
+}
+
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: var(--size-target-touch);
+  }
+
+  .box {
+    inline-size: var(--size-target-min);
+    block-size: var(--size-target-min);
+  }
+}

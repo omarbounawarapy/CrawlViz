@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import { formatClock, formatCost, formatCount, formatTokens } from "../../shared/lib";
-import type { LlmFacts, SubsystemEntry, SubsystemName, Subsystems, SubsystemState } from "../crawl-session";
+import {
+  llmFactsOf,
+  type LlmFacts,
+  type SubsystemEntry,
+  type SubsystemName,
+  type Subsystems,
+  type SubsystemState,
+} from "../crawl-session";
 import { healthMessages as copy, noticeFor } from "./messages";
 import styles from "./HealthStrip.module.css";
 
@@ -85,8 +92,7 @@ function UnsavedCalls() {
 export function HealthStrip({ subsystems, running, mode = null, action = null }: HealthStripProps) {
   const reported = ORDER.flatMap((name) => subsystems[name] ?? []).filter((entry) => entry.state !== "off");
   const shown = running ? reported : reported.filter((entry) => entry.state === "failed");
-  const llm = subsystems.llm;
-  const used = llm && llm.state !== "off" ? (llm.facts as LlmFacts) : null;
+  const used = llmFactsOf(subsystems);
   if (shown.length === 0 && !used && mode === null && action === null) return null;
   return (
     <section className={styles.strip} aria-label={copy.title}>

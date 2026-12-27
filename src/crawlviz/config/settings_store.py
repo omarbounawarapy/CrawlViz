@@ -32,12 +32,17 @@ from crawlviz.shared import file_lock, sanitize_url, save_json, url_carries_cred
 
 logger = logging.getLogger(__name__)
 
+# Maps whose names people choose. A patch holds such a map whole, so a name it leaves out was
+# taken out. The other maps (weights, endpoints) have names the crawler knows, and one a patch
+# leaves out keeps its value.
+FREE_MAPS = frozenset({"extra_headers"})
+
 
 def deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
-    """Recursive dict merge; non-dict values in `over` replace `base`."""
+    """Recursive dict merge; non-dict values and `FREE_MAPS` in `over` replace `base`."""
     out = dict(base)
     for key, value in over.items():
-        if isinstance(value, dict) and isinstance(out.get(key), dict):
+        if key not in FREE_MAPS and isinstance(value, dict) and isinstance(out.get(key), dict):
             out[key] = deep_merge(out[key], value)
         else:
             out[key] = value
@@ -100,7 +105,7 @@ def diff(base: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
         if (
             isinstance(value, dict)
             and isinstance(base.get(key), dict)
-            and key != "extra_headers"
+            and key not in FREE_MAPS
             and not key.endswith("_weights")
             and key not in ("strategy_contexts", "endpoints")
         ):

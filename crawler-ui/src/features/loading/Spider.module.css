@@ -1,0 +1,63 @@
+.spider {
+  display: block;
+  overflow: visible;
+}
+
+.legs {
+  stroke: var(--color-ink);
+}
+
+.body {
+  fill: var(--color-ink);
+}
+
+.mark {
+  stroke: var(--color-paper);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.eye {
+  fill: var(--color-paper);
+}
+
+/* Beside the wordmark the spider stands still; it walks on the start screen only. */
+.walking {
+  animation: bob 1.4s ease-in-out 0.9s infinite alternate;
+
+  & .leg {
+    animation: step 0.7s ease-in-out infinite alternate;
+  }
+
+  & .leg[data-lags] {
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes step {
+  from {
+    transform: rotate(-7deg);
+  }
+
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(-1.5px);
+  }
+
+  to {
+    transform: translateY(1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walking,
+  .walking .leg {
+    animation: none;
+  }
+}

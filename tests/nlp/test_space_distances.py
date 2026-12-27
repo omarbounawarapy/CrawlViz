@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from scipy.spatial.distance import cosine
 
-from crawlviz.nlp import FeatureSettings, LinkFeatureScorer, VectorSpace
+from crawlviz.nlp import LinkFeatureScorer, NlpConfig, VectorSpace
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.nlp.feature_extractor import FeatureExtractor, cosine_distances
 
@@ -42,7 +42,7 @@ def test_density_and_novelty_alone_match_the_full_feature_vector() -> None:
     rng = np.random.default_rng(0)
     matrix = rng.normal(size=(ROWS, 16)).astype(np.float32)
     link, parent = matrix[0] + 0.1, matrix[1]
-    extractor = FeatureExtractor()
+    extractor = FeatureExtractor(NlpConfig().target_top_k)
     features = extractor.extract_all(
         link, "anchor", link, parent, "content", matrix, _space(matrix), density_radius=0.8
     )
@@ -64,7 +64,7 @@ def test_clusters_are_found_again_only_when_the_space_changes(
 ) -> None:
     engine = HashingEmbeddingEngine()
     space = _space(np.stack([engine.encode(f"insulin glucose word{i % 2}") for i in range(12)]))
-    scorer = LinkFeatureScorer(engine, FeatureSettings())
+    scorer = LinkFeatureScorer(engine, NlpConfig())
     find_clusters = Mock(wraps=space.get_clusters)
     monkeypatch.setattr(space, "get_clusters", find_clusters)
 

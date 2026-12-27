@@ -1,0 +1,30 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-block: var(--space-md);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.title {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+  font-weight: var(--type-strong-weight);
+}
+
+.note {
+  color: var(--color-ink-2);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.size {
+  flex: 1;
+  color: var(--color-muted);
+  font-size: var(--type-label-size);
+}

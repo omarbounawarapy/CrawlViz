@@ -1,0 +1,32 @@
+/* Text to read, so it has no control's edge. */
+.text {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--stroke-hairline) solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-family: var(--type-data-family);
+  font-size: var(--type-body-size);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &[data-fixed] {
+    background: var(--color-row-rule);
+  }
+}
+
+.line {
+  display: block;
+  color: var(--color-muted);
+
+  &[data-kind="add"] {
+    color: var(--color-ink);
+    font-weight: var(--type-strong-weight);
+  }
+
+  &[data-kind="del"] {
+    color: var(--color-plum-error);
+  }
+}

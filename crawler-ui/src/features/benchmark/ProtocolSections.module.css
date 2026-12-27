@@ -1,0 +1,11 @@
+.amendment {
+  margin-block: var(--space-sm);
+}
+
+.body {
+  max-inline-size: 66ch;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}

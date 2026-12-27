@@ -7,6 +7,7 @@ import pytest
 
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Link
+from tests.stage_settings import FIXED_CUTS
 
 PAGES = 4000
 
@@ -23,6 +24,7 @@ def stage(seed: int = 0) -> ScoreStage:
         high_score_random_fraction=0.25,
         rng=random.Random(seed),
         budget_rng=random.Random(seed + 1),
+        **FIXED_CUTS,
     )
 
 

@@ -1,0 +1,57 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  align-items: flex-end;
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.fixed-name {
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  inline-size: 10.625rem;
+  max-inline-size: 100%;
+}
+
+.text {
+  inline-size: 13.75rem;
+  max-inline-size: 100%;
+}
+
+.number {
+  inline-size: 5.625rem;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+}
+
+.sum {
+  color: var(--color-muted);
+}
+
+/* The row's control is under its label here, so the editor starts where the label does. */
+@media (width <= 600px) {
+  .editor {
+    align-items: flex-start;
+  }
+
+  .entry {
+    justify-content: flex-start;
+  }
+}

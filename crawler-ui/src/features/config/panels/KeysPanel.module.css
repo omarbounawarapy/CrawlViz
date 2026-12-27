@@ -1,0 +1,52 @@
+.lead {
+  max-inline-size: 60ch;
+  margin-block-end: var(--space-sm);
+  color: var(--color-muted);
+}
+
+.provider {
+  padding-block: var(--space-md);
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.name {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+  font-weight: var(--type-strong-weight);
+}
+
+.facts {
+  color: var(--color-muted);
+  font-weight: var(--type-body-weight);
+}
+
+.key {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  margin-block-start: var(--space-xs);
+  font-size: var(--type-nav-size);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  align-items: flex-end;
+  margin-block-start: var(--space-lg);
+}
+
+.choice {
+  inline-size: 10rem;
+  max-inline-size: 100%;
+}
+
+.secret {
+  inline-size: 20rem;
+  max-inline-size: 100%;
+}
+
+/* Fields end with a margin of their own, which the button beside them has to match. */
+.add {
+  margin-block-end: var(--space-md);
+}

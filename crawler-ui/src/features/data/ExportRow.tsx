@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { failureText } from "../../shared/api";
 import { Button } from "../../shared/ui";
 import { fetchDatasetExport, type Dataset, type ExportFormat } from "./api";
 import styles from "./ExportRow.module.css";
@@ -38,7 +39,7 @@ export function ExportRow({ dataset, runId }: ExportRowProps) {
       const name = [dataset.blueprint_name, dataset.site, runId].filter(Boolean).join("-");
       save(`${name.replace(/[^\w.-]+/g, "_")}.${format}`, format, content);
     } catch (error: unknown) {
-      setProblem(copy.failed(error instanceof Error ? error.message : String(error)));
+      setProblem(copy.failed(failureText(error)));
     } finally {
       setBusy(false);
     }

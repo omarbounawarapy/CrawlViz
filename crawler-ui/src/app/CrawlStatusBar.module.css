@@ -3,6 +3,11 @@
   align-items: center;
   gap: 1.125rem;
   min-inline-size: 0;
+
+  /* A button in a full header keeps its width; the feed's words wrap instead. */
+  & > button {
+    flex-shrink: 0;
+  }
 }
 
 .figures {
@@ -58,21 +63,24 @@
   color: var(--color-plum-error);
 }
 
-/* The sections stay in view and the figures give way first: Measurements repeats them. */
-@media (width <= 1360px) {
+/* The sections stay in view and the figures give way first: Measurements repeats them. While a
+   crawl runs the header takes 1480px with everything in it, and an error count 100px more. */
+@media (width <= 1600px) {
   .figures {
     display: none;
   }
 }
 
-@media (width <= 1200px) {
+@media (width <= 1400px) {
+  .feed {
+    display: none;
+  }
+}
+
+@media (width <= 1300px) {
   .bar {
     gap: 0.625rem;
     block-size: 3rem;
-  }
-
-  .feed {
-    display: none;
   }
 }
 

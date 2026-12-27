@@ -92,6 +92,10 @@ export default function Root() {
     setLoading(null);
   }, [pendingTo, navigate]);
 
+  const onSkip = useCallback(() => {
+    setReady(true);
+  }, []);
+
   return (
     <>
       {isLanding ? (
@@ -101,16 +105,7 @@ export default function Root() {
           <App />
         </GlossaryScope>
       )}
-      {loading && (
-        <SpiderLoader
-          progress={progress}
-          done={ready}
-          onExit={onExit}
-          onSkip={() => {
-            setReady(true);
-          }}
-        />
-      )}
+      {loading && <SpiderLoader progress={progress} isDone={ready} onExit={onExit} onSkip={onSkip} />}
     </>
   );
 }

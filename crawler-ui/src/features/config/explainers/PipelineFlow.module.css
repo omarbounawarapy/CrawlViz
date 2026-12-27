@@ -1,0 +1,18 @@
+.arrow {
+  stroke: var(--color-ink-2);
+  stroke-width: 1.5;
+}
+
+.head {
+  fill: var(--color-ink-2);
+}
+
+.stage {
+  fill: var(--color-paper);
+  stroke: var(--color-ink-2);
+
+  &[data-side] {
+    stroke: var(--color-control);
+    stroke-dasharray: 3 3;
+  }
+}

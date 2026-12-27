@@ -4,7 +4,7 @@ from .embedding_engine import BaseEmbeddingEngine, create_embedding_engine
 from .expansion_context import ExpansionContext
 from .expansion_prompt_builder import ExpansionPromptBuilder
 from .feature_extractor import FeatureExtractor
-from .link_features import FeatureSettings, LinkFeatureScorer
+from .link_features import LinkFeatureScorer
 from .nlp_service import NLPService
 from .settings import (
     BUFFER_MAX_SIZE,
@@ -34,7 +34,6 @@ __all__ = [
     "ExpansionContext",
     "ExpansionPromptBuilder",
     "FeatureExtractor",
-    "FeatureSettings",
     "LinkFeatureScorer",
     "NLPService",
     "NlpConfig",
