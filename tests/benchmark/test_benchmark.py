@@ -272,6 +272,39 @@ async def test_a_page_still_being_answered_does_not_count_as_a_stall() -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("hanging", ["scorer", "llm"])
+async def test_a_scorer_that_never_answers_is_a_stall_not_an_empty_frontier(
+    hanging: str,
+) -> None:
+    """The run gives up on it and must not take the pages it never scored for a finished site."""
+    import asyncio
+
+    from crawlviz.benchmark.frozen_run import FrozenRun, LinkRanking, RunSettings
+    from crawlviz.benchmark.policies import AnchorLexical
+    from crawlviz.benchmark.runner import NoLlm, rank_by_nlp_score
+
+    class HangingScorer(AnchorLexical):
+        async def score_links(self, links: list[Link], parent: Node) -> list[Link]:
+            await asyncio.Event().wait()
+            return links
+
+    class HangingLlm(NoLlm):
+        async def score_links(self, node: Node, links: list[Link]) -> list[Link]:
+            await asyncio.Event().wait()
+            return links
+
+    graph = synthetic_graph(n_pages=100, seed=1)
+    ranking = (
+        LinkRanking(NoLlm(), HangingScorer(graph, 0), rank_by_nlp_score)
+        if hanging == "scorer"
+        else LinkRanking(HangingLlm(), AnchorLexical(graph, 0), rank_by_nlp_score)
+    )
+    run = await FrozenRun(graph, RunSettings("x", 15), ranking).run()
+    assert not run.health.valid
+    assert "stalled with work pending after 1 of 15 pages" in run.health.problems
+
+
+@pytest.mark.slow
 async def test_waiting_on_a_rate_limit_does_not_count_as_a_stall() -> None:
     import asyncio
 
