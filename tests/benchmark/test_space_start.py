@@ -13,8 +13,8 @@ from crawlviz.benchmark.space_start import (
     COLD,
     Growth,
     GrowthLog,
+    SpaceStart,
     WatchedSite,
-    starting,
 )
 from crawlviz.llm import LlmContext
 from crawlviz.nlp import ExpansionContext
@@ -49,7 +49,7 @@ async def _grow(space: str, arm: str, work_dir: Path) -> tuple[list[Growth], int
         WatchedSite(graph, log),
         BUDGET,
         0,
-        starting(space, llm),
+        SpaceStart(llm, space),
         {"mode": "document", "fields": {}},
         EXPANSION,
         "TOPICAL",
@@ -66,15 +66,19 @@ async def _grow(space: str, arm: str, work_dir: Path) -> tuple[list[Growth], int
 
 def test_only_the_expansion_is_left_unanswered() -> None:
     llm = CountingLlm()
-    cold = starting(COLD, llm)
+    cold = SpaceStart(llm, COLD)
     expansion = ExpansionContext("t", "m", "Describe the topic.")
     assert asyncio.run(cold.send(expansion)) == {"descriptions": []}
     assert llm.expansions == 0
     other = LlmContext("t", "m", "Rank these.")
     assert asyncio.run(cold.send(other)) == asyncio.run(llm.send(other))
-    assert starting(BOOTSTRAPPED, llm) is llm
+    bootstrapped = SpaceStart(llm, BOOTSTRAPPED)
+    answer = asyncio.run(bootstrapped.send(expansion))
+    assert llm.expansions == 1
+    assert bootstrapped.descriptions == answer["descriptions"] != []
+    assert cold.descriptions == []
     with pytest.raises(ValueError, match="unknown space 'warm'"):
-        starting("warm", llm)
+        SpaceStart(llm, "warm")
 
 
 @pytest.mark.slow
