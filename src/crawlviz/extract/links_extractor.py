@@ -7,7 +7,6 @@ from crawlviz.shared import Link, PageText, build_url, normalize_url, parse_html
 
 logger = logging.getLogger(__name__)
 
-MAX_CONTEXT_LEN = 100
 # Links to anything else (mailto:, javascript:, ftp:) lead to no page.
 PAGE_SCHEMES = ("http", "https")
 # Whose text counts as a link's surroundings: the first of these that holds the link.
@@ -21,10 +20,7 @@ class LinkExtractor:
     """
 
     @staticmethod
-    def extract_links(
-        html_content: str | Any, node: Any, max_context_len: int | None = None
-    ) -> list[Link]:
-        limit = MAX_CONTEXT_LEN if max_context_len is None else max_context_len
+    def extract_links(html_content: str | Any, node: Any, max_context_len: int) -> list[Link]:
         link_selector = node.get_link_selector()
         if isinstance(html_content, str):
             tree = parse_html(html_content)
@@ -55,7 +51,7 @@ class LinkExtractor:
                 if context is not None:
                     if context not in texts:
                         texts[context] = TextWithLinks(context)
-                    context_text = texts[context].around(link_node, limit)
+                    context_text = texts[context].around(link_node, max_context_len)
                 link = Link(url=href, anchor=anchor, context=context_text)
                 results.append(link)
 

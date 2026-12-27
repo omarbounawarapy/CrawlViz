@@ -1,0 +1,27 @@
+.bar {
+  stroke: var(--color-control);
+
+  &[data-zone="low"] {
+    fill: var(--color-row-rule);
+  }
+
+  &[data-zone="mid"] {
+    fill: var(--color-scrollbar);
+  }
+
+  &[data-zone="high"] {
+    fill: var(--color-ink-2);
+  }
+}
+
+.cut {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.fates {
+  --label-width: min(13.75rem, 45%);
+
+  padding: 0;
+  list-style: none;
+}

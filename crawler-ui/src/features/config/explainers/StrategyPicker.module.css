@@ -1,0 +1,11 @@
+.top {
+  margin-block-start: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--type-label-size);
+}
+
+.default {
+  margin-block-start: var(--space-xs);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-strong-weight);
+}

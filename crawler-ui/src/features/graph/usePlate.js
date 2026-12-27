@@ -6,6 +6,7 @@ import { drawPages } from "./drawPages";
 import { pageForKey } from "./graphKeys";
 import { layoutPages } from "./layoutPages";
 import { createPlate } from "./plate";
+import { matchesSearch as holdsSearch } from "./viewFacts";
 
 // A zoom level is worth a render only once it has moved by this share.
 const ZOOM_READOUT_STEP = 0.005;
@@ -26,12 +27,22 @@ function emphasis({ neighborhood, searchLower }, animate) {
   const baseId = (id) => (String(id).startsWith("agg:") ? String(id).slice(4) : id);
   const faded = animate ? 0.12 : 0.03;
   const dim = (id) => (neighborhood && !neighborhood.has(baseId(id)) ? faded : 1);
-  const matchesSearch = (d) => !searchLower || (d.url || "").toLowerCase().includes(searchLower);
+  const matchesSearch = (d) => holdsSearch(d, searchLower);
   const vis = (d) => (matchesSearch(d) ? dim(d.node_id ?? d.id) : 0.1);
   return { dim, matchesSearch, vis };
 }
 
-/** Runs the d3 plate for as long as the graph is mounted, and redraws it when the view changes. */
+/**
+ * Runs the d3 plate for as long as the graph is mounted, and redraws it when the view changes.
+ *
+ * @param {Pick<import("./graphTypes").GraphViewProps, "selectedNodeId" | "onNodeClick" | "onSkippedClick" | "onBackgroundClick"> & {
+ *   svgRef: import("react").RefObject<SVGSVGElement | null>,
+ *   canvasRef: import("react").RefObject<HTMLCanvasElement | null>,
+ *   view: import("./useGraphView").GraphViewState,
+ *   onUnfold: (page: string) => void,
+ * }} options
+ * @returns {{ plateRef: import("react").RefObject<import("./graphTypes").GraphPlate | null>, zoomK: number }}
+ */
 export default function usePlate({
   svgRef,
   canvasRef,
@@ -69,7 +80,7 @@ export default function usePlate({
     const { dim, matchesSearch, vis } = emphasis({ neighborhood, searchLower }, animate);
     plate.selectedId = selectedNodeId;
     plate.ghostsByParent = groupByParent(liveCandidates);
-    layoutPages(plate, svgRef.current, { vNodes, vEdges, maxPriority });
+    layoutPages(plate, svgRef.current, { nodes: vNodes, edges: vEdges, maxPriority });
     // Nobody can follow hundreds of pages moving at once, and each frame costs thousands of DOM writes:
     // past what the eye can track, place pages directly. Otherwise they glide to their new places.
     plate.retarget(animate ? GLIDE_MS : 0);

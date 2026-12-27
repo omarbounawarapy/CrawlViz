@@ -22,6 +22,8 @@ export interface CrawlStatus {
   crawl_state?: CrawlLifecycleState | null;
   llm_calls?: LlmCallCount | null;
   last_error?: CrawlFailure | null;
+  /** What waits for each stage, by its name in the Pipelines settings; null when no crawl runs. */
+  queues?: Record<string, { size: number; max: number | null }> | null;
 }
 
 export const fetchCrawlStatus = (signal?: AbortSignal) => request<CrawlStatus>("GET", "/status", { signal });

@@ -1,0 +1,6 @@
+.limit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+}

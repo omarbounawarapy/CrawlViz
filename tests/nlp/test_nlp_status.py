@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from crawlviz.contracts import EmbedderFacts, SpaceFacts
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine, HashingEmbeddingEngine
 from crawlviz.telemetry import StatusBoard
 
@@ -35,6 +35,8 @@ def service(
         llm_handler=SilentLlm(),
         expansion_config={"llm_type": "x", "llm_model": "y"},
         engine=engine or HashingEmbeddingEngine(),
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=str(tmp_path),
         status_reporter=board,
     )

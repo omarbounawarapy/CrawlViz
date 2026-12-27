@@ -13,6 +13,7 @@ from crawlviz.events import (
 from crawlviz.llm import AnswerNotRecordedError
 from crawlviz.scoring import ScoreStage
 from crawlviz.shared import Link, Node
+from tests.stage_settings import FIXED_CUTS
 
 
 class _Broker:
@@ -70,7 +71,7 @@ async def test_links_without_an_answer_are_followed_on_their_nlp_score() -> None
         high_score_llm_fraction=1.0,
         low_score_sample_fraction=0.0,
         high_score_random_fraction=0.0,
-        llm_batch_size=2,
+        **{**FIXED_CUTS, "llm_batch_size": 2},
     )
 
     await stage._process(cast(Node, _Node(links)), worker_id=0)

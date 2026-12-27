@@ -1,0 +1,62 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-xs);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.list {
+  margin-block-end: 1.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.list li {
+  border-block-end: var(--stroke-hairline) solid var(--color-row-rule);
+}
+
+.list .none {
+  padding-block: 0.6875rem;
+  color: var(--color-muted);
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0 0.125rem;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.list svg {
+  flex-shrink: 0;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  fill: none;
+  stroke: var(--color-muted);
+}
+
+.list button[aria-current] {
+  font-weight: 600;
+}
+
+.list [aria-current] svg {
+  fill: var(--color-ink);
+  stroke: var(--color-ink);
+}
+
+@media (pointer: coarse) {
+  .list button {
+    min-block-size: 2.75rem;
+  }
+}

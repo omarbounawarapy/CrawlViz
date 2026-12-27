@@ -21,7 +21,7 @@ def _features(
 ) -> dict[str, float]:
     space = VectorSpace(dim=3)
     space.add_batch([(f"v{i}", row, {}) for i, row in enumerate(rows)])
-    return FeatureExtractor().extract_all(
+    return FeatureExtractor(target_top_k=2).extract_all(
         link_vec=link,
         anchor="lien",
         context_vec=context,

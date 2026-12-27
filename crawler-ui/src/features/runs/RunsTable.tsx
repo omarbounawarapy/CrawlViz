@@ -1,5 +1,5 @@
 import { formatCount, MISSING } from "../../shared/lib";
-import { Button, ConfirmButton } from "../../shared/ui";
+import { Button, Checkbox, ConfirmButton } from "../../shared/ui";
 import { ScrollRegion } from "../common";
 import type { RunSummary } from "./api";
 import { runsMessages as copy } from "./messages";
@@ -50,13 +50,12 @@ function RunRow({
     <tr>
       <td className={styles.tick}>
         {run.problem === null && (
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label={copy.select(label)}
             checked={ticked}
             disabled={!ticked && selected.length === RUNS_COMPARED}
-            onChange={(event) => {
-              onSelect(run, event.target.checked);
+            onChange={(isTicked) => {
+              onSelect(run, isTicked);
             }}
           />
         )}
@@ -67,7 +66,7 @@ function RunRow({
         <span className={styles.detail}>{modeWords(run)}</span>
         {run.rerun_of && <span className={styles.detail}>{copy.repeats(run.rerun_of)}</span>}
       </th>
-      <td>{startWords(run)}</td>
+      <td className={styles.started}>{startWords(run)}</td>
       <td className="num">
         {run.pages_fetched === null
           ? MISSING

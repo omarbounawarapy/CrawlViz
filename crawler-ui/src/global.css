@@ -28,8 +28,7 @@ body,
   color: var(--ink);
 }
 
-/* Sticky toolbars must not hide the field that has focus. */
-html,
+/* On the body only: on the root it would change what a rem is, and shrink every size with it. */
 body {
   font-family: var(--type-body-family);
   font-size: var(--type-body-size);
@@ -126,15 +125,6 @@ svg [role="slider"]:focus-visible {
   stroke-width: 3px;
 }
 
-input[type="range"] {
-  accent-color: var(--ink);
-  height: 4px;
-}
-
-input[type="checkbox"] {
-  accent-color: var(--ink);
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar) transparent;
@@ -194,42 +184,6 @@ g[role="button"]:focus-visible circle:first-of-type {
   a[href] {
     min-height: 44px;
   }
-
-  input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-  }
-
-  input[type="range"] {
-    height: 28px;
-  }
-}
-
-@media (width <= 900px) {
-  .bp-root {
-    flex-direction: column;
-  }
-
-  .bp-sidebar {
-    width: auto !important;
-    max-height: 168px;
-    border-right: none !important;
-    border-bottom: 1px solid var(--color-rule);
-  }
-}
-
-/* The data page's row of pickers; forms use Grid from shared/ui. */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-  align-items: end;
-}
-
-@media (width <= 900px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 input:focus-visible,
@@ -237,18 +191,6 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
-}
-
-@media (width <= 900px) {
-  .spec-field {
-    grid-template-columns: 1fr !important;
-  }
-}
-
-@media (width >= 901px) {
-  .form-grid-3 {
-    grid-template-columns: 1fr 1fr 150px;
-  }
 }
 
 /* Disclosure marker for <summary class="disclosure"> (drawn, not a glyph). */
@@ -289,17 +231,4 @@ svg .relevance-ring,
 svg .body,
 svg .selection-ring {
   vector-effect: non-scaling-stroke;
-}
-
-/* Reflow (WCAG 1.4.10): at 320 CSS px a setting's control drops under its label instead of
-   pushing the page sideways. */
-@media (width <= 600px) {
-  .setting-row {
-    flex-direction: column;
-    gap: 8px !important;
-  }
-
-  .setting-control {
-    width: 100%;
-  }
 }

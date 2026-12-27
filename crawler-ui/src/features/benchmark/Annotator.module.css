@@ -1,0 +1,75 @@
+.rubric {
+  margin: 0;
+  font-size: var(--type-body-size);
+}
+
+.rubric div {
+  display: flex;
+  gap: var(--space-sm);
+  margin-block: 2px;
+}
+
+.rubric dt {
+  font-weight: 700;
+}
+
+.rubric dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-block: var(--space-lg) var(--space-sm);
+  font-size: var(--type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-md) var(--space-sm);
+  border-block-end: var(--stroke-hairline) solid var(--color-rule);
+  border-inline-start: 3px solid transparent;
+}
+
+.answered {
+  background: color-mix(in srgb, var(--color-ink) 2.5%, transparent);
+}
+
+.current {
+  border-inline-start-color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.number {
+  color: var(--color-muted);
+  font-size: var(--type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.page {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.page h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.page p {
+  margin-block: 2px 0;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+}

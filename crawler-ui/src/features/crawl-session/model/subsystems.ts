@@ -39,6 +39,11 @@ export interface SubsystemEntry {
 
 export type Subsystems = Partial<Record<SubsystemName, SubsystemEntry>>;
 
+/** What the crawl has asked of its LLM; null before the LLM is in use. */
+export function llmFactsOf({ llm }: Subsystems): LlmFacts | null {
+  return llm && llm.state !== "off" ? (llm.facts as LlmFacts) : null;
+}
+
 export interface StatusBoard {
   subsystems: Record<SubsystemName, SubsystemEntry>;
 }

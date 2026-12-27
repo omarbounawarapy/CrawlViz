@@ -1,0 +1,33 @@
+/* A field lets its control shrink to its content; the rows need the whole line. */
+.pipeline {
+  inline-size: 100%;
+}
+
+.transform {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-sm);
+}
+
+.type,
+.setting {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+.type {
+  flex: 0 1 9.375rem;
+}
+
+.none {
+  flex: 1 1 10rem;
+  align-self: center;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}

@@ -381,16 +381,12 @@ class Crawler:
             target_topic=self.target_topic,
             llm_handler=traced_llm,
             expansion_config=self.expansion_config,
-            embedding_backend=self.config.embeddings.backend,
-            model_name=self.config.embeddings.model_name,
+            embeddings=self.config.embeddings,
+            settings=self.config.nlp,
             store_base_dir=str(self.paths.space_store_dir),
             persist_space=bool(self.expansion_config.get("persist_space", False)),
             tracer=tracer,
             buffer_manager=buffer_manager,
-            composite_weights=dict(self.config.nlp.composite_weights),
-            target_top_k=self.config.nlp.target_top_k,
-            cluster_eps=self.config.nlp.cluster_eps,
-            cluster_min_samples=self.config.nlp.cluster_min_samples,
             status_reporter=self.status_reporter,
         )
         await nlp_service.start()

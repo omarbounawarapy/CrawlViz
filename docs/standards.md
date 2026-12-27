@@ -49,7 +49,7 @@ Sources:
 
 | Code | Rule | Example | Checked by |
 |---|---|---|---|
-| PY-1 | `mypy --strict` and ruff clean, PEP 8, full type hints; `Any` only at JSON boundaries with a comment. | `def score_links(self, links: list[Link]) -> list[ScoredLink]:` | `make lint` (ruff) and `make typecheck` (mypy `--strict`) in CI; modules on the mypy legacy list and files in the ruff baseline may only shrink, which `make check-baselines` enforces |
+| PY-1 | `mypy --strict` and ruff clean, PEP 8, full type hints; `Any` only at JSON boundaries with a comment. | `def score_links(self, links: list[Link]) -> list[ScoredLink]:` | `make lint` (ruff) and `make typecheck` (mypy `--strict`) in CI; no module may be exempt from mypy and the ruff baseline may only shrink, which `make check-baselines` enforces |
 | TS-1 | TypeScript `strict` and `noUncheckedIndexedAccess`; no `any`; explicit prop interfaces; API types generated. | `interface GraphControlsProps { query: string; onQueryChange(next: string): void }` | `tsc --noEmit`, typescript-eslint strict |
 
 ## Markup and styling

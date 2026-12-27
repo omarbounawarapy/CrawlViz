@@ -12,3 +12,5 @@ export const AGGREGATE_IMPORTANCE = 0.3;
 export const ZOOM_MIN = 0.02;
 export const ZOOM_MAX = 4;
 export const ZOOM_STEP = 1.4;
+// How often the plate is drawn anew while pages keep coming: a big one takes longer to draw.
+export const REDRAW_MS = { small: 100, big: 400 };

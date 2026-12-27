@@ -18,6 +18,11 @@
   font-weight: 600;
 }
 
+/* Wide enough for a date on one line and the time on the next. */
+.started {
+  min-inline-size: 7.5rem;
+}
+
 /* A second line under the main one, in the same cell. */
 .detail {
   display: block;
@@ -57,12 +62,6 @@
 
 .tick {
   inline-size: 4.5rem;
-}
-
-.tick input {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  margin: 0;
 }
 
 /* Holds the height of its buttons, so ticking a run does not move the table. */

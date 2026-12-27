@@ -7,8 +7,9 @@ import numpy as np
 from crawlviz.events import LlmSender, NullStatusReporter, StatusReporter
 from crawlviz.nlp.buffer_manager import BufferManager
 from crawlviz.nlp.embedding_engine import BaseEmbeddingEngine, create_embedding_engine
-from crawlviz.nlp.link_features import FeatureSettings, LinkFeatureScorer
+from crawlviz.nlp.link_features import LinkFeatureScorer
 from crawlviz.nlp.nlp_status import NlpStatus
+from crawlviz.nlp.settings import EmbeddingConfig, NlpConfig
 from crawlviz.nlp.space_bootstrap import SpaceBootstrapper
 from crawlviz.nlp.space_store import SpaceStore
 from crawlviz.nlp.vector_space import VectorSpace
@@ -56,9 +57,9 @@ class NLPService:
             (see ``SpaceBootstrapper``).
         expansion_config: The blueprint's ``expansion`` sub-dict (llm_type,
             llm_model, style, num_descriptions, ...).
-        engine: A ready embedding engine; overrides ``embedding_backend``.
-        embedding_backend: Name registered with `nlp.create_embedding_engine`.
-        model_name: Passed through to the embedding backend.
+        embeddings: Which embedding backend and model to use.
+        settings: How links are scored against the space.
+        engine: A ready embedding engine, used instead of building the one ``embeddings`` names.
         store_base_dir: Root directory for persisted spaces; a space is keyed
             by (blueprint_id, model_name).
         persist_space: When False (default) the stored space is read-only after
@@ -77,34 +78,27 @@ class NLPService:
         target_topic: str,
         llm_handler: LlmSender,
         expansion_config: dict[str, Any],
-        embedding_backend: str = "sentence_transformers",
-        model_name: str = "all-MiniLM-L6-v2",
-        store_base_dir: str = ".space_store",
+        *,
+        embeddings: EmbeddingConfig,
+        settings: NlpConfig,
+        store_base_dir: str,
         persist_space: bool = False,
         tracer: EventEmitter | None = None,
         buffer_manager: "BufferManager | None" = None,
         engine: BaseEmbeddingEngine | None = None,
-        composite_weights: dict[str, float] | None = None,
-        target_top_k: int = 2,
-        cluster_eps: float = 0.3,
-        cluster_min_samples: int = 2,
         status_reporter: StatusReporter | None = None,
     ):
         self.blueprint_id = blueprint_id
         self.target_topic = target_topic
 
         self.engine: BaseEmbeddingEngine = engine or create_embedding_engine(
-            backend=embedding_backend,
-            model_name=model_name,
+            backend=embeddings.backend,
+            model_name=embeddings.model_name,
         )
 
         self.status = NlpStatus(status_reporter or NullStatusReporter(), self.engine)
-        self.store = SpaceStore(base_dir=store_base_dir, model_name=model_name)
-        self.features = LinkFeatureScorer(
-            self.engine,
-            FeatureSettings(target_top_k, composite_weights, cluster_eps, cluster_min_samples),
-            tracer=tracer,
-        )
+        self.store = SpaceStore(base_dir=store_base_dir, model_name=embeddings.model_name)
+        self.features = LinkFeatureScorer(self.engine, settings, tracer=tracer)
         self.bootstrapper = SpaceBootstrapper(
             blueprint_id, self.engine, llm_handler, expansion_config, tracer=tracer
         )

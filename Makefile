@@ -1,6 +1,6 @@
 .PHONY: audit hooks model clean-runs install dev dev-backend dev-frontend format clean \
 	lint lint-backend lint-frontend typecheck typecheck-backend typecheck-frontend \
-	check-baselines test test-backend test-frontend test-fast test-slow test-pins \
+	run check-baselines test test-backend test-frontend test-fast test-slow test-pins \
 	quick check-changed check-backend check-frontend check
 
 install:
@@ -31,6 +31,11 @@ dev-backend:
 dev-frontend:
 	cd crawler-ui && npm run dev
 
+# Builds the UI for the API's own address and serves both from one process (:8000).
+run:
+	cd crawler-ui && VITE_API_BASE_URL= npm run build
+	uv run crawlviz-api
+
 lint: lint-backend lint-frontend
 
 lint-backend:
@@ -46,7 +51,7 @@ format:
 	uv run ruff format .
 	cd crawler-ui && npm run format
 
-# Strict mypy (modules still on the legacy list in pyproject.toml are skipped) and tsc.
+# Strict mypy (source, tests and tools) and tsc.
 typecheck: typecheck-backend typecheck-frontend
 
 typecheck-backend:
@@ -55,7 +60,7 @@ typecheck-backend:
 typecheck-frontend:
 	cd crawler-ui && npm run typecheck
 
-# The mypy legacy list and ruff baseline may only shrink (tools/check_baselines.py).
+# No module may be exempt from mypy, and the ruff baseline may only shrink (tools/check_baselines.py).
 check-baselines:
 	uv run python tools/check_baselines.py
 

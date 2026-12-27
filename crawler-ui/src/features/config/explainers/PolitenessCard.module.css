@@ -1,0 +1,16 @@
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.why {
+  color: var(--color-muted);
+}

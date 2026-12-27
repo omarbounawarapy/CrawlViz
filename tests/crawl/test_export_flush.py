@@ -15,7 +15,9 @@ BLUEPRINT = {"extraction": {"fields": {"title": {"export_type": "text"}}}}
 
 
 def _pipeline(db_path: str, board: StatusBoard | None = None) -> ExportSink:
-    pipe = ExportSink("c1", "bp", BLUEPRINT, EventBroker(), db_path=db_path, status_reporter=board)
+    pipe = ExportSink(
+        "c1", "bp", BLUEPRINT, EventBroker(), db_path=db_path, batch_size=50, status_reporter=board
+    )
     pipe._init_db()
     return pipe
 

@@ -37,5 +37,9 @@ export const graphMessages = {
   children: (count: number) => `${formatCount(count)} ${plural(count, "child page", "child pages")}`,
   skipped: (count: number) => `${formatCount(count)} ${plural(count, "link", "links")} skipped`,
   trusted: (count: number) => `${formatCount(count)} followed without the LLM`,
+  plateRole: "crawl graph",
+  plate: (pages: number) =>
+    `${formatCount(pages)} ${plural(pages, "page", "pages")}. Arrow keys move between linked pages, Enter selects, plus and minus zoom.`,
+  replaying: (event: number) => `Replaying · event ${formatCount(event)}`,
   missesSearch: "does not match the search",
 } as const;

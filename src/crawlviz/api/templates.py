@@ -11,7 +11,7 @@ from crawlviz.api.schemas import (
     SaveTemplateReply,
     TemplateListReply,
 )
-from crawlviz.config import TEMPLATES_DIR
+from crawlviz.config import TEMPLATES_DIR, prepare_templates_dir
 from crawlviz.config.blueprint_file import (
     load_blueprint_file,
     read_blueprint_document,
@@ -27,7 +27,7 @@ from crawlviz.contracts import SchemaVersionError, StoredFormatError
 
 router = APIRouter(prefix="/templates", tags=["templates"])
 
-os.makedirs(TEMPLATES_DIR, exist_ok=True)
+prepare_templates_dir()
 
 
 def _path(name: str) -> str:

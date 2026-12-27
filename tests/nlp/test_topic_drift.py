@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from crawlviz.nlp import NLPService
+from crawlviz.nlp import EmbeddingConfig, NlpConfig, NLPService
 from crawlviz.nlp.embedding_engine import HashingEmbeddingEngine
 from crawlviz.nlp.nlp_service import MAX_EXPANSIONS_PER_PAGE
 from crawlviz.shared import Domain, Link, Node
@@ -24,6 +24,8 @@ async def service(folder: Path) -> NLPService:
         target_topic="diabetes and insulin",
         llm_handler=SeedLlm(),
         expansion_config={"llm_type": "x", "llm_model": "m", "num_descriptions": 2},
+        embeddings=EmbeddingConfig(),
+        settings=NlpConfig(),
         store_base_dir=str(folder),
         engine=HashingEmbeddingEngine(),
     )

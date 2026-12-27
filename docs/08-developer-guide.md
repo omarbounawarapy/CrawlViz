@@ -61,6 +61,21 @@ make dev-backend   # uvicorn crawlviz.app:app --reload --reload-dir src --port 8
 make dev-frontend  # cd crawler-ui && npm run dev
 ```
 
+To use CrawlViz without working on it, `make run` builds the UI and serves it from the API, so there is one process and one address: `http://localhost:8000`. After a change to the UI, stop it and run it again: the API serves the files it found when it started, so a build made meanwhile shows an empty page.
+
+### In a container
+
+```bash
+docker build -t crawlviz .
+docker run --rm --name crawlviz -p 127.0.0.1:8000:8000 -p 127.0.0.1:8765:8765 -v crawlviz-data:/data crawlviz
+```
+
+Open `http://localhost:8000`. Add `-e CRAWLVIZ_OFFLINE=1` to try the offline demo without keys or network. Records, logs, settings, keys and blueprints are kept in the `crawlviz-data` volume. `podman` takes the same commands.
+
+- Keep the `127.0.0.1:` in front of both ports. Whoever can reach the API can read its session token, start crawls and use your keys.
+- Port 8765 has to be the same on both sides, and the same as the live-graph port in the settings: the UI connects to that number.
+- The embedding model is in the image. A model on your own machine (Ollama, for example) is not at `localhost` from inside the container.
+
 ## Running a crawl
 
 1. Select or create a blueprint via the UI's configuration screen, or drop a JSON file into `templates/` directly (see `templates/wikiMD.json` for a complete worked example matching the project report's case study, or `templates/isi.json` for a second reference).
@@ -169,7 +184,7 @@ Two tests in `tests/load/test_load_runs.py` use the harness:
 
 The `smoke` limits are about five times a measured 200-page run. The `full` limits (7200 s, 5 pages per second, 8192 MB, loop lag p99 1000 ms and max 10000 ms) are generous placeholders that have not been calibrated against a measured 50,000-page run. A pass on the full run means only that it stayed inside them.
 
-**Frontend:** `crawler-ui/` has `vitest` and `@testing-library/react` configured, with tests present for the reducer (`state/reducer.test.js`) and the app shell (`App.test.jsx`):
+**Frontend:** `crawler-ui/` has `vitest` and `@testing-library/react` configured, with tests present for the reducer (`features/crawl-session/model/reducer.test.ts`) and the app shell (`App.test.tsx`):
 
 ```bash
 cd crawler-ui && npm test
@@ -183,7 +198,9 @@ cd crawler-ui && npm test
 |---|---|---|
 | `CRAWLVIZ_CORS_ORIGINS` | backend env | `http://localhost:5173` (exact origins, comma-separated) |
 | `CRAWLVIZ_CORS_ORIGIN_REGEX` | backend env | any `localhost` or `127.0.0.1` port, so Vite's fallback ports work. Set to an empty string for a deployment that should allow only `CRAWLVIZ_CORS_ORIGINS` |
-| `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000` |
+| `CRAWLVIZ_DATA_DIR` | backend env | the repository. The folder for records, logs, saved spaces, settings, keys and blueprints; a new one starts with the bundled blueprints |
+| `CRAWLVIZ_LISTEN_HOST` | backend env | loopback only. The interface the API and the live feed listen on; meant for a container |
+| `VITE_API_BASE_URL` | `crawler-ui/.env.local` | `http://localhost:8000`. Empty in a build the API serves (`make run`): the UI then calls the address it was loaded from |
 | `VITE_WS_URL` | `crawler-ui/.env.local` | none: the UI asks the backend for the live feed address, so a changed port is followed. Set it when the browser reaches the feed through another address |
 | `TRACE_MODE` / `TRACE_SAMPLE_RATE` | backend env | `full` / `0.1`, see `src/crawlviz/shared/trace_emitter.py` |
 
@@ -259,10 +276,10 @@ make check            # before a merge: both sides, what CI runs
 make test-fast        # backend tests without the slow ones and the pins
 make test-slow        # the slow backend tests
 make test-pins        # the behaviour pins
-make check-baselines  # the mypy legacy list and ruff baseline did not grow
+make check-baselines  # no module is exempt from mypy, and the ruff baseline did not grow
 ```
 
-`pyproject.toml` targets `py312` and uses `ruff` at 100-char line length, with the rule sets E, W, F, I, UP, B, SIM, N, RUF, C90 (complexity 10) and PL. mypy runs in strict mode. Violations that existed when a rule was switched on are listed in `[tool.ruff.lint.per-file-ignores]` and in the legacy module list under `[[tool.mypy.overrides]]`. Those lists may only shrink, and a listed file hides new violations of the same kind, so clean a file and remove its entry when you touch it.
+`pyproject.toml` targets `py312` and uses `ruff` at 100-char line length, with the rule sets E, W, F, I, UP, B, SIM, N, RUF, C90 (complexity 10) and PL. mypy runs in strict mode on the source, the tests and the tools, with no module exempt. Ruff violations that existed when a rule was switched on are listed in `[tool.ruff.lint.per-file-ignores]`. That list may only shrink, and a listed file hides new violations of the same kind, so clean a file and remove its entry when you touch it.
 
 pytest reads `pytest.ini`: it imports from the repo root (no `PYTHONPATH`), rejects unregistered markers (`slow`, `pins`, `e2e`, `method_guard`) and fails a test after 300 seconds. `make quick` and `make check-changed` skip tests marked `slow`; `make check-changed` runs the pins and method guards when a method file changed, and `make quick` only says that they are due. Both find the tests by following imports (`tools/import_graph.py`): a name taken from a package counts as an import of the module that defines it, not of everything the package exports. The 36 pins took 43 seconds on a quiet machine, and several minutes when other jobs shared it.
 

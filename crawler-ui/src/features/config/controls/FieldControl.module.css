@@ -1,0 +1,14 @@
+.select {
+  inline-size: 12.5rem;
+  max-inline-size: 100%;
+}
+
+.text {
+  inline-size: 20rem;
+  max-inline-size: 100%;
+}
+
+.long-text {
+  inline-size: 26.25rem;
+  max-inline-size: 100%;
+}

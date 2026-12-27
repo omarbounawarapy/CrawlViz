@@ -2,6 +2,8 @@
 
 import csv
 import json
+from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -13,7 +15,7 @@ from crawlviz.benchmark import experiment_files
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     data, results = tmp_path / "data", tmp_path / "results"
     data.mkdir()
     results.mkdir()
@@ -69,14 +71,14 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
-def test_runs_and_curves(client):
+def test_runs_and_curves(client: TestClient) -> None:
     runs = client.get("/benchmark/runs").json()
     assert [r["found"] for r in runs] == [2, 2]
     series = client.get("/benchmark/curves").json()["series"]["bfs"]
     assert series["runs"] == 2 and series["points"][0]["k"] == 1
 
 
-def test_a_run_a_page_and_the_overview_keep_every_figure(client):
+def test_a_run_a_page_and_the_overview_keep_every_figure(client: TestClient) -> None:
     run = client.get("/benchmark/runs/g.json__bfs__rep0").json()
     assert run["sequence"] == ["A", "B", "C"] and run["found"] == 2 and run["manifest"] == {}
     page = client.get("/benchmark/page?graph=g.json&name=A").json()
@@ -92,19 +94,21 @@ def test_a_run_a_page_and_the_overview_keep_every_figure(client):
     assert overview["audit"] is None and overview["runs"] == 2
 
 
-def test_the_job_is_idle_before_any_has_run(client, tmp_path, monkeypatch):
+def test_the_job_is_idle_before_any_has_run(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(jobs, "LAST_JOB_FILE", tmp_path / "none.json")
     assert client.get("/benchmark/jobs/current").json() == {"state": "idle", "log": []}
 
 
-def test_graph_subgraph_has_labels_and_edges(client):
+def test_graph_subgraph_has_labels_and_edges(client: TestClient) -> None:
     g = client.get("/benchmark/graph?name=g.json&max_depth=1").json()
     assert {n["id"]: n["label"] for n in g["nodes"]} == {"A": 0, "B": 1}
     assert {n["id"]: n["parent"] for n in g["nodes"]} == {"A": None, "B": "A"}
     assert g["cross_links"] == 0
 
 
-def test_audit_is_blind_and_annotation_persists(client, tmp_path):
+def test_audit_is_blind_and_annotation_persists(client: TestClient, tmp_path: Path) -> None:
     items = client.get("/benchmark/audit").json()["items"]
     assert all("judge_label" not in i for i in items)
     assert client.put("/benchmark/audit/1?annotator=1", json={"human_label": 0}).status_code == 200
@@ -116,22 +120,25 @@ def test_audit_is_blind_and_annotation_persists(client, tmp_path):
     assert not (tmp_path / "data" / "audit_filled.tsv").exists()
 
 
-def test_job_flags_are_whitelisted():
+def test_job_flags_are_whitelisted() -> None:
     cmd = jobs.build_command(
         "run", {"graph": "benchmark/data/isi.json", "budget": 50, "cascade": True}
     )
     assert "--cascade" in cmd and cmd[cmd.index("--budget") + 1] == "50"
-    for kind, args in [
+    refused: list[tuple[str, dict[str, Any]]] = [
         ("run", {"rm": 1}),
         ("run", {"graph": "../x.json"}),
         ("run", {"model": "a; ls"}),
         ("shell", {}),
-    ]:
+    ]
+    for kind, args in refused:
         with pytest.raises(HTTPException):
             jobs.build_command(kind, args)
 
 
-def test_second_annotator_labels_only_the_first_items(client, monkeypatch):
+def test_second_annotator_labels_only_the_first_items(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr("crawlviz.benchmark.audit_annotations.SECOND_ANNOTATOR_ITEMS", 1)
     assert [i["id"] for i in client.get("/benchmark/audit?annotator=2").json()["items"]] == ["1"]
     assert client.put("/benchmark/audit/2?annotator=2", json={"human_label": 1}).status_code == 404
@@ -141,7 +148,9 @@ def test_second_annotator_labels_only_the_first_items(client, monkeypatch):
     assert score["sampled"] == 1 and score["human_vs_annotator1"]["agreement"] == 1.0
 
 
-def test_protocol_is_read_from_the_file(client, tmp_path, monkeypatch):
+def test_protocol_is_read_from_the_file(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     md = tmp_path / "PROTOCOL.md"
     md.write_text(
         "## 1. Question\n\n| | Hypothesis | Comparison |\n|---|---|---|\n"
@@ -159,9 +168,9 @@ def test_protocol_is_read_from_the_file(client, tmp_path, monkeypatch):
     )
 
 
-def test_estimate_comes_from_recorded_runs(client):
+def test_estimate_comes_from_recorded_runs(client: TestClient, tmp_path: Path) -> None:
     assert client.get("/benchmark/estimate").json()["arms"] == {}
-    (bm.RESULTS_DIR / "c.json").write_text(
+    (tmp_path / "results" / "c.json").write_text(
         json.dumps(
             {
                 "format": 1,
@@ -182,7 +191,7 @@ def test_estimate_comes_from_recorded_runs(client):
     assert arm["tokens_per_page"] == 500 and arm["tokens_for_budget"] == 25000
 
 
-def test_expected_results_counts_baselines_and_the_arm():
+def test_expected_results_counts_baselines_and_the_arm() -> None:
     from crawlviz.benchmark import POLICIES
 
     assert jobs.expected_results("run", {"reps": 2}) == len(POLICIES) * 2

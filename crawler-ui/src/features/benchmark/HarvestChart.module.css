@@ -1,0 +1,46 @@
+/* The text sizes are in the chart's own units, so they scale with it. */
+.chart {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  aspect-ratio: 640 / 300;
+  font-size: 11px;
+}
+
+.axes line {
+  stroke: var(--color-rule);
+}
+
+.axes text {
+  fill: var(--color-muted);
+}
+
+.band {
+  fill: var(--color-ink);
+  opacity: 0.12;
+}
+
+.name {
+  fill: var(--color-ink);
+}
+
+.readout {
+  pointer-events: none;
+}
+
+.readout line {
+  stroke: var(--color-muted);
+  stroke-dasharray: 2 2;
+}
+
+.readout rect {
+  fill: var(--color-sheet);
+  stroke: var(--color-rule);
+}
+
+.readout text {
+  fill: var(--color-ink);
+}
+
+.at {
+  font-weight: 600;
+}

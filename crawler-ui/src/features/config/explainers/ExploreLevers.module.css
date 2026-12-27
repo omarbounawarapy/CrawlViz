@@ -1,0 +1,30 @@
+.levers {
+  max-inline-size: 62ch;
+  margin-block: var(--space-sm) var(--space-lg);
+}
+
+.lead {
+  color: var(--color-ink);
+  font-size: var(--type-nav-size);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-block-start: var(--space-sm);
+  padding-inline-start: var(--space-lg);
+  color: var(--color-ink-2);
+}
+
+/* A link inside a sentence, so the line sets its height (WCAG 2.5.8, inline). */
+.open {
+  min-block-size: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+}

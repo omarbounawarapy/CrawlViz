@@ -1,4 +1,4 @@
-import { Button, TextInput } from "../../shared/ui";
+import { Button, Checkbox, TextInput } from "../../shared/ui";
 import { graphMessages as copy } from "./messages";
 import styles from "./GraphControls.module.css";
 
@@ -53,16 +53,9 @@ export default function GraphControls({
         {search.trim() ? copy.matches(matches) : ""}
       </p>
       {candidateCount > 0 && (
-        <label className={styles.choice}>
-          <input
-            type="checkbox"
-            checked={showCandidates}
-            onChange={(event) => {
-              onToggleCandidates(event.target.checked);
-            }}
-          />
+        <Checkbox checked={showCandidates} onChange={onToggleCandidates}>
           {copy.showSkipped(candidateCount)}
-        </label>
+        </Checkbox>
       )}
       {annotation && (
         <Button onClick={() => document.getElementById(annotation)?.focus()}>{copy.readAnnotation}</Button>

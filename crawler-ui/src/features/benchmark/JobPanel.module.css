@@ -1,0 +1,22 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.facts {
+  overflow-wrap: anywhere;
+}
+
+.log {
+  max-block-size: 13.75rem;
+  margin: 0;
+  padding: var(--space-md);
+  overflow: auto;
+  border: var(--stroke-hairline) solid var(--color-rule);
+  background: var(--color-sheet);
+  font-family: var(--type-data-family);
+  font-size: var(--type-data-size);
+  white-space: pre-wrap;
+}

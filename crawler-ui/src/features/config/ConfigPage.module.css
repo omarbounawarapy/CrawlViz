@@ -1,0 +1,16 @@
+.message {
+  max-inline-size: 62ch;
+  margin-block: var(--space-sm) var(--space-md);
+  color: var(--color-ink-2);
+}
+
+.problem {
+  max-inline-size: 62ch;
+  margin-block-end: var(--space-md);
+  color: var(--color-plum-error);
+  font-size: var(--type-nav-size);
+}
+
+.reset {
+  margin-block-start: 2.5rem;
+}

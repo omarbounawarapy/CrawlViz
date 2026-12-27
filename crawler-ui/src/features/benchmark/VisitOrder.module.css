@@ -1,0 +1,59 @@
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.cell {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* Relevance strengthens the vermilion; an outline repeats it, so the cells do not differ by hue alone. */
+.irrelevant {
+  border: var(--stroke-hairline) solid var(--color-control);
+  background: var(--color-row-rule);
+}
+
+.topical {
+  background: color-mix(in srgb, var(--color-vermilion) 75%, var(--color-sheet));
+}
+
+.target {
+  border: 2px solid var(--color-ink);
+  background: var(--color-vermilion);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin-block: var(--space-sm);
+  padding: 0;
+  color: var(--color-muted);
+  font-size: var(--type-body-size);
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.list {
+  max-block-size: 15rem;
+  margin-block: var(--space-sm);
+  padding-inline-start: 2.5rem;
+  overflow: auto;
+  font-size: var(--type-body-size);
+  overflow-wrap: anywhere;
+}
+
+.manifest {
+  overflow: auto;
+  font-family: var(--type-data-family);
+  font-size: var(--type-data-size);
+}

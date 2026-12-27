@@ -16,7 +16,7 @@ const featureNames = readdirSync(featuresDir, { withFileTypes: true })
 
 const SCRIPT_FILES = "{js,jsx,ts,tsx}";
 // App-level tests render several features at once and read the config fixtures.
-const APP_TESTS = "src/*.test.{js,jsx}";
+const APP_TESTS = "src/*.test.{js,jsx,ts,tsx}";
 
 // `features/<name>/<file>` from anywhere outside the features folder.
 const useIndex = (name) => ({

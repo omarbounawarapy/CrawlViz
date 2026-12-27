@@ -1,0 +1,14 @@
+# Only what the image needs goes to the builder. Keys, settings and records never do.
+*
+!crawler-ui
+crawler-ui/node_modules
+crawler-ui/dist
+crawler-ui/.env*
+!src
+**/__pycache__
+!prompts
+!templates
+!benchmark/data/isi.json
+!pyproject.toml
+!uv.lock
+!README.md

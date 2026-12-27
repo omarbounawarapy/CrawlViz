@@ -27,7 +27,7 @@ export interface ShellProps {
 function Wordmark() {
   return (
     <a href="#/" title={copy.home} className={styles.wordmark}>
-      <Spider size={WORDMARK_SPIDER_PX} className="wordmark-spider" />
+      <Spider size={WORDMARK_SPIDER_PX} />
       CrawlViz
     </a>
   );

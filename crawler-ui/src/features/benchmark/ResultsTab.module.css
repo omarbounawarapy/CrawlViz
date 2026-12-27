@@ -1,0 +1,16 @@
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin-block: var(--space-sm);
+  padding: 0;
+  color: var(--color-ink-2);
+  font-size: var(--type-body-size);
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}

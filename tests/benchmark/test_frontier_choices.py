@@ -33,6 +33,9 @@ def test_a_wrong_choice_is_measured_against_the_best_one_waiting() -> None:
     assert [c.quality.best_first for c in choices] == [0.0, 1.0, 1.0]
     assert choices[0].quality.wasted_steps == 3
     assert choices[1].quality.links == 2
+    # A blind pick between the pages 4 and 1 steps away.
+    assert (choices[0].chance.best_first, choices[0].chance.wasted_steps) == (0.5, 1.5)
+    assert choices[0].chance.focus == 0
 
 
 def test_a_fetch_nobody_offered_is_refused() -> None:
