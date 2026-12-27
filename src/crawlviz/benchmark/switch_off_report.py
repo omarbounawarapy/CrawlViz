@@ -73,10 +73,14 @@ def load_crawls(out_dir: Path) -> tuple[list[Crawl], list[str]]:
     """The valid runs that made a choice, and the names of the others.
 
     Raises:
+        FileNotFoundError: If there is no run to read.
         ValueError: If the runs were made with more than one budget.
     """
+    files = sorted((out_dir / "runs").glob("*.json"))
+    if not files:
+        raise FileNotFoundError(f"no runs in {out_dir / 'runs'}; give the study's output folder")
     crawls, left_out = [], []
-    for file in sorted((out_dir / "runs").glob("*.json")):
+    for file in files:
         run = json.loads(file.read_text("utf-8"))
         if run["valid"] and run["choices"] and run["growth"]:
             crawls.append(Crawl.of(run))

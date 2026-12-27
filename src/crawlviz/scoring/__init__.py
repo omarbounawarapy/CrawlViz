@@ -4,6 +4,7 @@ Other areas import from `crawlviz.scoring`, never from a module inside it (ARCH-
 """
 
 from .display_scale import DISPLAY_MAX, SCORE_DISPLAY_FACTORS, ScoreKind, to_display
+from .link_buckets import percentile_cut_offs, ranking_score
 from .results_mapper import ResultMapper
 from .score_stage import ScoreStage
 from .scoring_context import ScoringContext
@@ -39,5 +40,7 @@ __all__ = [
     "ScoreStage",
     "ScoringContext",
     "ScoringService",
+    "percentile_cut_offs",
+    "ranking_score",
     "to_display",
 ]

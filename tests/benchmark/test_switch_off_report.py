@@ -86,6 +86,11 @@ def test_invalid_runs_are_named_and_left_out(
     assert "3.00" in shown and "6.00" not in shown
 
 
+def test_a_folder_without_runs_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="no runs in"):
+        load_crawls(tmp_path)
+
+
 def test_runs_of_two_budgets_are_refused(tmp_path: Path) -> None:
     runs = [_run("a", "cascade_path", 3), _run("a", "cascade_path@0", 3, budget=100)]
     with pytest.raises(ValueError, match="different budgets"):

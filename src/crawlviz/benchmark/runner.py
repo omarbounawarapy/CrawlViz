@@ -242,6 +242,7 @@ async def cascade_ranking(
     engine: BaseEmbeddingEngine | None = None,
     llm_weight: float | None = None,
     scoring_task: str | None = None,
+    low_sample: float | None = None,
 ) -> CascadeRanking:
     """What ``run_cascade`` ranks links with, its space built. The arguments are the same;
     ``thresholds`` and ``percentiles`` are its low and high ones."""
@@ -249,8 +250,12 @@ async def cascade_ranking(
         raise ValueError(f"unknown arm {arm!r}; expected one of {ARMS}")
     if arm != "cascade" and any(cut is not None for cut in (*thresholds, *percentiles)):
         raise ValueError("low/high and low_pct/high_pct only apply to the cascade arm")
+    if low_sample is not None and (arm != "cascade" or not 0 <= low_sample <= 1):
+        raise ValueError(f"low_sample ({low_sample}) is a share, 0 to 1, of the cascade arm only")
     config = runtime_config.default_runtime_config()
     buckets = _arm_buckets(arm, _cascade_buckets(config, thresholds, percentiles))
+    if low_sample is not None:
+        buckets = replace(buckets, low_score_sample_fraction=low_sample)
     scorer, nlp = await _start_embeddings(
         config, topic, llm, expansion, store_dir, engine, flush_every
     )
@@ -290,6 +295,7 @@ async def run_cascade(
     scoring_task: str | None = None,
     on_space: Callable[[NLPService], None] | None = None,
     call_budget: CallBudget | None = None,
+    low_sample: float | None = None,
 ) -> RunResult:
     """The real cascade (embedding model, topic expansion, LLM scoring,
     bucketing, priority strategy) on a frozen graph. `llm` is anything with
@@ -332,6 +338,9 @@ async def run_cascade(
     ``call_budget`` limits the calls that score links, as in a crawl; the topic expansion is
     not counted.
 
+    ``low_sample`` (0 to 1) replaces the share of the lowest-ranked links the cascade keeps at
+    random instead of dropping them.
+
     With ``allow_empty_topic=False`` a graph whose topic has no word character
     is refused (see ``require_topic``). The default is True only until the
     lockstep pin, which runs the untopical synthetic graph to check wiring,
@@ -353,6 +362,7 @@ async def run_cascade(
         engine,
         llm_weight,
         scoring_task,
+        low_sample,
     )
     if on_space is not None:
         on_space(ranking.nlp)
